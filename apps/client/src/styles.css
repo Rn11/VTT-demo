@@ -5010,6 +5010,10 @@ button {
   .map:has(.macro-slots) .macro-bar {
     bottom: 8px;
   }
+  /* Knopf der geschlossenen Makroleiste nicht verdecken. */
+  .map:has(.macro-bar) .selected-token-chip {
+    bottom: 78px;
+  }
   .map:has(.macro-slots) .selected-token-chip {
     bottom: 70px;
   }

@@ -16,6 +16,7 @@ import { ActionError } from './actions';
 import { reevaluateAttack, type AttackNote } from './attack';
 import type { ConditionCtx } from './conditions';
 import type { Db } from './db';
+import { resettleDoor, type DoorNote } from './doors';
 import type { HpUndo } from './hpUndo';
 import { shieldOffers, type ReactionCtx } from './reactions';
 import { getOne, parseJson, toCharacter, toMessage, toToken } from './repo';
@@ -37,6 +38,8 @@ interface RerollNote extends Partial<AttackNote> {
   /** Rettungswurf: Figur und Folgen des Ergebnisses. */
   tokenId?: string;
   undo?: HpUndo;
+  /** Versuch an einer Tür bzw. Suche: Erfolg öffnet oder deckt auf. */
+  door?: DoorNote;
 }
 type RerollNotes = Record<string, RerollNote>;
 
@@ -175,7 +178,7 @@ export function spendLuck(
     saveNotes(db, msg.id, without(notes, sheet.id));
     payLuck(ctx, sheet.id, kind);
   };
-  if (msg.check) rerollCheck(ctx, open, sheet.id, again, done);
+  if (msg.check) rerollCheck(ctx, open, sheet.id, note, again, done);
   else if (note.tokenId) rerollSave(ctx, open, note.tokenId, note.undo, again, done);
   else rerollRoll(ctx, open, note, again, done, rng);
 }
@@ -192,18 +195,21 @@ function payLuck({ db, rooms, advId }: LuckCtx, id: string, kind: string): void 
 type Again = (roll: RollResult | null | undefined) => RollResult;
 
 function rerollCheck(
-  { db, rooms, advId }: LuckCtx,
+  ctx: LuckCtx,
   msg: Message,
   characterId: string,
+  { door }: RerollNote,
   again: Again,
   done: () => void,
 ): void {
+  const { db, rooms, advId } = ctx;
   const check = msg.check!;
   const old = check.targets.find((x) => x.characterId === characterId);
   const roll = again(old?.roll);
-  const targets = check.targets.map((x): CheckTarget =>
-    x === old ? { ...x, roll, outcome: checkOutcome(roll.total, check.dc, null) } : x,
-  );
+  const outcome = door
+    ? resettleDoor(ctx, door, roll.total, check.dc)
+    : checkOutcome(roll.total, check.dc, null);
+  const targets = check.targets.map((x): CheckTarget => (x === old ? { ...x, roll, outcome } : x));
   const next = { ...check, targets };
   db.prepare('UPDATE messages SET check_req = ? WHERE id = ?').run(JSON.stringify(next), msg.id);
   done();

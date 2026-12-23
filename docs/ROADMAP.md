@@ -558,8 +558,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Wettervorschlag je Tag zum Übernehmen. Offen: Farbton des Lichts, Jahresbeginn außerhalb des Winters.
 149. **[+] Händler:** Laden mit Sortiment, Bestand und Preisen; SL öffnet ihn für die Gruppe, Kauf und Verkauf buchen Münzen und
      Inventar auf dem Server, Aufschlag/Rabatt je Laden. Nach #143. (Foundry Item Piles) `GR`
-150. **[+] Schlösser knacken:** verschlossene Tür mit SG für Diebeswerkzeug und Kraft, Spieler würfelt an der Tür, Erfolg öffnet;
+150. ✓ **[+] Schlösser knacken:** verschlossene Tür mit SG für Diebeswerkzeug und Kraft, Spieler würfelt an der Tür, Erfolg öffnet;
      Geheimtür per Suchen-Probe finden; Fenster öffnen oder einschlagen. (offen aus #108) `KA`
+     Umgesetzt: SG je Tür im Tür-Werkzeug (leer = nur die SL), Knöpfe an der Tür und „Suchen“ an der eigenen Figur; Aufgebrochenes
+     bleibt offen, im Kampf kostet der Versuch die Aktion. Offen: Truhen knacken, Fallen entschärfen, Diebeswerkzeug wird nicht verlangt.
 151. **[+] Gemeinsam über die Treppe:** Übergang nimmt auf Wunsch die ganze Gruppe mit; Sturz durch eine Öffnung im Boden landet im
      Stockwerk darunter samt Sturzschaden. Nach #127. (offen aus #120, #127) `RE` `FI`
 152. **[+] Fertige Tabellen:** mitgelieferte, selbst geschriebene Tabellen (Namen, Tavernen, Gerüchte, Wetter, Fundstücke, NSC auf

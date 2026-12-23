@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { MIN_DOOR_LENGTH, WALL_MAX_POINTS, distanceToSegment, type Scene } from '@vtt/shared';
-import { useDoorTool } from '../../lib/doorTool';
+import { settingsFor, useDoorTool } from '../../lib/doorTool';
 import { send } from '../../lib/socket';
 import { useWallTool } from '../../lib/wallTool';
 
@@ -59,7 +59,7 @@ export class WallEditor {
     const sceneId = this.sceneId();
     this.cancel();
     if (!a || !b || !sceneId || Math.hypot(b.x - a.x, b.y - a.y) < MIN_DOOR_LENGTH) return;
-    const { kind, locked } = useDoorTool.getState();
+    const { kind, locked, settings } = useDoorTool.getState();
     send({
       type: 'walls.update',
       sceneId,
@@ -67,6 +67,7 @@ export class WallEditor {
       ...nextTop(),
       ...(kind !== 'door' ? { doorKind: kind } : {}),
       ...(locked && kind !== 'window' ? { doorLocked: true } : {}),
+      doorSettings: settingsFor(kind, locked, settings),
     });
   }
 

@@ -396,11 +396,19 @@ Bei aktivem Werkzeug wählt der Klick auf den Griff die Tür aus: Art und Schlos
 
 Geschlossene Türen halten Licht und Sicht auf wie Wände, offene nicht. Spieler können Türen in der laufenden Szene selbst öffnen und schließen, wenn ihre Figur daneben steht.
 
-| Art / Schloss    | Für Spieler                                                                            | Für dich                                                     |
-| ---------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **Geheimtür**    | eine gewöhnliche Wand, bis du sie aufdeckst (der Server schickt sie auch nur als Wand) | violetter Griff; Klick deckt auf, der nächste Klick öffnet   |
-| **Verschlossen** | sieht aus wie jede Tür; beim Öffnen kommt „Die Tür ist verschlossen.“                  | roter Griff mit Schloss; Klick öffnet und schließt damit auf |
-| **Fenster**      | Sicht, Licht und Angriffe gehen durch, Figuren nicht; lässt sich nicht öffnen          | hellblaue Linie, Griff nur bei aktivem Werkzeug              |
+| Art / Schloss    | Für Spieler                                                                                                   | Für dich                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Geheimtür**    | eine gewöhnliche Wand, bis du sie aufdeckst oder jemand sie findet (der Server schickt sie auch nur als Wand) | violetter Griff; Klick deckt auf, der nächste Klick öffnet              |
+| **Verschlossen** | sieht aus wie jede Tür; beim Öffnen kommt „Die Tür ist verschlossen.“                                         | roter Griff mit Schloss; Klick öffnet und schließt damit auf            |
+| **Fenster**      | Sicht, Licht und Angriffe gehen durch, Figuren nur bei offenem Fenster                                        | hellblaue Linie; feste Fenster haben den Griff nur bei aktivem Werkzeug |
+
+Mit einem SG können Spieler es selbst versuchen; ein leeres Feld heißt: nur du.
+
+- **Schloss knacken** (Geschicklichkeit; bei D&D 5e mit Übungsbonus, wenn „Diebeswerkzeug“ unter „Übungen & Sprachen“ steht) und **Aufbrechen** (Stärke): Die Knöpfe bekommen Spieler, sobald jemand an der Tür gerüttelt hat. Aufgebrochenes bleibt offen, bis du es schließt.
+- **Finden durch Suchen**: Spieler suchen über ihre Figur im Umkreis von 3 Feldern, nicht durch andere Wände.
+- **Fenster**: „Spieler können es öffnen“ oder **Einschlagen** mit SG.
+
+Den SG sehen Spieler nie. Bei Prozentwürfen (Call of Cthulhu, Delta Green) zählt statt des SG der Wert im Bogen. Jeder Versuch steht im Protokoll und kostet bei D&D 5e im Kampf die Aktion. Ob ein Charakter Diebeswerkzeug dabeihat, prüfst du.
 
 Ist die Tür auf dem Kartenbild eingezeichnet, sehen Spieler sie trotzdem: Für Geheimtüren eine Karte ohne gemalte Tür nehmen.
 

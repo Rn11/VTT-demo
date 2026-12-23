@@ -40,17 +40,19 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Szenen und Nebel
 
-| Nachricht        | Richtung | Rechte | Wirkung                                                                                                                                         |
-| ---------------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scene.create`   | C→S      | SL     | neue Szene; ist sie die erste, wird sie aktiv                                                                                                   |
-| `scene.update`   | C→S      | SL     | Name, Kartenbild (`mapAssetId`, übernimmt Bildgröße), Raster (`gridSize`, `gridVisible`, `gridType`, `gridDistance`, `gridUnit`)                |
-| `scene.delete`   | C→S      | SL     | löscht Szene samt Figuren; war sie aktiv, wird die erste übrige aktiv                                                                           |
-| `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler, startet den Ton der Szene                                                       |
-| `scene.mood`     | C→S      | SL     | spielt den Ton der Szene (`Scene.mood`, gesetzt per `scene.update`) für alle, ohne Szenenwechsel                                                |
-| `fog.update`     | C→S      | SL     | `enabled`, `add: { op: reveal\|hide, points }` (Polygon, 3–200 Ecken) oder `reset: reveal\|hide`; max. 500 Bereiche                             |
-| `walls.update`   | C→S      | SL     | Wandzug `add` (`top`: Höhe in Feldern), `setTop`, `undo`, `clear`; Tür `addDoor` (`doorKind`: door\|secret\|window, `doorLocked`), `removeDoor` |
-| `door.toggle`    | C→S      | SL+S   | Tür öffnen/schließen; Spieler nur mit eigener Figur daneben (`doorTooFar`) und unverschlossen (`doorLocked`)                                    |
-| `door.update`    | C→S      | SL     | Art (`kind`), Schloss (`locked`) oder Höhe (`top`) ändern; Geheimtüren bekommen Spieler nur als Wandstück                                       |
+| Nachricht        | Richtung | Rechte | Wirkung                                                                                                                                                                         |
+| ---------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scene.create`   | C→S      | SL     | neue Szene; ist sie die erste, wird sie aktiv                                                                                                                                   |
+| `scene.update`   | C→S      | SL     | Name, Kartenbild (`mapAssetId`, übernimmt Bildgröße), Raster (`gridSize`, `gridVisible`, `gridType`, `gridDistance`, `gridUnit`)                                                |
+| `scene.delete`   | C→S      | SL     | löscht Szene samt Figuren; war sie aktiv, wird die erste übrige aktiv                                                                                                           |
+| `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler, startet den Ton der Szene                                                                                       |
+| `scene.mood`     | C→S      | SL     | spielt den Ton der Szene (`Scene.mood`, gesetzt per `scene.update`) für alle, ohne Szenenwechsel                                                                                |
+| `fog.update`     | C→S      | SL     | `enabled`, `add: { op: reveal\|hide, points }` (Polygon, 3–200 Ecken) oder `reset: reveal\|hide`; max. 500 Bereiche                                                             |
+| `walls.update`   | C→S      | SL     | Wandzug `add` (`top`: Höhe in Feldern), `setTop`, `undo`, `clear`; Tür `addDoor` (`doorKind`: door\|secret\|window, `doorLocked`, `doorSettings`: SG und Fenster), `removeDoor` |
+| `door.toggle`    | C→S      | SL+S   | Tür öffnen/schließen; Spieler nur mit eigener Figur daneben (`doorTooFar`) und unverschlossen (`doorLocked`)                                                                    |
+| `door.try`       | C→S      | S      | verschlossene Tür knacken (`way`: pick) oder aufbrechen (force); eigene Figur daneben, Ergebnis als `check` mit `deed`                                                          |
+| `door.search`    | C→S      | S      | mit eigener Figur Geheimtüren suchen; „nichts gefunden“ sagt nicht, ob es etwas gab                                                                                             |
+| `door.update`    | C→S      | SL     | Art (`kind`), Schloss (`locked`), Höhe (`top`), SG (`pickDc`, `forceDc`, `findDc`) oder Fenster (`opens`) ändern; Geheimtüren bekommen Spieler nur als Wandstück                |
 
 ### Spielfiguren
 

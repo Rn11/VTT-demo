@@ -1,10 +1,18 @@
-import { DOOR_KINDS, type Door, type DoorKind, type Scene } from '@vtt/shared';
+import {
+  DOOR_KINDS,
+  DOOR_MAX_DC,
+  type Door,
+  type DoorKind,
+  type DoorSettings,
+  type Scene,
+} from '@vtt/shared';
 import { useEffect } from 'react';
 import { t, type TextKey } from '../../i18n';
 import { clickDoor, useDoorTool } from '../../lib/doorTool';
 import { send } from '../../lib/socket';
 import { useWallTool } from '../../lib/wallTool';
 import { Icon } from '../Icon';
+import { NumField } from '../NumField';
 import { TopField } from './WallHeight';
 
 const KIND_LABELS: Record<DoorKind, TextKey> = {
@@ -13,12 +21,47 @@ const KIND_LABELS: Record<DoorKind, TextKey> = {
   window: 'doorKindWindow',
 };
 
+/** SG für einen Versuch der Spieler; leer = geht nicht. */
+function DcField(props: {
+  label: string;
+  value: number | null;
+  onCommit(dc: number | null): void;
+}) {
+  const { label, value, onCommit } = props;
+  return (
+    <label className="flyout-check" title={t('doorDcHint')}>
+      {label}
+      <NumField
+        className="num-small"
+        aria-label={label}
+        placeholder="–"
+        value={value}
+        nullable
+        min={1}
+        max={DOOR_MAX_DC}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        onCommit={(v) => v !== value && onCommit(v)}
+      />
+    </label>
+  );
+}
+
 function DoorFields(props: {
   kind: DoorKind;
   locked: boolean;
+  settings: DoorSettings;
   onChange(patch: { kind?: DoorKind; locked?: boolean }): void;
+  onSettings(patch: DoorSettings): void;
 }) {
-  const { kind, locked, onChange } = props;
+  const { kind, locked, settings, onChange, onSettings } = props;
+  const isWindow = kind === 'window';
+  const dc = (key: 'pickDc' | 'forceDc' | 'findDc', label: TextKey) => (
+    <DcField
+      label={t(label)}
+      value={settings[key] ?? null}
+      onCommit={(v) => onSettings({ [key]: v })}
+    />
+  );
   return (
     <>
       <label className="flyout-check">
@@ -35,8 +78,18 @@ function DoorFields(props: {
           ))}
         </select>
       </label>
-      {kind === 'window' ? (
-        <p className="flyout-note">{t('doorWindowNote')}</p>
+      {isWindow ? (
+        <>
+          <p className="flyout-note">{t('doorWindowNote')}</p>
+          <label className="flyout-check">
+            <input
+              type="checkbox"
+              checked={settings.opens ?? false}
+              onChange={(e) => onSettings({ opens: e.target.checked })}
+            />
+            {t('doorOpens')}
+          </label>
+        </>
       ) : (
         <label className="flyout-check">
           <input
@@ -47,7 +100,14 @@ function DoorFields(props: {
           {t('doorLocked')}
         </label>
       )}
-      {kind === 'secret' && <p className="flyout-note">{t('doorSecretNote')}</p>}
+      {!isWindow && locked && dc('pickDc', 'doorPickDc')}
+      {(isWindow || locked) && dc('forceDc', isWindow ? 'doorSmashDc' : 'doorForceDc')}
+      {kind === 'secret' && (
+        <>
+          {dc('findDc', 'doorFindDc')}
+          <p className="flyout-note">{t('doorSecretNote')}</p>
+        </>
+      )}
     </>
   );
 }
@@ -65,7 +125,9 @@ function SelectedDoor({ scene, door }: { scene: Scene; door: Door }) {
       <DoorFields
         kind={door.kind ?? 'door'}
         locked={door.locked ?? false}
+        settings={door}
         onChange={(patch) => send({ type: 'door.update', ...at, ...patch })}
+        onSettings={(patch) => send({ type: 'door.update', ...at, ...patch })}
       />
       <TopField
         scene={scene}
@@ -73,11 +135,9 @@ function SelectedDoor({ scene, door }: { scene: Scene; door: Door }) {
         onChange={(top) => send({ type: 'door.update', ...at, top })}
       />
       <div className="flyout-row">
-        {door.kind !== 'window' && (
-          <button type="button" className="secondary" onClick={() => clickDoor(scene.id, door)}>
-            {t(actionLabel(door))}
-          </button>
-        )}
+        <button type="button" className="secondary" onClick={() => clickDoor(scene.id, door)}>
+          {t(actionLabel(door))}
+        </button>
         <button
           type="button"
           className="secondary danger-soft"
@@ -92,7 +152,7 @@ function SelectedDoor({ scene, door }: { scene: Scene; door: Door }) {
 
 /** Tür-Werkzeug der SL: Art der nächsten Tür oder Einstellungen der angeklickten. */
 export function DoorTools({ scene }: { scene: Scene }) {
-  const { kind, locked, selectedId, set } = useDoorTool();
+  const { kind, locked, settings, selectedId, set } = useDoorTool();
   const { top, set: setWall } = useWallTool();
   // Werkzeug weggelegt: Auswahl aufheben.
   useEffect(() => () => useDoorTool.getState().set({ selectedId: null }), []);
@@ -102,7 +162,13 @@ export function DoorTools({ scene }: { scene: Scene }) {
   return (
     <>
       <p className="flyout-note">{t('doorTitle')}</p>
-      <DoorFields kind={kind} locked={locked} onChange={set} />
+      <DoorFields
+        kind={kind}
+        locked={locked}
+        settings={settings}
+        onChange={set}
+        onSettings={(patch) => set({ settings: { ...settings, ...patch } })}
+      />
       <TopField scene={scene} top={top} onChange={(next) => setWall({ top: next })} />
       {last && (
         <button
