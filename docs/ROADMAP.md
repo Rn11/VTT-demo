@@ -729,8 +729,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Umgesetzt: „Das stille Mühlrad“ für D&D 5e, Stufe 1, deutsch und englisch, per Knopf in der Übersicht; drei Szenen, Karten und
      Porträts zeichnet der Server; Figuren wechseln mit dem Bogen den Spieler. Offen: Einstiegsabenteuer für die anderen Systeme,
      Musik und Klänge.
-181. **[+] Geführte Erstellung für Mörk Borg:** Werte, Klasse, Gebrechen, Ausrüstung, auch alles auf einen Klick zufällig; eigene
+181. ✓ **[+] Geführte Erstellung für Mörk Borg:** Werte, Klasse, Gebrechen, Ausrüstung, auch alles auf einen Klick zufällig; eigene
      Tabellen und eigene Gegner im Kompendium. Nach #170. (Alchemy Mörk Borg) `CH` `KO`
+     Umgesetzt: Assistent mit sieben eigenen Klassen, was offen bleibt, würfelt der Server, „Alles auswürfeln“ samt Name; im
+     Kompendium 12 Gegner, Waffen, Rüstungen, Ausrüstung und 12 Kräfte, dazu fünf fertige Tabellen. Offen: Gaben wirken nur als
+     Text, Verbessern, 4W6 ohne Klasse (hier fester Aufschlag).
 182. ✓ **[+] Marken auf alle Würfe:** Inspiration und Glücksmarke auch bei Todesrettung, Konzentration und Initiative; Bardische
      Inspiration als Würfel an andere geben und am Wurf einsetzen. (offen aus #136) `WÜ` `KF`
      Umgesetzt: dazu Sterbeuhr und Zauberprobe zum Halten in Shadowdark; Initiative nur vor Kampfbeginn. Barden geben den Würfel

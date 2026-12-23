@@ -53,7 +53,7 @@ describe('SRD-Kompendium', () => {
 
   it('Kreaturen anderer Systeme nutzen nur Felder ihrer Bogenvorlage', () => {
     const creatures = BUILTIN_ENTRIES.filter((e) => e.creature);
-    for (const sys of ['coc7', 'deltagreen', 'shadowdark'])
+    for (const sys of ['coc7', 'deltagreen', 'shadowdark', 'morkborg'])
       expect(creatures.some((e) => e.system === sys)).toBe(true);
     for (const e of creatures) {
       const keys = new Set(

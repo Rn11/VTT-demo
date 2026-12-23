@@ -9,6 +9,7 @@ const GROUP_KEYS: Record<ReadyGroup, TextKey> = {
   places: 'readyPlaces',
   story: 'readyStory',
   loot: 'readyLoot',
+  doom: 'readyDoom',
 };
 
 interface Props {

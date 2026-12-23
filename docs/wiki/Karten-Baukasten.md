@@ -38,7 +38,7 @@ und System stehen schon auf der Gruppe am Tisch. Was du nicht brauchst, hakst du
 
 - **Eingang** (Treppe) liegt links, der **Endgegner** im entferntesten Raum: eine schwere Begegnung, oft hinter
   verschlossener Tür. Alle anderen Begegnungen sind leicht bis mittel. Die Monster kommen aus dem Kompendium des Systems
-  (auch eigene); für Mörk Borg gibt es nur eigene.
+  (auch eigene).
 - **Geheimtüren** verstecken Sackgassen mit Schatz, nie den Weg zum Endgegner. Im Kartenbild sieht die Stelle aus wie Fels.
 - **Fallen** liegen in den Gängen (bei sehr kurzen Gängen im Raum); SG und Schaden wachsen mit der Stufe; Suchen und Entschärfen haben denselben SG.
 - **Truhen** sind schon gefüllt (aus den fertigen Beutetabellen, magische Gegenstände samt Werten).
