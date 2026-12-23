@@ -119,6 +119,7 @@ import { dragGroup, groupCrossesWall, type GroupMember } from '../lib/tokenGroup
 import { PauseBanner } from './Pause';
 import { rememberMove, undoMove } from '../lib/undoMove';
 import { InitiativeBar } from './InitiativeBar';
+import { CrawlBar } from './CrawlBar';
 import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
 import { LegendaryBar } from './LegendaryBar';
@@ -2139,6 +2140,16 @@ export function MapView() {
   });
   const moving = useGame((s) => movingHint(s));
   const hint = hintFor(tool, isGm, mayPing, spectator, aiming, moving);
+  // Am Handy liegt die Karte über dem Reiter: Fläche aus dem Bogen setzen heißt erst hinscrollen.
+  const placingArea = tool === 'area-place';
+  useEffect(() => {
+    if (!placingArea) return;
+    // Erst wenn der Bogen zu ist.
+    const frame = requestAnimationFrame(() =>
+      hostRef.current?.scrollIntoView({ block: 'nearest' }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [placingArea]);
 
   return (
     <div className="map">
@@ -2151,6 +2162,7 @@ export function MapView() {
       <div className="map-top">
         <PauseBanner />
         <InitiativeBar />
+        <CrawlBar />
         <MonsterTurn />
       </div>
       {scene && isGm && <FloorBar scene={scene} />}

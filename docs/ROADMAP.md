@@ -685,7 +685,7 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Align to Grid, offen aus #103) `KA`
 172. ✓ **[+] Rückgängig vollständig:** Reise zurücknehmen stellt auch die Uhr zurück samt abgelaufener Zauber und Fackeln; Gruppe löschen
      ist ein Schritt; von Hand eingetippte LP stehen im Protokoll und lassen sich zurücknehmen. (offen aus #133, #160, #161) `FI` `ZT`
-173. **[+] Kompendium vervollständigen:** SRD-5.1-Zauber der Grade 6–9 und die magischen Gegenstände des SRD mit Einstimmung, Boni,
+173. ✓ **[+] Kompendium vervollständigen:** SRD-5.1-Zauber der Grade 6–9 und die magischen Gegenstände des SRD mit Einstimmung, Boni,
      Ladungen; Beutetabellen legen sie mit Werten in den Bogen. (offen aus #134, #152) `KO`
 174. ✓ **[+] Truhen, Fallen und Fallgruben:** Truhe mit Schloss und SG knacken, gefundene Falle entschärfen (Fehlschlag löst aus),
      verborgene Fallgrube mit Rettungswurf am Rand. (offen aus #150, #151) `RE` `KA`
@@ -695,9 +695,12 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
 175. **[+] Karte zum Anfassen:** Schalter und Hebel auf der Karte: Klick wechselt Objektbild, Tür, Licht oder Region; SL gibt je Ding
      frei, ob Spieler es bedienen. Spieler löschen und entzünden freigegebene Lichter selbst. Nach #174. (Foundry v15 Interactable
      Objects, offen aus #135, #139) `KA`
-176. **[+] Erkundungsrunden:** Zugfolge ohne Kampf: jeder kommt einmal dran, danach rückt die Spielzeit vor (z. B. 10 Minuten), der
+176. ✓ **[+] Erkundungsrunden:** Zugfolge ohne Kampf: jeder kommt einmal dran, danach rückt die Spielzeit vor (z. B. 10 Minuten), der
      Server prüft auf Zufallsbegegnung aus der Tabelle der Szene; Übergang in den Kampf und zurück. (Shadowdark Crawl Helper,
      Owlbear Shadow Crawler) `KF` `ZT`
+     Umgesetzt: Abschnitt im Reiter Kampf, Leiste über der Karte, Spieler beenden ihren Zug selbst; Minuten, Tabelle, Chance und
+     Abstand der Proben je Szene; ruht im Kampf und läuft danach weiter; „Zug zurück“ stellt auch die Uhr zurück. Offen:
+     Bewegungsweite je Runde, Zug-Anzeige mit Zeit, automatisch Rast nach mehreren Runden.
 177. **[+] Reise fertigstellen:** Weg mit Zwischenzielen, Tagesmarsch mit Erschöpfung bei Gewaltmarsch, Verbrauch von Vorräten,
      Verirren per Probe. Nach #172. (offen aus #161) `ZT` `SZ`
 178. **[+] Bausteine fertigstellen:** Wände, Türen, Beute, Kartennotizen und Reiter im Baustein, drehen vor dem Ablegen, in andere

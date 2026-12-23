@@ -8,7 +8,6 @@ import {
   cellSpec,
   cellsAround,
   cellsOfPairs,
-  openRows,
   paintTerrain,
   planTravel,
   travelOf,
@@ -29,6 +28,7 @@ import type { ConditionCtx } from './conditions';
 import { noteClock } from './history';
 import { getOne, toRollTable, toScene, toToken } from './repo';
 import { passTime } from './rewind';
+import { drawableTable } from './tables';
 
 /**
  * Reisen auf der Überlandkarte (shared/travel.ts), nur SL. Gespeichert in `scenes.travel`; Gelände,
@@ -90,9 +90,8 @@ function encounterOn(
   for (const [at, leg] of legs.entries()) {
     const id = travel.tables[leg.terrain];
     // Gelöschte, leere oder ausgezogene Tabelle: keine Begegnung.
-    const table = id ? tableOf(ctx, id) : null;
-    if (!table || openRows(table).length === 0) continue;
-    if (ctx.rng(PERCENT) <= travel.chance) return { at, tableId: table.id };
+    if (!id || !drawableTable(ctx.db, ctx.advId, id)) continue;
+    if (ctx.rng(PERCENT) <= travel.chance) return { at, tableId: id };
   }
   return null;
 }

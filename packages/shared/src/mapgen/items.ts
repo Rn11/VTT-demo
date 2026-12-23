@@ -4,6 +4,7 @@ import { MAX_GROUP_COUNT } from '../encounters';
 import { LOOT_ITEMS_MAX, LOOT_NOTE_MAX, LOOT_TITLE_MAX } from '../loot';
 import { PARTY_COINS_MAX, PARTY_ITEM_NAME_MAX, PARTY_QTY_MAX } from '../party';
 import { REGION_NAME_MAX } from '../regions';
+import { itemStatsSchema } from '../sheet-item';
 import { SAVE_ABILITIES, SAVE_CONDITIONS, SAVE_MAX_ROUNDS } from '../save';
 
 /**
@@ -43,6 +44,7 @@ export const layoutLootSchema = z.object({
         name: z.string().trim().min(1).max(PARTY_ITEM_NAME_MAX),
         qty: z.number().int().min(1).max(PARTY_QTY_MAX),
         note: z.string().trim().max(LOOT_NOTE_MAX),
+        stats: itemStatsSchema.optional(),
       }),
     )
     .max(LOOT_ITEMS_MAX),

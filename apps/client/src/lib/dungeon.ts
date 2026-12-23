@@ -4,7 +4,9 @@ import {
   characterLevel,
   germanExpression,
   lootFromText,
+  lootWithStats,
   rollOnTable,
+  type CatalogOptions,
   type Character,
   type CompendiumEntry,
   type Rng,
@@ -56,9 +58,10 @@ const tables = READY_TABLES[lang].map((x) => ({
   ...{ id: x.id, name: x.name, rows: [...x.rows], dice: x.dice ?? '', images: [] },
 }));
 
-function rollLoot(tier: LootTier, rng: Rng) {
+function rollLoot(tier: LootTier, rng: Rng, catalog: CatalogOptions) {
   const table = tables.find((x) => x.id === LOOT_TABLES[tier]);
-  return table ? lootFromText(rollOnTable(table, tables, rng).text) : { coins: 0, items: [] };
+  if (!table) return { coins: 0, items: [] };
+  return lootWithStats(lootFromText(rollOnTable(table, tables, rng).text), catalog);
 }
 
 /** „Goblin ×3, Ork“. */
@@ -71,7 +74,7 @@ export const groupsText = (groups: LayoutEncounter['groups']): string =>
     })
     .join(', ');
 
-function toItem(s: DungeonSpot, rng: Rng): LayoutItem {
+function toItem(s: DungeonSpot, rng: Rng, catalog: CatalogOptions): LayoutItem {
   const at = { x: s.x, y: s.y };
   if (s.kind === 'trap') {
     const damage = lang === 'de' ? germanExpression(s.effect.damage) : s.effect.damage;
@@ -81,7 +84,7 @@ function toItem(s: DungeonSpot, rng: Rng): LayoutItem {
     };
   }
   if (s.kind === 'loot')
-    return { ...at, kind: 'loot', name: t('lootIconChest'), ...rollLoot(s.tier, rng) };
+    return { ...at, kind: 'loot', name: t('lootIconChest'), ...rollLoot(s.tier, rng, catalog) };
   const who = groupsText(s.groups);
   const name = s.boss ? t('dungeonBoss', { name: who }) : who;
   return { ...at, kind: 'encounter', name: name.slice(0, 80), groups: s.groups };
@@ -96,5 +99,6 @@ export function buildDungeonLayout(
   const { layout, spots } = generateDungeon({ ...form, seed }, [...BUILTIN_ENTRIES, ...custom]);
   const rnd = seededRandom(seed);
   const rng: Rng = (sides) => 1 + Math.floor(rnd() * sides);
-  return { ...layout, items: spots.map((s) => toItem(s, rng)) };
+  const catalog: CatalogOptions = { custom, system: form.system, lang };
+  return { ...layout, items: spots.map((s) => toItem(s, rng, catalog)) };
 }

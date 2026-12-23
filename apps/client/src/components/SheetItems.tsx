@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
-import { DAMAGE_TYPE_TEMPLATE, dawnRecharge, type Character, type SheetItem } from '@vtt/shared';
+import { useEffect, useRef, useState } from 'react';
+import { DAMAGE_TYPE_TEMPLATE, type Character, type SheetItem } from '@vtt/shared';
 import {
   ARMOR_TEMPLATES,
   ATTUNE_MAX,
@@ -40,12 +40,13 @@ import { SheetRider } from './SheetRider';
 import { SheetArmor } from './SheetArmor';
 import { SheetGearSlots } from './SheetGearSlots';
 import { SheetMagic } from './SheetMagic';
+import { SheetUses } from './SheetUses';
+import { CommitInput, parseCount } from './CommitInput';
 
 type Kind = SheetItem['kind'];
 
 const MAX_ITEMS = 200;
 const QTY_MAX = 99_999;
-const USES_MAX = 999;
 
 interface Props {
   c: Character;
@@ -63,39 +64,6 @@ function newItem(kind: Kind): SheetItem {
     uses: null,
     usesMax: null,
   };
-}
-
-/** Leeres Feld → null, sonst ganze Zahl im Bereich. */
-/** Hinweis „lädt bei Morgendämmerung auf“ samt Würfel (z. B. 1W6+1). */
-function dawnTitle(it: SheetItem): string {
-  const roll = dawnRecharge(it)?.roll;
-  return roll ? `${t('itemDawnRecharge')} (+${germanExpression(roll)})` : t('itemDawnRecharge');
-}
-
-function parseCount(raw: string, max: number): number | null {
-  if (raw.trim() === '') return null;
-  const n = Math.trunc(Number(raw));
-  return Number.isFinite(n) ? Math.min(Math.max(n, 0), max) : null;
-}
-
-type CommitInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
-  value: string;
-  onCommit: (v: string) => void;
-};
-
-/** Eingabefeld mit lokalem Zustand: speichert beim Verlassen/Enter, übernimmt fremde Änderungen. */
-function CommitInput({ value, onCommit, ...rest }: CommitInputProps) {
-  const [local, setLocal] = useState(value);
-  useEffect(() => setLocal(value), [value]);
-  return (
-    <input
-      {...rest}
-      value={local}
-      onChange={(e) => setLocal(e.target.value)}
-      onBlur={() => local !== value && onCommit(local)}
-      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-    />
-  );
 }
 
 /** Inventar oder Zauber/Fähigkeiten: Liste mit Anzahl bzw. Nutzungen, Wurf und Notiz. */
@@ -254,7 +222,7 @@ export function SheetItems({ c, kind, editable }: Props) {
                 ✨
               </button>
             )}
-            {kind === 'item' ? (
+            {kind === 'item' && (
               <CommitInput
                 className="num"
                 aria-label={t('itemQty')}
@@ -264,69 +232,9 @@ export function SheetItems({ c, kind, editable }: Props) {
                 disabled={!editable}
                 onCommit={(v) => patch(index, { qty: parseCount(v, QTY_MAX) ?? 0 })}
               />
-            ) : (
-              <span className="uses">
-                <CommitInput
-                  className="num"
-                  aria-label={t('itemUses')}
-                  title={t('itemUses')}
-                  inputMode="numeric"
-                  value={it.uses === null ? '' : String(it.uses)}
-                  disabled={!editable}
-                  onCommit={(v) => patch(index, { uses: parseCount(v, USES_MAX) })}
-                />
-                /
-                <CommitInput
-                  className="num"
-                  aria-label={t('itemUsesMax')}
-                  title={t('itemUsesMax')}
-                  inputMode="numeric"
-                  value={it.usesMax === null ? '' : String(it.usesMax)}
-                  disabled={!editable}
-                  onCommit={(v) => {
-                    const max = parseCount(v, USES_MAX);
-                    // Neues Maximum ohne Stand: gleich voll.
-                    const cur = latest.current[index]?.uses ?? null;
-                    patch(index, { usesMax: max, ...(cur === null ? { uses: max } : {}) });
-                  }}
-                />
-                {dawnRecharge(it) && (
-                  <span
-                    className="dawn"
-                    role="img"
-                    title={dawnTitle(it)}
-                    aria-label={dawnTitle(it)}
-                  >
-                    🌅
-                  </span>
-                )}
-                {editable && it.uses !== null && (
-                  <>
-                    <button
-                      type="button"
-                      className="icon"
-                      title={t('itemUse')}
-                      aria-label={`${t('itemUse')}: ${it.name}`}
-                      disabled={it.uses <= 0}
-                      onClick={() => patch(index, { uses: Math.max(0, (it.uses ?? 0) - 1) })}
-                    >
-                      −
-                    </button>
-                    {it.usesMax !== null && (
-                      <button
-                        type="button"
-                        className="icon"
-                        title={t('itemRestore')}
-                        aria-label={`${t('itemRestore')}: ${it.name}`}
-                        disabled={it.uses >= it.usesMax}
-                        onClick={() => patch(index, { uses: it.usesMax })}
-                      >
-                        ↺
-                      </button>
-                    )}
-                  </>
-                )}
-              </span>
+            )}
+            {(kind === 'ability' || it.uses !== null || it.usesMax !== null) && (
+              <SheetUses it={it} editable={editable} onChange={(p) => patch(index, p)} />
             )}
             {editable && (
               <button
@@ -424,6 +332,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               it={it}
               editable={editable}
               onChange={(magic) => patchMagic(index, magic)}
+              onCharges={(max) => patch(index, { uses: max, usesMax: max })}
             />
           )}
           <SheetSpell

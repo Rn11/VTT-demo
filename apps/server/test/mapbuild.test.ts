@@ -77,7 +77,7 @@ describe('Karten-Baukasten', () => {
       },
       {
         ...{ kind: 'loot', x: 4, y: 2, name: 'Truhe', coins: 20 },
-        items: [{ name: 'Heiltrank', qty: 2, note: '' }],
+        items: [{ name: 'Heiltrank', qty: 2, note: '', stats: { roll: '2d4+2' } }],
       },
       { kind: 'encounter', x: 3, y: 3, name: 'Wache', groups: [{ entryId: GOBLIN, count: 2 }] },
     ],
@@ -100,7 +100,14 @@ describe('Karten-Baukasten', () => {
       { name: 'Fallgrube', effect: 'trap', visible: false, trap: { dc: 12, armed: true } },
     ]);
     expect(scene.loot).toMatchObject([
-      { title: 'Truhe', state: 'hidden', coins: 20, x: 315, y: 175, items: [{ qty: 2 }] },
+      {
+        title: 'Truhe',
+        state: 'hidden',
+        coins: 20,
+        x: 315,
+        y: 175,
+        items: [{ qty: 2, stats: { roll: '2d4+2' } }],
+      },
     ]);
     expect(scene.doors.find((d) => d.kind === 'secret')).toMatchObject({ findDc: 13 });
     const encounters = c.state.encounters.filter((e) => e.sceneId === sceneId);

@@ -4,7 +4,7 @@ import { exhaustionLevel, exhaustionMode } from './exhaustion';
 import { abilityModifier, fieldBonus, getTemplate } from './sheets';
 import type { Character, Condition } from './types';
 import type { DamageType, Defense } from './damage';
-import { magicValues } from './magic';
+import { magicValues, spellMagic } from './magic';
 import type { SheetItem } from './types';
 
 /**
@@ -231,11 +231,27 @@ export function saveExpression(
 export function spellDc(
   c: Pick<Character, 'values'> & { templateId?: string; items?: readonly SheetItem[] },
 ): number {
+  const magic = spellMagic(c).dc;
   const own = num(c.values['spellDc']);
-  if (own !== null) return own;
+  if (own !== null) return own + magic;
   const values = c.templateId ? magicValues({ ...c, templateId: c.templateId }) : c.values;
   const best = Math.max(
     ...(['int', 'wis', 'cha'] as const).map((k) => abilityModifier(num(values[k]) ?? 10)),
   );
-  return 8 + (num(values['prof']) ?? 0) + best;
+  return 8 + (num(values['prof']) ?? 0) + best + magic;
+}
+
+/** SG eines Eintrags: eigener (Zauberstab der Feuerbälle: 15), sonst der Zauber-SG des Bogens. */
+export const itemSaveDc = (c: Parameters<typeof spellDc>[0], it: Pick<SheetItem, 'save'>): number =>
+  it.save?.dc ?? spellDc(c);
+
+const OWN_DC = /\b(?:SG|DC)\s*\d{1,2}\b/;
+const WEARER_DC = /zauber-sg|spell save dc/i;
+
+/**
+ * Rettungswurf eines Gegenstands, den er anderen aufzwingt: nur mit festem SG oder dem Zauber-SG
+ * des Trägers im Text; „Vorteil auf Rettungswürfe“ allein zählt nicht.
+ */
+export function parseItemSave(text: string): SpellSave | null {
+  return OWN_DC.test(text) || WEARER_DC.test(text) ? parseSave(text) : null;
 }

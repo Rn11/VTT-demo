@@ -1,7 +1,7 @@
 import type { DndClassKey } from './levelup-data';
 
 /**
- * Zauberlisten der Klassen, Grade 0–5 (SRD 5.1, CC BY 4.0): Kompendium-Schlüssel ohne `srd-s-`.
+ * Zauberlisten der Klassen, Grade 0–9 (SRD 5.1, CC BY 4.0): Kompendium-Schlüssel ohne `srd-s-`.
  * Einzige Quelle für Erstellung, Aufstieg und Tausch; den Grad kennt der Kompendium-Eintrag.
  */
 const words = (s: string): readonly string[] => s.trim().split(/\s+/);
@@ -24,6 +24,12 @@ export const CLASS_SPELLS: Partial<Record<DndClassKey, readonly string[]>> = {
     animate-objects awaken dominate-person dream geas greater-restoration hold-monster
     legend-lore mass-cure-wounds mislead modify-memory planar-binding raise-dead scrying seeming
     teleportation-circle
+    eyebite find-the-path guards-and-wards irresistible-dance mass-suggestion
+    programmed-illusion true-seeing
+    arcane-sword etherealness forcecage magnificent-mansion mirage-arcane project-image
+    regenerate resurrection symbol teleport
+    dominate-monster feeblemind glibness mind-blank power-word-stun
+    foresight power-word-kill true-polymorph
   `),
   cleric: words(`
     guidance light mending resistance sacred-flame spare-the-dying thaumaturgy
@@ -41,6 +47,12 @@ export const CLASS_SPELLS: Partial<Record<DndClassKey, readonly string[]>> = {
     locate-creature stone-shape
     commune contagion dispel-evil-and-good flame-strike geas greater-restoration hallow
     insect-plague legend-lore mass-cure-wounds planar-binding raise-dead scrying
+    blade-barrier create-undead find-the-path forbiddance harm heal heroes-feast planar-ally
+    true-seeing word-of-recall
+    conjure-celestial divine-word etherealness fire-storm plane-shift regenerate
+    resurrection symbol
+    antimagic-field control-weather earthquake holy-aura
+    astral-projection gate mass-heal true-resurrection
   `),
   druid: words(`
     druidcraft guidance mending poison-spray produce-flame resistance shillelagh
@@ -58,6 +70,11 @@ export const CLASS_SPELLS: Partial<Record<DndClassKey, readonly string[]>> = {
     antilife-shell awaken commune-with-nature conjure-elemental contagion geas
     greater-restoration insect-plague mass-cure-wounds planar-binding reincarnate scrying
     tree-stride wall-of-stone
+    conjure-fey find-the-path heal heroes-feast move-earth sunbeam transport-via-plants
+    wall-of-thorns wind-walk
+    fire-storm mirage-arcane plane-shift regenerate reverse-gravity
+    animal-shapes antipathy-sympathy control-weather earthquake feeblemind sunburst
+    foresight shapechange storm-of-vengeance true-resurrection
   `),
   paladin: words(`
     bless command cure-wounds detect-evil-and-good detect-magic detect-poison-and-disease
@@ -94,6 +111,12 @@ export const CLASS_SPELLS: Partial<Record<DndClassKey, readonly string[]>> = {
     polymorph stoneskin wall-of-fire
     animate-objects cloudkill cone-of-cold creation dominate-person hold-monster insect-plague
     seeming telekinesis teleportation-circle wall-of-stone
+    chain-lightning circle-of-death disintegrate eyebite globe-of-invulnerability
+    mass-suggestion move-earth sunbeam true-seeing
+    delayed-blast-fireball etherealness finger-of-death fire-storm plane-shift
+    prismatic-spray reverse-gravity teleport
+    dominate-monster earthquake incendiary-cloud power-word-stun sunburst
+    gate meteor-swarm power-word-kill time-stop wish
   `),
   warlock: words(`
     chill-touch eldritch-blast mage-hand minor-illusion poison-spray prestidigitation
@@ -106,6 +129,11 @@ export const CLASS_SPELLS: Partial<Record<DndClassKey, readonly string[]>> = {
     remove-curse tongues vampiric-touch
     banishment blight dimension-door hallucinatory-terrain
     contact-other-plane dream hold-monster scrying
+    circle-of-death conjure-fey create-undead eyebite flesh-to-stone mass-suggestion
+    true-seeing
+    etherealness finger-of-death forcecage plane-shift
+    demiplane dominate-monster feeblemind glibness power-word-stun
+    astral-projection foresight imprisonment power-word-kill true-polymorph
   `),
   wizard: words(`
     acid-splash chill-touch dancing-lights fire-bolt light mage-hand mending message
@@ -131,5 +159,16 @@ export const CLASS_SPELLS: Partial<Record<DndClassKey, readonly string[]>> = {
     creation dominate-person dream geas hold-monster legend-lore mislead modify-memory passwall
     planar-binding scrying seeming telekinesis telepathic-bond teleportation-circle
     wall-of-force wall-of-stone
+    chain-lightning circle-of-death contingency create-undead disintegrate eyebite
+    flesh-to-stone freezing-sphere globe-of-invulnerability guards-and-wards instant-summons
+    irresistible-dance magic-jar mass-suggestion move-earth programmed-illusion sunbeam
+    true-seeing wall-of-ice
+    arcane-sword delayed-blast-fireball etherealness finger-of-death forcecage
+    magnificent-mansion mirage-arcane plane-shift prismatic-spray project-image
+    reverse-gravity sequester simulacrum symbol teleport
+    antimagic-field antipathy-sympathy clone control-weather demiplane dominate-monster
+    feeblemind incendiary-cloud maze mind-blank power-word-stun sunburst
+    astral-projection foresight gate imprisonment meteor-swarm power-word-kill
+    prismatic-wall shapechange time-stop true-polymorph weird wish
   `),
 };

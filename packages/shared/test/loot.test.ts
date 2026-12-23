@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LOOT_NOTE_MAX,
   clientMessage,
   addLoot,
   lootFromSheet,
@@ -57,14 +58,16 @@ describe('Beute', () => {
       templateId: 'dnd5e',
       values: { gold: '12' },
       items: [
-        item({ qty: 2, note: 'x'.repeat(400) }),
+        item({ qty: 2, note: 'x'.repeat(LOOT_NOTE_MAX + 100) }),
         item({ kind: 'ability', name: 'Feuerball' }),
         item({ name: ' ' }),
       ],
     };
     const loot = lootFromSheet(c);
     expect(loot.coins).toBe(12);
-    expect(loot.items.map((i) => [i.name, i.qty, i.note.length])).toEqual([['Dolch', 2, 300]]);
+    expect(loot.items.map((i) => [i.name, i.qty, i.note.length])).toEqual([
+      ['Dolch', 2, LOOT_NOTE_MAX],
+    ]);
     const msg = {
       type: 'loot.save',
       sceneId: 's',

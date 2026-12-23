@@ -43,6 +43,16 @@ export function freeSlots(values: Values, min: number): SpellSlot[] {
   return spellSlots(values).filter((s) => s.level >= min && s.left > 0);
 }
 
+/** Höchste Kosten eines Einsatzes in Ladungen. */
+export const USES_COST_MAX = 50;
+
+/** Ladungen je Einsatz aus dem Text („Feuerball kostet 3 Ladungen“); erste Angabe gilt. */
+export function parseUsesCost(text: string): number | undefined {
+  const m = /\bkostet (\d{1,2}) Ladungen|\bcosts (\d{1,2}) charges/i.exec(text);
+  const n = m ? Number(m[1] ?? m[2]) : 0;
+  return n > 1 && n <= USES_COST_MAX ? n : undefined;
+}
+
 /** Verbrauchsgüter ohne Ladungen: Tränke, Schriftrollen, Bomben, Gifte … */
 const CONSUMABLE =
   /trank|potion|elixier|elixir|schriftrolle|\bscroll\b(?! case)|granate|grenade|bombe\b|\bbomb\b|alchemistenfeuer|alchemist's fire|weihwasser|holy water|\bgift\b|\bpoison\b|phiole|\bvial\b|verbrauch|consumable/i;
@@ -72,7 +82,7 @@ export function ammoIndex(items: readonly SheetItem[], weapon: SheetItem): numbe
 
 /** Was ein Wurf dieses Eintrags verbraucht. */
 export type UseCost =
-  | { kind: 'uses' }
+  | { kind: 'uses'; n: number }
   | { kind: 'qty' }
   | { kind: 'ammo'; index: number }
   | { kind: 'slot'; min: number };
@@ -82,7 +92,7 @@ export type UseCost =
  * Bogen Plätze führt), Munition (Fernkampfwaffe mit Munition im Inventar), Anzahl (Verbrauchsgut).
  */
 export function useCost(c: Sheet, it: SheetItem): UseCost | null {
-  if (it.uses !== null && !it.weapon) return { kind: 'uses' };
+  if (it.uses !== null && !it.weapon) return { kind: 'uses', n: it.usesCost ?? 1 };
   if (it.kind === 'ability') {
     const level = it.level ?? 0;
     return level >= 1 && SLOT_TEMPLATES.has(c.templateId) && spellSlots(c.values).length
@@ -109,7 +119,7 @@ export function canUse(c: Sheet, it: SheetItem): boolean {
   if (!cost) return true;
   switch (cost.kind) {
     case 'uses':
-      return (it.uses ?? 0) > 0;
+      return (it.uses ?? 0) >= cost.n;
     case 'qty':
       return it.qty > 0;
     case 'ammo':
@@ -146,8 +156,8 @@ export function spendUse(c: Sheet, use: ItemUse): Spent {
   if (!cost) return { items: c.items, values: c.values };
   switch (cost.kind) {
     case 'uses':
-      if ((it.uses ?? 0) <= 0) throw new UseError('noUses');
-      return { items: set(idx, { uses: it.uses! - 1 }), values: c.values };
+      if ((it.uses ?? 0) < cost.n) throw new UseError('noUses');
+      return { items: set(idx, { uses: it.uses! - cost.n }), values: c.values };
     case 'qty':
       if (it.qty <= 0) throw new UseError('noUses');
       return { items: set(idx, { qty: it.qty - 1 }), values: c.values };

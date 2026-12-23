@@ -100,6 +100,10 @@ Ist eine Tür verschlossen, erfährst du es beim ersten Klick. Lässt die SL ein
 
 Fackeln, Kerzen und Laternen brennen ab: Eigene Figur anklicken, bei **Anzünden** die Quelle wählen. Verbraucht wird eine Fackel oder Kerze aus deinem Bogen, bei der Laterne eine Flasche Öl. Die Restzeit steht über der Figur; **Löschen** hebt sie auf, wieder anzünden kostet dann nichts. Kurz vor Ende meldet es der Chat.
 
+### Erkundungsrunden
+
+Lässt die SL außerhalb des Kampfes reihum handeln, zeigt eine Leiste über der Karte, wer dran ist. Bist du es, bekommst du einen Hinweis; **Zug beenden** gibt an die nächste Figur weiter. Waren alle dran, vergeht Spielzeit.
+
 ### Spielzeit, Uhren und Kartenstapel
 
 Blendet die SL die Spielzeit ein, steht in der Kopfleiste Tag und Uhrzeit der Spielwelt. Hat sie einen Kalender eingerichtet, öffnet ein Klick darauf das Monatsblatt mit Mondphasen und freigegebenen Einträgen. Über der Karte stehen außerdem Fortschrittsuhren und Kartenstapel, wenn die SL sie freigibt. Dürft ihr sie füllen oder ziehen, reicht ein Klick. Eine verdeckt gezogene Karte sehen nur du und die SL.

@@ -1,5 +1,6 @@
 import type { CellSpec } from './cells';
 import type { Travel } from './travel';
+import type { Crawl, CrawlRules } from './crawl';
 import type { OwnRights, PlayerRights } from './rights';
 import type { Health, NameSlot, TokenKnowledge } from './knowledge';
 import type { DamageDefenses } from './damage';
@@ -151,6 +152,8 @@ export interface Scene {
   areas?: SpellArea[];
   /** Überlandkarte: Gelände, Tempo, Begegnungen (siehe travel.ts); Spieler sehen es nicht. */
   travel?: Travel;
+  /** Erkundungsrunden: Dauer und Begegnungen (siehe crawl.ts); Spieler sehen es nicht. */
+  crawl?: CrawlRules;
 }
 
 /** Kreis magischer Dunkelheit in Kartenpixeln. */
@@ -344,11 +347,13 @@ export interface SheetItem {
   /** Verbleibende / maximale Nutzungen (Zauberplätze, Ladungen); null = unbegrenzt. */
   uses: number | null;
   usesMax: number | null;
+  /** Ladungen je Einsatz (Stab des Feuers: Feuerball kostet 3); fehlt = 1. */
+  usesCost?: number;
   /** Waffe: Angriffsattribut (`finesse` = besseres von ST/GE); fehlt = keine Waffe. */
   weapon?: WeaponAbility;
   /** Waffe in Call of Cthulhu/Delta Green; fehlt = aus der Kurzinfo gelesen. */
   percent?: PercentWeapon;
-  /** Zauber mit Rettungswurf (SG vom Bogen); fehlt = ohne Rettungswurf. */
+  /** Zauber oder magischer Gegenstand mit Rettungswurf; ohne `dc` gilt der SG vom Bogen. */
   save?: SpellSave;
   /** Waffe: Zusatzwirkung bei Treffer (Gift, Lähmung …). */
   onHit?: AttackRider;
@@ -606,6 +611,8 @@ export interface Snapshot {
   messages: Message[];
   audio: AudioState;
   combat: Combat;
+  /** Erkundungsrunden (null = keine), je Empfänger gefiltert. */
+  crawl: Crawl | null;
   /** Spielzeit (Spieler: null, solange die SL sie nicht einblendet). */
   time: GameTime | null;
   /** Kalender der Spielwelt; Spieler nur mit eingeblendeter Spielzeit und freigegebenen Einträgen. */
@@ -693,6 +700,7 @@ export type ServerMessage =
   | { type: 'ruler'; from: string; sceneId: string; line: RulerLine | null }
   | { type: 'pointer'; from: string; sceneId: string; at: { x: number; y: number } | null }
   | { type: 'combat'; state: Combat }
+  | { type: 'crawl'; state: Crawl | null }
   /** Abgeschlossene Bewegung: Figur gleitet die Punkte ab (Start bis Ziel; undo = Rücknahme). */
   | { type: 'tokenPath'; id: string; points: { x: number; y: number }[]; undo: boolean }
   | { type: 'time'; state: GameTime | null }
