@@ -1,5 +1,7 @@
 import {
   DYING,
+  FRESH_WOUND,
+  STEADY,
   MAJOR_WOUND,
   fieldNumber,
   percentSystem,
@@ -14,6 +16,7 @@ import {
 import { setSheetCondition, type ConditionCtx } from './conditions';
 import { sheetNumber } from './hplink';
 import { getOne, toCharacter, toToken } from './repo';
+import { lapseTreatment } from './reroll';
 
 /**
  * Wunden in Call of Cthulhu und Delta Green nach einer TP-Änderung: schwere Wunde mit
@@ -77,7 +80,8 @@ const DG_AWAKE_ABOVE = 2;
 function recover(ctx: ConditionCtx, c: Character, before: number, after: number): void {
   const limit = c.templateId === 'deltagreen' ? DG_AWAKE_ABOVE : 0;
   if (before > limit || after <= limit) return;
-  if (c.values[DYING] === true) writeValues(ctx, c.id, { [DYING]: false });
+  if (c.values[DYING] === true || c.values[STEADY] === true)
+    writeValues(ctx, c.id, { [DYING]: false, [STEADY]: false });
   setSheetCondition(ctx, c.id, 'unconscious', false);
 }
 
@@ -94,6 +98,13 @@ export function woundAfterHp(
   const after = sheetNumber(c.values['hp']);
   if (after === null) return;
   if (damage <= 0) return recover(ctx, c, before, after);
+  writeValues(ctx, c.id, FRESH_WOUND);
+  lapseTreatment(ctx, c.id);
+  if (c.values[STEADY] === true) {
+    writeValues(ctx, c.id, { [STEADY]: false, [DYING]: true });
+    announce(ctx, c, 'logWoundDying', 'liegt im Sterben.');
+    return;
+  }
   if (before <= 0) return;
   const w = woundOf(c, before, after, damage);
   if (w.state === 'dead') {

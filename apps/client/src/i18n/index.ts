@@ -3,6 +3,7 @@ import {
   germanExpression,
   type CompareOp,
   type DiceTerm,
+  CARE_PLACES,
   PURSUITS,
   boutText,
   mindTable,
@@ -138,6 +139,10 @@ function codedParams(key: string, params: MessageI18n['params']): MessageI18n['p
     case 'logMindTrait': {
       const trait = mindTable(String(params['templateId']))?.[String(params['trait'])];
       return trait ? { trait: pick(trait.name), text: pick(trait.text) } : { text: '' };
+    }
+    case 'logCare': {
+      const place = CARE_PLACES.find((p) => p === params['place']);
+      return place ? { place: t(`care_${place}`) } : {};
     }
     case 'logDowntime':
     case 'logDowntimeFor': {

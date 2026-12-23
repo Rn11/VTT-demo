@@ -58,6 +58,15 @@ function withBond(c: Sheet, bond: Bond, value: number): string {
     .join('\n');
 }
 
+/** Alle Bindungen sinken um `n` (Gewöhnung an Gewalt), nie unter 0. */
+export function hurtBonds(c: Sheet, n: number): Values {
+  const text = bondsOf(c).reduce(
+    (t, b) => withBond({ ...c, values: { ...c.values, [BONDS]: t } }, b, Math.max(0, b.value - n)),
+    bondText(c),
+  );
+  return text ? { [BONDS]: text } : {};
+}
+
 const stat = (c: Sheet, key: string): number => Math.max(0, fieldNumber(c.values[key]) ?? 0);
 
 /** Lässt sich dieser Verlust (noch) auf eine Bindung abwälzen? Nur der letzte Stand des Bogens zählt. */
@@ -184,7 +193,8 @@ export interface DowntimeResult {
 
 type Outcome = 'fumble' | 'fail' | 'success' | 'crit';
 
-function outcomeOf(total: number, target: number): Outcome {
+/** Ausgang eines Prozentwurfs in Delta Green samt Patzer. */
+export function dgOutcome(total: number, target: number): Outcome {
   const level = duelLevel(DG, total, target);
   if (level > 0) return level === 4 ? 'crit' : 'success';
   return total >= 100 || total % 11 === 0 ? 'fumble' : 'fail';
@@ -215,7 +225,7 @@ export function spendDowntime(c: Sheet, x: DowntimeChoice, rng: Rng): DowntimeRe
             ? stat(c, trained!.key) * (trained!.underMul ?? 1)
             : san;
   const roll = target === null ? null : rollDice('d100', rng);
-  const outcome = roll && outcomeOf(roll.total, target!);
+  const outcome = roll && dgOutcome(roll.total, target!);
   const good = outcome === 'crit' || outcome === 'success';
 
   let sanDelta = 0;

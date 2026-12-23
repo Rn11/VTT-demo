@@ -2,6 +2,7 @@ import { useShallow } from 'zustand/react/shallow';
 import {
   checkField,
   groupOutcome,
+  type AidKind,
   type CheckOutcome,
   type CheckResult,
   type CheckTarget,
@@ -34,6 +35,13 @@ const DEED: Record<DoorDeed, TextKey> = {
   force: 'deedForce',
   search: 'deedSearch',
   disarm: 'deedDisarm',
+};
+/** Hilfe am Verletzten. */
+const TREAT: Record<AidKind, TextKey> = {
+  firstAid: 'aidFirstAid',
+  medicine: 'aidMedicine',
+  stabilize: 'aidStabilize',
+  kit: 'aidKit',
 };
 const FOUND: Partial<Record<CheckOutcome, TextKey>> = {
   success: 'deedFound',
@@ -117,6 +125,10 @@ export function CheckLog({ messageId, check, label }: Props) {
             <>🔮 {t('sdCastTitle', { name: check.spell.name, tier: check.spell.tier })}</>
           ) : check.power ? (
             <>🔮 {t('mbPowerTitle', { name: check.power.name })}</>
+          ) : check.treat ? (
+            <>
+              🩹 {t(TREAT[check.treat])}: {check.aid}
+            </>
           ) : check.aid !== undefined ? (
             <>🩹 {t('sdStabilize', { name: check.aid })}</>
           ) : check.deed ? (
@@ -138,6 +150,7 @@ export function CheckLog({ messageId, check, label }: Props) {
           {check.blind && <> · 🔒 {t('checkBlind')}</>}
           {check.group && <> · {t('checkGroup')}</>}
           {check.tens !== undefined && <> · {tensText(check.tens)}</>}
+          {check.stress && <> · {t(`stress_${check.stress}`)}</>}
           {check.sanity && (
             <>
               {' · '}

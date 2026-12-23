@@ -41,6 +41,8 @@ export interface SanityApplied {
   bpBefore?: number;
   /** Stand vor dem Wurf (Delta Green): Der Verlust kann größer gewesen sein. */
   sanBefore?: number;
+  /** Abgestumpft (Delta Green, adapt.ts): Der Wurf gelang ohne Rücksicht auf die Würfel. */
+  adapted?: true;
   /** Auf eine Bindung abgewälzt (schon vom Verlust abgezogen). */
   bonded?: number;
   /** Ausgewürfelte Störung (madness-data.ts). */
@@ -105,8 +107,10 @@ export function applySanity(
   total: number,
   target: number,
   rng: Rng,
+  /** An diese Art Schrecken gewöhnt: gelingt immer. */
+  adapted = false,
 ): { values: Character['values']; result: SanityApplied } {
-  const success = total <= target;
+  const success = adapted || total <= target;
   const expr = success ? loss.success : loss.fail;
   const fumble = c.templateId === 'coc7' && percentileOutcome(total, target) === 'fumble';
   const roll = fumble ? maxRoll(expr) : rollDice(expr, rng);
@@ -130,6 +134,7 @@ export function applySanity(
       sanAfter,
       notes,
       ...(breakingPoint !== undefined ? { breakingPoint } : {}),
+      ...(adapted ? { adapted: true as const } : {}),
       ...(dg ? { bpBefore, sanBefore: target } : {}),
     },
   };

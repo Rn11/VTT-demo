@@ -1,6 +1,7 @@
 import {
   DAY,
   DOWNTIME,
+  adaptAfter,
   MIND_TRAITS,
   bondNamed,
   canProject,
@@ -18,6 +19,8 @@ import {
   type ClientMessage,
   type Message,
   type Rng,
+  type SanityApplied,
+  type StressKind,
 } from '@vtt/shared';
 import { ActionError } from './actions';
 import type { ConditionCtx } from './conditions';
@@ -145,6 +148,33 @@ function spend(ctx: BondCtx, msg: Extract<BondMessage, { type: 'downtime.spend' 
     about: c.id,
     target,
     characterName: roll ? c.name : null,
+  });
+}
+
+/** Gewöhnung nach einem Stabilitätswurf (Regeln: shared/adapt.ts). */
+export function afterStress(
+  ctx: ConditionCtx,
+  characterId: string,
+  kind: StressKind,
+  sanity: SanityApplied,
+  blind: boolean,
+  rng: Rng,
+): void {
+  const c = loadSheet(ctx, characterId);
+  const step = c && adaptAfter(c, kind, sanity, rng);
+  if (!c || !step) return;
+  writeSheet(ctx, c, step.values);
+  if (step.cost === undefined) return;
+  const what = kind === 'violence' ? 'Gewalt' : 'Hilflosigkeit';
+  ctx.post({
+    kind: 'system',
+    text: `${c.name} hat sich an ${what} gewöhnt (−${step.cost}).`,
+    i18n: { key: `logAdapted_${kind}`, params: { name: c.name, n: step.cost } },
+    roll: null,
+    hidden: blind || c.ownerPlayerId === null,
+    about: c.id,
+    characterName: null,
+    target: null,
   });
 }
 
