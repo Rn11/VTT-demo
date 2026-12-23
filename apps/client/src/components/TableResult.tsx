@@ -4,7 +4,9 @@ import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { diceExpr, t } from '../i18n';
+import { isNpcTable } from '../lib/npc';
 import { Icon } from './Icon';
+import { NpcFromTable } from './NpcFromTable';
 
 interface Props {
   table: RollTable;
@@ -83,6 +85,9 @@ export function TableResult({ table, onReroll }: Props) {
           {t('tableDiscard')}
         </button>
       </div>
+      {isNpcTable(table.name) && (
+        <NpcFromTable key={resultId} result={result} onDone={() => setResult(null)} />
+      )}
     </div>
   );
 }

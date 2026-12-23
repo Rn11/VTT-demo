@@ -827,6 +827,15 @@ Dient dieselbe Datei als Karte unter Nebel, sehen Spieler sie auch hier nicht.
 - Oben erscheint bei dir „Bühne: …“ mit **Für alle schließen**. Wer später dazukommt, sieht das offene Bild auch.
 - Kartenleiste, Knopf **Ansicht aller auf meinen Ausschnitt**: zieht alle Spieler auf deinen Kartenausschnitt samt Zoom (wie Umschalt+Doppelklick, nur mit Zoom).
 
+### NSC im Gespräch
+
+- **Sprechblase:** Spricht eine Figur (Auswahl **Ich spiele als**), steht der Text kurz über ihr auf der Karte. Das gilt auch für die Charaktere der Spieler. Langes ist gekürzt, ganz steht es im Protokoll.
+- **Schnellwechsel:** Über dem Chatfeld stehen die NSC der gezeigten Szene. Ein Klick wählt den Sprecher, ein zweiter spricht wieder als Spielleitung. Verborgene Figuren sind gestrichelt.
+- **Groß zeigen:** Solange der Knopf gedrückt ist, erscheint das Gesagte statt als Blase groß mit Bild und Namen unten auf der Karte. Es verschwindet nach der Lesezeit; jeder kann es bei sich vorher schließen.
+- Wer die Zeile im Protokoll nicht liest (Flüstern, andere Szene), sieht nichts davon. Fremde Sprachen und unbekannte Namen erscheinen wie im Protokoll. Über verborgenen Figuren sehen Spieler keine Blase, groß gezeigt fehlt ihr Bild.
+- Neue NSC samt Figur legt der Knopf **🎲 NSC** in den [Zufallstabellen](Zufallstabellen.md) an.
+- Abschalten je Gerät: oben rechts **Mehr**, **Sprechblasen und Gesprächsbild zeigen**.
+
 ## Spielerverwaltung
 
 Der Reiter **Spieler** ist deine Zentrale.

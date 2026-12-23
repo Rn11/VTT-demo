@@ -2893,6 +2893,19 @@ export const de = {
   surpriseNpcs: 'NSC überrascht',
   combatHelpGm:
     'Initiative eintragen oder 🎲 würfeln, dann „Kampf beginnen“. Für Monster 🗣️ wählen und im Protokoll würfeln – der Wurf erscheint unter dem Monsternamen.',
+  appSpeech: 'Sprechblasen und Gesprächsbild zeigen',
+  npcSwitch: 'NSC dieser Szene',
+  npcHidden: '{name} (verborgen: Spieler sehen keine Sprechblase)',
+  talkBig: 'Groß zeigen',
+  talkBigHint:
+    'Was die gewählte Figur sagt, erscheint groß mit Porträt und Namen unten im Bild statt als Sprechblase.',
+  npcCreate: 'NSC anlegen',
+  npcCreateName: 'Name des NSC',
+  npcCreateSheet: 'Bogen anlegen',
+  npcCreateFigure: 'Bogen und Figur',
+  npcCreateFigureHint:
+    'Setzt die Figur in die Bildmitte. Mit dem Häkchen „Verdeckt“ ist sie für Spieler noch verborgen.',
+  npcNote: 'Notiz',
   speakerFigures: 'Figuren auf der Karte',
   expand: 'Aufklappen',
   collapse: 'Einklappen',

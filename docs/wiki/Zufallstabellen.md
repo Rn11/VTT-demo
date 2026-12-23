@@ -29,6 +29,8 @@ Nichts passiert
 - **Hinzufügen** übernimmt die Tabelle samt ihren Bausteinen (z. B. „NSC: Beruf“) ins Abenteuer. Danach gehört sie dir: ändern, ergänzen, löschen. Tabellen, die es unter diesem Namen schon gibt, bleiben unberührt.
 - **Würfeln** übernimmt sie bei Bedarf und würfelt gleich verdeckt.
 - Der Knopf **🎲 NSC** oben im Reiter würfelt mit einem Klick eine ganze Person aus.
+  - **Bogen anlegen** macht daraus einen NSC-Bogen in der Vorlage der Runde, der gewürfelte Text steht als Notiz darin. Der Name lässt sich vorher ändern.
+  - **Bogen und Figur** setzt zusätzlich eine Figur in die Bildmitte. Mit dem Häkchen **Verdeckt** ist sie für Spieler noch verborgen.
 - Die Texte kommen in der Sprache der Oberfläche.
 
 ## Ohne Zurücklegen

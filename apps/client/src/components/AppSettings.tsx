@@ -4,6 +4,7 @@ import { askInstall, isIos, isStandalone, isTouch, useInstall } from '../lib/ins
 import { enableNotify, isGranted, notifyProblem, useNotify } from '../lib/notify';
 import { useGame } from '../lib/store';
 import { canKeepAwake, useKeepAwake } from '../lib/wakeLock';
+import { useSpeechShown } from '../lib/speech';
 import { t } from '../i18n';
 
 function Switch(props: { label: string; on: boolean; onChange: (on: boolean) => void }) {
@@ -79,6 +80,7 @@ function NotifySwitch({ isGm }: { isGm: boolean }) {
 export function AppSettings() {
   const awake = useKeepAwake();
   const alert = useAlertSignal();
+  const speech = useSpeechShown();
   // Hinweise bekommt, wer eigene Figuren führt, und die SL bei der X-Karte.
   const isGm = useGame((s) => s.me?.role === 'gm');
   const plays = useGame((s) => !s.me?.spectator);
@@ -87,6 +89,7 @@ export function AppSettings() {
       <InstallHint />
       <FullscreenSwitch />
       {canKeepAwake() && <Switch label={t('appKeepAwake')} on={awake.on} onChange={awake.set} />}
+      <Switch label={t('appSpeech')} on={speech.on} onChange={speech.set} />
       {plays && (
         <>
           <Switch label={t(isGm ? 'appAlertGm' : 'appAlert')} on={alert.on} onChange={alert.set} />
