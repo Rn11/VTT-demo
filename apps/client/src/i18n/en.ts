@@ -1325,6 +1325,13 @@ export const en: Dict = {
   hpHalfHint: 'Half damage (rounded down) to {n} token(s), e.g. successful save',
   hpHealHint: 'Healing for {n} token(s), up to their maximum',
   hpSelectHint: 'Shift+click or Shift+drag (frame) selects several tokens.',
+  healRollHint: 'Heals {names}; apply it with one click in the log.',
+  healRollSelf:
+    'Heals yourself. To heal others, click their token first (Shift+click for several).',
+  healApply: 'Apply +{n}',
+  healApplyAll: 'All +{n}',
+  healApplyHint: '{name}: heal {n} HP, up to the maximum',
+  healApplied: 'healed',
   attackTarget: 'Target: {names}',
   quickAttack: 'Attack',
   quickOnTarget: 'on target',

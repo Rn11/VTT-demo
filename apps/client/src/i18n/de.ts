@@ -1335,6 +1335,13 @@ export const de = {
   hpHalfHint: 'Halber Schaden (abgerundet) auf {n} Figur(en), z. B. Rettungswurf geschafft',
   hpHealHint: 'Heilung auf {n} Figur(en), höchstens bis zum Maximum',
   hpSelectHint: 'Umschalt+Klick oder Umschalt+Ziehen (Rahmen) wählt mehrere Figuren.',
+  healRollHint: 'Heilt {names}; im Protokoll mit einem Klick anwenden.',
+  healRollSelf:
+    'Heilt dich selbst. Für andere erst ihre Figur anklicken (Umschalt+Klick: mehrere).',
+  healApply: 'Anwenden +{n}',
+  healApplyAll: 'Alle +{n}',
+  healApplyHint: '{name}: {n} LP heilen, höchstens bis zum Maximum',
+  healApplied: 'geheilt',
   attackTarget: 'Ziel: {names}',
   quickAttack: 'Angriff',
   quickOnTarget: 'auf Ziel',

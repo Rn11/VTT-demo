@@ -38,6 +38,7 @@ import { PopoutButton } from './PopoutButton';
 import { HpButtons, hpTargets } from './HpQuick';
 import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
+import { HealLog } from './HealLog';
 import { DuelLevel, DuelOpen } from './DuelLog';
 import { AidButtons } from './AidButtons';
 import { DeathSaveButton } from './DeathSaveButton';
@@ -253,6 +254,8 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           <RollBody m={m} />
           {m.attack ? (
             <AttackLog messageId={m.id} attack={m.attack} />
+          ) : m.heal ? (
+            <HealLog m={m} />
           ) : m.save || countsSuccesses(m.roll) || isCheckRoll(m.roll) ? null : (
             <RollHp total={m.roll.total} />
           )}

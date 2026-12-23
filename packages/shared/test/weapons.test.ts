@@ -127,6 +127,7 @@ describe('itemQuickRolls / Inventar im Kampf', () => {
         expression: '2d4+2',
         use: { item: 'Heiltrank' },
         usable: true,
+        heal: true,
       },
     ]);
   });

@@ -51,6 +51,7 @@ export * from './compendium-i18n';
 export { creatureSheetValues } from './compendium-systems';
 export * from './creature-edit';
 export * from './portraits';
+export * from './heal';
 export * from './hp';
 export * from './attack';
 export * from './weapons';

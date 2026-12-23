@@ -1,3 +1,4 @@
+import { healSchema } from './heal';
 import { z } from 'zod';
 import { applyAdvantage, type Rng, type RollResult } from './dice';
 import { attackD20 } from './attack';
@@ -189,6 +190,8 @@ export const sdMessages = [
   /** Shadowdark: Zauberprobe; der Server rechnet Bonus und SG vom Bogen. */
   z.object({
     type: z.literal('spell.check'),
+    /** Heilender Zauber: wen er heilt; leer = sich selbst. */
+    heal: healSchema.optional(),
     as: id,
     item: z.string().min(1).max(80),
     hidden: z.boolean().optional(),

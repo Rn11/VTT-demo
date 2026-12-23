@@ -152,6 +152,7 @@ export function noteUnknown(
     ...(m.attack ? { attack: { ...m.attack, targets: flag(m.attack.targets) } } : {}),
     ...(m.save ? { save: { ...m.save, targets: flag(m.save.targets) } } : {}),
     ...(m.hp ? { hp: { ...m.hp, targets: flag(m.hp.targets) } } : {}),
+    ...(m.heal ? { heal: { ...m.heal, targets: flag(m.heal.targets) } } : {}),
     ...(masked.length ? { masked } : {}),
   };
 }
@@ -161,7 +162,7 @@ const named = <T extends { name: string; unknown?: boolean }>({ unknown, ...x }:
 
 /** Nachricht für Spieler: unbekannte Namen ersetzen, Vermerke darüber entfernen. */
 export function hideUnknown({ masked = [], ...m }: Message): Message {
-  const { attack, save, hp, reactions, i18n } = m;
+  const { attack, save, hp, heal, reactions, i18n } = m;
   const by = reactions?.countered;
   const slots = masked.filter((x) => x !== 'speaker');
   const hidden = Object.fromEntries(slots.map((x) => [x, UNKNOWN_NAME]));
@@ -170,6 +171,7 @@ export function hideUnknown({ masked = [], ...m }: Message): Message {
     ...(attack ? { attack: { ...attack, targets: attack.targets.map(named) } } : {}),
     ...(save ? { save: { ...save, targets: save.targets.map(named) } } : {}),
     ...(hp ? { hp: { ...hp, targets: hp.targets.map(named) } } : {}),
+    ...(heal ? { heal: { ...heal, targets: heal.targets.map(named) } } : {}),
     ...(by
       ? {
           reactions: {

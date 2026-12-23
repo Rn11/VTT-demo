@@ -22,6 +22,7 @@ import { setSheetCondition, type ConditionCtx } from './conditions';
 import { tx, type Db } from './db';
 import { sdAfterUndo } from './sdDying';
 import { mbAfterUndo } from './mbBroken';
+import { isAlly, reopenHeal } from './heal';
 import { mbNoteApplied } from './mbDamage';
 import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
 import { linkedTokens, sheetNumber } from './hplink';
@@ -452,6 +453,8 @@ function mayUndo(ctx: ConditionCtx, viewer: Viewer, m: Message, log: HpLog): boo
   return log.targets.every(({ tokenId }) => {
     const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
     if (t?.ownerPlayerId === viewer.playerId) return true;
+    // Heilung aus dem eigenen Wurf: auch an Verbündeten.
+    if (t && log.source && isAlly(ctx, t)) return true;
     // Bogen ohne Figur steht mit seiner eigenen ID im Protokoll.
     const sheet = t ? t.characterId : tokenId;
     const c = sheet ? getOne(ctx.db, 'characters', toCharacter, sheet, ctx.advId) : null;
@@ -489,6 +492,11 @@ export function undoHp(ctx: RevertCtx & { viewer: Viewer }, messageId: string): 
     },
   );
   mbNoteApplied(ctx, log.source);
+  reopenHeal(
+    ctx,
+    log.source,
+    log.targets.map((x) => x.tokenId),
+  );
 }
 
 /** Was sich vom Gemerkten noch zurücknehmen lässt; `stale` = Gestalt gewechselt oder Figur weg. */
