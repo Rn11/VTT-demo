@@ -1,4 +1,5 @@
 import type {
+  PlayingLoop,
   Character,
   HpLog,
   CheckResult,
@@ -609,6 +610,20 @@ function meFor(viewer: Viewer): Me {
     ...(viewer.spectator ? { spectator: true as const } : {}),
     ...(viewer.preview ? { preview: viewer.playerId } : {}),
   };
+}
+
+/** Schleifen des Klangbretts: SL alle, Spieler nur die ihrer Szene, ohne Kachel und Szene. */
+export function loopsFor(
+  viewer: Viewer,
+  loops: readonly Required<PlayingLoop>[],
+  activeSceneId: string | null,
+  sceneOf: (playerId: string) => string | null,
+): PlayingLoop[] {
+  if (viewer.role === 'gm') return [...loops];
+  const own = sceneOf(viewer.playerId);
+  return loops
+    .filter((l) => (l.sceneId ?? activeSceneId) === own)
+    .map(({ id, assetId, volume }) => ({ id, assetId, volume }));
 }
 
 export function buildSnapshot(

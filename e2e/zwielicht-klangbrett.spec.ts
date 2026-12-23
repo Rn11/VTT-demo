@@ -83,6 +83,38 @@ test('Klangbrett und Ton je Teilgruppe', async ({ browser, baseURL }) => {
   await targets.getByRole('button', { name: 'Gruppe' }).click();
   await expect(music).toContainText('Gerade läuft nichts.');
 
+  // Einzelnes Geräusch abbrechen: verklingt bei Alex.
+  const running = gm.getByTestId('running-sounds');
+  const stop = running.getByRole('button', { name: 'Donner stoppen' });
+  await expect(stop).toHaveCount(3);
+  await stop.first().click();
+  await expect.poll(() => count(thunder)).toBe(1);
+  await running.getByRole('button', { name: 'Alle stoppen' }).click();
+  await expect.poll(() => count(thunder)).toBe(0);
+  await expect(running).toHaveCount(0);
+
+  // Kachel in Schleife für die Gruft: Klick an, Taste aus; nach dem Neuladen läuft sie bei Alex weiter.
+  await gm.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await tile.click();
+  await dialog.getByLabel(/In Schleife/).check();
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(dialog).toBeHidden();
+  await gm.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await targets.getByRole('button', { name: 'Gruft (Alex)' }).click();
+  await tile.click();
+  await expect(tile).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => count(thunder)).toBe(1);
+  await player.reload();
+  await player.getByRole('tab', { name: 'Musik' }).click();
+  await player
+    .getByRole('button', { name: /Ton an/ })
+    .first()
+    .click();
+  await expect.poll(() => count(thunder)).toBe(1);
+  await gm.keyboard.press('Shift+D');
+  await expect(tile).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => count(thunder)).toBe(0);
+
   // Zurück zur Gruppe: Die Musik der Gruft blendet aus, die Auswahl verschwindet.
   await gm.getByRole('tab', { name: 'Spieler' }).click();
   await gm.getByTestId('player-scene').selectOption('');
