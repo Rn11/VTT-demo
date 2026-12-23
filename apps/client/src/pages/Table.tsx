@@ -2,6 +2,8 @@ import { TableNotes } from '../components/TableNotes';
 import { ReleaseNotes, VersionButton } from '../components/ReleaseNotes';
 import { RulesDialog } from '../components/RulesDialog';
 import { StageOverlay } from '../components/StageOverlay';
+import { TableScreenDialog } from '../components/TableScreenDialog';
+import { isTableScreen, useTableDevice } from '../lib/tableScreen';
 import {
   useCallback,
   useEffect,
@@ -174,7 +176,15 @@ function MoreMenu({ onHelp, onNews }: { onHelp: () => void; onNews: () => void }
 }
 
 /** Zuschauer (Bildschirm am Tisch, Stream): Rolle anzeigen, Karte auf ganze Breite schalten. */
-function SpectatorControls({ wide, onWide }: { wide: boolean; onWide: (on: boolean) => void }) {
+function SpectatorControls({
+  wide,
+  onWide,
+  onTable,
+}: {
+  wide: boolean;
+  onWide: (on: boolean) => void;
+  onTable: () => void;
+}) {
   return (
     <>
       <span className="badge" title={t('spectatorHint')} data-testid="spectator-badge">
@@ -187,6 +197,9 @@ function SpectatorControls({ wide, onWide }: { wide: boolean; onWide: (on: boole
         onClick={() => onWide(!wide)}
       >
         {t('mapOnly')}
+      </button>
+      <button type="button" className="secondary small" onClick={onTable}>
+        <Icon name="stage" /> {t('tableScreen')}
       </button>
     </>
   );
@@ -504,6 +517,9 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   const spectator = useGame((s) => s.me?.spectator === true);
   const preview = useGame((s) => s.me?.preview);
   const [wide, setWide] = useState(false);
+  const [tableSetup, setTableSetup] = useState(false);
+  const device = useTableDevice((s) => s.device);
+  const asTable = useGame((s) => isTableScreen(s.me, device));
   const [searching, setSearching] = useState(false);
   const openSearch = useCallback(() => setSearching(true), []);
   // Verweis im Text angeklickt: Das Ziel liegt in der Seitenleiste.
@@ -533,21 +549,27 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   if (waiting) return <div className="center-msg">{waiting}</div>;
 
   return (
-    <div className={preview ? 'table previewing' : 'table'}>
+    <div className={preview ? 'table previewing' : asTable ? 'table table-screen' : 'table'}>
       <PreviewBar />
       <SafetyBar />
       <ReturnBar />
-      <TopBar
-        onHelp={openHelp}
-        onNews={() => setNews(true)}
-        onSearch={openSearch}
-        extra={spectator && <SpectatorControls wide={wide} onWide={setWide} />}
-      />
+      {!asTable && (
+        <TopBar
+          onHelp={openHelp}
+          onNews={() => setNews(true)}
+          onSearch={openSearch}
+          extra={
+            spectator && (
+              <SpectatorControls wide={wide} onWide={setWide} onTable={() => setTableSetup(true)} />
+            )
+          }
+        />
+      )}
       <main className="table-main">
         {/* Neu aufbauen beim Wechsel der Sicht: Karte und Ebenen merken sich die Rolle. */}
         <MapView key={preview ?? 'own'} />
         <ClocksBar />
-        {!(spectator && wide) && (
+        {!(asTable || (spectator && wide)) && (
           <Sidebar
             key={`side-${preview ?? 'own'}`}
             onHelp={openHelp}
@@ -556,6 +578,21 @@ export function TablePage({ adventureId }: { adventureId: string }) {
           />
         )}
       </main>
+      {asTable && (
+        <div className="table-screen-corner">
+          <SoundButton />
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t('tableScreenSetup')}
+            title={t('tableScreenSetup')}
+            onClick={() => setTableSetup(true)}
+          >
+            <Icon name="stage" size={20} />
+          </button>
+        </div>
+      )}
+      {tableSetup && spectator && <TableScreenDialog onClose={() => setTableSetup(false)} />}
       <CompendiumDrop />
       <StageOverlay />
       <RulesDialog />

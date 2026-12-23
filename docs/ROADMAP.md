@@ -912,10 +912,12 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      Umgesetzt: als Recht „Echte Würfel“ neben den anderen, Vorgabe aus. Angriff fragt Wurf und Schaden zusammen, sonst verriete die
      Nachfrage den Treffer. Verdeckte Proben und Folgewürfe wirft weiter der Server. Auch Zauberproben, Sterbeuhr, Erste Hilfe, Mörk Borg.
      Offen: Kampfvergleiche in Call of Cthulhu und Delta Green, Packen, Verstecken, Schlösser und Fallen, Stabilitätsverlust, Würfe der SL.
-207. **[+] Tisch-Bildschirm:** Fernseher oder Beamer im selben Raum. Baut auf „Zuschauer“ und „Nur Karte“ auf: Ein Feld lässt sich auf echte
+207. ✓ **[+] Tisch-Bildschirm:** Fernseher oder Beamer im selben Raum. Baut auf „Zuschauer“ und „Nur Karte“ auf: Ein Feld lässt sich auf echte
      Größe stellen (einmal am Lineal abgleichen, je Gerät gemerkt, z. B. 2,5 cm für Miniaturen), die Ansicht ist gegen Verschieben gesperrt,
      die SL steuert Ausschnitt und Drehung von ihrem Platz aus. Auf Wunsch ohne Spielerfiguren, wenn Miniaturen darauf stehen.
      (Foundry Monk's Common Display, Lock View) `KA` `SP`
+     Zuschauer schalten ihn oben am Gerät ein, die SL zieht den Rahmen mit dem Werkzeug „Tisch-Bildschirm“ (erscheint mit dem ersten Zuschauer).
+     Offen: Fortschrittsuhren und Zugleiste drehen sich nicht mit; Ausschnitt kommt nicht mit in den Export.
 208. **[+] Monster aus Text einfügen:** Werteblock aus dem eigenen Buch oder PDF ins Textfeld kopieren, daraus wird ein ausgefüllter eigener
      Eintrag: RK, TP, Bewegung, Attribute, Rettungen, Sinne, Abwehr, Angriffe mit Zusatzwirkung, Aufladung, Mehrfachangriff,
      legendäre Aktionen. D&D 5e deutsch und englisch, dazu die Kurzform von Shadowdark. Der vorhandene Editor zeigt das Ergebnis vor dem

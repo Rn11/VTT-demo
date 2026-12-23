@@ -16,6 +16,7 @@ import { MapScan } from './MapScan';
 import { PropTools } from './PropTools';
 import { LightTools } from './LightTools';
 import { TravelTools } from './TravelTools';
+import { TableScreenTools, type MapArea } from './TableScreenTools';
 
 interface ToolDef {
   tool: MapTool;
@@ -147,6 +148,7 @@ export function MapToolbar({
   onShareView,
   onAddProp,
   onOwnToken,
+  viewArea,
 }: {
   scene: Scene;
   isGm: boolean;
@@ -156,6 +158,8 @@ export function MapToolbar({
   onAddProp: (assetId: string) => void;
   /** Spieler: Karte auf die eigene Figur schieben. */
   onOwnToken: () => void;
+  /** Sichtbarer Kartenausschnitt (Tisch-Bildschirm). */
+  viewArea: () => MapArea | null;
 }) {
   const tool = useGame((s) => s.mapTool);
   const setTool = useGame((s) => s.setMapTool);
@@ -175,6 +179,8 @@ export function MapToolbar({
   const mayDraw = useAllowed('draw');
   const mayPoint = useAllowed('ping');
   const spectator = useSpectator();
+  // Erst mit einem Zuschauer am Tisch: Die Leiste ist lang genug.
+  const hasScreen = useGame((s) => isGm && Object.values(s.players).some((p) => p.spectator));
   const hasOwn = useGame((s) => !isGm && ownTokens(s, scene.id).length > 0);
   // Recht entzogen, während das Werkzeug aktiv ist: zurück zum Verschieben.
   useEffect(() => {
@@ -183,10 +189,11 @@ export function MapToolbar({
       (!mayRuler && tool === 'ruler') ||
       (!mayPoint && tool === 'pointer') ||
       (!mayDraw && (tool.startsWith('draw-') || tool === 'area-place')) ||
-      (spectator && tool === 'select')
+      (spectator && tool === 'select') ||
+      (!hasScreen && tool === 'table-screen')
     )
       setTool('pan');
-  }, [mayRuler, mayDraw, mayPoint, spectator, tool, setTool]);
+  }, [mayRuler, mayDraw, mayPoint, spectator, hasScreen, tool, setTool]);
   if (spectator) return null;
 
   return (
@@ -313,6 +320,14 @@ export function MapToolbar({
             >
               <Icon name="focus" size={20} />
             </button>
+            {hasScreen && (
+              <RailButton
+                icon="stage"
+                label={t('tableScreen')}
+                active={tool === 'table-screen'}
+                onClick={() => pick('table-screen')}
+              />
+            )}
             <HistoryButtons />
           </>
         )}
@@ -333,6 +348,11 @@ export function MapToolbar({
       {isGm && tool === 'light' && (
         <Flyout label={t('lightTool')}>
           <LightTools scene={scene} />
+        </Flyout>
+      )}
+      {hasScreen && tool === 'table-screen' && (
+        <Flyout label={t('tableScreen')}>
+          <TableScreenTools scene={scene} area={viewArea} />
         </Flyout>
       )}
       {isGm && tool === 'grid-align' && (

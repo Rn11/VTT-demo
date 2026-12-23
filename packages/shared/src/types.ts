@@ -5,6 +5,7 @@ import type { Travel } from './travel';
 import type { Crawl, CrawlRules } from './crawl';
 import type { HandMessage, HandPart } from './hand';
 import type { OwnRights, PlayerRights } from './rights';
+import type { TableFrame, TableView } from './tableScreen';
 import type { Health, NameSlot, TokenKnowledge } from './knowledge';
 import type { DamageDefenses } from './damage';
 import type { ArmorStats } from './armor';
@@ -778,6 +779,10 @@ export type ServerMessage =
   | { type: 'calendar'; state: CalendarData | null }
   /** Bühne: gezeigtes Bild (null = geschlossen). */
   | { type: 'stage'; stage: Stage | null }
+  /** Tisch-Bildschirm: SL alles, Zuschauer nur den Ausschnitt ihrer Szene, sonst niemand. */
+  | { type: 'tableView'; state: TableView }
+  /** Verbundene Tisch-Bildschirme, nur an die SL. */
+  | { type: 'tableFrames'; state: TableFrame[] }
   | { type: 'party'; state: PartyStash }
   /** Offene Angebote des Empfängers. */
   | { type: 'offers'; state: ItemOffer[] }

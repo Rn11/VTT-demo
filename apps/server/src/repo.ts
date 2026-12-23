@@ -61,6 +61,7 @@ import type {
   SessionPoll,
   OwnRights,
   PlayerRights,
+  TableView,
   SceneAudioMap,
   SoundTile,
 } from '@vtt/shared';
@@ -97,6 +98,7 @@ import {
   upcomingSession,
   normalizeOwnRights,
   normalizeRights,
+  normalizeTableView,
   normalizeKnowledge,
   isDefaultKnowledge,
   type NameSlot,
@@ -145,6 +147,7 @@ export interface AdventureRow {
   rights: PlayerRights;
   foeKnowledge: TokenKnowledge;
   paused: boolean;
+  tableView: TableView;
   boundaries: Boundary[];
   safetyCard: SafetyCard | null;
 }
@@ -173,6 +176,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
     foeKnowledge: normalizeKnowledge(parseJson<unknown>(r.foe_knowledge, {})),
     paused: Boolean(r.paused),
+    tableView: normalizeTableView(parseJson<unknown>(r.table_view, {})),
     boundaries: normalizeBoundaries(parseJson<unknown>(r.boundaries, [])),
     safetyCard: normalizeSafetyCard(parseJson<unknown>(r.safety_card, null)),
   };

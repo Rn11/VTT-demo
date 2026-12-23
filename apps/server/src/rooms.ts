@@ -16,6 +16,8 @@ import type {
   SessionPoll,
   Message,
   Stage,
+  TableFrame,
+  TableView,
   ServerMessage,
   Snapshot,
   Token,
@@ -66,6 +68,7 @@ import {
 } from './refs';
 import { SeatReturns } from './seatReturns';
 import { stageFor } from './stage';
+import { tableViewFor } from './tableScreen';
 import {
   buildSnapshot,
   loopsFor,
@@ -173,6 +176,7 @@ export class Rooms {
     const set = this.rooms.get(conn.adventureId);
     if (!set) return;
     set.delete(conn);
+    this.setTableFrame(conn, null);
     if (set.size === 0) this.rooms.delete(conn.adventureId);
     else this.broadcastPresence(conn.adventureId);
   }
@@ -309,6 +313,42 @@ export class Rooms {
       this.refs(conn.adventureId),
     );
     if (stage) this.send(conn, { type: 'stage', stage });
+    const table = tableViewFor(
+      conn.viewer,
+      data.adventure.tableView,
+      state.adventure.activeSceneId,
+    );
+    if (table) this.send(conn, { type: 'tableView', state: table });
+    if (conn.viewer.role === 'gm')
+      this.send(conn, { type: 'tableFrames', state: this.frames(conn.adventureId) });
+  }
+
+  /** Was die Tisch-Bildschirme gerade zeigen (flüchtig, je Verbindung). */
+  private tableFrames = new Map<Conn, TableFrame>();
+
+  private frames(adventureId: string): TableFrame[] {
+    return [...this.tableFrames].flatMap(([c, f]) => (c.adventureId === adventureId ? [f] : []));
+  }
+
+  /** Meldung eines Tisch-Bildschirms (null = keiner mehr), nur an die Spielleitung. */
+  setTableFrame(conn: Conn, frame: TableFrame | null): void {
+    if (!frame && !this.tableFrames.has(conn)) return;
+    if (frame) this.tableFrames.set(conn, frame);
+    else this.tableFrames.delete(conn);
+    const state = this.frames(conn.adventureId);
+    for (const c of this.connections(conn.adventureId))
+      if (c.viewer.role === 'gm') this.send(c, { type: 'tableFrames', state });
+  }
+
+  /** Tisch-Bildschirm gefiltert verteilen; mit `sceneId` nur an Zuschauer dieser Szene. */
+  broadcastTableView(adventureId: string, view: TableView, sceneId?: string): void {
+    const sceneOf = this.sceneResolver(adventureId);
+    for (const c of this.connections(adventureId)) {
+      const own = c.viewer.role === 'player' ? sceneOf(c.viewer.playerId) : null;
+      if (sceneId && c.viewer.role === 'player' && own !== sceneId) continue;
+      const state = tableViewFor(c.viewer, view, own);
+      if (state) this.send(c, { type: 'tableView', state });
+    }
   }
 
   /** Gezeigtes Bild je Abenteuer (nur im Speicher, wie Ping und Lineal). */
@@ -364,8 +404,10 @@ export class Rooms {
   /** Rolle eines Spielers in offenen Verbindungen nachziehen (Zuschauer ↔ Spieler). */
   setSpectator(adventureId: string, playerId: string, spectator: boolean): void {
     for (const c of this.connections(adventureId))
-      if (c.viewer.role === 'player' && c.viewer.playerId === playerId)
+      if (c.viewer.role === 'player' && c.viewer.playerId === playerId) {
         c.viewer = { ...c.viewer, spectator };
+        if (!spectator) this.setTableFrame(c, null);
+      }
     // Lineal und Zeigestock könnte er als Zuschauer nicht mehr beenden.
     if (spectator)
       for (const c of this.connections(adventureId)) {

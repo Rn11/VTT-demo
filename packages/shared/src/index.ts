@@ -37,6 +37,7 @@ export * from './rights';
 export * from './hand-schema';
 export * from './hand';
 export * from './pause';
+export * from './tableScreen';
 export * from './pins';
 export * from './loot';
 export * from './tokenGroup';
