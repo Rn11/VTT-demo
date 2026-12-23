@@ -12,6 +12,11 @@ import {
   ASI_ABILITIES,
   ChargenError,
   SdChargenError,
+  InvChargenError,
+  COC_STATS,
+  DG_STATS,
+  buildInvestigator,
+  rollInvLuck,
   SD_ABILITY_ROLL_EXPRESSION,
   buildShadowdark,
   rollShadowdark,
@@ -1285,17 +1290,19 @@ function runAction(
   /**
    * 4W6-Methode: die Werte müssen zum letzten offenen Attributswurf dieses Autors passen
    * (Würfeln nur auf dem Server). Liefert die Nachrichten-ID; nach dem Anlegen mit
-   * `useAbilityRoll` verbrauchen, damit ein Wurf nur einen Charakter ergibt.
+   * `useAbilityRoll` verbrauchen, damit ein Wurf nur einen Charakter ergibt. Verdeckt darf nur
+   * die SL würfeln (NSC); Würfe der Spieler müssen offen im Protokoll stehen.
    */
   const requireAbilityRoll = (
     author: string | null,
-    scores: Record<string, number>,
+    given: readonly number[],
     expression = ABILITY_ROLL_EXPRESSION,
     ordered = false,
+    convert = (sums: number[]) => sums,
   ) => {
     const rows = db
       .prepare(
-        'SELECT id, roll, roll_used FROM messages WHERE adventure_id = ? AND author_id = ? AND hidden = 0 AND roll IS NOT NULL ORDER BY created_at DESC LIMIT 50',
+        "SELECT id, roll, roll_used FROM messages WHERE adventure_id = ? AND author_id = ? AND (hidden = 0 OR author_id = 'gm') AND roll IS NOT NULL ORDER BY created_at DESC LIMIT 50",
       )
       .all(advId, author ?? '') as { id: string; roll: string; roll_used: number }[];
     const row = rows
@@ -1307,11 +1314,11 @@ function runAction(
       .find((r) => r.roll.expression === expression);
     // Nur der letzte Wurf zählt; schon verbraucht → neu würfeln.
     const last = row && !row.used ? row.roll : null;
-    // D&D: Werte frei verteilt; Shadowdark: Reihenfolge des Wurfs (ST, GE, KO, IN, WE, CH).
+    // D&D, Delta Green: Werte frei verteilt; Shadowdark, Call of Cthulhu: Reihenfolge des Wurfs.
     const key = (xs: readonly number[]) =>
       (ordered ? [...xs] : [...xs].sort((a, b) => a - b)).join();
-    const given = ordered ? ASI_ABILITIES.map((k) => scores[k] ?? 0) : Object.values(scores);
-    if (!last || key(scoresFromRoll(last)) !== key(given)) throw new ActionError('chargenScores');
+    if (!last || key(convert(scoresFromRoll(last))) !== key(given))
+      throw new ActionError('chargenScores');
     return row!.id;
   };
   const useAbilityRoll = (messageId: string | null) => {
@@ -2038,7 +2045,7 @@ function runAction(
       // Geführte Erstellung: Server prüft die Wahl und baut den Bogen (Sinne inklusive).
       const rollId =
         msg.choice.method === 'roll'
-          ? requireAbilityRoll(isGm ? 'gm' : playerId, msg.choice.scores)
+          ? requireAbilityRoll(isGm ? 'gm' : playerId, Object.values(msg.choice.scores))
           : null;
       let built;
       try {
@@ -2057,7 +2064,7 @@ function runAction(
       // Shadowdark: 3W6 der Reihe nach; TP, Talente und Gold würfelt der Server beim Bau.
       const rollId = requireAbilityRoll(
         isGm ? 'gm' : playerId,
-        msg.choice.scores,
+        ASI_ABILITIES.map((k) => msg.choice.scores[k]),
         SD_ABILITY_ROLL_EXPRESSION,
         true,
       );
@@ -2087,6 +2094,47 @@ function runAction(
         roll: null,
         // NSC-Bögen kennen Spieler nicht.
         hidden: owner === null,
+        characterName: null,
+        target: null,
+      });
+      return;
+    }
+    case 'character.buildInvestigator': {
+      // Call of Cthulhu, Delta Green: Server prüft Werte und Punkte, Glück würfelt er selbst.
+      const { choice } = msg;
+      const author = isGm ? 'gm' : playerId;
+      const rolledStats = () =>
+        choice.system === 'coc7'
+          ? requireAbilityRoll(
+              author,
+              COC_STATS.keys.map((k) => choice.scores[k]),
+              COC_STATS.rollExpression,
+              COC_STATS.ordered,
+              COC_STATS.fromRoll,
+            )
+          : requireAbilityRoll(author, Object.values(choice.scores), DG_STATS.rollExpression);
+      const rollId = choice.method === 'roll' ? rolledStats() : null;
+      const luck = rollInvLuck(choice.system, serverRng);
+      let built;
+      try {
+        built = buildInvestigator(choice, luck, msg.lang ?? 'de');
+      } catch (err) {
+        if (err instanceof InvChargenError) throw new ActionError(err.code);
+        throw err;
+      }
+      const data = JSON.stringify(built.values);
+      if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
+      insertCharacter(msg.name, choice.system, msg.ownerPlayerId, data, sheetJson(built.items));
+      useAbilityRoll(rollId);
+      if (luck === null) return;
+      const params = { name: msg.name.trim(), luck: String(luck) };
+      addMessage(ctx, {
+        kind: 'system',
+        text: `${params.name}: Glück 3W6 × 5 = ${params.luck}`,
+        i18n: { key: 'logInvLuck', params },
+        roll: null,
+        // NSC-Bögen kennen Spieler nicht.
+        hidden: isGm && msg.ownerPlayerId === null,
         characterName: null,
         target: null,
       });

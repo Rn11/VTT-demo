@@ -426,6 +426,10 @@ const TEXTS = {
     'Die Fertigkeitswahl ist unvollständig oder doppelt.',
     'The skill choices are incomplete or duplicated.',
   ],
+  chargenPoints: [
+    'Die Fertigkeitspunkte passen nicht zu Beruf und Werten.',
+    'The skill points do not fit the occupation and scores.',
+  ],
   chargenSpells: [
     'Die Zauberwahl passt nicht zur Klasse.',
     'The spell choices do not fit the class.',

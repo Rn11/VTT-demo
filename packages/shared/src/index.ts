@@ -85,6 +85,7 @@ export * from './gear-slots';
 export * from './magic';
 export * from './chargen';
 export * from './chargen-sd';
+export * from './chargen-inv';
 export * from './exhaustion';
 export * from './legendary';
 export * from './summons';

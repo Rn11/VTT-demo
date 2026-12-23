@@ -14,7 +14,7 @@ Siehe auch: [Spielleitung](Spielleitung.md) · [Spieler](Spieler.md)
 4. Nur Spielleitung: bei **Gehört** einen Spieler wählen oder „NSC (nur Spielleitung)“.
 5. **Anlegen** klicken, dann den Charakter anklicken, um den Bogen zu öffnen.
 
-Für D&D 5e und Shadowdark gibt es geführte Assistenten ([D&D 5e](#geführt-erstellen-dd-5e), [Shadowdark](#geführt-erstellen-shadowdark)).
+Geführte Assistenten gibt es für [D&D 5e](#geführt-erstellen-dd-5e), [Shadowdark](#geführt-erstellen-shadowdark) sowie [Call of Cthulhu und Delta Green](#geführt-erstellen-call-of-cthulhu-und-delta-green).
 
 Spieler legen Charaktere automatisch für sich selbst an. Die Vorlage lässt sich nach dem Anlegen nicht wechseln.
 
@@ -46,6 +46,31 @@ Der fertige Bogen enthält Attribute, geübte Rettungswürfe und Fertigkeiten al
 
 Der Bogen enthält Attribute (Talent „+2“ schon eingerechnet), RK aus Rüstung + GE + Schild, TP, Gold, Merkmale/Talente/Sprachen im Feld **Talente**, Startausrüstung (Klassenwaffen und -rüstung plus Rucksack, 2 Fackeln, Rationen, Seil, Feuerstein) und bei Zauberwirkern eine **Zauberprobe** (W20 + Attribut) und die Zauber.
 Alle Texte und Tabellen sind **selbst geschrieben** (inoffiziell, keine Verlagstexte); nicht mit The Arcane Library, LLC verbunden.
+
+### Geführt erstellen (Call of Cthulhu und Delta Green)
+
+Die **Werte** entstehen auf drei Wegen: **Würfeln** (Server würfelt öffentlich, bei der SL verdeckt; dein letzter Wurf zählt), **Feste Werte** (fertiger Wertesatz, frei zugeordnet) oder **Punkte verteilen**.
+
+**✨ Geführt erstellen (Call of Cthulhu)**:
+
+1. **Werte**: gewürfelt der Reihe nach, ST, KO, GE, ER, MA je 3W6 × 5, dann GR, IN, BI je (2W6 + 6) × 5. Verteilen: 460 Punkte in Fünferschritten.
+2. **Beruf**: elf Berufe oder ein eigener. Jeder hat acht Berufsfertigkeiten (sechs feste, zwei freie; eigener Beruf: alle frei), eine Spanne für die Finanzkraft und Ausrüstung.
+3. **Berufsfertigkeiten**: Punkte aus Bildung und Beruf verteilen, die Finanzkraft zahlst du davon. **Gleichmäßig verteilen** füllt die Liste von selbst.
+4. **Eigene Interessen**: Intelligenz × 2 Punkte für beliebige Fertigkeiten. Kein Wert über 75, übrige Punkte verfallen.
+5. **Person**: Alter und Wohnort. Ab 40 sinkt die Bewegungsweite; andere Altersfolgen trägst du selbst ein.
+6. **Übersicht** → **Charakter erstellen**. Der Server würfelt das **Glück** (3W6 × 5), das Protokoll zeigt es (bei NSC nur der SL).
+
+**✨ Geführt erstellen (Delta Green)**:
+
+1. **Werte**: gewürfelt sechsmal 4W6 ohne den niedrigsten, frei zugeordnet. Verteilen: 72 Punkte.
+2. **Beruf**: acht Berufe mit festen Startwerten oder ein eigener (acht Fertigkeiten, je +40).
+3. **Fertigkeiten**: acht Boni zu je +20, höchstens bis 80.
+4. **Person**: Alter, Arbeitgeber und Bindungen; jede Bindung startet mit dem Charisma.
+5. **Übersicht** → **Charakter erstellen**.
+
+Trefferpunkte, Magie- bzw. Willenskraftpunkte, Stabilität, Bewegungsweite und Bruchpunkt rechnet der Server aus, der Schadensbonus steckt schon im Wurf der Nahkampfwaffen. Berufe, Pakete und Texte sind **selbst geschrieben** (inoffiziell); nicht mit Chaosium Inc., Arc Dream Publishing oder der Delta Green Partnership verbunden.
+
+**Weitere Fertigkeiten würfeln:** Jede Zeile der Form `Name 40 %` im Feld **Weitere Fertigkeiten** bekommt darunter einen Würfelknopf, auch von Hand eingetragene. Bonus- und Strafwürfel gelten mit, Steigerungshaken, Forcieren und Glück ausgeben gibt es dafür nicht.
 
 ## Wer darf was
 

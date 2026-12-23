@@ -221,7 +221,7 @@ export function toggle<T>(xs: readonly T[], x: T, max: number): T[] {
 }
 
 /** Attribut `k` erhält Platz `i` der Wertereihe; das bisherige Attribut dort tauscht. */
-export function assignSlot(order: readonly AsiAbility[], k: AsiAbility, i: number): AsiAbility[] {
+export function assignSlot<K>(order: readonly K[], k: K, i: number): K[] {
   const from = order.indexOf(k);
   const other = order[i]!;
   return order.map((x, j) => (j === i ? k : j === from ? other : x));

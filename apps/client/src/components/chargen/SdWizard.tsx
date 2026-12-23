@@ -1,7 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { sdSpellCount, type SdChoice } from '@vtt/shared';
 import { send } from '../../lib/socket';
-import { useGame } from '../../lib/store';
 import { lang, t, type TextKey } from '../../i18n';
 import {
   SdStepAbilities,
@@ -14,7 +13,7 @@ import {
   type SdDraft,
   type SdStepProps,
 } from './SdSteps';
-import './chargen.css';
+import { WizardShell } from './WizardShell';
 
 type SdStep = 'abilities' | 'ancestry' | 'class' | 'details' | 'spells' | 'summary';
 
@@ -71,98 +70,31 @@ function toChoice(d: SdDraft): SdChoice | null {
  * Zauber. TP, Talente und Gold würfelt der Server beim Anlegen (`character.buildShadowdark`).
  */
 export function SdWizard({ onDone }: { onDone: () => void }) {
-  const me = useGame((s) => s.me);
-  const players = useGame((s) => s.players);
   const [d, setD] = useState<SdDraft>(initialSdDraft);
-  const [at, setAt] = useState(0);
-  const [name, setName] = useState(me?.role === 'player' ? me.name : '');
-  const [owner, setOwner] = useState('');
-  const steps = stepsFor(d);
-  const step = steps[Math.min(at, steps.length - 1)]!;
   const set = (patch: Partial<SdDraft>) => setD((prev) => ({ ...prev, ...patch }));
-  const done = steps.slice(0, steps.indexOf(step) + 1).every((s) => stepDone(s, d));
-  const View = VIEWS[step];
+  const steps = stepsFor(d).map((key) => {
+    const View = VIEWS[key];
+    return {
+      key,
+      title: t(TITLES[key]),
+      done: stepDone(key, d),
+      view: View ? <View d={d} set={set} /> : <SdSummary d={d} />,
+    };
+  });
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (step !== 'summary') {
-      if (done) setAt(at + 1);
-      return;
-    }
+  const create = (name: string, ownerPlayerId: string | null) => {
     const choice = toChoice(d);
-    if (!name.trim() || !choice) return;
-    send({
-      type: 'character.buildShadowdark',
-      name: name.trim(),
-      ownerPlayerId: owner || null,
-      choice,
-      lang,
-    });
+    if (!choice) return;
+    send({ type: 'character.buildShadowdark', name, ownerPlayerId, choice, lang });
     onDone();
   };
 
   return (
-    <form className="stack chargen" onSubmit={submit} data-testid="chargen">
-      <ol className="chargen-steps">
-        {steps.map((s, i) => (
-          <li key={s} className={i === at ? 'active' : i < at ? 'done' : ''}>
-            <button
-              type="button"
-              className="link"
-              disabled={i > at && !steps.slice(0, i).every((x) => stepDone(x, d))}
-              onClick={() => setAt(i)}
-            >
-              {t(TITLES[s])}
-            </button>
-          </li>
-        ))}
-      </ol>
-      <h3>{t(TITLES[step])}</h3>
-      {View ? (
-        <View d={d} set={set} />
-      ) : (
-        <div className="stack">
-          <label className="field">
-            <span>{t('name')}</span>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              maxLength={120}
-              autoFocus
-            />
-          </label>
-          {me?.role === 'gm' && (
-            <label className="field">
-              <span>{t('owner')}</span>
-              <select value={owner} onChange={(e) => setOwner(e.target.value)}>
-                <option value="">{t('npc')}</option>
-                {Object.values(players).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <SdSummary d={d} />
-        </div>
-      )}
-      <p className="muted small chargen-srd">{t('chargenSdUnofficial')}</p>
-      <div className="row end">
-        {at === 0 ? (
-          <button type="button" className="secondary" onClick={onDone}>
-            {t('cancel')}
-          </button>
-        ) : (
-          <button type="button" className="secondary" onClick={() => setAt(at - 1)}>
-            {t('chargenBack')}
-          </button>
-        )}
-        <button type="submit" disabled={!done || (step === 'summary' && !name.trim())}>
-          {step === 'summary' ? t('chargenCreate') : t('chargenNext')}
-        </button>
-      </div>
-    </form>
+    <WizardShell
+      steps={steps}
+      note={t('chargenSdUnofficial')}
+      onCreate={create}
+      onCancel={onDone}
+    />
   );
 }
