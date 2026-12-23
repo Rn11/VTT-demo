@@ -53,6 +53,8 @@ import {
   lightSchema,
   propSchema,
   remapProps,
+  remapLevers,
+  type LeverKind,
   PINS_MAX,
   PARTY_COINS_MAX,
   PARTY_ITEMS_MAX,
@@ -829,6 +831,13 @@ export function insertAdventure(
     const tableIds = new Set(parsed.rollTables.map((rt) => rt.id));
     const tableOf = (old: string) => (tableIds.has(old) ? remap(old) : null);
     for (const s of parsed.scenes) {
+      const props = remapProps(s.props ?? [], imageFile);
+      const ids: Record<LeverKind, Map<string, string> | undefined> = {
+        door: new Map((s.doors ?? []).flatMap((d) => (d.id ? [[d.id, newId()] as const] : []))),
+        light: new Map((s.lights ?? []).map((l) => [l.id, newId()])),
+        region: regionIds.get(s.id),
+      };
+      const idIn = (kind: LeverKind, old: string) => ids[kind]?.get(old);
       db.prepare(
         'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor, folder, travel) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
@@ -852,7 +861,11 @@ export function insertAdventure(
         s.weather ?? 'none',
         s.particles ?? 'none',
         JSON.stringify(s.walls ?? []),
-        JSON.stringify((s.doors ?? []).map((d) => normalizeDoor({ ...d, id: newId() }))),
+        JSON.stringify(
+          (s.doors ?? []).map(({ id, ...d }) =>
+            normalizeDoor({ ...d, id: (id && idIn('door', id)) || newId() }),
+          ),
+        ),
         // Bindung an Konzentration gilt nur im alten Abenteuer: Zonen kommen als SL-Zonen herein.
         JSON.stringify(
           (s.darkZones ?? []).map((z) => ({
@@ -880,8 +893,8 @@ export function insertAdventure(
             items: p.items.map((it) => ({ ...it, id: newId() })),
           })),
         ),
-        JSON.stringify(remapProps(s.props ?? [], imageFile).map((p) => ({ ...p, id: newId() }))),
-        JSON.stringify((s.lights ?? []).map((l) => ({ ...l, id: newId() }))),
+        JSON.stringify(remapLevers(props, idIn).map((p) => ({ ...p, id: newId() }))),
+        JSON.stringify((s.lights ?? []).map((l) => ({ ...l, id: idIn('light', l.id)! }))),
         JSON.stringify(remapMood(s.mood ?? EMPTY_MOOD, remap)),
         s.layout ? JSON.stringify(s.layout) : null,
         s.level ? buildingId(s.level.building) : null,

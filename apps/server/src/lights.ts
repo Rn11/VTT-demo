@@ -7,7 +7,10 @@ import { ActionError } from './actions';
 
 /** Feste Lichtquellen bearbeiten (nur SL); was Spieler davon sehen, regeln sight.ts und visibility.ts. */
 
-export type LightMessage = Extract<ClientMessage, { type: `light.${string}` }>;
+export type LightMessage = Exclude<
+  Extract<ClientMessage, { type: `light.${string}` }>,
+  { type: 'light.use' }
+>;
 
 interface LightCtx {
   db: Db;

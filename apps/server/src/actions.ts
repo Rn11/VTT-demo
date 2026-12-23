@@ -252,6 +252,7 @@ import { woundAfterHp } from './wounds';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
 import { handleGadget } from './gadgets';
+import { handleUse } from './levers';
 import type { AttemptCtx } from './attempt';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
@@ -1203,12 +1204,12 @@ function runAction(
     return;
   }
 
-  if (msg.type.startsWith('prop.')) {
+  if (msg.type.startsWith('prop.') && msg.type !== 'prop.use') {
     handleProp({ db, rooms, advId, viewer: conn.viewer }, msg as PropMessage);
     return;
   }
 
-  if (msg.type.startsWith('light.')) {
+  if (msg.type.startsWith('light.') && msg.type !== 'light.use') {
     handleLight({ db, rooms, advId, viewer: conn.viewer }, msg as LightMessage);
     return;
   }
@@ -1591,6 +1592,13 @@ function runAction(
     case 'chest.try':
     case 'trap.disarm':
       handleGadget(attemptCtx(), msg);
+      return;
+    case 'prop.use':
+    case 'light.use':
+      handleUse(
+        { ...attemptCtx(), drop: (sc, id) => fallThrough(passageCtx(ctx, sc), sc, id) },
+        msg,
+      );
       return;
     case 'scene.activate': {
       const { mood } = scene(msg.id);

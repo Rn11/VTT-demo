@@ -34,7 +34,7 @@ export class RegionLayer {
   ): void {
     const shown = isGm ? regions : regions.filter((r) => r.visible);
     const key = `${isGm}|${selectedId}|${gridSize}|${shown
-      .map((r) => `${r.id}:${r.effect}:${r.visible}:${r.name}:${r.points.join(',')}`)
+      .map((r) => `${r.id}:${r.effect}:${r.visible}:${r.off}:${r.name}:${r.points.join(',')}`)
       .join(';')}`;
     if (key === this.key) return;
     this.key = key;
@@ -45,8 +45,8 @@ export class RegionLayer {
   private drawRegion(r: Region, isGm: boolean, selected: boolean, gridSize: number): void {
     const color = REGION_COLORS[r.effect];
     const g = new Graphics();
-    // Verborgene Regionen (nur SL) blasser.
-    const alpha = isGm && !r.visible ? 0.6 : 1;
+    // Verborgene Regionen (nur SL) blasser, ausgeschaltete noch mehr.
+    const alpha = isGm && r.off ? 0.35 : isGm && !r.visible ? 0.6 : 1;
     g.poly(r.points, true)
       .fill({ color, alpha: (selected ? SELECTED_FILL_ALPHA : FILL_ALPHA) * alpha })
       .stroke({ color, width: selected ? 3 : 2, alpha: 0.75 * alpha });

@@ -75,6 +75,8 @@ export interface Region {
   fall?: number;
   /** Öffnung: solange verborgen eine Fallgrube; Spieler erfahren es nicht. */
   pit?: RegionPit;
+  /** Ausgeschaltet (Hebel oder SL): wirkt nicht, Spieler sehen sie nicht. Fallen nutzen `armed`. */
+  off?: boolean;
   /** Nur für Spieler: Diese gefundene Falle lässt sich entschärfen. */
   disarm?: true;
   /** Ton-Zone: Audio-Datei und Lautstärke (0–1). */
@@ -139,6 +141,7 @@ export const regionSchema = z.object({
   group: z.boolean().optional(),
   fall: z.number().finite().min(0).max(HEIGHT_MAX).optional(),
   pit: regionPitSchema.optional(),
+  off: z.boolean().optional(),
   soundId: id.nullable(),
   volume: z.number().min(0).max(1),
 });
@@ -172,6 +175,9 @@ export function newRegionInput(points: number[], name: string): RegionInput {
   };
 }
 
+/** Wirkt die Region gerade? */
+export const isActive = (r: Pick<Region, 'off'>): boolean => r.off !== true;
+
 /** Gefundene, noch scharfe Falle, für die die SL das Entschärfen erlaubt. */
 export const canDisarm = (r: Region): boolean =>
   r.effect === 'trap' && r.visible && !!r.trap?.armed && r.trap.disarmDc !== undefined;
@@ -182,9 +188,11 @@ export function publicRegion(region: Region): Region {
   return { ...r, trap: null, targetId: null, ...(canDisarm(region) ? { disarm: true } : {}) };
 }
 
-/** Regionen für Spieler: sichtbare und Ton-Zonen (die spielt ihr Gerät ab). */
+/** Regionen für Spieler: wirksame sichtbare und Ton-Zonen (die spielt ihr Gerät ab). */
 export function playerRegions(regions: readonly Region[]): Region[] {
-  return regions.filter((r) => r.visible || r.effect === 'sound').map(publicRegion);
+  return regions
+    .filter((r) => isActive(r) && (r.visible || r.effect === 'sound'))
+    .map(publicRegion);
 }
 
 export function inRegion(r: Pick<Region, 'points'>, x: number, y: number): boolean {
@@ -311,7 +319,7 @@ export function difficultShare(
   path: readonly Point[],
   gridSize: number,
 ): number {
-  const rough = regions.filter((r) => r.effect === 'difficult' && nearPath(r, path));
+  const rough = regions.filter((r) => r.effect === 'difficult' && isActive(r) && nearPath(r, path));
   if (rough.length === 0 || path.length < 2) return 0;
   let total = 0;
   let inside = 0;
@@ -356,7 +364,7 @@ export function enteredRegions(
   if (path.length < 2) return [];
   const start = path[0]!;
   const end = path[path.length - 1]!;
-  const near = regions.filter((r) => nearPath(r, path));
+  const near = regions.filter((r) => isActive(r) && nearPath(r, path));
   if (near.length === 0) return [];
   const parts = samples(path, gridSize).map((x) => x.p);
   return near.filter((r) => {

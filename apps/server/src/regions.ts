@@ -6,6 +6,7 @@ import {
   arrivalSpot,
   enteredRegions,
   inRegion,
+  isActive,
   isAirborne,
   movementWalls,
   pathCrossesWall,
@@ -229,7 +230,9 @@ export function springTraps(
 /** Zugbeginn: wiederkehrende Fallen treffen, wer am Boden darin steht (Getragene nicht). */
 export function turnOnRegions(ctx: TriggerCtx, scene: Scene, t: Token): void {
   if (isAirborne(t) || t.conditions.includes('dead') || t.carrier) return;
-  const under = (scene.regions ?? []).filter((r) => isRecurring(r) && inRegion(r, t.x, t.y));
+  const under = (scene.regions ?? []).filter(
+    (r) => isActive(r) && isRecurring(r) && inRegion(r, t.x, t.y),
+  );
   springTraps(ctx, scene, t, under);
 }
 
@@ -239,7 +242,7 @@ export function landOnRegions(ctx: TriggerCtx, scene: Scene, t: Token): void {
     ctx,
     scene,
     t,
-    (scene.regions ?? []).filter((r) => inRegion(r, t.x, t.y)),
+    (scene.regions ?? []).filter((r) => isActive(r) && inRegion(r, t.x, t.y)),
   );
 }
 

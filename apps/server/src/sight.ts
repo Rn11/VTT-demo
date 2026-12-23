@@ -12,6 +12,8 @@ import type {
 } from '@vtt/shared';
 import {
   blockingWalls,
+  canTouch,
+  nearestOnProp,
   crossesWall,
   darkSight,
   darkView,
@@ -169,9 +171,9 @@ export interface PlayerSight {
   /** Wände/Türen, die der Spieler kennen darf (am Sichtbereich oder in Reichweite eigener Figuren). */
   walls(list: readonly Wall[]): Wall[];
   doors(list: readonly Door[]): Door[];
-  /** Sieht der Spieler einen Teil des Objekts? Ertasten zählt nicht (stünde sonst durch Wände). */
+  /** Sieht der Spieler einen Teil des Objekts? Ertasten zählt nur bei Bedienbarem in Griffweite. */
   seesProp(p: SceneProp): boolean;
-  /** Sieht der Spieler dieses brennende Licht oder etwas von seinem Schein? */
+  /** Sieht der Spieler dieses Licht oder etwas von seinem Schein (gelöschte: ertastet er es)? */
   seesLight(l: SceneLight): boolean;
 }
 
@@ -212,6 +214,13 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
   };
   const felt = (x: number, y: number): boolean =>
     own.some((t) => Math.hypot(t.x - x, t.y - y) <= FEEL_CELLS * grid + (t.size * grid) / 2);
+  const blockers = blockingWalls(scene.walls, scene.doors);
+  /** Kann eine eigene Figur die Stelle anfassen (auch im Dunkeln, aber nicht unter Nebel)? */
+  const inHand = (spotFor: (t: Token) => { x: number; y: number }): boolean =>
+    own.some((t) => {
+      const p = spotFor(t);
+      return isRevealed(scene.fog, p.x, p.y) && canTouch(t, p, grid, blockers);
+    });
   const knows = (x: number, y: number): boolean =>
     revealed(x, y) && (!dark || felt(x, y) || seesInDark(dark, x, y, pad));
 
@@ -258,6 +267,7 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
     },
     seesProp: (p) =>
       everything ||
+      (p.usable === true && inHand((t) => nearestOnProp(t, p))) ||
       propSeen(
         p,
         pad,
@@ -267,7 +277,9 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
     seesLight: (l) =>
       isRevealed(scene.fog, l.x, l.y) &&
       !inDarkZone(scene, l.x, l.y) &&
-      (!dark || seesShine(dark, l, LIGHT_PAD)),
+      (!dark ||
+        (l.on ? seesShine(dark, l, LIGHT_PAD) : seesInDark(dark, l.x, l.y, LIGHT_PAD)) ||
+        (l.usable === true && inHand(() => l))),
     walls: (list) => (everything ? [...list] : list.flatMap(knownPieces)),
     doors: (list) =>
       everything ? [...list] : list.filter((d) => knowsSegment([d.x1, d.y1, d.x2, d.y2])),

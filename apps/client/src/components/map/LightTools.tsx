@@ -48,6 +48,23 @@ export function LightTools({ scene }: { scene: Scene }) {
           {t('lightOn')}
         </label>
       )}
+      {light && (
+        <label className="flyout-check" title={t('lightUsableHint')}>
+          <input
+            type="checkbox"
+            checked={light.usable ?? false}
+            onChange={(e) =>
+              send({
+                type: 'light.update',
+                sceneId: scene.id,
+                id: light.id,
+                patch: { usable: e.target.checked },
+              })
+            }
+          />
+          {t('lightUsable')}
+        </label>
+      )}
       <label className="prop-field">
         <span>{t('lightKind')}</span>
         <select
