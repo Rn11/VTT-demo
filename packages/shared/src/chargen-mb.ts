@@ -224,6 +224,16 @@ const SCROLL_SIDE: Partial<Record<MbFind, 'black' | 'white'>> = {
   scrollWhite: 'white',
 };
 
+/** Hat jemand schwerere Waffen oder Rüstung gewählt, als eine Schriftrolle erlaubt? */
+const tooHeavyForScroll = (c: Pick<MbChoice, 'weapon' | 'armor'>): boolean =>
+  (c.weapon ?? 0) >= SCROLL_WEAPON_DIE || (c.armor ?? 0) >= SCROLL_ARMOR_DIE;
+
+/** Fund aus einer Liste; `noScroll` lässt Schriftrollen aus, damit das Schriftrollen-Limit gilt. */
+function drawFind(list: readonly MbFind[], noScroll: boolean, rng: Rng): number {
+  const open = list.flatMap((f, i) => (noScroll && isScroll(f) ? [] : [i]));
+  return open[rng(open.length) - 1]!;
+}
+
 /** Alles Offene auswürfeln (nur Server); prüft die Wahl vorher. */
 export function rollMorkBorg(c: MbChoice, rng: Rng): MbRolled {
   validateMbChoice(c);
@@ -238,8 +248,9 @@ export function rollMorkBorg(c: MbChoice, rng: Rng): MbRolled {
   const key = c.cls ?? MB_CLASS_KEYS[rng(MB_CLASS_KEYS.length) - 1]!;
   const cls = MB_CLASSES[key];
   const container = pick(c.container, MB_CONTAINERS.length);
-  const tool = pick(c.tool, MB_TOOLS.length);
-  const oddity = pick(c.oddity, MB_ODDITIES.length);
+  const noScroll = tooHeavyForScroll(c);
+  const tool = c.tool ?? drawFind(MB_TOOLS, noScroll, rng);
+  const oddity = c.oddity ?? drawFind(MB_ODDITIES, noScroll, rng);
   const found = [MB_TOOLS[tool]!, MB_ODDITIES[oddity]!].flatMap((f) => SCROLL_SIDE[f] ?? []);
   const powers = drawPowers([...found, ...Array<null>(cls.powers ?? 0).fill(null)], rng);
   const dice = mbGearDice(key, powers.length > 0);
@@ -273,7 +284,10 @@ const entryOf = (kind: 'i' | 's', key: string): CompendiumEntry =>
 
 function entryItem(e: CompendiumEntry, qty: number, lang: Lang): SheetItem {
   const local = localizeEntry(e, lang);
-  return { ...entryToSheetItem({ ...local, name: lang === 'en' ? e.nameEn : e.name }), qty };
+  const it = entryToSheetItem({ ...local, name: lang === 'en' ? e.nameEn : e.name });
+  // Doppelter Fund: Die Zeile zählt die Anwendungen aller Stücke.
+  const uses = it.uses === null ? null : it.uses * qty;
+  return { ...it, qty, uses, usesMax: uses };
 }
 
 const giftItem = (g: MbGift, lang: Lang): SheetItem => ({

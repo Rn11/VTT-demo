@@ -163,6 +163,25 @@ describe('Mörk-Borg-Erstellung: Bogen', () => {
     expect(powers.slice(0, 2).map(side)).toEqual(['black', 'white']);
   });
 
+  it('schwer Gewähltes schließt gewürfelte Schriftrollen aus', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const heavy = choice({ cls: 'nobody', weapon: 9, armor: 3 });
+      const r = rollMorkBorg(heavy, seeded(seed * 7919));
+      expect(r.powers).toEqual([]);
+      expect([r.weapon, r.armor]).toEqual([9, 3]);
+    }
+  });
+
+  it('doppelte Salbe behält alle Anwendungen', () => {
+    const salve = { tool: MB_TOOLS.indexOf('salve'), oddity: MB_ODDITIES.indexOf('salve') };
+    const b = buildMorkBorg(rollMorkBorg(choice({ cls: 'nobody', ...salve }), () => 1));
+    expect(b.items.find((i) => i.name === 'Wundsalbe')).toMatchObject({
+      qty: 2,
+      uses: 6,
+      usesMax: 6,
+    });
+  });
+
   it('alles zufällig ergibt immer einen gültigen Helden', () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 400; seed++) {

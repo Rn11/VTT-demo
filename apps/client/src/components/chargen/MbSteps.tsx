@@ -144,11 +144,14 @@ function Pick({
         onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
       >
         <option value="">{t('chargenMbByServer')}</option>
-        {options.map((text, i) => (
-          <option key={i} value={i}>
-            {text}
-          </option>
-        ))}
+        {options.map((text, i) =>
+          // Häufigeres steht in der Liste doppelt, zur Wahl nur einmal.
+          options.indexOf(text) === i ? (
+            <option key={text} value={i}>
+              {text}
+            </option>
+          ) : null,
+        )}
       </select>
     </label>
   );
