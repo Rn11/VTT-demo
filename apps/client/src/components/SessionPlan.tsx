@@ -13,6 +13,7 @@ import { useGame } from '../lib/store';
 import { lang, t } from '../i18n';
 import { Icon } from './Icon';
 import { Section } from './ui';
+import { rollHpOption } from '../lib/rollHp';
 
 /** Vorschlag im Formular: neuer Schritt ohne Ziel. */
 const MEMO = 'memo';
@@ -54,7 +55,8 @@ function StepRow({ step, index, last }: { step: PlanStep; index: number; last: b
   const run = (e: MouseEvent) => {
     // Zweiter Klick eines Doppelklicks: Der Knopf heißt da womöglich schon „Noch einmal“.
     if (!target || e.detail > 1) return;
-    send({ type: 'plan.run', id: step.id, lang, ...(step.done ? { again: true } : {}) });
+    const again = step.done ? { again: true } : {};
+    send({ type: 'plan.run', id: step.id, lang, ...again, ...rollHpOption() });
     follow(target);
   };
   return (

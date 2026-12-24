@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import {
   COMPENDIUM_MAX,
   monsterQuickRolls,
@@ -15,10 +16,12 @@ import {
   sheetSpells,
   spellScroll,
   SHEET_ITEMS_MAX,
+  rolledHp,
   type ClientMessage,
   type CompendiumData,
   type CatalogOptions,
   type CompendiumEntry,
+  type Rng,
   type SheetOrigin,
   type Stance,
 } from '@vtt/shared';
@@ -51,6 +54,8 @@ export interface CompendiumCtx {
   syncTokens: (characterId: string, tokenId: string) => void;
   broadcastCharacter: (characterId: string) => void;
 }
+
+const serverRng: Rng = (sides) => randomInt(1, sides + 1);
 
 /** Farbe neuer Monsterfiguren (dunkles Rot). */
 const MONSTER_COLOR = '#8b2a2a';
@@ -221,12 +226,16 @@ export interface SpawnRequest {
   color?: string;
   /** Haltung (Ringfarbe); fehlt = keine. */
   stance?: Stance;
+  /** TP aus den Trefferwürfeln statt Durchschnitt. */
+  rollHp?: boolean | undefined;
 }
 
 /** Bogen eines Monster-Eintrags (nicht gefunden/kein Monster → Fehler), noch ohne Figur. */
 export function createMonsterSheet(
   ctx: CompendiumCtx,
-  req: Pick<SpawnRequest, 'entryId' | 'lang' | 'ownerPlayerId'> & { companionOf?: string },
+  req: Pick<SpawnRequest, 'entryId' | 'lang' | 'ownerPlayerId' | 'rollHp'> & {
+    companionOf?: string;
+  },
 ): { characterId: string; name: string; size: number; entry: CompendiumEntry } {
   const { db, advId } = ctx;
   const found = findEntry(db, advId, req.entryId) ?? notFound();
@@ -239,7 +248,9 @@ export function createMonsterSheet(
   const name = numberedName(db, advId, shownName).slice(0, 120);
   const charId = newId();
   const { values, items, quickRolls } = sheet;
+  // Der Vermerk behält den Durchschnitt: Gewürfelte TP gelten beim Auffrischen als eigene.
   const origin: SheetOrigin = { entryId: found.id, lang, base: { values, items, quickRolls } };
+  const hp = req.rollHp ? rolledHp(entry.monster?.hitDice, serverRng) : null;
   db.prepare(
     'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, items, quick_rolls, companion_of, origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
@@ -248,7 +259,7 @@ export function createMonsterSheet(
     name,
     sheet.template,
     req.ownerPlayerId ?? null,
-    JSON.stringify(sheet.values),
+    JSON.stringify(hp === null ? values : { ...values, hp, hpMax: hp }),
     JSON.stringify(sheet.items),
     JSON.stringify(sheet.quickRolls),
     req.companionOf ?? null,

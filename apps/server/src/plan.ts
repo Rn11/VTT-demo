@@ -107,7 +107,7 @@ function actionOf(ctx: PlanCtx, step: PlanStep, msg: RunMessage): ClientMessage 
     case 'scene':
       return { type: 'scene.activate', id };
     case 'encounter':
-      return { type: 'encounter.start', id, lang: msg.lang };
+      return { type: 'encounter.start', id, lang: msg.lang, rollHp: msg.rollHp };
     case 'handout':
       return { type: 'handout.update', id, visibility: 'all' };
     case 'table':

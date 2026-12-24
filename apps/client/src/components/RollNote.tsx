@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { healedTargets, targetOutcome, type DuelDefense, type Message } from '@vtt/shared';
 import { diceExpr, messageText, t } from '../i18n';
 import { logEntryId } from '../lib/alerts';
+import { mobEntryId, mobIdOf } from '../lib/mob';
 import { useNarrow } from '../lib/narrow';
 import { defendedByMe, newOwnRoll, shotSeries, waitsForDefense } from '../lib/ownRoll';
 import { AFTER_DICE_MS, rollDrama } from '../lib/rollDrama';
@@ -10,15 +11,22 @@ import { useGame } from '../lib/store';
 import { damageSum, OUTCOME } from './AttackLog';
 import { rollsOnScreen, useDice3D } from './Dice3D';
 import { DefenseLevel, DuelLevel } from './DuelLog';
+import { MobLines } from './MobLog';
 import { SUCCESS_LEVEL } from './PercentRoll';
 
 const SHOW_MS = 5000;
 /** Kurz warten, bis der Eintrag im Protokoll steht (dann ist klar, ob man ihn schon sieht). */
 const LOG_MS = 100;
 
+/** Eintrag im Protokoll; ein Gruppenangriff steht dort zusammengefasst. */
+const anchorOf = (m: Message): string => {
+  const mob = mobIdOf(m);
+  return mob ? mobEntryId(mob) : logEntryId(m.id);
+};
+
 /** Steht der Eintrag gerade lesbar auf dem Bildschirm (nicht weggerollt, nicht unter einem Fenster)? */
-function inSight(messageId: string): boolean {
-  const el = document.getElementById(logEntryId(messageId));
+function inSight(m: Message): boolean {
+  const el = document.getElementById(anchorOf(m));
   if (!el) return false;
   const r = el.getBoundingClientRect();
   return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
@@ -112,7 +120,8 @@ function Announced({ m }: { m: Message }) {
 }
 
 /** Was der Hinweis groß zeigt und was daneben steht. */
-function noteParts(m: Message, shots: readonly Message[], mine: boolean) {
+function noteParts(m: Message, shots: readonly Message[], mob: readonly Message[], mine: boolean) {
+  if (mob.length) return { total: null, text: <MobLines attacks={mob} /> };
   const defense = mine ? m.attack?.duel?.defense : undefined;
   if (!m.roll) return { total: null, text: <Announced m={m} /> };
   if (shots.length > 1) return { total: null, text: <Shots shots={shots} mine={mine} /> };
@@ -123,16 +132,19 @@ function noteParts(m: Message, shots: readonly Message[], mine: boolean) {
 
 function Note({ m, onClose }: { m: Message; onClose: () => void }) {
   const shots = useGame(useShallow((s) => shotSeries(s.messages, m)));
+  const mob = useGame(
+    useShallow((s) => (mobIdOf(m) ? s.messages.filter((x) => mobIdOf(x) === mobIdOf(m)) : [])),
+  );
   const mine = useGame((s) => defendedByMe(s.me, m));
   const drama = m.roll ? rollDrama(m) : null;
-  const { total, text } = noteParts(m, shots, mine);
+  const { total, text } = noteParts(m, shots, mob, mine);
   const open = () => {
     onClose();
     // Über einem offenen Fenster (Bogen) nur wegtippen, das Protokoll läge darunter.
     if (document.querySelector('[aria-modal="true"]')) return;
     useGame.getState().setSidebarTab('log');
     requestAnimationFrame(() =>
-      document.getElementById(logEntryId(m.id))?.scrollIntoView({ block: 'center' }),
+      document.getElementById(anchorOf(m))?.scrollIntoView({ block: 'center' }),
     );
   };
   return (
@@ -167,7 +179,7 @@ export function RollNote() {
       const dice = useDice3D.getState().on && rollsOnScreen(own);
       timer = setTimeout(
         () => {
-          if (inSight(own.id)) return;
+          if (inSight(own)) return;
           setOverMap(mapShown());
           setId(own.id);
           timer = setTimeout(() => setId(null), SHOW_MS);

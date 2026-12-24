@@ -7,6 +7,7 @@ import type { AttackDuel } from './percentDuel';
 import type { MbAttack } from './mb-attack';
 import type { AttackExtra, AttackFeatures } from './class-features';
 import type { Graze } from './weapon-mastery';
+import type { MobTag } from './mob';
 import { parseDamageTypes, type DamageType, type Defense } from './damage';
 
 /** Ergebnis eines Angriffswurfs gegen ein Ziel. `unknown` = Ziel ohne Rüstungsklasse. */
@@ -56,6 +57,8 @@ export interface AttackResult {
   extras?: AttackExtra[];
   /** Streifen (Waffenbeherrschung): Schaden trotz Fehlschlag. */
   graze?: Graze;
+  /** Angriff einer ganzen Gruppe, siehe mob.ts. */
+  mob?: MobTag;
 }
 
 /** Trifft der Wurf? Natürliche 20 trifft immer kritisch, natürliche 1 nie. */

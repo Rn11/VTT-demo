@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import type { Message } from '@vtt/shared';
 import { useGame } from '../lib/store';
+import { followsInMob } from '../lib/mob';
 import { t } from '../i18n';
 import { useMotion } from '../lib/motion';
 import { useSpellFx } from '../lib/spellFx';
@@ -263,6 +264,7 @@ export function Dice3DOverlay() {
         const appended =
           prev.messages[prev.messages.length - 1] === s.messages[s.messages.length - 2];
         if (!m || !appended || m.kind !== 'roll' || !useDice3D.getState().on) return;
+        if (followsInMob(s.messages, m)) return;
         const dice = diceOf(m);
         const el = host.current;
         if (!el || dice.length === 0) return;

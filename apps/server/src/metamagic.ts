@@ -16,6 +16,7 @@ import {
   type Character,
   type ClientMessage,
   type Combat,
+  type MobTag,
   type EmpowerOffer,
   type Rng,
   type RollResult,
@@ -62,6 +63,8 @@ export interface CastExtras {
   healing?: ReadonlyMap<string, number>;
   /** Augen vom Tisch für den ersten Wurf der Aktion (handDice.ts). */
   hand?: Hand;
+  /** Teil eines Gruppenangriffs (mob.ts). */
+  mob?: MobTag;
 }
 
 export interface MetaPlan {

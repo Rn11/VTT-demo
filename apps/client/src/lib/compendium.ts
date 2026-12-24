@@ -27,6 +27,7 @@ import { actorId } from './rights';
 import { shownSceneId, useGame, type GameState } from './store';
 import { freeTokenSpot } from './tokenPlacement';
 import { lang, t } from '../i18n';
+import { rollHpOption } from './rollHp';
 
 /** Angezeigter Name je Sprache. */
 export const entryName = (e: Pick<CompendiumEntry, 'name' | 'nameEn'>): string =>
@@ -137,6 +138,7 @@ export async function spawnMonster(
     hidden,
     assetId,
     lang,
+    ...rollHpOption(),
   });
 }
 

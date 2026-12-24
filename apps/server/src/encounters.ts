@@ -56,7 +56,11 @@ export function groupPositions(
 }
 
 type JoinEntry = Extract<ClientMessage, { type: 'combat.add' }>['entries'][number];
-type Lang = 'de' | 'en' | undefined;
+/** Sprache der Bögen, TP gewürfelt oder Durchschnitt. */
+interface SpawnOptions {
+  lang?: 'de' | 'en' | undefined;
+  rollHp?: boolean | undefined;
+}
 
 /**
  * Figuren der Gruppen setzen. Erst alles prüfen, dann setzen: keine halbe Begegnung.
@@ -66,7 +70,7 @@ function placeGroups(
   ctx: EncounterCtx,
   sceneId: string,
   groups: readonly EncounterGroup[],
-  lang: Lang,
+  { lang, rollHp }: SpawnOptions,
   others = 0,
 ): JoinEntry[] {
   const { db, advId } = ctx;
@@ -86,7 +90,8 @@ function placeGroups(
         assetId: g.assetId,
         // Begegnung = Kampf: roter Ring; SL kann die Haltung je Figur ändern.
         stance: 'foe',
-        lang,
+        ...(lang ? { lang } : {}),
+        rollHp,
       });
       return {
         name: s.name.slice(0, 60),
@@ -142,7 +147,7 @@ function partyEntries(ctx: EncounterCtx, sceneId: string): JoinEntry[] {
     }));
 }
 
-function startEncounter(ctx: EncounterCtx, enc: Encounter, lang: Lang): void {
+function startEncounter(ctx: EncounterCtx, enc: Encounter, options: SpawnOptions): void {
   if (encounterMonsterCount(enc.groups) === 0) throw new ActionError('encounterEmpty');
   const now = enc.groups.filter((g) => !isWave(g));
   const waves = enc.groups.filter(isWave);
@@ -155,7 +160,7 @@ function startEncounter(ctx: EncounterCtx, enc: Encounter, lang: Lang): void {
     throw new ActionError('tooManyCombatants');
   // Neuer Kampf: Die Gruppe ist gleich dabei, sonst verliert sie die erste Runde.
   const party = before.active ? [] : partyEntries(ctx, enc.sceneId);
-  joinCombat(ctx, [...party, ...placeGroups(ctx, enc.sceneId, now, lang, party.length)]);
+  joinCombat(ctx, [...party, ...placeGroups(ctx, enc.sceneId, now, options, party.length)]);
   // Läuft schon ein Kampf, stoßen die Monster nur dazu.
   if (!ctx.combat().active) ctx.combatAction({ type: 'combat.start' });
   if (waves.length === 0) return;
@@ -166,7 +171,8 @@ function startEncounter(ctx: EncounterCtx, enc: Encounter, lang: Lang): void {
     round: combat.round + group.fromRound! - 1,
     sceneId: enc.sceneId,
     group,
-    ...(lang ? { lang } : {}),
+    ...(options.lang ? { lang: options.lang } : {}),
+    ...(options.rollHp ? { rollHp: true as const } : {}),
   }));
   setPending(ctx, [...pending, ...added]);
 }
@@ -196,7 +202,7 @@ function logArrival(ctx: EncounterCtx, entries: readonly JoinEntry[]): void {
 }
 
 function arrive(ctx: EncounterCtx, r: Reinforcement): void {
-  const entries = placeGroups(ctx, r.sceneId, [r.group], r.lang);
+  const entries = placeGroups(ctx, r.sceneId, [r.group], r);
   joinCombat(ctx, entries);
   logArrival(ctx, entries);
 }
@@ -282,7 +288,7 @@ export function handleEncounter(ctx: EncounterCtx, msg: EncounterMessage): void 
       return;
     }
     case 'encounter.start':
-      startEncounter(ctx, own(msg.id), msg.lang);
+      startEncounter(ctx, own(msg.id), msg);
       return;
   }
 }

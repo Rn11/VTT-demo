@@ -75,7 +75,7 @@ export const OUTCOME: Record<AttackOutcome, { key: TextKey; cls: string }> = {
 };
 
 /** Schaden nach der Abwehr des Ziels, jede Art für sich. */
-function afterDefense(attack: AttackResult, total: number, defense?: Defense): number {
+export function afterDefense(attack: AttackResult, total: number, defense?: Defense): number {
   const { damageType, extras } = attack;
   const parts = damageParts({ amount: total, ...(damageType ? { damageType } : {}) }, extras);
   return parts.reduce((sum, p) => {

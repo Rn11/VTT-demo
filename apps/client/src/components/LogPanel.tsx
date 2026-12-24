@@ -1,6 +1,6 @@
 import { hasRoomForRollForm } from '../lib/combatView';
 import { useAllowed, useSpectator } from '../lib/rights';
-import { useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   WHISPER_GM,
   characterQuickRolls,
@@ -54,6 +54,8 @@ import { HpLog } from './HpLog';
 import { LuckReroll, LuckTag } from './LuckReroll';
 import { MbActions } from './MbLog';
 import { PercentActions, PercentTag, SUCCESS_LEVEL } from './PercentRoll';
+import { MobItem } from './MobLog';
+import { logRows } from '../lib/mob';
 import { StatsDialog } from './StatsDialog';
 import { CheckLog } from './CheckLog';
 import { CheckRequest } from './CheckRequest';
@@ -547,22 +549,26 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
     if (sendChatInput(chat, speaker, whisper, false, language, big)) setChat('');
   };
 
+  const rows = useMemo(() => logRows(messages), [messages]);
+  const entry = (m: Message) =>
+    m.kind === 'event' ? (
+      <EventItem key={m.id} m={m} />
+    ) : (
+      <MessageItem
+        key={m.id}
+        m={m}
+        color={m.authorId === 'gm' ? 'var(--gm-ink)' : players[m.authorId]?.color}
+      />
+    );
+
   return (
     <div className="log-panel">
       <LogTools windowed={windowed} />
       {/* Scrollbereich per Tastatur erreichbar (WCAG scrollable-region-focusable). */}
       <ol className="log" ref={list} tabIndex={0} aria-label={t('tabLog')}>
         {messages.length === 0 && <li className="empty">{t('emptyLog')}</li>}
-        {messages.map((m) =>
-          m.kind === 'event' ? (
-            <EventItem key={m.id} m={m} />
-          ) : (
-            <MessageItem
-              key={m.id}
-              m={m}
-              color={m.authorId === 'gm' ? 'var(--gm-ink)' : players[m.authorId]?.color}
-            />
-          ),
+        {rows.map((row) =>
+          row.kind === 'mob' ? <MobItem key={row.id} row={row} render={entry} /> : entry(row.m),
         )}
       </ol>
       {!spectator && (
