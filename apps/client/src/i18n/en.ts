@@ -2882,6 +2882,19 @@ export const en: Dict = {
   surpriseNpcs: 'NPCs surprised',
   combatHelpGm:
     'Enter initiative or roll 🎲, then “Start combat”. For monsters pick 🗣️ and roll in the log – the roll shows under the monster’s name.',
+  appSpeech: 'Show speech bubbles and portraits',
+  npcSwitch: 'NPCs in this scene',
+  npcHidden: '{name} (hidden: players see no speech bubble)',
+  talkBig: 'Show large',
+  talkBigHint:
+    'What the chosen figure says appears large with portrait and name at the bottom of the map instead of a speech bubble.',
+  npcCreate: 'Create NPC',
+  npcCreateName: 'NPC name',
+  npcCreateSheet: 'Create sheet',
+  npcCreateFigure: 'Sheet and figure',
+  npcCreateFigureHint:
+    'Places the figure in the middle of the view. With “Secret” ticked, players cannot see it yet.',
+  npcNote: 'Note',
   speakerFigures: 'Figures on the map',
   expand: 'Expand',
   collapse: 'Collapse',

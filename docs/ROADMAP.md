@@ -933,10 +933,12 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      und Handouts des Besitzers bleiben ihm. Mit `security-reviewer`. (eigener Vorschlag) `SP` `SI`
      Gilt je Spieler (alle seine Charaktere und Figuren), Auswahl „Heute“ auf seiner Karte. Kasse aufteilen und Steigerungsphase zählen ihn weiter mit.
      Der Vertreter folgt aufs nächste Stockwerk, sobald alle von ihm geführten Figuren dort sind. Offen: endet nicht von selbst mit dem Abend.
-210. **[+] NSC im Gespräch:** Spricht eine Figur, erscheint der Text kurz als Sprechblase über ihr; auf Knopfdruck zeigt die SL ihn stattdessen groß
+210. ✓ **[+] NSC im Gespräch:** Spricht eine Figur, erscheint der Text kurz als Sprechblase über ihr; auf Knopfdruck zeigt die SL ihn stattdessen groß
      mit Porträt und Namen unten im Bild. Schnellwechsel zwischen den NSC der Szene. Der Knopf „NSC“ in den Tabellen legt auf Wunsch gleich
      Bogen und Figur an. Verborgene Figuren, Decknamen, Sprachen und Teilgruppen gelten wie im Protokoll; je Gerät abschaltbar.
      (Owlbear Theatre!, offen aus #152) `PR` `TA` `KA`
+     Umgesetzt: NSC-Leiste mit „Groß zeigen“ über dem Chatfeld, Blasen auch für Spielercharaktere, Schalter unter „Dieses Gerät“.
+     Offen: Das Gesprächsbild dreht sich auf dem Tisch-Bildschirm nicht mit.
 211. **[+] Massen-Heilung:** 700 TP frei auf beliebig viele Figuren verteilen: Punkte je Figur mit Restanzeige, „gleichmäßig“ und „bis voll“,
      ein Schritt im Protokoll, der sich zurücknehmen lässt. Dieselbe Verteilung für „Göttliche Macht: Leben bewahren“ (5 × Klerikerstufe,
      höchstens bis zur Hälfte der TP, 9 m); Untote und Konstrukte sind ausgenommen. (offen aus #195, #202) `AN` `PR`

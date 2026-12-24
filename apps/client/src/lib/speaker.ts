@@ -77,6 +77,27 @@ export function speakerOptions(
   return [...chars, ...figures];
 }
 
+/**
+ * NSC der gezeigten Szene für den Schnellwechsel. Steht der Bogen nur mit dieser einen Figur auf der
+ * Szene und heißt gleich, spricht der Bogen: So bleiben seine Schnellwürfe zur Hand.
+ */
+export function sceneNpcs(
+  characters: Record<string, Character>,
+  tokens: Record<string, Token>,
+  sceneId: string | null,
+): { id: string; token: Token }[] {
+  const here = Object.values(tokens).filter(
+    (x) => x.sceneId === sceneId && x.ownerPlayerId === null && x.name.trim(),
+  );
+  return here
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+    .map((token) => {
+      const sheet = token.characterId ? characters[token.characterId] : undefined;
+      const alone = here.filter((x) => x.characterId === token.characterId).length === 1;
+      return { id: sheet && alone && sheet.name === token.name ? sheet.id : token.id, token };
+    });
+}
+
 type SpeakerState = Pick<GameState, 'characters' | 'tokens' | 'me'> & { sceneId: string | null };
 
 function pickSpeaker(st: SpeakerState, stored: string | null | undefined): string | null {

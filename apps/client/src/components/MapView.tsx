@@ -104,6 +104,8 @@ import { DrawController, isDrawTool } from './map/DrawController';
 import { AnimationPool } from './map/AnimationPool';
 import { PingLayer } from './map/PingLayer';
 import { PointerLayer } from './map/PointerLayer';
+import { SpeechLayer, type SpeechAnchor } from './map/SpeechLayer';
+import { TalkPanel } from './TalkPanel';
 import { PointerStick, type StickSpot } from './map/PointerStick';
 import { SpellFxLayer, type FxSpot } from './map/SpellFxLayer';
 import { ParticleLayer } from './map/ParticleLayer';
@@ -150,7 +152,8 @@ import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
 import { useDoorTool } from '../lib/doorTool';
 import { useMotion } from '../lib/motion';
-import { onReadabilityChange } from '../lib/readability';
+import { onReadabilityChange, textScale } from '../lib/readability';
+import { useSpeechShown } from '../lib/speech';
 import { AFTER_DICE_MS } from '../lib/rollDrama';
 import { newRoll } from '../lib/sfxEvents';
 import { isNarrow } from '../lib/narrow';
@@ -345,6 +348,7 @@ class MapRenderer {
   private areasPlayed = new Set<string>();
   private lastPing = 0;
   private pointers = new PointerLayer();
+  private speech = new SpeechLayer();
   private stick = new PointerStick(
     () => this.stickSpot(),
     (sceneId, at) => {
@@ -413,7 +417,7 @@ class MapRenderer {
       this.align.root,
     );
     this.fog.root.eventMode = 'none';
-    app.stage.addChild(this.world, this.motes.root, this.weather.root);
+    app.stage.addChild(this.world, this.motes.root, this.weather.root, this.speech.root);
     app.stage.eventMode = 'static';
     app.stage.hitArea = app.screen;
     app.stage.on('pointerdown', (e) => this.onBackgroundDown(e));
@@ -465,6 +469,13 @@ class MapRenderer {
     this.areas.follow((id) => this.tokens.get(id)?.root);
     busy = this.spells.tick(now) || busy;
     busy = this.pointers.tick(now, ticker.deltaMS, zoom, useMotion.getState().reduced) || busy;
+    busy =
+      this.speech.tick(
+        now,
+        this.app.screen,
+        (id) => this.speechAnchor(id),
+        useMotion.getState().reduced,
+      ) || busy;
     this.tokenFx = this.doors.tick(now) || fading || casting || busy;
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
     this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced, now);
@@ -474,6 +485,16 @@ class MapRenderer {
     this.motes.tick(now, width, height, this.world.position.x, this.world.position.y);
     reportFrame(ticker.deltaMS, this.ambient);
   };
+
+  /** Wo die sprechende Figur gerade auf dem Bildschirm steht (auch beim Gleiten und gedreht). */
+  private speechAnchor(id: string): SpeechAnchor | null {
+    const view = this.tokens.get(id);
+    const tok = this.state?.tokens[id];
+    const scene = tok && this.state?.scenes[tok.sceneId];
+    if (!view || !scene) return null;
+    const { x, y } = this.world.toGlobal(view.root.position);
+    return { x, y, r: (tok.size * scene.gridSize * this.world.scale.x) / 2 };
+  }
 
   /** Bewegte Karten und Figuren; Standbild bei „Weniger Bewegung“ und niedriger Grafik. */
   private tickAnimations(now: number): void {
@@ -779,6 +800,7 @@ class MapRenderer {
     this.sceneId = null;
     this.spells.clear();
     this.pointers.sync([]);
+    this.speech.clear();
     this.trail.clear();
     this.mapLayer.removeChildren().forEach((c) => c.destroy());
     this.floorGhost.sync(null, null);
@@ -1496,6 +1518,7 @@ class MapRenderer {
         }
       }
     }
+    this.speech.sync(useSpeechShown.getState().on ? s.speech.bubbles : {}, textScale());
     this.pointers.sync(
       Object.entries(s.pointers)
         .filter(([, p]) => p.sceneId === scene.id)
@@ -2090,6 +2113,7 @@ class MapRenderer {
     window.removeEventListener('blur', this.onBlur);
     this.stick.stop();
     this.pointers.destroy();
+    this.speech.destroy();
     this.fog.destroy();
     this.lighting.destroy();
     this.floorGhost.destroy();
@@ -2310,6 +2334,10 @@ export function MapView() {
           loop?.wake();
           renderer?.render(useGame.getState());
         });
+        const unsubSpeech = useSpeechShown.subscribe(() => {
+          loop?.wake();
+          renderer?.render(useGame.getState());
+        });
         const unsubTravel = useTravelTool.subscribe(() => {
           loop?.wake();
           renderer?.render(useGame.getState());
@@ -2331,6 +2359,7 @@ export function MapView() {
           unsubDoors();
           unsubScan();
           unsubTable();
+          unsubSpeech();
           unsubTravel();
           unsubReadability();
           unsubQuality();
@@ -2402,6 +2431,7 @@ export function MapView() {
       {scene && <PinPanel scene={scene} isGm={isGm} />}
       {scene && <LootPanel scene={scene} isGm={isGm} />}
       {scene && <DoorPanel scene={scene} />}
+      <TalkPanel />
       <Dice3DOverlay />
       <CritFlash />
       <SceneCurtain />

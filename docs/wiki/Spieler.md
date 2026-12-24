@@ -164,6 +164,10 @@ Im Reiter **Protokoll**:
 
 Langformen gehen auch: `/roll`, `/gmroll`, `/whisper`, `/language`, `/help` (oder `/hilfe`).
 
+### Sprechblasen
+
+Sprichst du als dein Charakter, steht der Text kurz als Blase über deiner Figur, bei allen, die sie sehen. Zeigt die SL einen NSC groß, erscheint er mit Bild und Namen unten auf der Karte; ✕ schließt ihn bei dir. Beides lässt sich oben rechts unter **Mehr** für dieses Gerät abschalten.
+
 ### Sprachen
 
 - Auf dem Bogen stehen im Feld **Sprachen** die Sprachen deines Charakters, durch Komma getrennt. Ältere Bögen mit einer Zeile „Sprachen: …“ gelten weiter.
