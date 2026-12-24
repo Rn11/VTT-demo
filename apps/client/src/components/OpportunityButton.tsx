@@ -1,6 +1,8 @@
 import {
   characterQuickRolls,
   combatTurnKey,
+  opportunityAttack,
+  opportunityAttacks,
   type Character,
   type Combatant,
   type Message,
@@ -15,13 +17,23 @@ import { t } from '../i18n';
 
 type Props = { m: Message };
 
-/** Erster Nahkampfangriff aus dem Bogen gegen das Ziel; undefined = keiner. */
-function opportunity(edition: Edition, sheet: Character | undefined, targetId: string) {
+/**
+ * Erster Nahkampfangriff aus dem Bogen, dessen Reichweite das Ziel verlassen hat; undefined = keiner.
+ * Bögen ohne bekannte Reichweite: erster Angriffswurf.
+ */
+function opportunity(
+  edition: Edition,
+  sheet: Character | undefined,
+  targetId: string,
+  left: string | undefined,
+) {
   if (!sheet) return undefined;
   const rolls = characterQuickRolls(sheet, edition);
+  const known = opportunityAttacks(sheet).length > 0;
+  const label = opportunityAttack(sheet, left);
   for (let i = 0; i < rolls.length; i++) {
     const attack = quickAttack(rolls, i, [targetId]);
-    if (attack && (!attack.range || attack.range.melee !== undefined))
+    if (attack && (known ? rolls[i]!.label === label : !attack.range))
       return { roll: rolls[i]!, attack, speaker: sheet.id };
   }
   return undefined;
@@ -67,7 +79,13 @@ export function OpportunityButton({ m }: Props) {
     return turn !== undefined && (!s.combat.active || combatTurnKey(s.combat) !== String(turn));
   });
   const edition = useGame(editionOf);
-  const found = opportunity(edition, sheet, targetId);
+  const left = p['reaches'];
+  const found = opportunity(
+    edition,
+    sheet,
+    targetId,
+    left === undefined ? undefined : String(left),
+  );
   if (!allowed || !mayRoll || !attackerId || !targetId) return null;
   const blocked = expired
     ? t('opportunityExpired')

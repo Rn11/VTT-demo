@@ -155,10 +155,14 @@ export interface Footprint {
   elevation?: number;
 }
 
-/** Stehen zwei Figuren direkt nebeneinander (Abstand der Ränder höchstens ein halbes Feld)? */
-export function adjacent(a: Footprint, b: Footprint, gridSize: number): boolean {
-  const reach = ((a.size + b.size) / 2 + 0.5) * gridSize;
-  // Senkrecht ebenso: höchstens ein halbes Feld Luft über der unteren Figur.
-  if (heightCells(a, b) > 1.5) return false;
+/** Reicht ein Angriff über `cells` Felder von Figur zu Figur (mit einem halben Feld Spiel)? */
+export function withinCells(a: Footprint, b: Footprint, cells: number, gridSize: number): boolean {
+  const reach = ((a.size + b.size) / 2 + cells - 0.5) * gridSize;
+  // Senkrecht ebenso: dasselbe Spiel über der unteren Figur.
+  if (heightCells(a, b) > cells + 0.5) return false;
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= reach;
 }
+
+/** Stehen zwei Figuren direkt nebeneinander (Abstand der Ränder höchstens ein halbes Feld)? */
+export const adjacent = (a: Footprint, b: Footprint, gridSize: number): boolean =>
+  withinCells(a, b, 1, gridSize);

@@ -79,6 +79,7 @@ export * from './advantage';
 export * from './deathsave';
 export * from './damage';
 export * from './range';
+export * from './reach';
 export * from './cover';
 export * from './check';
 export * from './luck';

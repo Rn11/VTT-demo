@@ -84,7 +84,7 @@ export function handleProp(ctx: PropCtx, msg: PropMessage): void {
       assetId: msg.assetId,
       altId: null,
       swapped: false,
-      visible: true,
+      visible: msg.visible ?? true,
       locked: false,
     };
     return saveProps(ctx, s, [...s.props, prop]);

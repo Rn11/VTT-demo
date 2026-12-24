@@ -608,11 +608,14 @@ Der Server zählt die Strecke der Figur am Zug mit (Felder, Diagonale wie gerade
 
 ### Gelegenheitsangriff
 
-Verlässt die Figur am Zug die Nahkampfreichweite (direkt daneben) eines handlungsfähigen Feindes, meldet das Protokoll „Gelegenheitsangriff möglich: {Feind} gegen {Figur}“ mit Knopf **⚔ Gelegenheitsangriff**: würfelt den ersten Nahkampfangriff aus dem Bogen des Feindes gegen die Figur (normaler Angriff mit RK, Schaden, Zusatzwirkung).
+Verlässt die Figur am Zug die Nahkampfreichweite eines handlungsfähigen Feindes, meldet das Protokoll „Gelegenheitsangriff möglich: {Feind} gegen {Figur}“ mit Knopf **⚔ Gelegenheitsangriff**: würfelt den ersten Nahkampfangriff aus dem Bogen des Feindes, dessen Reichweite verlassen wurde, gegen die Figur (normaler Angriff mit RK, Schaden, Zusatzwirkung).
 
 - Darf ein Monster/NSC zuschlagen, sieht nur die SL den Hinweis (verdeckt). Darf eine Spielerfigur zuschlagen, sehen alle den Hinweis; Knopf für SL und Besitzer.
 - Bleibt die Figur daneben (am Feind vorbeigehen) oder ist der Feind bewusstlos/gelähmt/betäubt/auf 0 TP: kein Hinweis.
-- Der Gelegenheitsangriff verbraucht die **Reaktion** des Angreifers (siehe unten). Reichweite 3 m (Peitsche, große Monster) wird nicht erkannt; Entscheidung bleibt bei der SL.
+- Der Gelegenheitsangriff verbraucht die **Reaktion** des Angreifers (siehe unten).
+- **Reichweite** (D&D 5e): Jeder Angriff zählt für sich. Mit Glefe oder Peitsche (3 m) kommt der Hinweis erst beim Verlassen der 3 m, nicht beim Schritt vom Nachbarfeld; ein Drache droht mit Klaue und Biss getrennt. Sie steht in der Notiz der Waffe („Nahkampfwaffe · 3 m“ oder „weitreichend“) bzw. im Feld **Reichweite** des Schnellwurfs. Ohne Bogen oder bekannten Nahkampfangriff gilt das Nachbarfeld. Zauber aus dem Bogen drohen nicht.
+- Hinter einer Wand oder geschlossenen Tür (volle Deckung) gibt es keinen Gelegenheitsangriff.
+- **Beim Ziehen im Kampf** zeigt ein dünner Rahmen die Nahkampfreichweite der gezogenen Figur. Die SL sieht dazu rot die der Gegner, in deren Reichweite die Figur stand oder gerade steht. Spieler sehen nur die eigene.
 
 ## Aktionen pro Zug (D&D 5e)
 

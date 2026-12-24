@@ -1,5 +1,5 @@
 import {
-  adjacent,
+  blockingWalls,
   armorSpeedPenalty,
   exceedsSpeed,
   metersPerCell,
@@ -7,17 +7,22 @@ import {
   loadFactor,
   ridersOf,
   isAirborne,
+  joinReaches,
   pathMeters,
   difficultExtra,
   loseAim,
   markedSpeed,
   movementLeft,
   speedFromValues,
+  threatReaches,
+  wallCover,
+  withinReach,
   buffSpeedFactor,
   combatTurnKey,
   dragFactor,
   turnMembers,
   turnSpeed,
+  type Character,
   type Combat,
   type Combatant,
   type Condition,
@@ -236,24 +241,37 @@ function combatantOf(combat: Combat, t: Token): Combatant | undefined {
 /** Reaktion verbraucht oder überrascht? */
 const cannotReact = (c: Combatant | undefined): boolean => !!c?.reaction || !!c?.surprised;
 
-/** Schon gemeldete Paare (Angreifer→Ziel) im laufenden Zug, je Abenteuer. */
+/** Schon gemeldete Paare (Angreifer→Ziel, je Reichweite) im laufenden Zug, je Abenteuer. */
 const warned = new Map<string, { turn: string; pairs: Set<string> }>();
 
 /** Paar in diesem Zug schon gemeldet? Merkt es sich sonst. */
-function alreadyWarned(ctx: MoveCtx, attackerId: string, targetId: string): boolean {
+function alreadyWarned(ctx: MoveCtx, attackerId: string, targetId: string, reach: number): boolean {
   const turn = turnKey(ctx.combat);
   const known = warned.get(ctx.advId);
   const entry = known && known.turn === turn ? known : { turn, pairs: new Set<string>() };
   warned.set(ctx.advId, entry);
-  const key = `${attackerId}>${targetId}`;
+  const key = `${attackerId}>${targetId}@${reach}`;
   if (entry.pairs.has(key)) return true;
   entry.pairs.add(key);
   return false;
 }
 
+/** Bogen einer Figur, sonst der ihres Kampfteilnehmers. */
+function sheetOf(ctx: MoveCtx, t: Token): Character | null {
+  const id = t.characterId ?? combatantOf(ctx.combat, t)?.characterId;
+  return (id && getOne(ctx.db, 'characters', toCharacter, id, ctx.advId)) || null;
+}
+
+/** Feind und die Reichweiten (Meter) seiner Angriffe, die gerade verlassen wurden. */
+export interface Threat {
+  foe: Token;
+  reaches: number[];
+}
+
 /**
- * Feinde, deren Nahkampfreichweite die Figur auf dem Weg `from` → `to` verlässt (5e):
- * auch im Vorbeigehen, je Paar höchstens einmal pro Zug, nur mit freier Reaktion.
+ * Feinde, deren Nahkampfreichweite die Figur auf dem Weg `from` → `to` verlässt (5e): jeder Angriff
+ * zählt mit seiner eigenen Reichweite, auch im Vorbeigehen, nie durch Wände (volle Deckung).
+ * Je Paar und Reichweite höchstens einmal pro Zug, nur mit freier Reaktion.
  */
 export function opportunityThreats(
   ctx: MoveCtx,
@@ -261,7 +279,7 @@ export function opportunityThreats(
   mover: Token,
   from: Point,
   to: Point,
-): Token[] {
+): Threat[] {
   const here = sceneTokens(ctx.db, ctx.advId, scene);
   // Ein Reittier der SL steht auf der Seite seines Reiters.
   const sideOf = (t: Token) => [t, ...ridersOf(here, t)].some((x) => playerSide(ctx, x));
@@ -269,22 +287,35 @@ export function opportunityThreats(
   const path = pathPoints(from, to, scene.gridSize).map((p) => ({ ...mover, ...p }));
   const after = { ...mover, ...to };
   const aboard = new Set(ridersOf(here, mover).map((r) => r.id));
-  return here.filter(
-    (e) =>
-      e.id !== mover.id &&
-      !aboard.has(e.id) &&
-      e.hp !== 0 &&
-      !e.conditions.some((c) => HELPLESS.includes(c)) &&
-      !adjacent(after, e, scene.gridSize) &&
-      path.some((p) => adjacent(p, e, scene.gridSize)) &&
-      sideOf(e) !== side &&
-      !cannotReact(combatantOf(ctx.combat, e)) &&
-      !alreadyWarned(ctx, e.id, mover.id),
-  );
+  const walls = blockingWalls(scene.walls, scene.doors);
+  const leaves = (e: Token, reach: number) =>
+    !withinReach(e, after, reach, scene) &&
+    path.some(
+      (p) => withinReach(e, p, reach, scene) && wallCover(e, p, scene.gridSize, walls) !== 'total',
+    );
+  return here
+    .filter(
+      (e) =>
+        e.id !== mover.id &&
+        !aboard.has(e.id) &&
+        e.hp !== 0 &&
+        !e.conditions.some((c) => HELPLESS.includes(c)) &&
+        sideOf(e) !== side &&
+        !cannotReact(combatantOf(ctx.combat, e)),
+    )
+    .flatMap((foe) => {
+      const reaches = threatReaches(sheetOf(ctx, foe)).filter((r) => leaves(foe, r));
+      const fresh = reaches.filter((r) => !alreadyWarned(ctx, foe.id, mover.id, r));
+      return fresh.length ? [{ foe, reaches }] : [];
+    });
 }
 
 /** Hinweis „Gelegenheitsangriff möglich“; verdeckt, wenn ein NSC zuschlagen darf oder etwas geheim ist. */
-export function opportunityMessage(ctx: MoveCtx, attacker: Token, target: Token): NewMessage {
+export function opportunityMessage(
+  ctx: MoveCtx,
+  { foe: attacker, reaches }: Threat,
+  target: Token,
+): NewMessage {
   const secret = (t: Token) =>
     ctx.rooms.combatantSecret(ctx.advId, { hidden: false, tokenId: t.id });
   const hidden = !playerSide(ctx, attacker) || secret(attacker) || secret(target);
@@ -299,6 +330,7 @@ export function opportunityMessage(ctx: MoveCtx, attacker: Token, target: Token)
         attackerId: attacker.id,
         targetId: target.id,
         turn: turnKey(ctx.combat),
+        reaches: joinReaches(reaches),
       },
     },
     roll: null,

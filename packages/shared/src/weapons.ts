@@ -13,7 +13,7 @@ import {
 } from './item-spells';
 import { canUse, itemUse } from './uses';
 import { spellRoll } from './upcast';
-import { MELEE_REACH, parseAttackRange, type AttackRange } from './range';
+import { MELEE_REACH, parseAttackRange, reachFromNote, type AttackRange } from './range';
 import { castingCost } from './economy';
 import { DEFAULT_EDITION, type Edition } from './edition';
 import {
@@ -261,7 +261,12 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
 
 /** Reichweite einer Waffe: aus der Notiz (Kompendium: „Fernkampfwaffe · 24/96 m“), sonst Nahkampf. */
 export function weaponRange(it: Pick<SheetItem, 'note' | 'weapon'>): AttackRange | undefined {
-  return parseAttackRange(it.note) ?? (it.weapon === 'dex' ? undefined : { melee: MELEE_REACH });
+  const range = parseAttackRange(it.note);
+  if (it.weapon === 'dex') return range;
+  if (!range) return { melee: reachFromNote(it.note) ?? MELEE_REACH };
+  // „Nahkampfwaffe · weitreichend“: Eigenschaft ohne Zahl.
+  const reach = range.melee === MELEE_REACH ? reachFromNote(it.note) : undefined;
+  return reach === undefined ? range : { ...range, melee: reach };
 }
 
 const rangeOf = (range: AttackRange | undefined): Pick<QuickRoll, 'range'> =>

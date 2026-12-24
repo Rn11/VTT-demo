@@ -42,19 +42,20 @@ test('SL importiert eine Dungeondraft-Karte samt Wänden, Tür und Licht', async
 
   await page.goto(`/a/${adv.id}`);
   await page.getByRole('tab', { name: /Szene/ }).click();
-  await expect(page.getByRole('button', { name: /Dungeondraft-Karte importieren/ })).toBeVisible();
-  await page.getByTestId('uvtt-file').setInputFiles({
+  await expect(page.getByRole('button', { name: /Karten als Szenen hinzufügen/ })).toBeVisible();
+  await page.getByTestId('map-files').setInputFiles({
     name: 'Gruft.dd2vtt',
     mimeType: 'application/octet-stream',
     buffer: Buffer.from(JSON.stringify(dd2vtt)),
   });
-  await expect(page.getByText('Importiert. Wände: 5, Türen: 1, Lichter: 1')).toBeVisible({
-    timeout: 20_000,
-  });
-  await expect(page.getByRole('button', { name: 'Gruft' })).toBeVisible();
+  const setup = page.getByTestId('scene-setup');
+  await expect(setup.getByText('Wände: 5, Türen: 1')).toBeVisible({ timeout: 20_000 });
+  await expect(setup.getByText('Spieler sehen diese Szene noch nicht.')).toBeVisible();
+  await setup.getByRole('button', { name: 'Fertig' }).click();
+  await expect(page.getByRole('button', { name: 'Gruft', exact: true })).toBeVisible();
 
   // Kaputte Datei: verständliche Fehlermeldung.
-  await page.getByTestId('uvtt-file').setInputFiles({
+  await page.getByTestId('map-files').setInputFiles({
     name: 'kaputt.uvtt',
     mimeType: 'application/octet-stream',
     buffer: Buffer.from('{"hallo":1}'),

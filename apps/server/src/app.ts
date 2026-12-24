@@ -35,6 +35,9 @@ import {
   retagSchema,
   type StorageTotals,
   registerTemplates,
+  GRID_SIZE_MAX,
+  GRID_SIZE_MIN,
+  gridOffset,
 } from '@vtt/shared';
 
 /** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
@@ -117,6 +120,7 @@ import { STARTER_KEYS, createStarterAdventure } from './starter';
 import { removePortrait, storePortrait } from './portrait';
 import { buildScene, sceneLayout } from './mapbuild';
 import { importUvttScene } from './uvtt';
+import { insertMapScene } from './mapScene';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import { adventureStats } from './stats';
 import { eyesOf, visibleMessage, type Viewer } from './visibility';
@@ -898,10 +902,38 @@ export async function buildApp(config: Config) {
     return { sceneId: built.sceneId, created: built.created };
   });
 
+  const mapSceneBody = z.object({
+    name: z.string().trim().min(1).max(120),
+    mapAssetId: z.string().max(64),
+    gridSize: z.number().min(GRID_SIZE_MIN).max(GRID_SIZE_MAX).optional(),
+    gridOffsetX: gridOffset.optional(),
+    gridOffsetY: gridOffset.optional(),
+  });
+
+  /** Hochgeladenes Kartenbild → neue Szene; bleibt für Spieler verborgen, bis die SL sie zeigt. */
+  app.post('/api/adventures/:id/scenes', async (req) => {
+    const { id } = parse(idParam, req.params);
+    ledAdventure(req, id);
+    const { mapAssetId, ...rest } = parse(mapSceneBody, req.body);
+    const asset = getAssetRow(db, mapAssetId);
+    if (!asset || asset.adventureId !== id || asset.kind !== 'image')
+      return fail(404, 'notFound', { what: 'file' });
+    const sceneId = newId();
+    insertMapScene(db, id, {
+      ...rest,
+      id: sceneId,
+      assetId: asset.id,
+      width: asset.width ?? 2000,
+      height: asset.height ?? 1400,
+    });
+    rooms.broadcastEntity(id, 'scene', getOne(db, 'scenes', toScene, sceneId, id)!);
+    return { sceneId };
+  });
+
   /** Universal VTT (.dd2vtt/.uvtt): Karte, Raster, Wände, Türen und Lichter als neue Szene. */
   app.post('/api/adventures/:id/uvtt', async (req) => {
     const { id } = parse(idParam, req.params);
-    const adv = ledAdventure(req, id);
+    ledAdventure(req, id);
     enforce(limits.upload, clientKey(req));
     // Bild steckt als Base64 im JSON (gut ein Drittel größer).
     const limit = Math.ceil(config.maxImageBytes * UVTT_BASE64_FACTOR);
@@ -917,11 +949,6 @@ export async function buildApp(config: Config) {
         .trim()
         .slice(0, 80) || 'Karte';
     const imported = await importUvttScene(db, config.dataDir, id, { name, file: buffer });
-    if (!adv.activeSceneId)
-      db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(
-        imported.sceneId,
-        id,
-      );
     // Schnappschuss statt Einzelnachrichten: Szene samt Kartenbild, pro Empfänger gefiltert.
     for (const c of rooms.connections(id)) rooms.sendSnapshot(c);
     const { asset: _asset, ...counts } = imported;

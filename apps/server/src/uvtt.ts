@@ -16,6 +16,7 @@ import type { Db } from './db';
 import { newId, tx } from './db';
 import { deleteAsset, storeAsset } from './assets';
 import type { AssetRow } from './repo';
+import { insertMapScene } from './mapScene';
 
 /*
  * Universal VTT Format (.dd2vtt aus Dungeondraft, .uvtt aus Dungeon Alchemist u. a.):
@@ -200,37 +201,6 @@ export function parseUvtt(raw: Buffer | string): UvttMap {
   };
 }
 
-/** Szene samt Wänden, Türen und Lichtern speichern. */
-function insertScene(
-  db: Db,
-  adventureId: string,
-  sceneId: string,
-  name: string,
-  assetId: string,
-  map: UvttMap,
-): void {
-  const max = db
-    .prepare('SELECT COALESCE(MAX(sort), -1) AS m FROM scenes WHERE adventure_id = ?')
-    .get(adventureId) as { m: number };
-  db.prepare(
-    `INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size,
-     grid_visible, sort, walls, doors, darkness, lights) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
-  ).run(
-    sceneId,
-    adventureId,
-    name,
-    assetId,
-    map.width,
-    map.height,
-    map.gridSize,
-    Number(max.m) + 1,
-    JSON.stringify(map.walls),
-    JSON.stringify(map.doors),
-    map.darkness,
-    JSON.stringify(map.lights),
-  );
-}
-
 export interface ImportedScene {
   sceneId: string;
   asset: AssetRow;
@@ -255,7 +225,9 @@ export async function importUvttScene(
   });
   const sceneId = newId();
   try {
-    tx(db, () => insertScene(db, adventureId, sceneId, input.name, asset.id, map));
+    tx(db, () =>
+      insertMapScene(db, adventureId, { ...map, id: sceneId, name: input.name, assetId: asset.id }),
+    );
   } catch (err) {
     deleteAsset(db, dataDir, asset); // kein verwaistes Kartenbild
     throw err;

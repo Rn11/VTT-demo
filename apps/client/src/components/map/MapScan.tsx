@@ -18,7 +18,7 @@ const SLIDER_REST_MS = 200;
 const PHONE = '(max-width: 700px)';
 
 /** Optionen des Werkzeugs „Aus dem Bild vorschlagen“: Raster und Wände prüfen und übernehmen. */
-export function MapScan({ scene }: { scene: Scene }) {
+export function MapScan({ scene, onAdopted }: { scene: Scene; onAdopted?: () => void }) {
   const scan = useMapScan();
   // Am Handy zugeklappt: Sonst liegt das Feld über der ganzen Karte.
   const [wide] = useState(() => !window.matchMedia(PHONE).matches);
@@ -38,7 +38,8 @@ export function MapScan({ scene }: { scene: Scene }) {
   const adopt = () => {
     send({ type: 'walls.update', sceneId: scene.id, addWalls: open });
     // Zurück zum Wandwerkzeug: Dort stehen die übernommenen Wände golden.
-    setTool('wall');
+    if (onAdopted) onAdopted();
+    else setTool('wall');
   };
   return (
     <>
@@ -87,7 +88,8 @@ export function MapScan({ scene }: { scene: Scene }) {
 
 function GridFound({ scene }: { scene: Scene }) {
   const scan = useMapScan();
-  const grid = chosenGrid(scan);
+  // Von Hand gewählte Größe: Der beste Fund bleibt als Angebot stehen.
+  const grid = chosenGrid(scan) ?? scan.grids[0];
   if (!grid) return scan.status === 'ready' && <p className="flyout-note">{t('mapScanNoGrid')}</p>;
   const same =
     grid.gridSize === scene.gridSize &&
