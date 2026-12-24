@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { targetOutcome, type DuelDefense, type Message } from '@vtt/shared';
+import { healedTargets, targetOutcome, type DuelDefense, type Message } from '@vtt/shared';
 import { diceExpr, messageText, t } from '../i18n';
 import { logEntryId } from '../lib/alerts';
 import { useNarrow } from '../lib/narrow';
@@ -63,9 +63,7 @@ function Single({ m }: { m: Message }) {
     <>
       <span>{labelOf(m)}</span>
       <Outcome m={m} />
-      {m.heal?.targets.map((x) => (
-        <span key={x.tokenId}>💚 {x.name}</span>
-      ))}
+      {m.heal && healedTargets(m.heal).map((x) => <span key={x.tokenId}>💚 {x.name}</span>)}
       <Damage m={m} />
     </>
   );

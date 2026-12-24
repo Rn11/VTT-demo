@@ -243,17 +243,23 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           )}
         </span>
         <time>{time}</time>
-        {mine && mayRoll && m.kind === 'roll' && m.roll && !m.attack?.duel && !m.attack?.mb && (
-          <button
-            type="button"
-            className="icon reroll"
-            title={t('reroll')}
-            aria-label={t('reroll')}
-            onClick={() => reroll(m)}
-          >
-            ↻
-          </button>
-        )}
+        {mine &&
+          mayRoll &&
+          m.kind === 'roll' &&
+          m.roll &&
+          !m.attack?.duel &&
+          !m.attack?.mb &&
+          !m.heal?.pool && (
+            <button
+              type="button"
+              className="icon reroll"
+              title={t('reroll')}
+              aria-label={t('reroll')}
+              onClick={() => reroll(m)}
+            >
+              ↻
+            </button>
+          )}
       </div>
       {m.kind === 'roll' && m.roll ? (
         <>

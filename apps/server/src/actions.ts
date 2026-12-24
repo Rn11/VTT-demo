@@ -310,7 +310,7 @@ import {
   type MbHit,
 } from './mbBroken';
 import { mbNoteApplied, mbWearArmor } from './mbDamage';
-import { applyHeal, planHeal } from './heal';
+import { applyHeal, planHeal, shareHeal, type GiveHeal } from './heal';
 import { castPower, retryPower, type PowerCtx } from './mbPower';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
@@ -2334,7 +2334,7 @@ function runAction(
               (sum, x) => sum + applyDefense(x.amount, tokenDefense(db, advId, t, x.damageType)),
               0,
             )
-          : msg.delta;
+          : (extras.healing?.get(t.id) ?? msg.delta);
       const stand = hpSnapshot(db, advId);
       const logged: HpLogTarget[] = [];
       const log = (t: Token, delta: number) =>
@@ -2449,15 +2449,22 @@ function runAction(
       undoHp({ ...undoCtx(), viewer: conn.viewer }, msg.messageId);
       return;
     case 'heal.apply':
-      applyHeal(
-        { ...conditionCtxOf(ctx), viewer: conn.viewer, activeSceneId: adv.activeSceneId },
-        msg,
-        (ids, delta, source) =>
-          runAction(db, rooms, conn, { type: 'token.hpDelta', ids, delta, source }, groupScene, {
-            healing: true,
-          }),
-      );
+    case 'heal.share': {
+      const healCtx = {
+        ...conditionCtxOf(ctx),
+        viewer: conn.viewer,
+        activeSceneId: adv.activeSceneId,
+      };
+      const give: GiveHeal = (healing, source) => {
+        const ids = [...healing.keys()];
+        const delta = Math.max(...healing.values());
+        const change = { type: 'token.hpDelta', ids, delta, source } as const;
+        runAction(db, rooms, conn, change, groupScene, { healing });
+      };
+      if (msg.type === 'heal.share') shareHeal(healCtx, msg, give);
+      else applyHeal(healCtx, msg, give);
       return;
+    }
     case 'token.delete':
       deleteToken(token(msg.id));
       return;

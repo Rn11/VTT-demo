@@ -670,6 +670,12 @@ const TEXTS = {
   deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],
   tooManyEffects: ['Zu viele Effekte.', 'Too many effects.'],
   healDone: ['{name} hat die Heilung schon.', '{name} has already received the healing.'],
+  healPool: ['Nur noch {left} Punkte zu verteilen.', 'Only {left} points left to distribute.'],
+  healImmune: [
+    '{name}: wirkt nicht auf Untote und Konstrukte.',
+    '{name}: no effect on undead and constructs.',
+  ],
+  healNobody: ['Niemand in Reichweite, den das heilt.', 'Nobody in range to heal.'],
   healNoHp: ['{name} hat keine Lebenspunkte.', '{name} has no hit points.'],
   healDead: ['{name} ist tot, Heilung wirkt nicht mehr.', '{name} is dead; healing has no effect.'],
   buffTargets: [

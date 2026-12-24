@@ -4,6 +4,10 @@ import {
   characterQuickRolls,
   healLimit,
   healRange,
+  healRoom,
+  isHealPool,
+  shareEvenly,
+  shareFull,
   isHealing,
   withFixedHeal,
   type SheetItem,
@@ -52,6 +56,7 @@ describe('isHealing', () => {
         "Heilung",
         "Klares Blut",
         "Massen-Heilendes Wort",
+        "Massen-Heilung",
         "Massen-Wunden heilen",
         "Notfallset",
         "Regeneration",
@@ -142,6 +147,38 @@ describe('feste Heilung ohne Würfel', () => {
     const note = 'Berührung – Bis zu zehn Beeren: Eine zu essen (Aktion) heilt 1 TP und sättigt.';
     expect(withFixedHeal({ ...heal, name: 'Gute Beeren', note, level: 1 }).roll).toBe('1');
     expect(healLimit('Gute Beeren', note)).toBe(10);
+  });
+});
+
+describe('Vorrat verteilen', () => {
+  const note =
+    'Grad 9 · Hervorrufung · 18 m – Verteilt bis zu 700 TP auf beliebig viele Kreaturen.';
+
+  it('erkennt Massen-Heilung als Vorrat mit festem Wert', () => {
+    const it = { name: 'Massen-Heilung', note, roll: '' };
+    expect(isHealing(it)).toBe(true);
+    expect(withFixedHeal(it).roll).toBe('700');
+    expect(isHealPool(note)).toBe(true);
+    expect(isHealPool('Distributes up to 700 HP among any number of creatures.')).toBe(true);
+    expect(isHealPool('Heilt 70 TP')).toBe(false);
+  });
+
+  it('Platz bis zum Maximum oder bis zur Hälfte', () => {
+    expect(healRoom({ hp: 5, hpMax: 21 }, {})).toBe(16);
+    expect(healRoom({ hp: 5, hpMax: 21 }, { half: true })).toBe(5);
+    expect(healRoom({ hp: 15, hpMax: 21 }, { half: true })).toBe(0);
+    expect(healRoom({ hp: 5, hpMax: null }, {})).toBeNull();
+  });
+
+  it('gleichmäßig: was eine Figur nicht braucht, geht an die anderen', () => {
+    expect(shareEvenly(25, [3, 100, 100])).toEqual([3, 11, 11]);
+    expect(shareEvenly(10, [100, 100, 100])).toEqual([3, 3, 4]);
+    expect(shareEvenly(700, [10, 20])).toEqual([10, 20]);
+    expect(shareEvenly(5, [])).toEqual([]);
+  });
+
+  it('bis voll: der Reihe nach, bis nichts übrig ist', () => {
+    expect(shareFull(25, [10, 20, 5])).toEqual([10, 15, 0]);
   });
 });
 

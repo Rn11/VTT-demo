@@ -29,6 +29,9 @@ const BERRIES = /zehn beeren|ten berries/i;
 const FIXED =
   /\b(?:heilt|heals?|restores?) (\d{1,4}) (?:TP|LP|HP|Trefferpunkte?|Lebenspunkte?|hit points?)(?![a-zäöü]|\/)(?! (?:jede[mnrs]?|je|jeweils|pro|per|zu|bei|am|in|at|each|every)\b)/i;
 const FIXED_STEP = /\(\+(\d{1,4}) (?:je höherem Grad|per higher level)\)/i;
+/** Vorrat zum freien Verteilen (Massen-Heilung). */
+const POOL =
+  /\b(?:verteilt|distributes?) (?:bis zu |up to )?(\d{1,4}) (?:TP|LP|HP|Trefferpunkte?|Lebenspunkte?|hit points?)(?![a-zäöü])/i;
 const EVERYONE = /alle verbündeten|all allies|every ally/i;
 
 type Healing = Pick<SheetItem, 'name'> &
@@ -37,8 +40,9 @@ type Healing = Pick<SheetItem, 'name'> &
 /** Heilt dieser Wurf? Angriffe, Rettungswürfe und alles mit Schadensart nie. */
 export function isHealing({ name, note = '', roll = '', save, weapon, damageType }: Healing) {
   if (save || weapon || damageType || name.endsWith('⚔')) return false;
-  if (!roll.trim()) return FIXED.test(note);
-  if (/^\s*\d+\s*$/.test(roll)) return NAME.test(name) || FIXED.test(note);
+  const fixed = FIXED.test(note) || POOL.test(note);
+  if (!roll.trim()) return fixed;
+  if (/^\s*\d+\s*$/.test(roll)) return NAME.test(name) || fixed;
   if (!/\d*[dw]\d+/i.test(roll) || /[dw](20|100|%)(?!\d)/i.test(roll)) return false;
   return NAME.test(name) || TEXT.test(note);
 }
@@ -55,10 +59,13 @@ export function withFixedHeal<T extends Healing & Pick<SheetItem, 'roll'> & { sc
   const step = FIXED_STEP.exec(note)?.[1];
   return {
     ...it,
-    roll: FIXED.exec(note)![1]!,
+    roll: (POOL.exec(note) ?? FIXED.exec(note))![1]!,
     ...(step && !it.scale ? { scale: step } : {}),
   };
 }
+
+/** Verteilt der Eintrag seine Punkte frei auf mehrere Figuren? */
+export const isHealPool = (note = ''): boolean => POOL.test(note);
 
 /** Shadowdark: „nah“ sind 30 Fuß. */
 const NEAR = 9;
@@ -94,6 +101,12 @@ export interface HealTarget {
   name: string;
   /** Punkte sind angekommen. */
   done?: true;
+  /** Aus einem Vorrat zugeteilt (nur Wirkender und SL). */
+  given?: number;
+  /** In welchem Schritt zugeteilt; wird gemeinsam zurückgenommen (nur Server und SL). */
+  step?: number;
+  /** Untot oder Konstrukt: bleibt ohne Wirkung (nur Server und SL). */
+  immune?: true;
   /** Außer Reichweite beim Wurf: Abstand und Reichweite in Metern (nur Wirkender und SL). */
   far?: { dist: number; max: number };
   /** Für den Betrachter: Er darf dieses Ziel heilen (setzt der Server je Spieler). */
@@ -111,4 +124,55 @@ export interface HealTarget {
 /** Heilung an einem Wurf: Ziele und wer die Punkte schon hat. */
 export interface HealResult {
   targets: HealTarget[];
+  /** Wurfsumme ist ein Vorrat, den der Wirkende frei verteilt. */
+  pool?: HealPool;
+}
+
+export interface HealPool {
+  /** Heilt höchstens bis zur Hälfte des Maximums (Leben bewahren). */
+  half?: true;
+}
+
+/** Wen der Wurf heilt; aus einem Vorrat nur, wer schon Punkte hat. */
+export const healedTargets = (heal: HealResult): HealTarget[] =>
+  heal.pool ? heal.targets.filter((x) => x.done) : heal.targets;
+
+export interface HealShare {
+  tokenId: string;
+  points: number;
+}
+
+/** Noch nicht verteilte Punkte; `given` steht nur beim Wirkenden und der SL. */
+export const healPoolLeft = (heal: HealResult, total: number): number =>
+  Math.max(0, total - heal.targets.reduce((sum, x) => sum + (x.given ?? 0), 0));
+
+/** So viele Punkte nimmt die Figur noch an; null = unbekannt oder ohne Grenze. */
+export function healRoom(
+  { hp, hpMax }: { hp: number | null; hpMax: number | null },
+  pool: HealPool,
+): number | null {
+  if (hpMax === null) return null;
+  return Math.max(0, (pool.half ? Math.floor(hpMax / 2) : hpMax) - (hp ?? hpMax));
+}
+
+/** Reihum gleich viel, höchstens bis zur Grenze; was eine Figur nicht braucht, geht an die anderen. */
+export function shareEvenly(total: number, rooms: readonly number[]): number[] {
+  const order = rooms.map((room, i) => ({ room, i })).sort((a, b) => a.room - b.room);
+  const { points } = order.reduce<{ left: number; points: ReadonlyMap<number, number> }>(
+    ({ left, points }, { room, i }, at) => {
+      // Der Rest einer krummen Teilung geht an die Figuren mit dem größten Bedarf.
+      const give = Math.min(room, Math.floor(left / (order.length - at)));
+      return { left: left - give, points: new Map(points).set(i, give) };
+    },
+    { left: Math.max(0, total), points: new Map() },
+  );
+  return rooms.map((_, i) => points.get(i) ?? 0);
+}
+
+/** Der Reihe nach auffüllen, bis der Vorrat leer ist. */
+export function shareFull(total: number, rooms: readonly number[]): number[] {
+  return rooms.map((room, i) => {
+    const before = rooms.slice(0, i).reduce((a, b) => a + b, 0);
+    return Math.min(room, Math.max(0, total - before));
+  });
 }

@@ -461,6 +461,8 @@ export interface QuickRoll {
   casts?: ItemCast[];
   /** Heilt: Der Wurf merkt sich seine Ziele (heal.ts). */
   heal?: true;
+  /** Heilung wird danach frei verteilt (Massen-Heilung). */
+  healPool?: true;
   /** Zauber mit Konzentration. */
   concentration?: boolean;
   /** Schadensart (am Schadenswurf bzw. Zauber). */

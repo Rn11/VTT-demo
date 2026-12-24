@@ -9,6 +9,7 @@ import {
   metaSlots,
   poolLeft,
   poolMax,
+  preservePoints,
   recoverable,
   recoveryBudget,
   spellSlots,
@@ -23,6 +24,7 @@ import {
   type Turning,
 } from '@vtt/shared';
 import { attackTargets } from '../lib/attack';
+import { healTargets } from '../lib/heal';
 import { castMetamagics, toggleMeta, useArmedMeta } from '../lib/metamagic';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
@@ -48,11 +50,16 @@ const activate = (
     ...(action === 'flurry'
       ? { targetIds: attackTargets(useGame.getState(), c.id).slice(0, FLURRY_TARGETS) }
       : {}),
+    ...(action === 'preserveLife' ? { targetIds: healTargets(useGame.getState()) } : {}),
   });
 
 export const hasCasterFeatures = (c: Character): boolean =>
   !c.form &&
-  (poolMax(c, 'ki') > 0 || poolMax(c, 'sorcery') > 0 || turningsOf(c).length > 0 || canSanctify(c));
+  (poolMax(c, 'ki') > 0 ||
+    poolMax(c, 'sorcery') > 0 ||
+    turningsOf(c).length > 0 ||
+    canSanctify(c) ||
+    preservePoints(c) > 0);
 
 function KiButtons({ c }: { c: Character }) {
   const left = poolLeft(c, 'ki');
@@ -92,6 +99,24 @@ function TurnButtons({ c }: { c: Character }) {
       <span className="muted"> ({left})</span>
     </button>
   ));
+}
+
+/** Leben bewahren: verteilt wird danach am Protokolleintrag. */
+function PreserveLife({ c }: { c: Character }) {
+  const left = poolLeft(c, 'channel');
+  return (
+    <button
+      type="button"
+      className="small"
+      data-testid="caster-preserveLife"
+      title={t('caster_preserveLifeHint', { n: preservePoints(c) })}
+      disabled={left < 1}
+      onClick={() => activate(c, 'preserveLife')}
+    >
+      💚 {t('caster_preserveLife')}
+      <span className="muted"> ({left})</span>
+    </button>
+  );
 }
 
 /** Geheiligte Waffe: Waffe wählen (bei mehreren) und heiligen; danach die Restdauer. */
@@ -241,6 +266,7 @@ export function CasterFeatures({ c }: { c: Character }) {
   return (
     <>
       <TurnButtons c={c} />
+      {preservePoints(c) > 0 && <PreserveLife c={c} />}
       {canSanctify(c) && <SacredWeapon c={c} />}
       {poolMax(c, 'ki') > 0 && <KiButtons c={c} />}
       {poolMax(c, 'sorcery') > 0 && <Sorcery c={c} />}

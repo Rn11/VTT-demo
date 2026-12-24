@@ -306,6 +306,15 @@ export const clientMessage = z.discriminatedUnion('type', [
     messageId: id,
     tokenIds: z.array(id).min(1).max(HEAL_MAX_TARGETS),
   }),
+  /** Heilung aus einem Vorrat verteilen (Massen-Heilung, Leben bewahren): Punkte je Figur. */
+  z.object({
+    type: z.literal('heal.share'),
+    messageId: id,
+    shares: z
+      .array(z.object({ tokenId: id, points: z.number().int().min(1).max(TOKEN_HP_MAX) }))
+      .min(1)
+      .max(HEAL_MAX_TARGETS),
+  }),
 
   // Kartensignal und geteiltes Lineal (flüchtig, nicht gespeichert)
   z.object({
@@ -943,6 +952,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'token.hpDelta',
   'hp.undo',
   'heal.apply',
+  'heal.share',
   'torch.light',
   'torch.out',
   'compendium.give',

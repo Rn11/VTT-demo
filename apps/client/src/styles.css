@@ -4237,6 +4237,14 @@ button {
   align-items: center;
   flex-wrap: wrap;
 }
+.heal-share-name {
+  flex: 1;
+}
+/* Auf dem Pergament des Protokolls erbt das Feld sonst dunkle Schrift auf dunklem Grund. */
+.heal-log input.narrow {
+  width: 4.5em !important;
+  color: var(--ink);
+}
 /* Viele Angaben in einer Zeile (bleibende Fläche): umbrechen statt über den Bogen zu ragen. */
 .sheet-item .sheet-weapon {
   flex-wrap: wrap;

@@ -4,6 +4,7 @@ import { openHeals } from '../lib/heal';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { lang, t } from '../i18n';
+import { HealShare } from './HealShare';
 
 const num = (n: number) => n.toLocaleString(lang);
 
@@ -12,6 +13,7 @@ export function HealLog({ m }: { m: Message }) {
   const open = useGame(useShallow((s) => openHeals(s, m)));
   const targets = m.heal?.targets ?? [];
   if (!targets.length || !m.roll) return null;
+  if (m.heal?.pool) return <HealShare m={m} open={open} />;
   const amount = m.roll.total;
   const apply = (tokenIds: string[]) => send({ type: 'heal.apply', messageId: m.id, tokenIds });
   return (

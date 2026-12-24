@@ -68,7 +68,20 @@ test('Heiltrank auf eine andere Figur anwenden', async ({ browser, baseURL }) =>
     note: 'Grad 6 · Hervorrufung · 18 m – Heilt 30 TP (+10 je höherem Grad).',
     roll: '',
   };
-  await act({ type: 'character.update', id: ada, items: [potion, heal] }, upsert('character'));
+  const mass = {
+    ...heal,
+    name: 'Massen-Heilung',
+    note: 'Grad 9 · Hervorrufung · 90 m – Verteilt bis zu 700 TP auf beliebig viele Kreaturen.',
+  };
+  await act(
+    {
+      type: 'character.update',
+      id: ada,
+      items: [potion, heal, mass],
+      values: { hp: 10, hpMax: 50 },
+    },
+    upsert('character'),
+  );
   const token = await act(
     {
       type: 'token.create',
@@ -129,12 +142,35 @@ test('Heiltrank auf eine andere Figur anwenden', async ({ browser, baseURL }) =>
   if (process.env.SHOT) await alex.screenshot({ path: `${process.env.SHOT}-geheilt.png` });
 
   await act({ type: 'token.update', id: bo, hp: 5 }, upsert('token'));
-  await alex.getByTestId('quick-heal').filter({ hasText: 'Heilung' }).click();
+  await alex
+    .getByTestId('quick-heal')
+    .filter({ hasText: /^\s*Heilung/ })
+    .click();
   await expect(alex.getByTestId('heal-far').last()).toContainText('reicht 18 m');
   await expect(apply).toHaveText('Anwenden +30');
   if (process.env.SHOT) await alex.screenshot({ path: `${process.env.SHOT}-fest.png` });
   await apply.click();
   await expect.poll(() => hpOf(alex, bo)).toBe(35);
+
+  // Vorrat (#211): Verbündete stehen von selbst da, „Bis voll“ füllt auf, ein Schritt im Protokoll.
+  await act({ type: 'token.update', id: bo, hp: 5 }, upsert('token'));
+  await alex.getByTestId('quick-heal').filter({ hasText: 'Massen-Heilung' }).click();
+  const share = alex.getByTestId('heal-share');
+  await expect(share.getByTestId('heal-share-row')).toHaveCount(2);
+  await expect(share.getByTestId('heal-share-left')).toContainText('700 von 700');
+  await share.getByTestId('heal-full').click();
+  await expect(share.getByTestId('heal-share-left')).toContainText('625 von 700');
+  await share.getByRole('textbox', { name: 'Punkte für Bo' }).fill('12');
+  const give = share.getByTestId('heal-share-apply');
+  await expect(give).toHaveText('Verteilen +52');
+  await give.scrollIntoViewIfNeeded();
+  const giveBox = (await give.boundingBox())!;
+  expect(giveBox.x + giveBox.width).toBeLessThanOrEqual(PHONE.width);
+  if (process.env.SHOT) await alex.screenshot({ path: `${process.env.SHOT}-verteilen.png` });
+  await give.click();
+  await expect.poll(() => hpOf(alex, bo)).toBe(17);
+  await expect.poll(() => hpOf(alex, adaToken)).toBe(50);
+  await expect(share.getByTestId('heal-done')).toHaveCount(2);
 
   ws.close();
   await gmCtx.close();

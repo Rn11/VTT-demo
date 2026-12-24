@@ -32,6 +32,13 @@ const HEAL = item({
   note: 'Grad 5 · Hervorrufung · 18 m – Heilt 40 TP (+10 je höherem Grad).',
 });
 
+const MASS_HEAL = item({
+  kind: 'ability',
+  name: 'Massen-Heilung',
+  level: 9,
+  note: 'Grad 9 · Hervorrufung · 18 m – Verteilt bis zu 700 TP auf beliebig viele Kreaturen.',
+});
+
 const upserts = (c: Client, kind: string) =>
   c.messages.flatMap((m) => (m.type === 'upsert' && m.kind === kind ? [m.item] : []));
 const tokenOf = (c: Client, id: string) =>
@@ -92,7 +99,7 @@ async function setup() {
   );
   const sheet = (made as { item: Character }).item.id;
   const values = { hp: 10, hpMax: 60, slot5: 2, slotMax5: 2 };
-  g.send({ type: 'character.update', id: sheet, values, items: [POTION, MASS, HEAL] });
+  g.send({ type: 'character.update', id: sheet, values, items: [POTION, MASS, HEAL, MASS_HEAL] });
   const held = await figure('Held', a.state.me.playerId!, { characterId: sheet, hp: 10 });
   const friend = await figure('Freund', b.state.me.playerId!);
   const guard = await figure('Wache', null, { stance: 'friend' });
@@ -271,6 +278,138 @@ describe('Heilung mit Ziel', () => {
     const from = t.a.messages.length;
     expect(await t.apply(t.a, t.guard)).toBe('healDone');
     expect(JSON.stringify(t.a.messages.slice(from))).not.toContain('Wache');
+  });
+
+  describe('Massen-Heilung', () => {
+    type T = Awaited<ReturnType<typeof setup>>;
+    const cast = (t: T, ...targetIds: string[]) =>
+      t.run(t.a, {
+        type: 'dice.roll',
+        expression: '700',
+        label: 'Massen-Heilung',
+        as: t.sheet,
+        heal: { targetIds },
+      });
+    const share = (t: T, c: Client, points: Record<string, number>) =>
+      t.run(c, {
+        type: 'heal.share',
+        messageId: healOf(t.g).id,
+        shares: Object.entries(points).map(([tokenId, n]) => ({ tokenId, points: n })),
+      });
+    const names = (c: Client) => healOf(c).heal!.targets.map((x) => x.name);
+
+    it('nennt Verbündete in Reichweite von selbst, andere nur ausgewählt', async () => {
+      const t = await setup();
+      expect(await cast(t)).toBeNull();
+      expect(names(t.a).sort()).toEqual(['Freund', 'Held', 'Wache']);
+      expect(healOf(t.a).heal!.pool).toEqual({});
+      await cast(t, t.citizen);
+      expect(names(t.a)[0]).toBe('Bürger');
+      expect(await share(t, t.a, { [t.citizen]: 5 })).toBe('forbidden');
+      expect(await cast(t, t.lurker)).toBe('notFound');
+    });
+
+    it('verteilt je Figur andere Punkte in einem Eintrag, der sich ganz zurücknehmen lässt', async () => {
+      const t = await setup();
+      await cast(t);
+      const before = hpLogs(t.g).length;
+      expect(await share(t, t.a, { [t.held]: 20, [t.friend]: 30 })).toBeNull();
+      expect(tokenOf(t.g, t.held)!.hp).toBe(30);
+      expect(tokenOf(t.g, t.friend)!.hp).toBe(35);
+      expect(hpLogs(t.g)).toHaveLength(before + 1);
+      const entry = hpLogs(t.g).at(-1)!;
+      expect(entry.hp!.targets.map((x) => x.delta).sort()).toEqual([20, 30]);
+      expect(await share(t, t.a, { [t.held]: 5 })).toBe('healDone');
+      expect(await share(t, t.a, { [t.guard]: 651 })).toBe('healPool');
+      expect(tokenOf(t.g, t.guard)!.hp).toBe(5);
+
+      expect(await t.run(t.a, { type: 'hp.undo', messageId: entry.id })).toBeNull();
+      expect(tokenOf(t.g, t.held)!.hp).toBe(10);
+      expect(tokenOf(t.g, t.friend)!.hp).toBe(5);
+      expect(healOf(t.g).heal!.targets.some((x) => x.done || x.given || x.step)).toBe(false);
+      expect(await share(t, t.a, { [t.guard]: 700 })).toBeNull();
+      expect(tokenOf(t.g, t.guard)!.hp).toBe(60);
+    });
+
+    it('verteilen darf nur der Wirkende oder die SL; andere lesen keine Punkte', async () => {
+      const t = await setup();
+      await cast(t);
+      expect(healOf(t.b).heal!.targets.some((x) => x.may)).toBe(false);
+      expect(await share(t, t.b, { [t.friend]: 5 })).toBe('forbidden');
+      expect(await share(t, t.b, { [t.friend]: 9999 })).toBe('forbidden');
+      expect(await t.apply(t.a, t.friend)).toBe('notFound');
+      expect(await share(t, t.g, { [t.friend]: 5 })).toBeNull();
+      const seen = (c: Client) => healOf(c).heal!.targets.find((x) => x.tokenId === t.friend)!;
+      expect(seen(t.a)).toMatchObject({ done: true, given: 5 });
+      expect(seen(t.b)).toEqual({ tokenId: t.friend, name: 'Freund', done: true });
+    });
+
+    it('Vertretung: Abwesende fehlen in der Liste, der Vertreter wirkt und verteilt', async () => {
+      const t = await setup();
+      const id = t.a.state.me.playerId!;
+      const beaId = t.b.state.me.playerId!;
+      await t.run(t.g, { type: 'player.absence', id: beaId, absence: 'out' });
+      await cast(t);
+      expect(names(t.a)).not.toContain('Freund');
+      await cast(t, t.friend);
+      expect(names(t.a)).toContain('Freund');
+      await t.run(t.g, { type: 'player.absence', id: beaId, absence: null });
+      await t.run(t.g, { type: 'player.absence', id, absence: beaId });
+      const byBea = await t.run(t.b, {
+        type: 'dice.roll',
+        expression: '700',
+        label: 'Massen-Heilung',
+        as: t.sheet,
+        heal: { targetIds: [] },
+      });
+      expect(byBea).toBeNull();
+      expect(healOf(t.b).heal!.targets.every((x) => x.may)).toBe(true);
+      expect(await share(t, t.b, { [t.held]: 7 })).toBeNull();
+      expect(tokenOf(t.g, t.held)!.hp).toBe(17);
+    });
+
+    it('Untote: SL erfährt es sofort, beim Spieler verpuffen die Punkte still', async () => {
+      const t = await setup();
+      const made = await t.g.act(
+        { type: 'character.create', name: 'Gruftwache', templateId: 'dnd5e', ownerPlayerId: null },
+        (m) => m.type === 'upsert' && m.kind === 'character' && m.item.name === 'Gruftwache',
+      );
+      const { id } = (made as { item: Character }).item;
+      const values = { hp: 5, hpMax: 60, species: 'Mittelgroßer Untoter' };
+      await t.run(t.g, { type: 'character.update', id, values });
+      await t.run(t.g, { type: 'token.update', id: t.guard, characterId: id });
+      expect(await cast(t, t.guard)).toBeNull();
+      expect(JSON.stringify(healOf(t.a))).not.toContain('immune');
+      expect(await share(t, t.a, { [t.guard]: 50 })).toBeNull();
+      expect(tokenOf(t.g, t.guard)!.hp).toBe(5);
+      expect(healOf(t.a).heal!.targets[0]).toMatchObject({ done: true, given: 50 });
+      const byGm = await t.run(t.g, {
+        type: 'dice.roll',
+        expression: '700',
+        label: 'Massen-Heilung',
+        as: t.sheet,
+        heal: { targetIds: [t.guard] },
+      });
+      expect(byGm).toBe('healImmune');
+      // Ohne Auswahl steht die Gruftwache auch bei der SL da: Ihr Fehlen verriete die Art.
+      await t.run(t.g, {
+        type: 'dice.roll',
+        expression: '700',
+        label: 'Massen-Heilung',
+        as: t.sheet,
+        heal: { targetIds: [] },
+      });
+      expect(healOf(t.g).heal!.targets.find((x) => x.tokenId === t.guard)?.immune).toBe(true);
+      expect(healOf(t.a).heal!.targets.some((x) => x.tokenId === t.guard)).toBe(true);
+    });
+
+    it('Tote lassen sich nicht auswählen und stehen nicht von selbst da', async () => {
+      const t = await setup();
+      await t.run(t.g, { type: 'token.update', id: t.guard, conditions: ['dead'] });
+      expect(await cast(t, t.guard)).toBe('healDead');
+      expect(await cast(t)).toBeNull();
+      expect(names(t.a)).not.toContain('Wache');
+    });
   });
 
   describe('fester Wert und Reichweite', () => {

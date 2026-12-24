@@ -1,4 +1,4 @@
-import { isHealing, withFixedHeal } from './heal';
+import { isHealing, isHealPool, withFixedHeal } from './heal';
 import { parseDice } from './dice';
 import { abilityModifier, signed } from './sheets';
 import { SAVE_TEMPLATES, itemSaveDc, spellDc } from './save';
@@ -379,8 +379,10 @@ const costOf = (it: SheetItem): Pick<QuickRoll, 'cost'> =>
   it.kind === 'ability' && it.level !== undefined ? { cost: castingCost(it.note) } : {};
 
 /** Heilender Zauber oder Trank: Der Wurf merkt sich seine Ziele. */
-const healOf = (it: Parameters<typeof isHealing>[0]): Pick<QuickRoll, 'heal'> =>
-  isHealing(it) ? { heal: true } : {};
+const healOf = (it: Parameters<typeof isHealing>[0]): Pick<QuickRoll, 'heal' | 'healPool'> => {
+  if (!isHealing(it)) return {};
+  return { heal: true, ...(isHealPool(it.note) ? { healPool: true } : {}) };
+};
 
 /** Konzentrationszauber (nur Fähigkeiten). */
 const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>

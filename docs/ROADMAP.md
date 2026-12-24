@@ -939,9 +939,11 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      (Owlbear Theatre!, offen aus #152) `PR` `TA` `KA`
      Umgesetzt: NSC-Leiste mit „Groß zeigen“ über dem Chatfeld, Blasen auch für Spielercharaktere, Schalter unter „Dieses Gerät“.
      Offen: Das Gesprächsbild dreht sich auf dem Tisch-Bildschirm nicht mit.
-211. **[+] Massen-Heilung:** 700 TP frei auf beliebig viele Figuren verteilen: Punkte je Figur mit Restanzeige, „gleichmäßig“ und „bis voll“,
+211. ✓ **[+] Massen-Heilung:** 700 TP frei auf beliebig viele Figuren verteilen: Punkte je Figur mit Restanzeige, „gleichmäßig“ und „bis voll“,
      ein Schritt im Protokoll, der sich zurücknehmen lässt. Dieselbe Verteilung für „Göttliche Macht: Leben bewahren“ (5 × Klerikerstufe,
      höchstens bis zur Hälfte der TP, 9 m); Untote und Konstrukte sind ausgenommen. (offen aus #195, #202) `AN` `PR`
+     Umgesetzt: Verbündete in Reichweite stehen von selbst am Wurf, Rest lässt sich in weiteren Schritten vergeben.
+     Offen: Massen-Heilung beendet Blindheit, Taubheit und Krankheiten nicht von selbst; höchstens 20 Figuren je Wurf.
 212. ✓ **[+] Klassenmerkmale vervollständigen (D&D 5e):** Tollkühner Angriff (Vorteil, dafür Vorteil gegen einen bis zum nächsten Zug), Brutaler
      kritischer Treffer, Verbessertes Göttliches Niederstrecken, keine Zauber und keine Konzentration im Kampfrausch, Geheiligte Waffe,
      Natürliche Erholung der Druiden, Kampfkunst mit Mönchswaffen. Bisher stehen sie nur als Text im Bogen. (offen aus #187, #195) `AN` `BO`

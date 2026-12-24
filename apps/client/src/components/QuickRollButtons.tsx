@@ -245,7 +245,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
             data-testid="quick-heal"
             {...drag}
             disabled={empty}
-            title={empty ? emptyHint : healText}
+            title={empty ? emptyHint : q.healPool ? t('healPoolHint') : healText}
             onClick={() =>
               rollHeal(useGame.getState(), {
                 expression,
