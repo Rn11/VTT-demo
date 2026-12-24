@@ -17,6 +17,7 @@
     "build": "npm run build -w @vtt/client",
     "start": "npm run start -w @vtt/server",
     "demo": "npm run build && npm start",
+    "passwort": "npm run -s passwort -w @vtt/server --",
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc -p packages/shared --noEmit && tsc -p apps/server --noEmit && tsc -p apps/client --noEmit",

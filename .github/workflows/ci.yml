@@ -63,6 +63,14 @@ jobs:
           liste=$(api adventures)
           echo "$liste" | grep -q '"Vorher"'
           if echo "$liste" | grep -q '"Nachher"'; then exit 1; fi
+      - name: Vergessenes Passwort neu setzen
+        run: |
+          dc() { docker compose -f docker-compose.caddy.yml --env-file .env "$@"; }
+          neu=$(dc exec -T vtt npm run -s passwort -- SL | sed -n 's/^Neues Passwort: //p')
+          test -n "$neu"
+          login() { curl -sk -o /dev/null -w '%{http_code}' -H content-type:application/json https://localhost/api/login -d "{\"name\":\"SL\",\"password\":\"$1\"}"; }
+          test "$(login "$neu")" = 200
+          test "$(login geheim1234)" = 401
       - name: Logs bei Fehler
         if: failure()
         run: |

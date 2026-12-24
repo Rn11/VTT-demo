@@ -1,7 +1,7 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { Db } from './db';
-import { newId } from './db';
+import { newId, tx } from './db';
 
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
@@ -44,7 +44,7 @@ export async function createGm(
   name: string,
   password: string,
   onlyIfFirst = false,
-): Promise<Gm | null> {
+): Promise<{ gm: Gm; hash: string } | null> {
   const hash = await hashPassword(password);
   if (onlyIfFirst && gmCount(db) > 0) return null;
   const id = newId();
@@ -54,7 +54,7 @@ export async function createGm(
     hash,
     Date.now(),
   );
-  return { id, name };
+  return { gm: { id, name }, hash };
 }
 
 /** Abgelaufene Sitzungen löschen (beim Start und stündlich). */
@@ -65,7 +65,12 @@ export function purgeSessions(db: Db, now = Date.now()): number {
   return Number(r.changes);
 }
 
-export async function loginGm(db: Db, name: string, password: string): Promise<Gm | null> {
+/** Prüft Name und Passwort und öffnet eine Sitzung; null, wenn etwas nicht stimmt. */
+export async function loginGm(
+  db: Db,
+  name: string,
+  password: string,
+): Promise<{ gm: Gm; token: string } | null> {
   const r = db.prepare('SELECT id, name, pass_hash FROM gm_users WHERE name = ?').get(name) as
     { id: string; name: string; pass_hash: string } | undefined;
   // Auch bei unbekanntem Namen hashen, damit die Antwortzeit nichts verrät.
@@ -74,17 +79,68 @@ export async function loginGm(db: Db, name: string, password: string): Promise<G
     r?.pass_hash ??
       `scrypt:${randomBytes(16).toString('base64')}:${randomBytes(64).toString('base64')}`,
   );
-  return r && ok ? { id: String(r.id), name: String(r.name) } : null;
+  if (!r || !ok) return null;
+  const token = createSession(db, r.id, r.pass_hash);
+  return token ? { gm: { id: String(r.id), name: String(r.name) }, token } : null;
 }
 
-export function createSession(db: Db, gmId: string): string {
+/**
+ * Neue Sitzung, aber nur, solange der geprüfte Hash noch gilt: Wechselt das Passwort, während eine
+ * Anmeldung mit dem alten noch rechnet (auch per Server-Befehl), bekommt sie keine Sitzung mehr.
+ */
+export function createSession(db: Db, gmId: string, passHash: string): string | null {
   const token = newId(32);
-  db.prepare('INSERT INTO sessions (token, gm_id, created_at) VALUES (?, ?, ?)').run(
-    token,
-    gmId,
-    Date.now(),
-  );
-  return token;
+  const r = db
+    .prepare(
+      'INSERT INTO sessions (token, gm_id, created_at) SELECT ?, id, ? FROM gm_users WHERE id = ? AND pass_hash = ?',
+    )
+    .run(token, Date.now(), gmId, passHash);
+  return Number(r.changes) > 0 ? token : null;
+}
+
+/** Beendet alle Sitzungen des Kontos, auf Wunsch bis auf eine. Liefert, wie viele es waren. */
+export function endSessions(db: Db, gmId: string, except = ''): number {
+  const r = db.prepare('DELETE FROM sessions WHERE gm_id = ? AND token <> ?').run(gmId, except);
+  return Number(r.changes);
+}
+
+/**
+ * Neues Passwort und Ende aller Sitzungen in einem Zug. `expected`: nur, wenn dieser Hash noch gilt.
+ * Liefert false, wenn sich das Konto inzwischen geändert hat.
+ */
+function replacePassword(db: Db, gmId: string, hash: string, expected: string | null): boolean {
+  return tx(db, () => {
+    const r = db
+      .prepare(
+        'UPDATE gm_users SET pass_hash = ? WHERE id = ? AND pass_hash = COALESCE(?, pass_hash)',
+      )
+      .run(hash, gmId, expected);
+    if (Number(r.changes) === 0) return false;
+    endSessions(db, gmId);
+    return true;
+  });
+}
+
+/**
+ * Eigenes Passwort ändern. Alle Sitzungen enden, auch die eigene (ihr Schlüssel könnte kopiert sein);
+ * dafür kommt eine neue zurück. Null, wenn das alte Passwort nicht stimmt.
+ */
+export async function changePassword(
+  db: Db,
+  gmId: string,
+  current: string,
+  next: string,
+): Promise<string | null> {
+  const r = db.prepare('SELECT pass_hash FROM gm_users WHERE id = ?').get(gmId) as
+    { pass_hash: string } | undefined;
+  if (!r || !(await verifyPassword(current, r.pass_hash))) return null;
+  const hash = await hashPassword(next);
+  return replacePassword(db, gmId, hash, r.pass_hash) ? createSession(db, gmId, hash) : null;
+}
+
+/** Vergessenes Passwort neu setzen (nur Server-Befehl, siehe `passwort.ts`); alle Geräte sind abgemeldet. */
+export async function resetPassword(db: Db, gmId: string, next: string): Promise<boolean> {
+  return replacePassword(db, gmId, await hashPassword(next), null);
 }
 
 export function deleteSession(db: Db, token: string): void {
