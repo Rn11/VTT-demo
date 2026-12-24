@@ -114,6 +114,7 @@ export * from './movement';
 export * from './turnOrder';
 export * from './economy';
 export * from './standard';
+export * from './edition';
 export * from './maneuver';
 export * from './reactions';
 export * from './lighting';

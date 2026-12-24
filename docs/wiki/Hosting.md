@@ -176,7 +176,7 @@ curl https://<DOMAIN>/api/health                                  # {"ok":true}
 
 Der Spieltisch steht unter der MIT-Lizenz (`LICENSE`). Wer ihn öffentlich betreibt oder weitergibt, behält
 `LICENSE` und `NOTICE` bei (beide liegen auch im Docker-Abbild unter `/app`). `NOTICE` enthält die Pflichtnennung für
-das SRD 5.1 (CC BY 4.0) und die Lizenzen der mitgelieferten Pakete und Schriften.
+die SRD 5.1 und 5.2.1 (CC BY 4.0) und die Lizenzen der mitgelieferten Pakete und Schriften.
 
 ## Hinweis zu Domain und Ports
 

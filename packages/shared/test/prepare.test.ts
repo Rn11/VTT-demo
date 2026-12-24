@@ -75,12 +75,14 @@ describe('Vorbereitbare Zauber', () => {
   it('lange Rast öffnet neue Vorbereitung, kurze nicht', () => {
     const c = cleric();
     const prepared = { ...c, ...prepareSpells(c, ['Wunden heilen']) };
-    expect(restSheet(prepared, 'short').values[PREP_OPEN_KEY]).toBeUndefined();
-    const rested = { ...prepared, ...restSheet(prepared, 'long') };
+    expect(restSheet('2014', prepared, 'short').values[PREP_OPEN_KEY]).toBeUndefined();
+    const rested = { ...prepared, ...restSheet('2014', prepared, 'long') };
     expect(canPrepare(rested)).toBe(true);
     const again = prepareSpells(rested, ['Geistliche Waffe']);
     expect(again.values[PREP_OPEN_KEY]).toBeUndefined();
-    expect(restSheet(sheet({ class: 'Kämpfer 3' }), 'long').values[PREP_OPEN_KEY]).toBeUndefined();
+    expect(
+      restSheet('2014', sheet({ class: 'Kämpfer 3' }), 'long').values[PREP_OPEN_KEY],
+    ).toBeUndefined();
   });
 
   it('Spieler-Bearbeitung übernimmt Markierungen nicht', () => {

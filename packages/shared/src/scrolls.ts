@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { applyAdvantage, type Advantage } from './dice';
-import { exhaustionLevel, exhaustionMode } from './exhaustion';
+import type { Edition } from './edition';
+import { exhaustionLevel, exhaustionMode, exhaustionTerm } from './exhaustion';
 import { handShape } from './hand-schema';
 import { itemSpellEntry, itemSpellLevel } from './item-spells';
 import { maxSlotLevel, parseClasses } from './levelup';
@@ -48,6 +49,7 @@ export interface ScrollCheck {
 
 /** Probe, die vor dem Wirken dieser Rolle noch fehlt; null = keine nötig oder schon gelungen. */
 export function scrollCheck(
+  edition: Edition,
   c: Reader,
   it: SheetItem,
   mode: Advantage = 'normal',
@@ -58,12 +60,15 @@ export function scrollCheck(
   if (level < 1 || level <= highestCastable(c)) return null;
   const values = magicValues(c);
   const mod = spellcastingModifier(values);
-  const effective = exhaustionMode(mode, exhaustionLevel(values), 'check');
+  const tired = exhaustionLevel(values);
+  const effective = exhaustionMode(edition, mode, tired, 'check');
   return {
     spell,
     level,
     dc: SCROLL_DC_BASE + level,
-    expression: applyAdvantage(mod ? `1d20${signed(mod)}` : '1d20', effective),
+    expression:
+      applyAdvantage(mod ? `1d20${signed(mod)}` : '1d20', effective) +
+      exhaustionTerm(edition, tired),
   };
 }
 

@@ -20,6 +20,7 @@ import {
   type Sense,
   type SheetItem,
   type Token,
+  type Edition,
 } from '@vtt/shared';
 import { ActionError, SHEET_MAX_CHARS } from './actions';
 import { publicAsset } from './assets';
@@ -28,7 +29,7 @@ import type { ConditionCtx } from './conditions';
 import { dataDirOf, tx, type Db } from './db';
 import { concentrationKeyOf, endConcentration, holdConcentration } from './concentration';
 import { hpFromSheet, linkedTokens, syncTokensFromSheet } from './hplink';
-import { getOne, parseJson, toCharacter, toToken } from './repo';
+import { getOne, parseJson, toCharacter, toToken, editionOf } from './repo';
 import { ensurePortrait } from './samples';
 import type { Viewer } from './visibility';
 import { owns } from './standIn';
@@ -145,7 +146,7 @@ export function matchForm(db: Db, advId: string, t: Token): void {
     db.prepare('UPDATE tokens SET asset_id = ? WHERE id = ?').run(form.assetId, t.id);
   const now = getOne(db, 'tokens', toToken, t.id, advId);
   if (!c || !now) return;
-  const { hp, hpMax, hpTemp } = hpFromSheet(c, now);
+  const { hp, hpMax, hpTemp } = hpFromSheet(editionOf({ db, advId }), c, now);
   db.prepare('UPDATE tokens SET hp = ?, hp_max = ?, hp_temp = ? WHERE id = ?').run(
     hp,
     hpMax,
@@ -258,7 +259,10 @@ function take(ctx: FormCtx, c: Character, msg: Extract<FormMessage, { type: 'for
   const lang = msg.lang ?? 'de';
   const entry = localizeEntry(found, lang);
   // Vor dem Verbuchen prüfen: sonst wäre die Nutzung weg, ohne dass die Gestalt gelingt.
-  if (JSON.stringify(takeForm(c, entry.monster!, msg.mode, lang).values).length > SHEET_MAX_CHARS)
+  if (
+    JSON.stringify(takeForm(editionOf(ctx), c, entry.monster!, msg.mode, lang).values).length >
+    SHEET_MAX_CHARS
+  )
     throw new ActionError('sheetTooLarge');
   const caster = msg.mode === 'polymorph' ? formCaster(ctx, c, msg.caster) : null;
   if (msg.mode === 'wild') ctx.spend(c.id, wildShapeItem(c.items)?.name ?? null);
@@ -267,7 +271,7 @@ function take(ctx: FormCtx, c: Character, msg: Extract<FormMessage, { type: 'for
   const left = msg.mode === 'wild' ? wildShapeSeconds(c.values) : casterKey && POLYMORPH_SECONDS;
   // Verbrauchte Nutzung steht schon im Bogen.
   const fresh = getOne(db, 'characters', toCharacter, c.id, advId)!;
-  const { saved, size, ...sheet } = takeForm(fresh, entry.monster!, msg.mode, lang);
+  const { saved, size, ...sheet } = takeForm(editionOf(ctx), fresh, entry.monster!, msg.mode, lang);
   const form: StoredForm = {
     mode: msg.mode,
     entryId: found.id,
@@ -303,7 +307,7 @@ export function revertForm(
   const c = getOne(db, 'characters', toCharacter, characterId, advId);
   if (!form || !c) return undefined;
   tx(db, () => {
-    writeSheet(db, c.id, endForm(c, form.saved, form.mode, excess), null);
+    writeSheet(db, c.id, endForm(editionOf(ctx), c, form.saved, form.mode, excess), null);
     for (const t of linkedTokens(db, advId, c.id)) undressToken(db, t.id, c.portrait ?? null);
   });
   announce(ctx, c, 'logFormEnded', form.name);
@@ -372,13 +376,14 @@ export function updateSavedItems(
 /** Export: Bögen und Figuren in eigener Gestalt (die Verwandlung selbst geht nicht mit). */
 export function ownShapes(
   db: Db,
+  edition: Edition,
   data: { characters: Character[]; tokens: Token[] },
 ): { characters: Character[]; tokens: Token[] } {
   const characters = data.characters.map((c): Character => {
     const form = c.form && storedForm(db, c.id);
     if (!form) return c;
     const { form: _form, ...own } = c;
-    return { ...own, ...endForm(c, form.saved, form.mode) };
+    return { ...own, ...endForm(edition, c, form.saved, form.mode) };
   });
   const sheets = new Map(characters.map((c) => [c.id, c]));
   const tokens = data.tokens.map((t): Token => {

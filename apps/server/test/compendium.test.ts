@@ -304,6 +304,7 @@ describe('Kompendium-Sichtbarkeit', () => {
     const viewer = { role: 'player' as const, playerId: 'p', name: 'P' };
     const ctx = {
       sceneOf: () => null,
+      edition: () => '2014' as const,
       fogOf: () => null,
       sight: () => null,
       token: () => null,

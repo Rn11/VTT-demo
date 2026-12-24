@@ -1,6 +1,8 @@
 import {
   HIT_DICE_TEMPLATES,
   SLOT_TEMPLATES,
+  EXHAUSTION_DEAD,
+  rulesOf,
   effectiveHpMax,
   exhaustionEffects,
   exhaustionLevel,
@@ -14,6 +16,9 @@ import {
   type Character,
   type RestKind,
 } from '@vtt/shared';
+import { editionOf, editionText } from '../lib/edition';
+import { meters } from '../lib/movement';
+import { useGame } from '../lib/store';
 import { send } from '../lib/socket';
 import { t, type TextKey } from '../i18n';
 import { HungerNote } from './HungerNote';
@@ -29,10 +34,22 @@ const EFFECT_TEXT: Record<ReturnType<typeof exhaustionEffects>[number], TextKey>
 
 /** Erschöpfung: Stufe und was sie gerade bewirkt (der Server wendet es automatisch an). */
 function ExhaustionNote({ level }: { level: number }) {
+  const edition = useGame(editionOf);
   if (level <= 0) return null;
-  const effects = exhaustionEffects(level).map((e) => t(EFFECT_TEXT[e]));
+  const perLevel = rulesOf(edition).exhaustion;
+  const effects = perLevel
+    ? [
+        t('exhaustionRolls2024', { n: level * perLevel.roll }),
+        t('exhaustionSpeed2024', { n: meters(level * perLevel.speed) }),
+        ...(level >= EXHAUSTION_DEAD ? [t('exhaustionDead')] : []),
+      ]
+    : exhaustionEffects(level).map((e) => t(EFFECT_TEXT[e]));
   return (
-    <p className="small exhaustion-note" data-testid="exhaustion-note" title={t('exhaustionHint')}>
+    <p
+      className="small exhaustion-note"
+      data-testid="exhaustion-note"
+      title={t(editionText('exhaustionHint', edition))}
+    >
       <strong>{t('exhaustion', { level })}</strong>: {effects.join(' · ')}
     </p>
   );
@@ -52,6 +69,7 @@ function slotValue(raw: string): number | '' {
  * automatisch ab, die lange Rast füllt sie wieder auf.
  */
 export function SheetResources({ c, editable }: { c: Character; editable: boolean }) {
+  const edition = useGame(editionOf);
   const hasSlots = SLOT_TEMPLATES.has(c.templateId);
   const slots = spellSlots(c.values);
   const exhaustion = exhaustionLevel(c.values);
@@ -61,7 +79,7 @@ export function SheetResources({ c, editable }: { c: Character; editable: boolea
   const rest = (kind: RestKind) => send({ type: 'character.rest', id: c.id, kind });
   const shown = editable ? LEVELS : slots.map((s) => s.level);
   const pools = HIT_DICE_TEMPLATES.has(c.templateId) ? hitDicePools(c) : [];
-  const hpMax = effectiveHpMax(c.values);
+  const hpMax = effectiveHpMax(edition, c.values);
   const hpFull = hpMax !== null && hpMax > 0 && (fieldNumber(c.values['hp']) ?? 0) >= hpMax;
 
   return (
@@ -144,7 +162,7 @@ export function SheetResources({ c, editable }: { c: Character; editable: boolea
           <button
             type="button"
             className="secondary small"
-            title={t('restLongHint')}
+            title={t(editionText('restLongHint', edition))}
             onClick={() => rest('long')}
           >
             🌙 {t('restLong')}

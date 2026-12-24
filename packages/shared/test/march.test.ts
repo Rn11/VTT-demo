@@ -179,19 +179,21 @@ describe('Verirren', () => {
   });
 
   it('jedes System würfelt sein eigenes Feld; der beste Kenner führt', () => {
-    expect(guideRoll(sheet('dnd5e', { wis: 14, survival: 5 }))).toEqual({
+    expect(guideRoll('2014', sheet('dnd5e', { wis: 14, survival: 5 }))).toEqual({
       expression: 'd20+5',
       target: null,
     });
-    expect(guideRoll(sheet('coc7', {}, [{ label: 'Orientierung', value: '45' }]))?.target).toBe(45);
-    expect(guideRoll(sheet('deltagreen', {}))?.target).toBe(10);
-    expect(guideRoll(sheet('free', {}))).toBeNull();
+    expect(
+      guideRoll('2014', sheet('coc7', {}, [{ label: 'Orientierung', value: '45' }]))?.target,
+    ).toBe(45);
+    expect(guideRoll('2014', sheet('deltagreen', {}))?.target).toBe(10);
+    expect(guideRoll('2014', sheet('free', {}))).toBeNull();
     const weak = sheet('dnd5e', { survival: 1 });
     const good = sheet('dnd5e', { survival: 7 });
-    expect(bestGuide([weak, good, sheet('free', {})], 15)?.sheet).toBe(good);
+    expect(bestGuide('2014', [weak, good, sheet('free', {})], 15)?.sheet).toBe(good);
     // Erschöpft würfelt er mit Nachteil: Der andere kennt sich gerade besser aus.
     const tired = sheet('dnd5e', { survival: 4, exhaustion: 1 });
-    expect(bestGuide([tired, weak], 15)?.sheet).toBe(weak);
-    expect(bestGuide([sheet('free', {})], 15)).toBeNull();
+    expect(bestGuide('2014', [tired, weak], 15)?.sheet).toBe(weak);
+    expect(bestGuide('2014', [sheet('free', {})], 15)).toBeNull();
   });
 });

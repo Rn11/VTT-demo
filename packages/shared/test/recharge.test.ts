@@ -73,7 +73,11 @@ describe('Aufladen bei Morgendämmerung', () => {
   it('lange Rast füllt Morgen-Gegenstände nicht, andere Nutzungen schon', () => {
     const wand = item({ note: 'Erhält täglich 1W6+1 Ladungen zurück.', uses: 1 });
     const other = item({ name: 'Seil', note: '', uses: 0, usesMax: 3 });
-    const { items } = restSheet({ templateId: 'dnd5e', values: {}, items: [wand, other] }, 'long');
+    const { items } = restSheet(
+      '2014',
+      { templateId: 'dnd5e', values: {}, items: [wand, other] },
+      'long',
+    );
     expect(items.map((i) => i.uses)).toEqual([1, 3]);
   });
 

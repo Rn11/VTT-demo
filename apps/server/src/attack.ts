@@ -72,6 +72,9 @@ import {
   type Character,
   type SheetItem,
   byHand,
+  exhaustionTerm,
+  rulesOf,
+  grapplerOf,
 } from '@vtt/shared';
 import { handSources, type Hand } from './handDice';
 import { nameFor } from './knowledge';
@@ -79,7 +82,7 @@ import { buffsOf, casterKeyOf } from './buffs';
 import type { Db } from './db';
 import { defenseField } from './damage';
 import { speakerCombatant } from './economy';
-import { getOne, toCharacter, toScene, toToken } from './repo';
+import { getOne, toCharacter, toScene, toToken, editionOf } from './repo';
 import { ActionError } from './actions';
 import { sceneTokens, visibilityContext, visibleEntity, type Viewer } from './visibility';
 
@@ -167,7 +170,8 @@ export function resolveAttack(
       }
     : undefined;
   // Segnen/Verderben des Angreifers: ±1W4 auf den Angriffswurf; Geheiligte Waffe: + Charisma.
-  const buffed = expression + buffRollTerm(buffsOf(ctx, as)) + sacredTerm(sheet, weapon);
+  const buffed =
+    expression + situation.tired + buffRollTerm(buffsOf(ctx, as)) + sacredTerm(sheet, weapon);
   const attackExpr = advantage ? withAdvantage(buffed, advantage.mode) : buffed;
   const base = req.damage && req.damage + rageTerm(sheet, weapon, situation.kind === 'ranged');
   const dice = handSources(
@@ -575,6 +579,29 @@ function rangeSituation(
   return { kind, long };
 }
 
+const GRAPPLED = {
+  condition: 'grappled',
+  side: 'attacker',
+  effect: 'disadvantage',
+} as const satisfies AdvantageSource;
+
+/**
+ * Regelstand 2024: Gepackte greifen jeden außer dem Packenden mit Nachteil an. Hält sie laut Kampf
+ * niemand (Zustand von Hand gesetzt), zählt es nicht: Der Tisch weiß nicht, wer der Packende ist.
+ */
+function grappledByOther(
+  ctx: AttackCtx,
+  self: { conditions: readonly Condition[]; tokens: readonly Token[] },
+  target: Token | null,
+): boolean {
+  if (!target || !ctx.combat?.active || !self.conditions.includes('grappled')) return false;
+  if (!rulesOf(editionOf(ctx)).grappledAttack) return false;
+  const { combat } = ctx;
+  const holders = self.tokens.flatMap((t) => grapplerOf(combat, t.id) ?? []);
+  const holding = combatantOfToken(combat, target);
+  return holders.length > 0 && !holders.some((c) => c.id === holding?.id);
+}
+
 /**
  * Vorteil/Nachteil aus Zuständen und kritischer Treffer aus nächster Nähe (gelähmt/bewusstlos).
  * Zustände des Ziels zählen nur bei genau einem Ziel: ein Wurf kann nicht für jedes Ziel anders ausfallen.
@@ -594,8 +621,11 @@ function attackSituation(
   kind: AttackKind | null;
   covers: Map<string, Cover>;
   used: AttackUsed;
+  /** Abzug durch Erschöpfung (2024). */
+  tired: string;
 } {
   const self = attacker(ctx, scene, as);
+  const edition = editionOf(ctx);
   const covers = targetCovers(scene, self.tokens, targets, req.cover ?? 'auto');
   const hidden = targets.find((t) => covers.get(t.id) === 'total');
   if (hidden) throw new ActionError('totalCover', { name: nameFor(ctx.viewer, hidden) });
@@ -650,7 +680,8 @@ function attackSituation(
   if (combat?.active && target && combatantOfToken(combat, target)?.reckless)
     sources.push({ reason: 'recklessTarget', effect: 'advantage' });
   if (helpers.length) sources.push({ reason: 'help', effect: 'advantage' });
-  if (exhaustionDisadvantage(self.exhaustion, 'attack'))
+  if (grappledByOther(ctx, self, target)) sources.push(GRAPPLED);
+  if (exhaustionDisadvantage(edition, self.exhaustion, 'attack'))
     sources.push({ reason: 'exhaustion', effect: 'disadvantage' });
   const used = { helpers: helpers.map((c) => c.id), reveal: self.conditions.includes('hidden') };
   return {
@@ -659,6 +690,7 @@ function attackSituation(
     kind,
     covers,
     used,
+    tired: exhaustionTerm(edition, self.exhaustion),
   };
 }
 

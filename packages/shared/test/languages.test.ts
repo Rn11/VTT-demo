@@ -74,7 +74,7 @@ describe('Sprachen vom Bogen lesen', () => {
       items: [],
       quickRolls: [],
     };
-    const wild = takeForm(own, wolf, 'wild');
+    const wild = takeForm('2014', own, wolf, 'wild');
     expect(characterLanguages(sheet(wild.values))).toEqual(['Druidisch']);
     expect(wild.saved.values).toMatchObject({ languages: null });
   });

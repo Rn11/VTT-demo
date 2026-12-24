@@ -24,7 +24,7 @@ import {
   type Token,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { getOne, toCharacter } from './repo';
+import { getOne, toCharacter, editionOf } from './repo';
 import type { Rooms } from './rooms';
 import { sceneTokens } from './visibility';
 import { areaRegions } from './areas';
@@ -97,7 +97,7 @@ function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant, ride = false): number |
   if (!charId) return null;
   const ch = getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId);
   // Schwere Rüstung ohne genug Stärke: −3 m (Zwerge ausgenommen).
-  const base = speedFromValues(ch?.values, t.conditions, armorSpeedPenalty(ch));
+  const base = speedFromValues(editionOf(ctx), ch?.values, t.conditions, armorSpeedPenalty(ch));
   // Hast verdoppelt, Verlangsamen halbiert die Bewegungsrate.
   return base === null ? null : base * buffSpeedFactor(t.buffs);
 }
@@ -116,7 +116,10 @@ export function moveLimit(ctx: MoveCtx, t: Token, c: Combatant, ride = false): n
     t.size,
     carried.map((r) => r.size),
   );
-  return turnSpeed(base, t.conditions, c.dash ?? false) * Math.min(dragFactor(t.size, held), load);
+  return (
+    turnSpeed(editionOf(ctx), base, t.conditions, c.dash ?? false) *
+    Math.min(dragFactor(t.size, held), load)
+  );
 }
 
 /** Bewegung planen und prüfen; undefined = keine Figur am Zug (nicht zählen). */

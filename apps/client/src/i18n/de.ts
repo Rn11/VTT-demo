@@ -658,6 +658,7 @@ export const de = {
   stdHelpHint: 'Aktion: nächster Angriff eines Verbündeten auf das ausgewählte Ziel mit Vorteil',
   stdHelpPick: 'erst ein Ziel direkt daneben auf der Karte auswählen',
   stdHideHint: 'Aktion: Heimlichkeit gegen die passive Wahrnehmung sichtbarer Feinde',
+  stdHideHint2024: 'Aktion: Heimlichkeit gegen SG 15, außer Sicht der Feinde',
   stdReadyHint: 'Aktion: Auslöser ansagen, dann per Reaktion handeln',
   stdReadyTrigger: 'Auslöser, z. B. „Wenn der Ork die Tür öffnet“',
   stdReadyOk: 'Bereithalten',
@@ -675,13 +676,21 @@ export const de = {
   manGrapple: 'Packen',
   manGrappleHint:
     'ersetzt einen Angriff: Athletik gegen Athletik/Akrobatik des Ziels, Erfolg = gepackt',
+  manGrappleHint2024:
+    'ersetzt einen Angriff: Rettungswurf des Ziels (ST oder GE) gegen 8 + ST-Modifikator + Übungsbonus, misslungen = gepackt',
   manShove: 'Umstoßen',
   manShoveHint: 'ersetzt einen Angriff: Athletik gegen Athletik/Akrobatik, Erfolg = liegend',
+  manShoveHint2024:
+    'ersetzt einen Angriff: Rettungswurf des Ziels (ST oder GE), misslungen = liegend',
   manPush: 'Wegstoßen',
   manPushHint: 'ersetzt einen Angriff: Athletik gegen Athletik/Akrobatik, Erfolg = 1,5 m weg',
+  manPushHint2024:
+    'ersetzt einen Angriff: Rettungswurf des Ziels (ST oder GE), misslungen = 1,5 m weg',
   manPick: 'erst ein fremdes Ziel direkt daneben auswählen',
   manEscape: 'Befreien',
   manEscapeHint: 'Aktion: Athletik/Akrobatik gegen Athletik des Packenden',
+  manEscapeHint2024:
+    'Aktion: Athletik/Akrobatik gegen 8 + ST-Modifikator + Übungsbonus des Packenden',
   manHolding: 'Hält gepackt: {list}',
   manRelease: 'Loslassen: {name}',
   skillAthletics: 'Athletik',
@@ -1020,6 +1029,38 @@ export const de = {
   rulesNone: 'Keine Regel gefunden.',
   rulesGmOnly: 'Nur auf dem SL-Schirm',
   rulesSrd: 'Nach dem SRD 5.1 von Wizards of the Coast LLC, gekürzt und umformuliert. Lizenz:',
+  edition: 'Regelstand',
+  editionName: 'D&D 5e ({edition})',
+  logEdition: 'Ab jetzt gelten die Regeln von D&D 5e ({edition}).',
+  editionConfirm: 'Umstellen auf {edition}: Das ändert sich für alle',
+  editionSwitch: 'Auf {edition} umstellen',
+  edition2024Exhaustion:
+    'Erschöpfung: je Stufe −2 auf W20-Prüfungen und −1,5 m Bewegung, das TP-Maximum bleibt ganz.',
+  edition2024Surprise:
+    'Überraschte würfeln Initiative mit Nachteil, statt den ersten Zug zu verlieren. Wer gerade überrascht ist, wird umgestellt.',
+  edition2024Grapple:
+    'Packen und Stoßen: Rettungswurf des Ziels gegen 8 + ST-Modifikator + Übungsbonus.',
+  edition2024Turn:
+    'Ein Trank kostet die Bonusaktion, je Zug geht nur ein Zauber mit Zauberplatz; bei Heldischer Inspiration gilt der neue Wurf.',
+  edition2024Conditions:
+    'Betäubte können sich bewegen, Gepackte greifen andere mit Nachteil an, Verstecken gelingt ab SG 15.',
+  edition2024Rest:
+    'Eine lange Rast bringt alle Trefferwürfel zurück; Hunger schwächt ab dem fünften Tag.',
+  edition2014Exhaustion:
+    'Erschöpfung nach Stufentabelle: ab Stufe 4 halbiertes TP-Maximum. TP darüber gehen sofort verloren.',
+  edition2014Surprise:
+    'Überraschte verlieren ihren ersten Zug. Wer gerade überrascht ist, wird umgestellt.',
+  edition2014Grapple: 'Packen und Stoßen: Athletik gegen Athletik oder Akrobatik.',
+  edition2014Turn:
+    'Tränke zählen nicht als Bonusaktion, Zauberplätze je Zug sind nicht begrenzt; bei Inspiration zählt der bessere Wurf.',
+  edition2014Conditions:
+    'Betäubte können sich nicht bewegen; Verstecken läuft gegen die passive Wahrnehmung.',
+  edition2014Rest:
+    'Eine lange Rast bringt nur die Hälfte der Trefferwürfel zurück; Hunger wirkt nach 3 + KO-Modifikator Tagen.',
+  editionKeeps:
+    'Bögen, Zauber und Monster bleiben, wie sie sind. Umschalten geht jederzeit wieder.',
+  rulesSrd2024:
+    'Dieses Werk enthält Material aus dem Systemreferenzdokument 5.2.1 („SRD 5.2.1“) von Wizards of the Coast LLC, verfügbar unter https://www.dndbeyond.com/srd. Das SRD 5.2.1 ist lizenziert gemäß Creative Commons Namensnennung 4.0 International Public License (verfügbar unter https://creativecommons.org/licenses/by/4.0/legalcode.de). Gekürzt und umformuliert.',
   rulesOwn: 'Eigene Kurzfassung als Gedächtnisstütze, ersetzt nicht das Regelwerk.',
   condExplain: '{name}: Was bewirkt das?',
   condHelp: 'Was bewirkt das?',
@@ -1352,6 +1393,8 @@ export const de = {
   hpTyped: 'von Hand',
   inspiration: 'Inspiration',
   inspirationHint: 'Würfelt den W20 neu, das bessere Ergebnis zählt',
+  inspirationHint2024: 'Würfelt den W20 neu, das neue Ergebnis zählt',
+  inspiration2024: 'Heldische Inspiration',
   luck: 'Glücksmarke',
   luckHint: 'Würfelt den W20 neu, das neue Ergebnis gilt',
   luckReroll: '{luck}: neu würfeln',
@@ -2551,6 +2594,7 @@ export const de = {
     'Füllt Kurzrast-Merkmale auf (Durchatmen, Tatendrang, Ki, Göttliche Macht, Tiergestalt, Notiz „kurze Rast“) und die Paktmagie des Hexenmeisters. Danach lässt sich ein unerkannter Gegenstand bestimmen.',
   restLongHint:
     'Füllt alle Nutzungen und Zauberplätze auf, in D&D und Shadowdark auch die TP. Mörk Borg: heilt 1W6, neue Kräfte und Omen. D&D: halbe Trefferwürfel zurück, Erschöpfung −1.',
+  restLongHint2024: 'Füllt alle Nutzungen, Zauberplätze, TP und Trefferwürfel auf, Erschöpfung −1.',
   logRestShort: '{name} hält eine kurze Rast.',
   logRestLong: '{name} hält eine lange Rast.',
   hitDice: 'Trefferwürfel',
@@ -2696,6 +2740,8 @@ export const de = {
   exhaustionHpHalf: 'TP-Maximum halbiert',
   exhaustionSpeedZero: 'Bewegung 0',
   exhaustionDead: 'tot',
+  exhaustionSpeed2024: 'Bewegung −{n} m',
+  exhaustionRolls2024: '−{n} auf W20-Prüfungen',
   hunger: 'Hunger: {n} Tag(e)',
   hungerEat: 'Essen',
   hungerEatHint: 'Eine Ration aus dem Bogen oder dem Gruppeninventar essen',
@@ -2708,6 +2754,8 @@ export const de = {
   mealsOff: 'Rationen je Tag verbrauchen: ausschalten',
   exhaustionHint:
     'Der Server wendet die Stufen automatisch an: Würfe vom Bogen, Bewegung im Kampf, TP-Maximum. Lange Rast senkt um 1.',
+  exhaustionHint2024:
+    'Der Server zieht je Stufe 2 von Würfen vom Bogen und 1,5 m von der Bewegung ab; Stufe 6 ist tödlich. Lange Rast senkt um 1.',
   logInspirationGiven: '{name} erhält Inspiration.',
   logLuckGiven: '{name} erhält eine Glücksmarke.',
   logBardicGiven: '{from} inspiriert {name} (Bardische Inspiration, W{die}).',
@@ -3000,6 +3048,7 @@ export const de = {
   turnTimerOver: 'Zeit für diesen Zug ist um',
   surprised: 'überrascht',
   surprisedHint: 'Überrascht: keine Bewegung, Aktion oder Reaktion bis zum Ende des ersten Zugs.',
+  surprisedHint2024: 'Überrascht: Nachteil auf die Initiative. Vor dem Initiativewurf setzen.',
   surpriseOn: 'Überrascht setzen',
   surpriseOff: 'Überraschung aufheben',
   surprisePlayers: 'Spieler überrascht',

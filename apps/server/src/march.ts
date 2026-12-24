@@ -1,3 +1,4 @@
+import { editionOf } from './repo';
 import {
   EXHAUSTION_DEAD,
   HIT_DICE_TEMPLATES,
@@ -40,13 +41,14 @@ export function rollForcedMarch(
 ): number {
   const start = exhaustionLevel(c.values);
   const aura = auraSaveTerm(ctx, c.id);
+  const edition = editionOf(ctx);
   let level = start;
   const rolls: string[] = [];
   for (const dc of dcs) {
     if (level >= EXHAUSTION_DEAD) break;
     // Neue Stufen erschweren schon den nächsten Wurf.
     const now = { ...c, values: { ...c.values, exhaustion: level } };
-    const { total } = rollDice(saveExpression(now, 'con') + aura, rng);
+    const { total } = rollDice(saveExpression(edition, now, 'con') + aura, rng);
     const ok = total >= dc;
     if (!ok) level += 1;
     rolls.push(`${total}/${dc} ${ok ? '✓' : '✗'}`);

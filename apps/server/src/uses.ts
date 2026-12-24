@@ -18,11 +18,12 @@ import {
   type Rng,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { getOne, toCharacter, toToken } from './repo';
+import { getOne, toCharacter, toToken, editionOf } from './repo';
 import type { Viewer } from './visibility';
 import { loadParty } from './party';
 import { updateSavedItems } from './forms';
 import { ActionError, SHEET_MAX_CHARS } from './actions';
+import { markSlotTurn } from './slotTurn';
 import { owns } from './standIn';
 
 export interface UsesCtx {
@@ -85,12 +86,13 @@ export function planUse(
     throw new ActionError('spellNotPrepared');
   // Zu hoher Grad: erst die Probe (scroll.ts), dann wirkt die Rolle.
   const scroll = use.spell === undefined ? null : findScroll(c, use.item, use.spell);
-  if (scroll && scrollCheck(c, scroll)) throw new ActionError('scrollCheck');
+  if (scroll && scrollCheck(editionOf(ctx), c, scroll)) throw new ActionError('scrollCheck');
   try {
     const spent = spendUse(c, use);
+    // Werte ändern sich nur, wenn ein Zauberplatz bezahlt.
+    const values = spent.values === c.values ? c.values : markSlotTurn(ctx, c, spent.values);
     return () => {
-      if (spent.items !== c.items || spent.values !== c.values)
-        save(ctx, c, spent.items, spent.values);
+      if (spent.items !== c.items || values !== c.values) save(ctx, c, spent.items, values);
       return spent.slot ?? null;
     };
   } catch (err) {
@@ -110,14 +112,15 @@ function ownSheet(ctx: UsesCtx, id: string): Character {
 /** Rast eines Bogens (SL alle, Spieler eigene); gibt den Bogen vor der Rast zurück. */
 export function restCharacter(ctx: UsesCtx, id: string, kind: RestKind): Character {
   const c = ownSheet(ctx, id);
-  const { items, values: rested } = restSheet(c, kind);
+  const edition = editionOf(ctx);
+  const { items, values: rested } = restSheet(edition, c, kind);
   // Unerkanntes im eigenen Bogen oder bei der Gruppe lässt sich bei der kurzen Rast untersuchen.
   const unknown = () =>
     c.items.some((it) => it.secret) ||
     loadParty(ctx.db, ctx.advId).items.some((it) => it.stats?.secret);
   const values = studyAfterRest(c, rested, kind === 'short' && unknown());
   save(ctx, c, items, values);
-  updateSavedItems(ctx.db, c.id, (list) => restSheet({ ...c, items: list }, kind).items);
+  updateSavedItems(ctx.db, c.id, (list) => restSheet(edition, { ...c, items: list }, kind).items);
   return c;
 }
 
@@ -143,7 +146,7 @@ export interface HitDieSpent {
 export function hitDieCharacter(ctx: UsesCtx, id: string, die: number, rng: Rng): HitDieSpent {
   const c = ownSheet(ctx, id);
   try {
-    const r = spendHitDie(c, die, rng);
+    const r = spendHitDie(editionOf(ctx), c, die, rng);
     save(ctx, c, c.items, r.values);
     return { c, roll: r.roll, conMod: r.conMod, healed: r.healed };
   } catch (err) {

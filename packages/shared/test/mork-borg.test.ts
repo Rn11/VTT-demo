@@ -59,8 +59,8 @@ describe('Mörk Borg: Rüstung', () => {
     const heavy = sheet({ armorTier: 3, agility: 1 });
     expect(mbDefenseDr(null, heavy)).toBe(14);
     expect(mbDefenseDr(sheet({ defenseDr: 10 }), sheet({}))).toBe(10);
-    expect(rollDice(checkRoll(heavy, 'agility')!.expression, seq(10)).total).toBe(7);
-    expect(rollDice(checkRoll(heavy, 'strength')!.expression, seq(10)).total).toBe(10);
+    expect(rollDice(checkRoll('2014', heavy, 'agility')!.expression, seq(10)).total).toBe(7);
+    expect(rollDice(checkRoll('2014', heavy, 'strength')!.expression, seq(10)).total).toBe(10);
   });
 });
 

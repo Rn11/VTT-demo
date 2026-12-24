@@ -1,5 +1,6 @@
 import type { Combatant, Maneuver, PercentManeuver, ShoveMode } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { editionOf, editionText } from '../lib/edition';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 
@@ -78,6 +79,7 @@ function grappled(s: GameState, c: Combatant): boolean {
 
 /** Packen, Stoßen, Befreien (D&D 5e) bzw. Manöver nach Prozentwerten für die Figur am Zug. */
 export function ManeuverButtons({ c, target, percent }: Props & { percent: boolean }) {
+  const edition = useGame(editionOf);
   const held = useGame((s) => grappled(s, c));
   if (percent) return <PercentManeuverButtons target={target} held={held} />;
   return (
@@ -89,7 +91,7 @@ export function ManeuverButtons({ c, target, percent }: Props & { percent: boole
           className={`icon std maneuver ${b.maneuver}`}
           data-testid={`man-${b.mode ?? b.maneuver}`}
           aria-label={t(b.label)}
-          title={`${t(b.label)}: ${t(target ? b.hint : 'manPick')}`}
+          title={`${t(b.label)}: ${t(target ? editionText(b.hint, edition) : 'manPick')}`}
           onClick={() =>
             target &&
             send({
@@ -109,7 +111,7 @@ export function ManeuverButtons({ c, target, percent }: Props & { percent: boole
           className="icon std maneuver escape"
           data-testid="man-escape"
           aria-label={t('manEscape')}
-          title={`${t('manEscape')}: ${t('manEscapeHint')}`}
+          title={`${t('manEscape')}: ${t(editionText('manEscapeHint', edition))}`}
           onClick={() => send({ type: 'combat.maneuver', maneuver: 'escape' })}
         >
           🔓

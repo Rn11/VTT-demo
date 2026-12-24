@@ -7,6 +7,7 @@ import {
   type RolledDiceTerm,
   type Rng,
 } from './dice';
+import { rulesOf, type Edition } from './edition';
 import { fieldNumber } from './sheets';
 import type { Character } from './types';
 
@@ -14,7 +15,8 @@ import type { Character } from './types';
  * Inspiration (D&D 5e) und Glücksmarke (Shadowdark): eine Marke je Charakter, die SL vergibt sie
  * (Omen in Mörk Borg sind eine Zahl und kommen durch Rast zurück),
  * der Spieler setzt sie nach einem eigenen W20-Wurf ein. Der Server würfelt den W20 neu.
- * Inspiration: das bessere Ergebnis zählt (wie Vorteil). Glücksmarke, Omen: das neue Ergebnis gilt.
+ * Inspiration: das bessere Ergebnis zählt (wie Vorteil); Regelstand 2024: Heldische Inspiration würfelt
+ * genau einen W20 neu, bei Vorteil oder Nachteil den niedrigeren, und das neue Ergebnis gilt. Glücksmarke, Omen: das neue Ergebnis gilt.
  */
 
 /** Art der Marke, zugleich Schlüssel des Bogenfelds. */
@@ -39,8 +41,15 @@ export function holdsLuck(c: Pick<Character, 'templateId' | 'values'>): boolean 
 }
 
 /** W20 eines Wurfs neu würfeln (übrige Würfel bleiben); null = kein wiederholbarer W20-Wurf. */
-export function rerollD20(roll: RollResult, kind: LuckKind, rng: Rng): RollResult | null {
+export function rerollD20(
+  edition: Edition,
+  roll: RollResult,
+  kind: LuckKind,
+  rng: Rng,
+): RollResult | null {
   if (attackD20(roll) === null) return null;
+  if (kind === 'inspiration' && rulesOf(edition).inspiration === 'replace')
+    return replaceLowest(roll, rng);
   const isD20 = (t: RollResult['terms'][number]): t is RolledDiceTerm =>
     t.type === 'dice' && t.sides === 20;
   const old = roll.terms.find(isD20)!;
@@ -58,6 +67,33 @@ export function rerollD20(roll: RollResult, kind: LuckKind, rng: Rng): RollResul
   const { hand, ...rest } = roll;
   const kept = hand && !useFresh ? { hand } : {};
   return { ...rest, ...kept, terms, total: sumTerms(terms), luck: kind };
+}
+
+/**
+ * Einen W20 des Wurfs neu würfeln (den niedrigsten: das schadet bei Vorteil wie Nachteil nie mehr
+ * als nötig); danach zählt wieder der höhere bzw. niedrigere.
+ */
+function replaceLowest(roll: RollResult, rng: Rng): RollResult {
+  const old = roll.terms.find((t): t is RolledDiceTerm => t.type === 'dice' && t.sides === 20)!;
+  const valid = old.rolls.map((d, i) => ({ ...d, i })).filter((d) => !d.rerolled);
+  const lowest = valid.reduce((a, b) => (b.value < a.value ? b : a));
+  const fresh = { value: rng(20), i: old.rolls.length };
+  const pool = [...valid.filter((d) => d.i !== lowest.i), fresh];
+  const low = old.keep?.mode === 'low';
+  const chosen = pool.reduce((a, b) => ((low ? b.value < a.value : b.value > a.value) ? b : a));
+  const rolls = [
+    ...old.rolls.map((d, i) => ({
+      ...d,
+      kept: i === chosen.i,
+      ...(i === lowest.i ? { rerolled: true as const } : {}),
+    })),
+    { value: fresh.value, kept: fresh.i === chosen.i },
+  ];
+  const next: RolledDiceTerm = { ...old, rolls, subtotal: chosen.value };
+  const terms = roll.terms.map((t) => (t === old ? next : t));
+  const { hand, ...rest } = roll;
+  const own = hand && chosen.i !== fresh.i ? { hand } : {};
+  return { ...rest, ...own, terms, total: sumTerms(terms), luck: 'inspiration' };
 }
 
 /** Nachträglicher Nachteil (Kampfstil „Schutz“): mit Vorteil gilt der erste W20, sonst der niedrigere von zweien. */

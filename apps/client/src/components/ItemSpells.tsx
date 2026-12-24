@@ -22,6 +22,8 @@ import {
   type SheetItem,
 } from '@vtt/shared';
 import { useAllowed } from '../lib/rights';
+import { editionOf } from '../lib/edition';
+import { useGame } from '../lib/store';
 import { send } from '../lib/socket';
 import { readScroll } from '../lib/spellCheck';
 import { chargeText, slotLabel } from '../lib/uses';
@@ -72,6 +74,7 @@ function SpellRow({ c, it, s, editable }: Props & { s: ItemSpell }) {
   const casts = itemCasts(it, s);
   const cast = casts.find((x) => x.level === picked) ?? casts[0];
   const level = cast?.level ?? itemSpellLevel(s);
+  const edition = useGame(editionOf);
   const entry = itemSpellEntry(it, s);
   const usable = canCastItemSpell(it, s);
   const use = itemSpellUse(it, s, level);
@@ -83,7 +86,7 @@ function SpellRow({ c, it, s, editable }: Props & { s: ItemSpell }) {
     lightForSpell(entry.name, c.templateId) ||
     areaForSpell(entry.name) ||
     summonForSpell(entry.name);
-  const pending = scrollCheck(c, it);
+  const pending = scrollCheck(edition, c, it);
   if (pending)
     return (
       <div className="item-spell" data-testid={`item-spell-${s.name}`}>

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { characterLanguages, LANGUAGE_FIELD } from './languages';
 import { crValue, monsterQuickRolls, monsterSheetValues, monsterSize } from './compendium';
 import type { CompendiumEntry, MonsterStats } from './compendium';
+import type { Edition } from './edition';
 import { exhaustionHpClamp } from './exhaustion';
 import { HOUR } from './gametime';
 import { parseClasses } from './levelup';
@@ -187,6 +188,7 @@ export interface TakenForm extends Sheet {
 
 /** Bogen in Gestalt des Monsters samt gemerktem eigenem Teil. */
 export function takeForm(
+  edition: Edition,
   c: Sheet,
   monster: MonsterStats,
   mode: FormMode,
@@ -211,7 +213,7 @@ export function takeForm(
   const values = { ...c.values, ...taken };
   return {
     // Erschöpfung ab Stufe 4 halbiert auch das TP-Maximum der Gestalt.
-    values: { ...values, ...exhaustionHpClamp(values) },
+    values: { ...values, ...exhaustionHpClamp(edition, values) },
     quickRolls: monsterQuickRolls(monster),
     items: c.items.filter((it) => keepsItem(mode, it)),
     saved: {
@@ -236,7 +238,13 @@ function mergeItems(now: readonly SheetItem[], saved: SavedSheet, mode: FormMode
 }
 
 /** Eigener Bogen nach dem Zurückverwandeln; `excess` = Schaden, der über die Gestalt hinausging. */
-export function endForm(c: Sheet, saved: SavedSheet, mode: FormMode, excess = 0): Sheet {
+export function endForm(
+  edition: Edition,
+  c: Sheet,
+  saved: SavedSheet,
+  mode: FormMode,
+  excess = 0,
+): Sheet {
   const kept = Object.entries(c.values).filter(([k]) => !Object.hasOwn(saved.values, k));
   const own = Object.entries(saved.values).filter(
     (e): e is [string, string | number | boolean] => e[1] !== null,
@@ -246,7 +254,7 @@ export function endForm(c: Sheet, saved: SavedSheet, mode: FormMode, excess = 0)
   if (hp !== null && excess > 0) values['hp'] = Math.min(hp, Math.max(0, hp - excess));
   return {
     // Erschöpfung kann inzwischen gestiegen sein.
-    values: { ...values, ...exhaustionHpClamp(values) },
+    values: { ...values, ...exhaustionHpClamp(edition, values) },
     quickRolls: saved.quickRolls,
     items: mergeItems(c.items, saved, mode),
   };

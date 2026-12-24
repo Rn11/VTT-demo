@@ -105,12 +105,12 @@ describe('Wurf an der Tür', () => {
   });
   it('Übungsbonus nur mit Diebeswerkzeug und nur am Schloss', () => {
     const rogue = sheet('dnd5e', { dex: 14, str: 8, prof: 3, skills: "Thieves' Tools" });
-    expect(deedRoll(rogue, 'pick').expression).toBe('d20+2+3');
-    expect(deedRoll(rogue, 'force').expression).toBe('d20-1');
-    expect(deedRoll(sheet('dnd5e', { dex: 14, prof: 3 }), 'pick').expression).toBe('d20+2');
+    expect(deedRoll('2014', rogue, 'pick').expression).toBe('d20+2+3');
+    expect(deedRoll('2014', rogue, 'force').expression).toBe('d20-1');
+    expect(deedRoll('2014', sheet('dnd5e', { dex: 14, prof: 3 }), 'pick').expression).toBe('d20+2');
   });
   it('ohne Bogen oder passendes Feld: bloßer W20', () => {
-    expect(deedRoll(null, 'force', 'advantage').expression).toBe('2d20kh1');
-    expect(deedRoll(sheet('free', {}), 'search').expression).toBe('d20');
+    expect(deedRoll('2014', null, 'force', 'advantage').expression).toBe('2d20kh1');
+    expect(deedRoll('2014', sheet('free', {}), 'search').expression).toBe('d20');
   });
 });

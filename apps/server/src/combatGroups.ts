@@ -55,11 +55,15 @@ export const ungroupAll = (list: readonly Combatant[]): Combatant[] => list.map(
 export const ungroupOne = (list: readonly Combatant[], id: string): Combatant[] =>
   list.map((c) => (c.id === id ? ungrouped(c) : c));
 
-/** Zug-Timer: Beginn merken, sobald ein neuer Zug läuft; ohne Timer oder Kampf kein Stempel. */
+/**
+ * Neuer Zug: eigene Kennung und, mit Zug-Timer, sein Beginn. Ohne Kampf keins von beiden.
+ */
 export function stampTurn(before: Combat, next: Combat, now = Date.now()): Combat {
-  const { turnStartedAt: _t, ...rest } = next;
-  if (!next.active || !next.turnSeconds) return rest;
+  const { turnStartedAt: _t, turnId: _i, ...bare } = next;
+  if (!next.active) return bare;
   const running = before.active && combatTurnKey(before) === combatTurnKey(next);
+  const rest = { ...bare, turnId: (running ? before.turnId : undefined) ?? newId() };
+  if (!next.turnSeconds) return rest;
   return { ...rest, turnStartedAt: (running ? before.turnStartedAt : undefined) ?? now };
 }
 

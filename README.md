@@ -16,6 +16,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 - **Handouts:** Text und/oder Bild, für alle oder ausgewählte Spieler aufdecken; neue Handouts werden markiert.
 - **Charakterbögen:** Vorlagen für D&D 5e, Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg und „Frei“, eigene Vorlagen für andere Regelwerke, eigene Zusatzfelder, Würfel-Knöpfe an passenden Feldern und geführte Erstellung für alle fünf Regelwerke.
 - **Regeln, die mitrechnen:** Angriffe, Schaden, Zauber, Zustände, Rast und Aufstieg (D&D 5e), vergleichende Proben, Wunden und Wahnsinn (Call of Cthulhu, Delta Green), Zauberproben und Sterbeuhr (Shadowdark), Abwehr und Omen (Mörk Borg). Alles bleibt von Hand änderbar.
+- **D&D 5e in zwei Regelständen:** je Abenteuer 2014 (Vorgabe) oder 2024.
 - **Kompendium:** Monster, Zauber und Gegenstände aus dem SRD 5.1 sowie eigene Inhalte für die anderen vier Systeme.
 - **Musik und Geräusche:** Die Spielleitung spielt Musik synchron für alle ab (Pause, Wiederholen, Lautstärke) oder löst einmalige Geräusche aus. Jeder Spieler hat einen eigenen Lautstärkeregler.
 - **Protokoll und Chat** für Würfe und Nachrichten, Flüstern und Chat-Befehle (`/r`, `/gr`, `/w`, `/gm`, `/pause`).
@@ -180,4 +181,5 @@ Aktuelle Version: 1.3.0, siehe [Änderungsliste](CHANGELOG.md). Was gebaut ist u
 Ausnahme Kompendium (`packages/shared/src/srd.ts`) und Regelhilfe (`apps/client/src/i18n/rules/dnd5e.ts`): enthält Material aus dem System Reference Document 5.1
 („SRD 5.1“) von Wizards of the Coast LLC, lizenziert unter
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode); übersetzt und gekürzt (englische Fassung in
-`srd-en.ts`). Für dieses Material gilt CC BY 4.0, nicht MIT; die Nennung muss bei Weitergabe bleiben. Einträge für Call of Cthulhu, Delta Green, Shadowdark und Mörk Borg (`compendium-systems.ts`, `mb-compendium-data.ts`) sind eigene Inhalte.
+`srd-en.ts`). Der Regelstand 2024 (`packages/shared/src/edition.ts`, `rules/dnd5e-2024.ts`) enthält Material aus dem
+Systemreferenzdokument 5.2.1 („SRD 5.2.1“) unter derselben Lizenz, volle Nennung in `NOTICE`. Für dieses Material gilt CC BY 4.0, nicht MIT; die Nennung muss bei Weitergabe bleiben. Einträge für Call of Cthulhu, Delta Green, Shadowdark und Mörk Borg (`compendium-systems.ts`, `mb-compendium-data.ts`) sind eigene Inhalte.

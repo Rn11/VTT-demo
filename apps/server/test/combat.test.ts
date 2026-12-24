@@ -216,7 +216,8 @@ describe('Wiederholung der Rettung am Zugende', () => {
     ],
   });
   const ctx = (posted: NewMessage[]): ConditionCtx => ({
-    db: null as never,
+    // Kein Abenteuer gespeichert: Es gilt der Regelstand 2014.
+    db: { prepare: () => ({ get: () => undefined }) } as never,
     rooms: { combatantSecret: () => false } as never,
     advId: 'x',
     post: (m) => {

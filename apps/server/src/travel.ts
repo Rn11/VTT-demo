@@ -45,7 +45,7 @@ import type { ConditionCtx } from './conditions';
 import { loadTime } from './gametime';
 import { noteClock } from './history';
 import { canTire, rollForcedMarch, type MarchToll } from './march';
-import { getOne, toRollTable, toScene, toToken } from './repo';
+import { getOne, toRollTable, toScene, toToken, editionOf } from './repo';
 import { passTime } from './rewind';
 import { drawableTable } from './tables';
 import { sheetOf } from './torches';
@@ -174,7 +174,7 @@ interface Guided {
 
 /** Orientieren: Der beste Kenner führt und würfelt gegen den SG der Etappe. */
 function findWay(ctx: TravelCtx, sheets: readonly Character[], lead: Token, dc: number): Guided {
-  const best = bestGuide(sheets, dc);
+  const best = bestGuide(editionOf(ctx), sheets, dc);
   const { expression, target } = best?.roll ?? PLAIN_GUIDE;
   const roll = rollDice(expression, ctx.rng);
   const lost = checkOutcome(roll.total, dc, target) === 'fail';
@@ -295,13 +295,15 @@ function forage(
 ): number {
   if (travel.forageDc <= 0 || days <= 0 || travel.pace === 'fast') return 0;
   const dc = forageDcOn(legs, travel.forageDc);
-  const guide = travel.lostDc > 0 ? bestGuide(sheets, travel.lostDc)?.sheet : undefined;
+  const guide =
+    travel.lostDc > 0 ? bestGuide(editionOf(ctx), sheets, travel.lostDc)?.sheet : undefined;
   const best =
     bestGuide(
+      editionOf(ctx),
       sheets.filter((c) => c !== guide),
       dc,
       'forage',
-    ) ?? bestGuide(sheets, dc, 'forage');
+    ) ?? bestGuide(editionOf(ctx), sheets, dc, 'forage');
   if (!best) return 0;
   const { expression, target } = best.roll;
   const goal = target === null ? String(dc) : `${target} %`;

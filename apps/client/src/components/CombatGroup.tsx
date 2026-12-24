@@ -1,6 +1,7 @@
-import { baseName, isOnTurn, type Combatant } from '@vtt/shared';
+import { baseName, isOnTurn, isSurprised, type Combatant } from '@vtt/shared';
 import { useShallow } from 'zustand/react/shallow';
 import { send } from '../lib/socket';
+import { editionOf, editionText } from '../lib/edition';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { Icon } from './Icon';
@@ -11,13 +12,14 @@ export const unitName = (unit: readonly Combatant[]): string =>
 
 /** Überrascht-Marke; die SL schaltet per Klick um (auch für eine ganze Gruppe). */
 export function SurpriseToggle({ list, name }: { list: readonly Combatant[]; name: string }) {
-  const on = list.every((c) => c.surprised);
+  const edition = useGame(editionOf);
+  const on = list.every(isSurprised);
   const label = `${t(on ? 'surpriseOff' : 'surpriseOn')}: ${name}`;
   return (
     <button
       type="button"
       className={`icon${on ? ' active' : ''}`}
-      title={`${label}. ${t('surprisedHint')}`}
+      title={`${label}. ${t(editionText('surprisedHint', edition))}`}
       aria-label={label}
       aria-pressed={on}
       onClick={() => send({ type: 'combat.surprise', ids: list.map((c) => c.id), on: !on })}
@@ -28,9 +30,14 @@ export function SurpriseToggle({ list, name }: { list: readonly Combatant[]; nam
 }
 
 export function SurpriseBadge({ c }: { c: Combatant }) {
-  if (!c.surprised) return null;
+  const edition = useGame(editionOf);
+  if (!isSurprised(c)) return null;
   return (
-    <span className="surprise-badge" title={t('surprisedHint')} data-testid="surprised">
+    <span
+      className="surprise-badge"
+      title={t(editionText('surprisedHint', edition))}
+      data-testid="surprised"
+    >
       😲 {t('surprised')}
     </span>
   );

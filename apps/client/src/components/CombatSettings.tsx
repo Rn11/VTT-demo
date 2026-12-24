@@ -1,6 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
-import { LAIR_INITIATIVE, TURN_TIMER_SECONDS, type Combatant } from '@vtt/shared';
+import { LAIR_INITIATIVE, isSurprised, TURN_TIMER_SECONDS, type Combatant } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { editionOf, editionText } from '../lib/edition';
 import { useGame, type GameState } from '../lib/store';
 import { clock } from '../lib/turnTimer';
 import { t, type TextKey } from '../i18n';
@@ -17,7 +18,7 @@ function SurpriseSide({ players, label }: { players: boolean; label: TextKey }) 
   const side = useGame(
     useShallow((s) => s.combat.combatants.filter((c) => !c.lair && playerLed(s, c) === players)),
   );
-  const on = side.length > 0 && side.every((c) => c.surprised);
+  const on = side.length > 0 && side.every(isSurprised);
   return (
     <button
       type="button"
@@ -33,6 +34,7 @@ function SurpriseSide({ players, label }: { players: boolean; label: TextKey }) 
 
 /** Spielleitung: Gruppeninitiative, Zug-Timer, Verzögern, Hort, Überraschung je Seite. */
 export function CombatSettings() {
+  const edition = useGame(editionOf);
   const groupNpcs = useGame((s) => !!s.combat.groupNpcs);
   const seconds = useGame((s) => s.combat.turnSeconds ?? 0);
   const delayTurns = useGame((s) => !!s.combat.delayTurns);
@@ -77,7 +79,7 @@ export function CombatSettings() {
           ))}
         </select>
       </label>
-      <div className="row wrap" title={t('surprisedHint')}>
+      <div className="row wrap" title={t(editionText('surprisedHint', edition))}>
         <SurpriseSide players label="surprisePlayers" />
         <SurpriseSide players={false} label="surpriseNpcs" />
       </div>

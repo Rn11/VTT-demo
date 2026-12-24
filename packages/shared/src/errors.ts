@@ -495,6 +495,10 @@ const TEXTS = {
   tooManyItems: ['Der Bogen hat zu viele Einträge.', 'The sheet has too many entries.'],
   compendiumFull: ['Zu viele eigene Kompendium-Einträge.', 'Too many custom compendium entries.'],
   monsterMissing: ['Monster-Einträge brauchen Werte.', 'Monster entries need stats.'],
+  slotThisTurn: [
+    '{name} hat in diesem Zug schon einen Zauberplatz verbraucht. Je Zug geht nur ein Zauber mit Zauberplatz.',
+    '{name} has already spent a spell slot this turn. Only one spell with a slot is possible per turn.',
+  ],
   surprised: [
     '{name} ist überrascht: bis zum Ende des ersten Zugs keine Bewegung, Aktion oder Reaktion.',
     '{name} is surprised: no movement, actions or reactions until their first turn ends.',

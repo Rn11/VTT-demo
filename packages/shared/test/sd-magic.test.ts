@@ -96,8 +96,8 @@ describe('Shadowdark: Zauberprobe', () => {
       spell({ lost: 'rest' }),
       spell({ lost: 'penance' }),
     ]);
-    expect(restSheet(c, 'short').items.map((x) => x.lost)).toEqual(['rest', 'penance']);
-    const rested = restSheet(c, 'long');
+    expect(restSheet('2014', c, 'short').items.map((x) => x.lost)).toEqual(['rest', 'penance']);
+    const rested = restSheet('2014', c, 'long');
     expect(rested.items.map((x) => x.lost)).toEqual([undefined, 'penance']);
     expect(rested.values['mageArmor']).toBe(false);
   });

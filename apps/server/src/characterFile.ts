@@ -9,6 +9,7 @@ import {
   withoutSecret,
   type Asset,
   type Character,
+  type Edition,
 } from '@vtt/shared';
 import { checkItemRolls, checkQuickRolls, SHEET_MAX_FIELDS, sheetJson } from './actions';
 import { assetPath, deleteAsset, insertAssetRow, publicAsset } from './assets';
@@ -71,8 +72,13 @@ function portraitData(db: Db, assetId: string | undefined): string | undefined {
 }
 
 /** Bogen in eigener Gestalt als Datei-Inhalt. Spieler nehmen Unerkanntes nur als Deckname mit. */
-export function characterFile(db: Db, character: Character, isGm: boolean): string {
-  const own = ownShapes(db, { characters: [character], tokens: [] }).characters[0]!;
+export function characterFile(
+  db: Db,
+  edition: Edition,
+  character: Character,
+  isGm: boolean,
+): string {
+  const own = ownShapes(db, edition, { characters: [character], tokens: [] }).characters[0]!;
   const portrait = portraitData(db, own.portrait);
   const template = isTemplateId(own.templateId) ? null : getTemplate(own.templateId);
   const content: CharacterFile = {

@@ -16,6 +16,7 @@ import {
   type PartyRow,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { editionOf, editionText } from '../lib/edition';
 import { useGame } from '../lib/store';
 import { actorId, useSpectator } from '../lib/rights';
 import { t } from '../i18n';
@@ -44,9 +45,10 @@ function hpClass(r: PartyRow): string {
 
 /** Inspiration bzw. Glücksmarke: SL vergibt und nimmt sie hier, Spieler sehen sie nur. */
 function LuckChip({ r, isGm }: { r: PartyRow; isGm: boolean }) {
+  const edition = useGame(editionOf);
   if (!r.luck) return null;
   const { kind, held } = r.luck;
-  const name = t(LUCK_NAME[kind]);
+  const name = t(editionText(LUCK_NAME[kind], edition));
   if (!isGm)
     return held ? (
       <div className="party-conds">

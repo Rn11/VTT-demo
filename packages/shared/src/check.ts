@@ -3,7 +3,8 @@ import { mbLoadPenalty } from './mb-load';
 import { applyAdvantage, type Advantage, type RollResult } from './dice';
 import { armorCheckDisadvantage } from './armor';
 import { rageMode } from './rage';
-import { exhaustionLevel, exhaustionMode, sheetRollKind } from './exhaustion';
+import type { Edition } from './edition';
+import { exhaustionLevel, exhaustionMode, exhaustionTerm, sheetRollKind } from './exhaustion';
 import { magicValues } from './magic';
 import { allowsTens, hasImprovement, withTens } from './percent';
 import {
@@ -137,6 +138,7 @@ export interface CheckRoll {
  * Vorteil/Nachteil wirkt nur auf W20-Würfe, `tens` nur auf Prozentwürfe (Call of Cthulhu). null = Feld gibt es in dieser Vorlage nicht.
  */
 export function checkRoll(
+  edition: Edition,
   c: Pick<Character, 'templateId' | 'values' | 'items'>,
   key: string,
   mode: Advantage = 'normal',
@@ -166,13 +168,12 @@ export function checkRoll(
   if (!kind) return { expression: base, target: null };
   // Rüstung mit Heimlichkeits-/Schwimm-Nachteil wirkt wie Erschöpfung (hebt Vorteil auf).
   const armorDis = armorCheckDisadvantage(c, key);
-  const effective = exhaustionMode(
-    rageMode(mode, values, key),
-    exhaustionLevel(values),
-    kind,
-    armorDis,
-  );
-  return { expression: applyAdvantage(base, effective), target: null };
+  const level = exhaustionLevel(values);
+  const effective = exhaustionMode(edition, rageMode(mode, values, key), level, kind, armorDis);
+  return {
+    expression: applyAdvantage(base, effective) + exhaustionTerm(edition, level),
+    target: null,
+  };
 }
 
 /** Ergebnis eines Wurfs gegen SG bzw. Prozentziel. */

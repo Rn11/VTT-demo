@@ -33,7 +33,7 @@ import { loadTime } from './gametime';
 import { linkedTokens, sheetNumber, syncTokensFromSheet } from './hplink';
 import { hpSnapshot, rememberHpUndo } from './hpUndo';
 import { loadSheet, writeSheet } from './madness';
-import { getOne, toScene } from './repo';
+import { getOne, toScene, editionOf } from './repo';
 import { lapseTreatment } from './reroll';
 import { sheetIdOf } from './sdDying';
 import { sheetHpChange, type TypedHpCtx } from './typedHp';
@@ -268,7 +268,7 @@ export function treat(ctx: TreatCtx, msg: Extract<ClientMessage, { type: 'aid.tr
   }
   const system = percentSystem(helper.templateId);
   if (!system) {
-    const plan = checkRoll(helper, 'medicine', msg.advantage ?? 'normal');
+    const plan = checkRoll(editionOf(ctx), helper, 'medicine', msg.advantage ?? 'normal');
     const roll = throwDice(ctx.hand, plan!.expression, ctx.rng, helper.name);
     const check = { field: 'medicine', dc: DEATH_STABILIZE_DC };
     const sent = postCheck(ctx, helper, target, kind, roll, check, null);

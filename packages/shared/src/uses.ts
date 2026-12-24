@@ -63,6 +63,14 @@ export function isConsumable(it: SheetItem): boolean {
   return CONSUMABLE.test(`${it.name} ${it.note.split(' – ')[0] ?? ''}`);
 }
 
+/** Verborgener Bogenwert: Zug, in dem zuletzt ein Zauberplatz verbraucht wurde (Regelstand 2024). */
+export const SLOT_TURN_KEY = 'slotTurn';
+
+/** Trank (Name oder Art aus der Kurzinfo): Trinken und Verabreichen kosten 2024 die Bonusaktion. */
+export const isPotion = (it: Pick<SheetItem, 'kind' | 'name' | 'note'>): boolean =>
+  it.kind === 'item' &&
+  /trank\b|potion|elixier|elixir/i.test(`${it.name} ${it.note.split(' – ')[0] ?? ''}`);
+
 /** Fernkampfwaffe → passende Munition (Name des Gegenstands). Armbrust vor Bogen (crossbow ⊃ bow). */
 const AMMO: readonly [RegExp, RegExp][] = [
   [/armbrust|crossbow/i, /bolzen|bolt/i],

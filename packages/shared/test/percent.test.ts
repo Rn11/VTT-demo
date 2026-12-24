@@ -64,12 +64,12 @@ describe('Bonus- und Strafwürfel', () => {
 
   it('gilt für CoC-Felder, nicht für Stabilität oder Delta Green', () => {
     const c = sheet({ spot: 50, san: 60 });
-    expect(checkRoll(c, 'spot', 'normal', 1)).toEqual({ expression: 'd100b1', target: 50 });
-    expect(checkRoll(c, 'spot', 'normal', -2)!.expression).toBe('d100p2');
-    expect(checkRoll(c, 'san', 'normal', 1)!.expression).toBe('d100');
-    expect(checkRoll(sheet({ search: 40 }, 'deltagreen'), 'search', 'normal', 1)!.expression).toBe(
-      'd100',
-    );
+    expect(checkRoll('2014', c, 'spot', 'normal', 1)).toEqual({ expression: 'd100b1', target: 50 });
+    expect(checkRoll('2014', c, 'spot', 'normal', -2)!.expression).toBe('d100p2');
+    expect(checkRoll('2014', c, 'san', 'normal', 1)!.expression).toBe('d100');
+    expect(
+      checkRoll('2014', sheet({ search: 40 }, 'deltagreen'), 'search', 'normal', 1)!.expression,
+    ).toBe('d100');
   });
 });
 
