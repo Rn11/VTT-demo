@@ -35,7 +35,10 @@ import {
   type RollResult,
   type Scene,
   type Token,
+  byHand,
+  type Rng,
 } from '@vtt/shared';
+import { handSources, throwDice } from './handDice';
 import { ActionError, type NewMessage } from './actions';
 import { HELPLESS, attacker, distance, targetCovers } from './attack';
 import { nameFor } from './knowledge';
@@ -159,6 +162,7 @@ function settle(
   roll: RollResult,
   target: AttackTarget,
   prev?: AttackResult,
+  damageRng: Rng = ctx.rng,
 ): Pick<AttackResult, 'targets' | 'damage' | 'crit' | 'mb'> {
   const { doubled: _d, armor: _a, shield: _s, crit: _c, fumble: _f, worn: _w, ...kept } = mb;
   const v = mbVerdict(mb, roll);
@@ -184,7 +188,7 @@ function settle(
   // Ohne Zusatzschaden und Verdopplung, beides kommt unten neu dazu.
   const dealt = prev?.damage && plus(prev.damage, -(prev.mb?.extra ?? 0));
   const old = dealt ? (mb.doubled ? mbDouble(dealt, false) : dealt) : null;
-  const rolled = old ?? rollDice(source.damage, ctx.rng);
+  const rolled = old ?? rollDice(source.damage, damageRng);
   const total = mb.maxed ? mbMaxDamage(source.damage) : Math.max(0, rolled.total);
   const base = { ...rolled, total };
   const die = mbArmorDie(tier);
@@ -290,10 +294,23 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
   };
   const kind = weapon.melee ? 'melee' : 'ranged';
   const who = { id: msg.as, name, hidden: Boolean(msg.hidden) };
+  const open = defends && !mb.helpless;
+  if (ctx.hand) ctx.payable(msg.as, 'attack', weapon.use);
+  // Fragt nach den Augen, bevor Aktion und Munition verbraucht sind.
+  const dice = open
+    ? null
+    : handSources(
+        ctx.hand,
+        [
+          { part: 'roll', expression: weapon.expression },
+          { part: 'damage', expression: source.damage },
+        ],
+        ctx.rng,
+      );
   ctx.pay(msg.as, 'attack', weapon.use);
   ctx.reveal(msg.as);
   if (!who.hidden) drawWeapon(ctx, sheet.id, msg.label);
-  if (defends && !mb.helpless) {
+  if (!dice) {
     const attack: AttackResult = {
       targets: [entry(at)],
       damage: null,
@@ -304,8 +321,9 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
     post(ctx, who, msg.label, at, attack, null, msg.as);
     return;
   }
-  const roll = rollDice(weapon.expression, ctx.rng);
-  const result = settle(ctx, mb, source, roll, entry(at));
+  const thrown = rollDice(weapon.expression, dice.first);
+  const roll = dice.own ? byHand(thrown) : thrown;
+  const result = settle(ctx, mb, source, roll, entry(at), undefined, dice.damage);
   const attack: AttackResult = {
     ...result,
     kind,
@@ -365,7 +383,7 @@ export function mbDefend(ctx: DuelCtx, msg: Msg<'mb.defend'>): void {
     dr: mbDefenseDr(mbSheet(ctx, mb.attacker), me) + mbLoadPenalty(me),
     ...(helpless(token) ? { helpless: true } : {}),
   };
-  const roll = rollDice(mbTest(me, 'agility'), ctx.rng);
+  const roll = throwDice(ctx.hand, mbTest(me, 'agility'), ctx.rng, me.name);
   const result = settle(ctx, now, source, roll, target);
   // Ansage schließen: Ein zweiter Klick findet nichts Offenes mehr.
   save(ctx, m, { ...attack, mb: { ...closed, open: false } }, null);

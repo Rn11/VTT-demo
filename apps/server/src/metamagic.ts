@@ -19,6 +19,7 @@ import {
   type RollResult,
   type Token,
 } from '@vtt/shared';
+import type { Hand } from './handDice';
 import { ActionError } from './actions';
 import { onTurn, playerSide } from './attack';
 import { writeSheet } from './bardic';
@@ -54,6 +55,8 @@ export interface CastExtras {
   distant?: boolean;
   /** Heilung eines Wurfs, schon geprüft (heal.ts): gilt auch für verbündete Figuren. */
   healing?: boolean;
+  /** Augen vom Tisch für den ersten Wurf der Aktion (handDice.ts). */
+  hand?: Hand;
 }
 
 export interface MetaPlan {

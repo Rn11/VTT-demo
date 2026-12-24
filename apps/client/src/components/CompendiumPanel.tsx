@@ -27,6 +27,7 @@ import { CompendiumDetail } from './CompendiumDetail';
 import { Icon } from './Icon';
 import { MonsterFilterBar } from './MonsterFilterBar';
 import { CompendiumEditor, blankEntry } from './CompendiumEditor';
+import { StatblockImport } from './StatblockImport';
 import { DRAG_THRESHOLD, beginCompendiumDrag, type DropTarget } from '../lib/compendiumDrag';
 
 /** Kein Filter nach Kreaturenart/HG. */
@@ -128,6 +129,7 @@ export function CompendiumPanel() {
   const advSystem = useMemo(() => adventureSystem(Object.values(characters)), [characters]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<CompendiumEntry | null>(null);
+  const [pasting, setPasting] = useState(false);
 
   useReveal('compendium', (id) => {
     const e = findCompendiumEntry(id);
@@ -178,6 +180,11 @@ export function CompendiumPanel() {
             }
           >
             + {t('compNew')}
+          </button>
+        )}
+        {isGm && kind === 'monster' && (
+          <button type="button" className="small link" onClick={() => setPasting(true)}>
+            {t('statblockImport')}
           </button>
         )}
       </div>
@@ -264,6 +271,7 @@ export function CompendiumPanel() {
         </a>{' '}
         {t('compOwnContent')}
       </p>
+      {pasting && <StatblockImport onClose={() => setPasting(false)} />}
       {editing && <CompendiumEditor entry={editing} onClose={() => setEditing(null)} />}
     </div>
   );

@@ -5,24 +5,27 @@ import { z } from 'zod';
  * (`players.rights`) und Rolle „Zuschauer“
  * (`players.spectator`). Die SL darf immer alles, Zuschauer dürfen nur zusehen.
  */
-export const PLAYER_RIGHTS = ['draw', 'ruler', 'ping', 'journal', 'dice'] as const;
+export const PLAYER_RIGHTS = ['draw', 'ruler', 'ping', 'journal', 'dice', 'ownDice'] as const;
 export type PlayerRight = (typeof PLAYER_RIGHTS)[number];
 export type PlayerRights = Record<PlayerRight, boolean>;
 
-/** Voreinstellung: alles erlaubt (wie vor Einführung der Rechte). */
+/** Voreinstellung: alles erlaubt; echte Würfel (`ownDice`, hand.ts) schaltet erst die SL ein. */
 export const DEFAULT_RIGHTS: PlayerRights = {
   draw: true,
   ruler: true,
   ping: true,
   journal: true,
   dice: true,
+  ownDice: false,
 };
 
-/** Gespeicherte Rechte lesen; Fehlendes oder Kaputtes gilt als erlaubt. */
+/** Gespeicherte Rechte lesen; für Fehlendes oder Kaputtes gilt die Voreinstellung. */
 export function normalizeRights(raw: unknown): PlayerRights {
   const given =
     raw && typeof raw === 'object' ? (raw as Partial<Record<PlayerRight, unknown>>) : {};
-  return Object.fromEntries(PLAYER_RIGHTS.map((r) => [r, given[r] !== false])) as PlayerRights;
+  return Object.fromEntries(
+    PLAYER_RIGHTS.map((r) => [r, typeof given[r] === 'boolean' ? given[r] : DEFAULT_RIGHTS[r]]),
+  ) as PlayerRights;
 }
 
 /** Ausnahmen eines einzelnen Spielers (`players.rights`); Fehlendes gilt wie bei der Gruppe. */
@@ -55,6 +58,7 @@ export const rightsMessages = [
       ping: z.boolean().optional(),
       journal: z.boolean().optional(),
       dice: z.boolean().optional(),
+      ownDice: z.boolean().optional(),
     }),
   }),
   /** Ausnahmen für einen Spieler (nur SL): `null` = wieder wie Gruppe; fehlende Felder bleiben. */
@@ -67,6 +71,7 @@ export const rightsMessages = [
       ping: ownRight,
       journal: ownRight,
       dice: ownRight,
+      ownDice: ownRight,
     }),
   }),
 ] as const;

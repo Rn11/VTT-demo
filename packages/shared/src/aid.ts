@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import { dgOutcome } from './bonds';
 import { DEATH_FAIL_KEY, deathSavesFromValues, deathState } from './deathsave';
 import type { Rng } from './dice';
@@ -27,6 +28,7 @@ export const aidMessages = [
     targetId: id,
     kind: z.enum(AID_KINDS),
     advantage: z.enum(['advantage', 'normal', 'disadvantage']).optional(),
+    ...handShape,
   }),
 ] as const;
 

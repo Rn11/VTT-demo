@@ -61,6 +61,10 @@ const TEXTS = {
     'Spieleransicht: nur ansehen. Zum Handeln die Ansicht beenden.',
     'Player view is read-only. Leave it to act.',
   ],
+  handDice: [
+    'Die eingetragenen Augen passen nicht (mehr) zu diesem Wurf. Bitte noch einmal würfeln.',
+    'The numbers entered do not match this roll (any more). Please roll again.',
+  ],
   gamePaused: [
     'Das Spiel ist angehalten: Figuren und Türen bleiben, wie sie sind.',
     'The game is paused: tokens and doors stay as they are.',

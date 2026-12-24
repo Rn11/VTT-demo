@@ -40,6 +40,7 @@ import type {
   TableView,
 } from '@vtt/shared';
 
+import { queueAsk, type DiceAsk } from './handDice';
 import {
   EMPTY_COMBAT,
   EMPTY_MACROS,
@@ -253,6 +254,8 @@ export interface GameState {
   /** Der Server läuft in anderer Version als dieser Tab. */
   outdated: boolean;
   errors: { id: number; text: string }[];
+  /** Eigene Würfe, die auf die Augen echter Würfel warten (lib/handDice.ts). */
+  handAsks: DiceAsk[];
   /** Handouts, die seit dem letzten Öffnen des Reiters neu sichtbar wurden. */
   unseenHandouts: string[];
   /** SL: offener Vorschlag aus einer Zufallstabelle (noch nicht übernommen). */
@@ -470,6 +473,7 @@ const empty = {
   serverOffset: 0,
   outdated: false,
   errors: [],
+  handAsks: [],
   unseenHandouts: [],
   tableResult: null,
   lootRoll: null,
@@ -520,6 +524,7 @@ const empty = {
 
 /** Was beim Wechsel zwischen SL-Sicht und Spieleransicht nicht mitkommt. */
 const FORGET_ON_SWITCH = {
+  handAsks: [],
   selectedTokenId: null,
   selectedTokenIds: [],
   selectedRegionId: null,
@@ -831,6 +836,9 @@ export const useGame = create<GameState>((set, get) => ({
       }
       case 'history':
         set({ history: { undo: msg.undo, redo: msg.redo } });
+        return;
+      case 'dice.ask':
+        set((s) => ({ handAsks: queueAsk(s.handAsks, msg) }));
         return;
       case 'tableResult': {
         const { type: _t, ...r } = msg;

@@ -168,7 +168,9 @@ export function empowerRoll(
     );
     return { ...t, rolls, subtotal: rolls.reduce((n, d) => (d.kept ? n + d.value : n), 0) };
   });
-  return { roll: { ...roll, terms, total: sumTerms(terms) }, dice: low.length };
+  // Ab hier zählen auch Würfel des Servers.
+  const { hand: _hand, ...rest } = roll;
+  return { roll: { ...rest, terms, total: sumTerms(terms) }, dice: low.length };
 }
 
 /** „Verstärkter Zauber“ steht am Schaden noch offen (nur für den Wirker und die SL). */

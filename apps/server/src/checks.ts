@@ -15,9 +15,9 @@ import {
   checkOutcome,
   checkRoll,
   isSanityCheck,
-  rollDice,
   validSanityLoss,
 } from '@vtt/shared';
+import { throwDice, type Hand } from './handDice';
 import type { Db } from './db';
 import { ActionError } from './actions';
 import { getOne, toCharacter, toMessage } from './repo';
@@ -120,6 +120,7 @@ export function rollChecks(
   characterIds: string[],
   mode: Advantage,
   rng: Rng,
+  hand?: Hand,
 ): { message: Message; rolled: CheckTarget[] } | null {
   const row = ctx.db
     .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
@@ -142,7 +143,8 @@ export function rollChecks(
     const plan =
       c && c.templateId === check.templateId ? checkRoll(c, check.field, mode, check.tens) : null;
     if (!plan) return x;
-    const thrown = rollDice(plan.expression, rng);
+    // Verdeckte Probe: Niemand soll wissen, was gefallen ist.
+    const thrown = throwDice(check.blind ? undefined : hand, plan.expression, rng, x.name);
     const roll = plan.target === null ? thrown : { ...thrown, percent: { field: check.field } };
     const sanity =
       check.sanity && plan.target !== null

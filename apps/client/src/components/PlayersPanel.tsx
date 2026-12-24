@@ -57,6 +57,7 @@ const RIGHT_LABELS: Record<PlayerRight, TextKey> = {
   ping: 'rightPing',
   journal: 'rightJournal',
   dice: 'rightDice',
+  ownDice: 'rightOwnDice',
 };
 
 /** Was Spieler dürfen: gilt für alle Spieler ohne eigene Ausnahme. */

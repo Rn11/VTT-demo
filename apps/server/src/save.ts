@@ -18,6 +18,7 @@ import {
   buffSaveAdvantage,
   buffSaveTerm,
 } from '@vtt/shared';
+import { throwDice, type Hand } from './handDice';
 import type { Db } from './db';
 import { defenseField } from './damage';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
@@ -104,6 +105,7 @@ export function castSpell(
   ctx: SaveCtx,
   req: CastRequest,
   rng: Rng,
+  hand?: Hand,
 ): { roll: ReturnType<typeof rollDice> | null; save: SaveResult } {
   if (req.damage) parseDice(req.damage);
   const { vis } = visibilityOf(ctx);
@@ -122,7 +124,7 @@ export function castSpell(
       ...(req.damage ? defenseField(ctx.db, ctx.advId, t, req.damageType) : {}),
     };
   });
-  const roll = req.damage ? rollDice(req.damage, rng) : null;
+  const roll = req.damage ? throwDice(hand, req.damage, rng) : null;
   const save: SaveResult = {
     dc: req.dc,
     ability: req.ability,
@@ -181,6 +183,7 @@ export function rollSaves(
   messageId: string,
   tokenIds: string[],
   rng: Rng,
+  hand?: Hand,
 ): RolledSaves | null {
   const row = ctx.db
     .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
@@ -212,11 +215,13 @@ export function rollSaves(
     const dodge = save.ability === 'dex' && !!tok && !!ctx.combat && dodging(ctx.combat, tok);
     // Segnen/Verderben ±1W4, Verlangsamen −2 auf GE, Hast Vorteil auf GE.
     const adv = dodge || buffSaveAdvantage(tok?.buffs, save.ability);
-    const roll = rollDice(
+    const roll = throwDice(
+      hand,
       saveExpression(c ?? null, save.ability, saveMode(adv, x.mode)) +
         buffSaveTerm(tok?.buffs, save.ability) +
         auraSaveTerm(ctx, x.tokenId),
       rng,
+      x.name,
     );
     // Legendäre Resistenz (nur von der SL gewürfelte Monster): Misserfolg wird Erfolg.
     const resist =

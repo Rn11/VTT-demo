@@ -85,6 +85,8 @@ export interface RollResult {
   luck?: LuckUse;
   /** Prozentwurf vom Bogen (Call of Cthulhu, Delta Green). */
   percent?: PercentMark;
+  /** Augen vom Spieler eingetragen (echte Würfel, hand.ts). */
+  hand?: true;
 }
 
 export class DiceError extends CodedError {}

@@ -1,0 +1,146 @@
+import { useState, type FormEvent } from 'react';
+import type { HandPart } from '@vtt/shared';
+import {
+  answerAsk,
+  dieRange,
+  handForm,
+  type DiceAsk,
+  type HandForm,
+  type HandInput,
+} from '../lib/handDice';
+import { send } from '../lib/socket';
+import { useGame } from '../lib/store';
+import { diceExpr, t, type TextKey } from '../i18n';
+import { DieIcon } from './DieIcon';
+import { Modal } from './ui';
+
+const PART: Record<HandPart['part'], TextKey> = {
+  roll: 'handRoll',
+  attack: 'handAttack',
+  damage: 'handDamage',
+};
+
+const WHAT: Partial<Record<DiceAsk['msg']['type'], TextKey>> = {
+  'save.roll': 'handSave',
+  'check.roll': 'handCheck',
+  'combat.roll': 'handInitiative',
+  'death.save': 'handDeath',
+  'death.stabilize': 'handAid',
+  'aid.treat': 'handAid',
+  'mb.defend': 'handDefend',
+};
+
+/** Worum es geht: Beschriftung des Wurfs, sonst seine Art; dazu die Figur. */
+function askTitle({ msg, name }: DiceAsk): string {
+  const what = WHAT[msg.type];
+  const label = what
+    ? t(what)
+    : 'label' in msg && msg.label
+      ? msg.label
+      : 'item' in msg
+        ? msg.item
+        : '';
+  return [t('handTitle'), label, name].filter(Boolean).join(' · ');
+}
+
+function closeAsk(ask: DiceAsk): void {
+  useGame.setState((s) => ({ handAsks: s.handAsks.filter((a) => a !== ask) }));
+}
+
+function AskForm({ ask }: { ask: DiceAsk }) {
+  const [input, setInput] = useState<HandInput>({});
+  const { dice, values } = handForm(ask.parts, input);
+  const reply = (hand: number[] | 'server') => {
+    // Ohne Verbindung bleibt das Fenster mit den Augen stehen.
+    if (send(answerAsk(ask, hand))) closeAsk(ask);
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (values) reply(values);
+  };
+  const damageDice = (form: HandForm['dice']) =>
+    form.filter(({ die }) => die.part === 'damage' && !die.extra).length;
+  const crit = damageDice(dice) > damageDice(handForm(ask.parts, {}).dice);
+
+  return (
+    <form className="stack hand-dice" onSubmit={submit} data-testid="hand-dice">
+      <p className="muted small">{t('handHint')}</p>
+      {ask.parts.map(({ part, expression }, p) => (
+        <fieldset key={part}>
+          <legend>
+            {t(PART[part])} <span className="expr">{diceExpr(expression)}</span>
+          </legend>
+          {part === 'damage' && (
+            <p className="muted small" role="status">
+              {t(crit ? 'handCrit' : 'handDamageHint')}
+            </p>
+          )}
+          <div className="hand-row">
+            {dice
+              .filter((d) => d.die.part === part)
+              .map(({ die, value }, i) => {
+                const text = input[die.key] ?? '';
+                const { min, max, step } = dieRange(die);
+                const kind = [
+                  die.digit
+                    ? t(die.digit === 'unit' ? 'handUnit' : 'handTens')
+                    : diceExpr(`d${die.sides}`),
+                  die.extra && t(die.extra === 'reroll' ? 'handReroll' : 'handExplode'),
+                ]
+                  .filter(Boolean)
+                  .join(' ');
+                return (
+                  <label key={die.key} className="hand-die">
+                    <span className="hand-sides" aria-hidden="true">
+                      <DieIcon sides={die.digit ? 10 : die.sides} size={18} />
+                      {kind}
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={min}
+                      max={max}
+                      step={step}
+                      placeholder={`${min}–${max}`}
+                      value={text}
+                      autoFocus={p === 0 && i === 0}
+                      aria-label={t('handDie', {
+                        part: t(PART[part]),
+                        n: i + 1,
+                        kind,
+                      })}
+                      aria-invalid={text !== '' && value === undefined}
+                      onChange={(e) => setInput({ ...input, [die.key]: e.target.value })}
+                    />
+                  </label>
+                );
+              })}
+          </div>
+        </fieldset>
+      ))}
+      <div className="row">
+        <button type="submit" disabled={!values}>
+          {t('handSubmit')}
+        </button>
+        <button type="button" className="secondary" onClick={() => reply('server')}>
+          {t('handServer')}
+        </button>
+        <button type="button" className="secondary" onClick={() => closeAsk(ask)}>
+          {t('handCancel')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Fragt nacheinander nach den Augen der eigenen Würfe (Recht „Echte Würfel“). */
+export function HandDiceDialog() {
+  const ask = useGame((s) => s.handAsks[0]);
+  if (!ask) return null;
+  // Ein Fenster für alle Fragen (Fokus bleibt darin); neuer Wurf = leere Felder.
+  return (
+    <Modal title={askTitle(ask)} onClose={() => closeAsk(ask)}>
+      <AskForm key={JSON.stringify(ask.msg)} ask={ask} />
+    </Modal>
+  );
+}

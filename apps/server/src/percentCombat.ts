@@ -45,6 +45,7 @@ import {
   type Scene,
   type Token,
 } from '@vtt/shared';
+import type { Hand } from './handDice';
 import { ActionError, type NewMessage } from './actions';
 import { HELPLESS, attacker, distance, targetCovers } from './attack';
 import type { Db } from './db';
@@ -81,11 +82,14 @@ export interface DuelCtx {
   /** Sprecher prüfen (Spieler nur eigene) und benennen. */
   speaker: (as: string) => string | null;
   /** Kosten im Kampf und Vorrat; wirft, wenn etwas fehlt. */
+  /** Reichen Aktion und Vorrat? Wirft sonst, bucht nichts. */
+  payable: (as: string, cost: ActionCost, use: ItemUse | undefined) => void;
   pay: (as: string, cost: ActionCost, use: ItemUse | undefined) => void;
   /** Angriff verrät den Versteckten. */
   reveal: (as: string) => void;
   post: (m: NewMessage) => Message;
   rng: Rng;
+  hand?: Hand | undefined;
 }
 
 type Msg<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;

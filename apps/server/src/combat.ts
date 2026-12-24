@@ -12,7 +12,6 @@ import {
   isMb,
   mbTest,
   percentInitiative,
-  rollDice,
   type ClientMessage,
   type Combat,
   type CombatEffect,
@@ -31,6 +30,7 @@ import {
   sdDying,
   INITIATIVE_LABEL,
 } from '@vtt/shared';
+import { throwDice, type Hand } from './handDice';
 import { clearEffectConditions, endTurnSaves, type ConditionCtx } from './conditions';
 import type { Db } from './db';
 import { newId } from './db';
@@ -65,6 +65,8 @@ export interface CombatCtx {
   rooms: Rooms;
   conn: Conn;
   adv: AdventureRow;
+  /** Augen vom Tisch für die Initiative. */
+  hand?: Hand | undefined;
   post: (m: NewMessage, asGm?: boolean) => Message | undefined;
   /** Zugende: Zauberflächen auslösen; liefert den Kampfstand danach. */
   endTurnAreas: (combat: Combat) => Combat;
@@ -406,7 +408,8 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
       : [first!];
     // Protokoll nennt ein sichtbares Mitglied, nie die Anzahl (verriete verdeckte).
     const shown = unit.find((c) => !secret(c)) ?? first!;
-    const roll = rollDice(initiativeExpression({ db: ctx.db, advId: ctx.adv.id }, first!), rng);
+    const expression = initiativeExpression({ db: ctx.db, advId: ctx.adv.id }, first!);
+    const roll = throwDice(ctx.hand, expression, rng, first!.name);
     for (const c of unit) next = patch(next, c.id, (x) => ({ ...x, initiative: roll.total }));
     const sent = ctx.post({
       kind: 'roll',

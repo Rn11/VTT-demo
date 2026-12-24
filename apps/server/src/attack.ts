@@ -64,7 +64,9 @@ import {
   spellByLabel,
   type Character,
   type SheetItem,
+  byHand,
 } from '@vtt/shared';
+import { handSources, type Hand } from './handDice';
 import { nameFor } from './knowledge';
 import { buffsOf, casterKeyOf } from './buffs';
 import type { Db } from './db';
@@ -117,6 +119,7 @@ export function resolveAttack(
   as: string | null | undefined,
   req: AttackRequest,
   rng: Rng,
+  hand?: Hand,
 ): {
   roll: RollResult;
   attack: AttackResult;
@@ -152,7 +155,20 @@ export function resolveAttack(
     : undefined;
   // Segnen/Verderben des Angreifers: ±1W4 auf den Angriffswurf.
   const buffed = expression + buffRollTerm(buffsOf(ctx, as));
-  const roll = rollDice(advantage ? withAdvantage(buffed, advantage.mode) : buffed, rng);
+  const attackExpr = advantage ? withAdvantage(buffed, advantage.mode) : buffed;
+  const sheet = sheetOf(ctx, as);
+  const weapon = weaponByLabel(sheet?.items ?? [], req.label);
+  const base = req.damage && req.damage + rageTerm(sheet, weapon, situation.kind === 'ranged');
+  const dice = handSources(
+    hand,
+    [
+      { part: 'attack', expression: attackExpr },
+      ...(base ? [{ part: 'damage' as const, expression: base }] : []),
+    ],
+    rng,
+  );
+  const thrown = rollDice(attackExpr, dice.first);
+  const roll = dice.own ? byHand(thrown) : thrown;
   const die = attackD20(roll);
   const nat = die === 20 ? 20 : die === 1 ? 1 : null;
   const targets = tokens.map((t) => {
@@ -183,11 +199,10 @@ export function resolveAttack(
   });
   const crit = targets.some((x) => x.outcome === 'crit');
   const anyHit = targets.some((x) => x.outcome !== 'miss');
-  const sheet = sheetOf(ctx, as);
-  const weapon = weaponByLabel(sheet?.items ?? [], req.label);
-  const base = req.damage && req.damage + rageTerm(sheet, weapon, situation.kind === 'ranged');
   const damage =
-    base && anyHit ? rollDamage(base + markTerm(ctx, as, tokens, targets), crit, rng) : null;
+    base && anyHit
+      ? rollDamage(base + markTerm(ctx, as, tokens, targets), crit, dice.damage)
+      : null;
   const mode = advantage?.mode ?? expressionAdvantage(expression);
   const features =
     base && sheet && die !== null && tokens.length === 1

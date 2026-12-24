@@ -1,5 +1,6 @@
 import { healSchema } from './heal';
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import { applyAdvantage, type Rng, type RollResult } from './dice';
 import { attackD20 } from './attack';
 import { abilityModifier, fieldNumber, signed } from './sheets';
@@ -198,6 +199,7 @@ export const sdMessages = [
     advantage: z.enum(['advantage', 'normal', 'disadvantage']).optional(),
     /** Figur, die leuchten soll (Zauber „Licht“). */
     targetId: id.optional(),
+    ...handShape,
   }),
   /** Shadowdark: sterbende Figur daneben stabilisieren (Intelligenz SG 15). */
   z.object({
@@ -205,5 +207,6 @@ export const sdMessages = [
     as: id,
     targetId: id,
     advantage: z.enum(['advantage', 'normal', 'disadvantage']).optional(),
+    ...handShape,
   }),
 ] as const;
