@@ -46,7 +46,8 @@ import {
   type Edition,
 } from '@vtt/shared';
 import { ActionError } from './actions';
-import { onTurn, rollDamage } from './attack';
+import { damageExpression, onTurn } from './attack';
+import { throwExtra, type Hand } from './handDice';
 import { endConcentration } from './concentration';
 import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
 import { defenseField } from './damage';
@@ -77,6 +78,8 @@ export interface FeatureCtx extends ConditionCtx {
   viewer: Viewer;
   combat: Combat;
   commitCombat: (next: Combat) => void;
+  /** Augen vom Tisch (echte Würfel). */
+  hand?: Hand | undefined;
   /** Kampfstand nach schon gebuchten Kosten. */
   currentCombat: () => Combat;
   /** Kosten prüfen (wirft, wenn verbraucht); das Ergebnis bucht sie ab. */
@@ -492,6 +495,9 @@ function sneak(
   // Trägt die SL einen früheren Zug nach, bleibt der laufende unberührt.
   const current = attack.features?.turn === turnKey(ctx.combat);
   if (self?.sneaked && current && !isGm) throw new ActionError('sneakUsed');
+  const expression = `${dice}d6`;
+  const thrown = damageExpression(expression, attack.crit);
+  const roll = throwExtra(ctx.hand, { known: thrown, expression: thrown, name: c.name }, ctx.rng);
   if (self && current)
     ctx.commitCombat({
       ...ctx.combat,
@@ -500,12 +506,11 @@ function sneak(
       ),
     });
   const { damageType } = attack;
-  const expression = `${dice}d6`;
   const [target] = attack.targets;
   return {
     feature: 'sneak',
     dice: expression,
-    roll: rollDamage(expression, attack.crit, ctx.rng),
+    roll,
     ...(damageType ? { damageType } : {}),
     ...(target?.defense ? { defense: target.defense } : {}),
   };
@@ -531,17 +536,27 @@ function smite(
   const level = unpaid ? 1 : pick!.level;
   const pay = spell ? ctx.plan(c.id, 'bonus') : () => undefined;
   const target = getOne(ctx.db, 'tokens', toToken, attack.targets[0]!.tokenId, ctx.advId);
+  const diceFor = (unholy: boolean) => `${smiteDice(edition, level, unholy)}d8`;
+  const expression = diceFor(isUnholy(sheetOf(ctx, target?.characterId ?? null)));
+  const roll = throwExtra(
+    ctx.hand,
+    {
+      known: damageExpression(diceFor(false), attack.crit),
+      expression: damageExpression(expression, attack.crit),
+      name: c.name,
+    },
+    ctx.rng,
+  );
   write(ctx, c, {
     values: unpaid
       ? { ...c.values, [SMITE_FREE_KEY]: true }
       : markSlotTurn(ctx, c, { ...c.values, [slotKey(level)]: pick!.left - 1 }),
   });
   pay();
-  const expression = `${smiteDice(edition, level, isUnholy(sheetOf(ctx, target?.characterId ?? null)))}d8`;
   return {
     feature: 'smite',
     dice: expression,
-    roll: rollDamage(expression, attack.crit, ctx.rng),
+    roll,
     damageType: 'radiant',
     ...(unpaid ? {} : { slot: level }),
     ...(target ? defenseField(ctx.db, ctx.advId, target, 'radiant') : {}),

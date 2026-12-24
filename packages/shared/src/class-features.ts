@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import { expressionAdvantage, withAdvantage } from './advantage';
 import type { DamageType, Defense } from './damage';
 import type { RollResult } from './dice';
@@ -383,5 +384,6 @@ export const classFeatureMessages = [
     /** Raffinierter Schlag: Wirkungen für Würfel des Hinterhältigen Angriffs. */
     cunning: z.array(z.enum(CUNNING_STRIKES)).max(2).optional(),
     lang: z.enum(['de', 'en']).optional(),
+    ...handShape,
   }),
 ] as const;

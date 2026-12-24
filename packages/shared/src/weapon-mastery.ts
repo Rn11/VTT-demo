@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import { classLevel } from './class-features';
 import type { DamageType } from './damage';
 import { rulesOf, type Edition } from './edition';
@@ -184,5 +185,6 @@ export const masteryMessage = z.object({
   messageId: id,
   effect: z.enum(HIT_EFFECTS),
   targetId: id.optional(),
+  ...handShape,
   lang: z.enum(['de', 'en']).optional(),
 });
