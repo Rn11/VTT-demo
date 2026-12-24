@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import type { Combat, Combatant } from './combat';
 import { sheetCr } from './caster-features';
 import { profBonus } from './levelup';
@@ -29,6 +30,7 @@ export const maneuverMessage = z.object({
   maneuver: z.enum(MANEUVERS),
   targetId: id.optional(),
   mode: z.enum(SHOVE_MODES).optional(),
+  ...handShape,
 });
 
 /** Höchstzahl gleichzeitig gepackter Figuren je Teilnehmer. */

@@ -6,6 +6,10 @@ import {
   firePlan,
   loseAim,
   duelDamage,
+  duelDice,
+  byHand,
+  handRng,
+  percentHand,
   duelLevel,
   duelWinner,
   isMeleeSkill,
@@ -34,6 +38,8 @@ import {
   type DuelDefense,
   type DuelLevel,
   type DuelReason,
+  type HandPart,
+  type HandThrow,
   type FireMode,
   type ItemUse,
   type Message,
@@ -45,7 +51,7 @@ import {
   type Scene,
   type Token,
 } from '@vtt/shared';
-import type { Hand } from './handDice';
+import { partRng, partThrows, type Hand } from './handDice';
 import { ActionError, type NewMessage } from './actions';
 import { HELPLESS, attacker, distance, targetCovers } from './attack';
 import type { Db } from './db';
@@ -53,7 +59,7 @@ import { nameFor } from './knowledge';
 import { rolledInDuel, sheetOf } from './percent';
 import { applyManeuver, heldWeapon, patchPlace, placeOf } from './percentEffects';
 import { maneuverWeapon } from './percentManeuver';
-import { getOne, toMessage, toScene, toToken } from './repo';
+import { getOne, parseJson, toMessage, toScene, toToken } from './repo';
 import type { Rooms } from './rooms';
 import {
   sceneTokens,
@@ -260,6 +266,8 @@ export interface Attack {
   /** Ziel (bzw. Angreifer) für Spieler unsichtbar. */
   secret: (t: Token) => boolean;
   situation: Situation;
+  /** Schritte für die Frage nach echten Würfeln, wenn `situation` Geheimes enthält (Statur). */
+  askSteps?: number;
   sceneId: string | null;
   author?: Pick<Message, 'authorId' | 'authorName'>;
 }
@@ -385,11 +393,16 @@ export function declareAttack(ctx: DuelCtx, msg: Msg<'percent.attack'>): void {
 
 const mine = (a: Attack) => ({ tokens: a.from, sheetId: a.sheet.id });
 
+type Use = NonNullable<Weapon['use']>;
+const shotUse = (a: Attack, use: Use): Use => {
+  const { rolls, rounds } = firePlan(a.fire, a.weapon.attack.value);
+  return { ...use, times: rolls * rounds };
+};
+
 /** Bezahlen (Aktion, Munition), Versteck verraten, Zielen verbrauchen. */
 export function spendAttack(ctx: DuelCtx, a: Attack): void {
-  const { rolls, rounds } = firePlan(a.fire, a.weapon.attack.value);
   const { use, label } = a.weapon;
-  ctx.pay(a.as, 'attack', use && { ...use, times: rolls * rounds });
+  ctx.pay(a.as, 'attack', use && shotUse(a, use));
   ctx.reveal(a.as);
   patchPlace(ctx, mine(a), (c) => ({ ...loseAim(c), ...(label ? { wields: label } : {}) }));
 }
@@ -404,6 +417,61 @@ function mayDive(ctx: DuelCtx, a: Attack): boolean {
   return !a.from.some((t) => t.conditions.includes('hidden')) && !a.from.some(a.secret);
 }
 
+/** Ausdruck und Ziel des `i`-ten Wurfs in der jetzigen Lage. */
+function shotPlan(a: Attack, i: number, place: Combatant | undefined, covered: boolean) {
+  const { melee, value } = a.weapon.attack;
+  const outnumbered = a.system === 'coc7' && melee && a.maneuver !== 'escape' && !!place?.defended;
+  const rising = firePlan(a.fire, value).rising ? i : 0;
+  const steps = clampSteps(a.situation.steps + (outnumbered ? 1 : 0) - (covered ? 1 : 0) - rising);
+  return {
+    outnumbered,
+    rising,
+    target: modifiedTarget(a.system, value, steps),
+    expression: a.system === 'coc7' ? withTens('d100', steps) : 'd100',
+  };
+}
+
+/** Schadenswürfel, die der Angreifer zu jedem Schuss gleich mitwirft. */
+const shotDamage = (a: Attack): string | undefined =>
+  a.maneuver
+    ? undefined
+    : duelDice(a.system, sourceOf(a), firePlan(a.fire, a.weapon.attack.value).rounds);
+
+/** Echte Würfel des Angreifers: alle Schüsse samt Schaden auf einmal, bevor etwas gebucht ist. */
+export function askAttack(ctx: DuelCtx, a: Attack): HandThrow[] | null {
+  if (!ctx.hand) return null;
+  const { use } = a.weapon;
+  ctx.payable(a.as, 'attack', use && shotUse(a, use));
+  const place = placeOf(ctx.combat(), [a.target]);
+  const damage = shotDamage(a);
+  const { rolls } = firePlan(a.fire, a.weapon.attack.value);
+  const known: Attack = {
+    ...a,
+    situation: { ...a.situation, steps: a.askSteps ?? a.situation.steps },
+  };
+  const covered = !a.weapon.attack.melee && place?.dive === 'ok';
+  const parts = Array.from({ length: rolls }, (_, i): HandPart[] => [
+    { part: 'attack', expression: shotPlan(known, i, place, covered).expression },
+    ...(damage ? [{ part: 'damage' as const, expression: damage }] : []),
+  ]);
+  return ctx.hand.take(parts.flat(), a.sheet.name);
+}
+
+/** Echte Würfel des Verteidigers: Abwehr und beim Zurückschlagen der Schaden. */
+function askDefense(
+  ctx: DuelCtx,
+  a: Attack,
+  me: { sheet: Character; system: PercentSystem },
+  counterWith: Weapon | undefined,
+): HandThrow[] | null {
+  const damage = counterWith && duelDice(a.system, counterWith.source);
+  const parts: HandPart[] = [
+    { part: 'roll', expression: defenseExpression(a, me.system) },
+    ...(damage ? [{ part: 'damage' as const, expression: damage }] : []),
+  ];
+  return ctx.hand?.take(parts, me.sheet.name) ?? null;
+}
+
 /** Ansagen und auf das Ziel warten; wer sich nicht wehren kann, wird sofort getroffen. */
 export function announce(ctx: DuelCtx, a: Attack): void {
   const me = fighter(ctx, a.target.id);
@@ -411,8 +479,9 @@ export function announce(ctx: DuelCtx, a: Attack): void {
   // Festgehalten in Delta Green: nur noch losreißen.
   const pinned = me?.system === 'deltagreen' && isHeld(a.target);
   const waits = a.weapon.attack.melee || mayDive(ctx, a);
+  const thrown = askAttack(ctx, a);
   if (!waits || helpless(a.target) || pinned || !defender) {
-    resolve(ctx, a, 'none', () => spendAttack(ctx, a));
+    resolve(ctx, a, 'none', () => spendAttack(ctx, a), { thrown });
     return;
   }
   spendAttack(ctx, a);
@@ -427,12 +496,15 @@ export function announce(ctx: DuelCtx, a: Attack): void {
       ...(a.fire ? { fire: a.fire } : {}),
     },
   };
-  postAttack(
+  const { id } = postAttack(
     ctx,
     a,
     { targets: [targetEntry(a, a.target, 'miss')], damage: null, crit: false, duel },
     null,
   );
+  // Bleibt auf dem Server, auch vor der SL: Niemand soll sich nach dem Wurf des Gegners verteidigen.
+  if (thrown)
+    ctx.db.prepare('UPDATE messages SET hand = ? WHERE id = ?').run(JSON.stringify(thrown), id);
 }
 
 /** Die letzte Wurfwaffe ist beim Ansagen schon bezahlt und zählt trotzdem noch. */
@@ -496,12 +568,19 @@ export function defendAttack(ctx: DuelCtx, msg: Msg<'percent.defend'>): void {
   const { open: _open, pending: _pending, defender: _defender, ...closed } = duel;
   const attack = { ...m.attack, duel: closed };
   const close = () => {
-    ctx.db.prepare('UPDATE messages SET attack = ? WHERE id = ?').run(JSON.stringify(attack), m.id);
+    ctx.db
+      .prepare('UPDATE messages SET attack = ?, hand = NULL WHERE id = ?')
+      .run(JSON.stringify(attack), m.id);
     ctx.rooms.broadcastMessage(ctx.advId, { ...m, attack });
   };
   // Zwei Schützen auf einmal: Der erste Sprung gilt auch für den zweiten Schuss.
   const dived = msg.choice === 'dive' && !!placeOf(ctx.combat(), [target])?.dive;
-  resolve(ctx, a, defender && !dived ? msg.choice : 'none', close, fightWith);
+  const guard = defender && !dived && msg.choice !== 'none' ? defender : null;
+  resolve(ctx, a, guard ? msg.choice : 'none', close, {
+    counterWith: fightWith,
+    thrown: parseJson<HandThrow[] | null>(row['hand'], null),
+    guard: guard && askDefense(ctx, a, guard, fightWith),
+  });
 }
 
 function counterWeapon(
@@ -518,18 +597,21 @@ function counterWeapon(
 const markField = (roll: RollResult, field: string | undefined): RollResult =>
   field ? { ...roll, percent: { field } } : roll;
 
+/** Festgehalten: ein Strafwürfel auf alles (Call of Cthulhu). */
+const defenseExpression = (a: Attack, system: PercentSystem): string =>
+  system === 'coc7' && isHeld(a.target) ? withTens('d100', -1) : 'd100';
+
 function rollDefense(
   ctx: DuelCtx,
   a: Attack,
   choice: DefenseChoice,
-  weapon: Weapon | undefined,
+  { counterWith: weapon, guard = null }: DuelThrows,
 ): DuelDefense | null {
   const me = fighter(ctx, a.target.id);
   if (!me || choice === 'none') return null;
   const target = weapon ? weapon.attack.value : percentSkill(me.sheet, 'dodge');
-  // Festgehalten: ein Strafwürfel auf alles (Call of Cthulhu).
-  const expression = me.system === 'coc7' && isHeld(a.target) ? withTens('d100', -1) : 'd100';
-  const roll = markField(rollDice(expression, ctx.rng), weapon ? weapon.attack.skill : 'dodge');
+  const fallen = rollDice(defenseExpression(a, me.system), partRng(guard, 0, ctx.rng));
+  const roll = markField(guard ? byHand(fallen) : fallen, weapon ? weapon.attack.skill : 'dodge');
   return {
     choice,
     ...(weapon?.label ? { weapon: plainLabel(weapon.label) } : {}),
@@ -548,22 +630,22 @@ function sourceOf(a: Attack): DamageSource {
 
 /** Schaden des Siegers; Manöver richten selbst keinen an, Losreißen auch keinen Gegenschaden. */
 function damageOf(
-  ctx: DuelCtx,
   a: Attack,
   winner: 'attacker' | 'defender' | null,
   level: DuelLevel,
   defense: DuelDefense | null,
   counterWith: Weapon | undefined,
+  rng: { attacker: Rng; defender: Rng },
 ): ReturnType<typeof duelDamage> | null {
   if (winner === 'attacker') {
     if (a.maneuver) return null;
     const { rounds } = firePlan(a.fire, a.weapon.attack.value);
     const hit = { level, need: a.situation.need, initiated: true, rounds };
-    return duelDamage(a.system, sourceOf(a), hit, ctx.rng);
+    return duelDamage(a.system, sourceOf(a), hit, rng.attacker);
   }
   if (winner !== 'defender' || !defense || !counterWith || a.maneuver === 'escape') return null;
   const hit = { level: defense.level, initiated: false };
-  return duelDamage(a.system, counterWith.source, hit, ctx.rng);
+  return duelDamage(a.system, counterWith.source, hit, rng.defender);
 }
 
 /** Kugeln des Wurfs `i` fürs Protokoll. */
@@ -580,6 +662,15 @@ function fireNote(a: Attack, i: number, hits: number | undefined): Pick<AttackDu
   };
 }
 
+/** Was beide Seiten mitbringen: Waffe des Verteidigers und eingetragene echte Würfel. */
+export interface DuelThrows {
+  counterWith?: Weapon | undefined;
+  /** Angreifer, siehe `askAttack`. */
+  thrown?: HandThrow[] | null;
+  /** Verteidiger, siehe `askDefense`. */
+  guard?: HandThrow[] | null;
+}
+
 /**
  * Beide Seiten würfeln, vergleichen, Schaden bestimmen und ins Protokoll schreiben. `commit` bezahlt
  * bzw. schließt die Ansage erst, wenn der erste Wurf steht: Ein Fehler lässt nichts Halbes zurück.
@@ -589,14 +680,14 @@ export function resolve(
   a: Attack,
   choice: DefenseChoice,
   commit: () => void,
-  counterWith?: Weapon,
+  throws: DuelThrows = {},
 ): void {
   const place = placeOf(ctx.combat(), [a.target]);
   // Der Sprung in Deckung kommt vor dem Schuss, jede andere Abwehr nach dem Angriffswurf.
-  const dive = choice === 'dive' ? rollDefense(ctx, a, choice, undefined) : null;
+  const dive = choice === 'dive' ? rollDefense(ctx, a, choice, throws) : null;
   const { rolls } = firePlan(a.fire, a.weapon.attack.value);
   const [defense] = Array.from({ length: rolls }, (_, i) =>
-    resolveShot(ctx, a, { i, choice, place, dive, commit, counterWith }),
+    resolveShot(ctx, a, { i, choice, place, dive, commit, throws }),
   );
   if (!defense || a.maneuver === 'escape') return;
   patchPlace(ctx, { tokens: [a.target] }, (c) => ({
@@ -619,20 +710,21 @@ function resolveShot(
     /** Gewürfelter Sprung in Deckung. */
     dive: DuelDefense | null;
     commit: () => void;
-    counterWith: Weapon | undefined;
+    throws: DuelThrows;
   },
 ): DuelDefense | null {
   const { i, choice, place, dive } = o;
-  const { melee, value, skill } = a.weapon.attack;
-  const outnumbered = a.system === 'coc7' && melee && a.maneuver !== 'escape' && !!place?.defended;
+  const { counterWith, thrown = null, guard = null } = o.throws;
+  const { melee, skill } = a.weapon.attack;
   const covered = !melee && (choice === 'dive' ? !!dive && dive.level > 0 : place?.dive === 'ok');
-  const rising = firePlan(a.fire, value).rising ? i : 0;
-  const steps = clampSteps(a.situation.steps + (outnumbered ? 1 : 0) - (covered ? 1 : 0) - rising);
-  const target = modifiedTarget(a.system, value, steps);
-  const expression = a.system === 'coc7' ? withTens('d100', steps) : 'd100';
-  const roll = markField(rollDice(expression, ctx.rng), skill);
+  const { outnumbered, rising, target, expression } = shotPlan(a, i, place, covered);
+  // Je Schuss ein Angriff und, wenn es welchen gibt, ein Schaden.
+  const at = i * (shotDamage(a) ? 2 : 1);
+  const own = thrown && handRng(percentHand(partThrows(thrown, at), expression), ctx.rng);
+  const fallen = rollDice(expression, own ?? ctx.rng);
+  const roll = markField(own ? byHand(fallen) : fallen, skill);
   const level = duelLevel(a.system, roll.total, target);
-  const defense = dive ?? rollDefense(ctx, a, choice, o.counterWith);
+  const defense = dive ?? rollDefense(ctx, a, choice, o.throws);
   const { need, reasons } = a.situation;
   const winner = duelWinner(
     a.system,
@@ -640,7 +732,10 @@ function resolveShot(
     defense?.roll ? { level: defense.level, total: defense.roll.total } : null,
     choice,
   );
-  const hit = damageOf(ctx, a, winner, level, defense, o.counterWith);
+  const hit = damageOf(a, winner, level, defense, counterWith, {
+    attacker: partRng(thrown, at + 1, ctx.rng),
+    defender: partRng(guard, 1, ctx.rng),
+  });
   const counter = winner === 'defender' && a.maneuver !== 'escape';
   const crit = !!hit?.extreme || (winner === 'attacker' && level === 4 && !a.maneuver);
   const armorOf = (sheet: Character | undefined, bullets = 1) => {

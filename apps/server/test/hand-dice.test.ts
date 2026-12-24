@@ -111,13 +111,12 @@ describe('Echte Würfel: Schalter', () => {
     expect(messages(forged.gm)).toEqual([]);
   });
 
-  it('gilt je Spieler abweichend, nie für die SL', async () => {
+  it('gilt je Spieler abweichend', async () => {
     const t = await setup(false);
     await t.run(t.g, { type: 'rights.player', id: t.alexId, rights: { ownDice: true } });
     expect(asks((await t.run(t.a, d20())).alex)).toHaveLength(1);
     expect(asks((await t.run(t.b, d20())).bea)).toEqual([]);
     expect(errors((await t.run(t.b, d20([20]))).bea)).toEqual(['rightDisabled']);
-    expect(errors((await t.run(t.g, d20([20]))).gm)).toEqual(['rightDisabled']);
   });
 });
 
@@ -356,5 +355,101 @@ describe('Echte Würfel: Kosten', () => {
     const empty = await t.run(t.a, drink);
     expect(asks(empty.alex)).toEqual([]);
     expect(errors(empty.alex)).toHaveLength(1);
+  });
+});
+
+describe('Echte Würfel: Spielleitung', () => {
+  it('fragt nur auf Wunsch, unabhängig vom Recht der Spieler', async () => {
+    const t = await setup(false);
+    expect(asks((await t.run(t.g, d20())).gm)).toEqual([]);
+    const asked = await t.run(t.g, { type: 'dice.roll', expression: 'd20+3', hand: 'ask' });
+    expect(asks(asked.gm)[0]!.msg).toEqual({ type: 'dice.roll', expression: 'd20+3' });
+    expect([...asks(asked.alex), ...messages(asked.gm)]).toEqual([]);
+    const done = await t.run(t.g, d20([17]));
+    expect(messages(done.alex)[0]!.roll).toMatchObject({ total: 20, hand: true });
+    expect(errors((await t.run(t.g, d20([21]))).gm)).toEqual(['handDice']);
+  });
+
+  it('„ask“ eines Spielers ohne Recht ändert nichts', async () => {
+    const t = await setup(false);
+    const r = await t.run(t.a, { type: 'dice.roll', expression: 'd20+3', hand: 'ask' });
+    expect(asks(r.alex)).toEqual([]);
+    expect(messages(r.gm)[0]!.roll!.hand).toBeUndefined();
+  });
+
+  it('mehr als acht Figuren auf einmal würfelt der Server', async () => {
+    const t = await setup(false);
+    const add = (n: number) =>
+      t.run(t.g, {
+        type: 'combat.add',
+        entries: Array.from({ length: n }, (_, i) => ({
+          tokenId: null,
+          characterId: null,
+          name: `Wache ${String.fromCharCode(65 + i)}`,
+          hidden: true,
+        })),
+      });
+    const few = combats((await add(8)).gm)
+      .at(-1)!
+      .combatants.map((c) => c.id);
+    const one = await t.run(t.g, { type: 'combat.roll', ids: few, hand: 'ask' });
+    expect(asks(one.gm)).toHaveLength(8);
+    const all = combats((await add(1)).gm)
+      .at(-1)!
+      .combatants.map((c) => c.id);
+    const many = await t.run(t.g, { type: 'combat.roll', ids: all, hand: 'ask' });
+    expect(asks(many.gm)).toEqual([]);
+    expect(
+      combats(many.gm)
+        .at(-1)!
+        .combatants.every((c) => c.initiative !== null),
+    ).toBe(true);
+  });
+});
+
+describe('Echte Würfel: Verstecken und Packen', () => {
+  async function fight() {
+    const t = await setup();
+    const added = await t.run(t.g, {
+      type: 'combat.add',
+      entries: [{ tokenId: t.ada.token, characterId: t.ada.id, name: 'Ada', hidden: false }],
+    });
+    const { id } = combats(added.gm).at(-1)!.combatants[0]!;
+    await t.run(t.g, { type: 'combat.update', id, initiative: 10 });
+    await t.run(t.g, { type: 'combat.start' });
+    return t;
+  }
+
+  it('Verstecken fragt, bevor die Aktion verbraucht ist', async () => {
+    const t = await fight();
+    const hide: ClientMessage = { type: 'combat.standard', action: 'hide' };
+    const asked = await t.run(t.a, hide);
+    expect(asks(asked.alex)[0]).toMatchObject({ name: 'Ada', parts: [{ part: 'roll' }] });
+    expect([messages(asked.gm), combats(asked.gm)]).toEqual([[], []]);
+    const done = await t.run(t.a, { ...hide, hand: [14] });
+    expect(messages(done.gm).find((m) => m.roll)!.roll).toMatchObject({ total: 16, hand: true });
+    expect(combats(done.gm).at(-1)!.combatants[0]!.action).toBe('hide');
+  });
+
+  it('andere Standardaktionen fragen nicht', async () => {
+    const t = await fight();
+    const r = await t.run(t.a, { type: 'combat.standard', action: 'dodge' });
+    expect(asks(r.alex)).toEqual([]);
+    expect(combats(r.gm).at(-1)!.combatants[0]!.dodge).toBe(true);
+  });
+
+  it('Packen: eigene Probe von Hand, die Gegenprobe würfelt der Server', async () => {
+    const t = await fight();
+    const grab: ClientMessage = {
+      type: 'combat.maneuver',
+      maneuver: 'grapple',
+      targetId: t.orc.token,
+    };
+    const asked = await t.run(t.a, grab);
+    expect(asks(asked.alex)[0]!.parts).toHaveLength(1);
+    expect([messages(asked.gm), combats(asked.gm)]).toEqual([[], []]);
+    const rolls = messages((await t.run(t.a, { ...grab, hand: [18] })).gm).filter((m) => m.roll);
+    expect(rolls.map((m) => m.roll!.hand)).toEqual([true, undefined]);
+    expect(rolls[0]!.roll!.terms[0]).toMatchObject({ rolls: [{ value: 18 }] });
   });
 });
