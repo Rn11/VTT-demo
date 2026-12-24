@@ -138,6 +138,7 @@ const SPELL_ACTIONS: ReadonlySet<ClientMessage['type']> = new Set([
   'spell.buff',
   'spell.light',
   'spell.use',
+  'scroll.read',
 ]);
 
 /** Wirkt diese Aktion einen Zauber? Schaden (⚔) eines schon gewirkten Zaubers zählt nicht. */

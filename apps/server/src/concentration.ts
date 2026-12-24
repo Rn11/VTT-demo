@@ -1,7 +1,7 @@
 import {
   EMPTY_COMBAT,
   concentrationDc,
-  findSdSpell,
+  heldSdSpell,
   sdCastExpression,
   sdSpellDc,
   rollDice,
@@ -332,7 +332,7 @@ export function concentrationDamage(
   }
   const ch = caster.sheet ? getOne(ctx.db, 'characters', toCharacter, caster.key, ctx.advId) : null;
   // Shadowdark: Der Zauber hält nur mit einer neuen Zauberprobe.
-  const spell = ch && findSdSpell(ch, load(ctx)[caster.key]?.spell ?? '');
+  const spell = ch && heldSdSpell(ch, load(ctx)[caster.key]?.spell ?? '');
   const dc = spell ? sdSpellDc(spell.level!) : concentrationDc(damage);
   rollFocus(ctx, caster, ch, { spell, dc, figureId: targetId }, rng);
 }
@@ -351,7 +351,7 @@ export function focusTurn(
   const rec = caster && load(ctx)[caster.key];
   if (!caster?.sheet || !rec || rec.held) return;
   const ch = getOne(ctx.db, 'characters', toCharacter, caster.key, ctx.advId);
-  const spell = ch && findSdSpell(ch, rec.spell);
+  const spell = ch && heldSdSpell(ch, rec.spell);
   if (!spell) return;
   rollFocus(ctx, caster, ch, { spell, dc: sdSpellDc(spell.level!), figureId }, rng);
 }

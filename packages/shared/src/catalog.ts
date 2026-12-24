@@ -112,7 +112,7 @@ export const canBeScroll = (e: Pick<CompendiumEntry, 'kind' | 'system' | 'level'
 
 /**
  * Zauber als Schriftrolle: in D&D 5e mit festem SG und Zauberangriff nach Grad (SRD), in Shadowdark
- * nur Text und Würfel. null = Eintrag, den es nicht als Rolle gibt.
+ * mit der Zauberprobe des Lesenden. null = Eintrag, den es nicht als Rolle gibt.
  */
 export function spellScroll(spell: CompendiumEntry, lang: Lang = 'de'): SheetItem | null {
   if (!canBeScroll(spell)) return null;
@@ -130,7 +130,11 @@ export function spellScroll(spell: CompendiumEntry, lang: Lang = 'de'): SheetIte
     usesMax: null,
     ...extra,
   });
-  if (spell.system !== 'dnd5e') return scroll(' –', { roll: it.roll });
+  if (spell.system !== 'dnd5e')
+    return scroll(
+      ' –',
+      spell.level! >= 1 ? { spells: [itemSpellOf(named, { cost: 1 })] } : { roll: it.roll },
+    );
   const rank = SCROLL_RANKS[spell.level!];
   if (!rank) return null;
   const at = lang === 'en' ? 1 : 0;

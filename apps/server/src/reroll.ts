@@ -37,6 +37,7 @@ import { resettleDeath, type DeathNote } from './deathsave';
 import type { AttemptNote, ChestTrapCtx } from './attempt';
 import { resettleDoor } from './doors';
 import type { CastNote, recast } from './sdMagic';
+import { rescueScroll, type ScrollNote } from './scroll';
 import type { PowerNote, retryPower } from './mbPower';
 import type { HpUndo } from './hpUndo';
 import { shieldOffers, type ReactionCtx } from './reactions';
@@ -69,6 +70,8 @@ export interface RerollNote extends Partial<AttackNote> {
   door?: AttemptNote;
   /** Zauberprobe (Shadowdark). */
   cast?: CastNote;
+  /** Schriftrolle zu hohen Grades (D&D 5e). */
+  scroll?: ScrollNote;
   /** Kraft aus einer Schriftrolle (Mörk Borg). */
   power?: PowerNote;
   /** Stabilisieren (Shadowdark, D&D 5e): Bogen des Sterbenden. */
@@ -404,7 +407,7 @@ function rerollCheck(
   ctx: LuckCtx,
   msg: Message,
   characterId: string,
-  { door, cast, aid, power }: RerollNote,
+  { door, cast, aid, power, scroll }: RerollNote,
   again: Again,
   done: () => void,
 ): void {
@@ -423,6 +426,7 @@ function rerollCheck(
       : aid
         ? ctx.aid(aid, roll.total)
         : checkOutcome(roll.total, check.dc, null));
+  if (scroll && outcome === 'success') rescueScroll(ctx, characterId, scroll);
   const targets = check.targets.map((x): CheckTarget => (x === old ? { ...x, roll, outcome } : x));
   const next = {
     ...check,

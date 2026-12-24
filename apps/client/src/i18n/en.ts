@@ -1504,6 +1504,13 @@ export const en: Dict = {
   checkRolled: 'rolled',
   checkRoll: 'Roll',
   checkRollAll: 'Roll all pending ({n})',
+  checkSkillLines: 'Other skills',
+  scrollReadTitle: 'Reading a scroll: {name} (level {level})',
+  scrollReadHint:
+    'The spell is higher than your own: spellcasting ability check against DC {dc}. If it fails, the scroll is lost.',
+  scrollReadButton: 'Read',
+  scrollReady: 'Deciphered, ready to cast',
+  scrollGone: 'Scroll crumbled',
   checkDc: 'DC {dc}',
   checkDcLabel: 'DC',
   checkDcHidden: 'DC hidden',

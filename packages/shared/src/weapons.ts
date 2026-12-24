@@ -27,6 +27,7 @@ import { OFFHAND_SUFFIX } from './class-features';
 import { martialDice, unarmedRolls, usesMartialArts } from './monk';
 import { isReady } from './prep-flags';
 import { magicValues, spellMagic, weaponMagicBonus } from './magic';
+import { isSdScroll, scrollCheck, scrollSpell } from './scrolls';
 import { isSdSpell, sdCastExpression, sdSpellDc } from './sd-magic';
 import {
   isMbPower,
@@ -199,6 +200,15 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
           ...concOf(it),
         },
       ];
+    if (isSdScroll(c, it))
+      return [
+        {
+          label: it.name,
+          expression: sdCastExpression(c),
+          spellDc: sdSpellDc(scrollSpell(it)!.level),
+          ...(scrollSpell(it)!.concentration ? { concentration: true } : {}),
+        },
+      ];
     const dosed = withFixedHeal(it);
     const dice = hasDice(it.roll);
     const expression = spellRoll(c, dosed);
@@ -332,13 +342,26 @@ export function itemSpellRolls(
 }
 
 /** Schnellwürfe aller Zauber in vorhandenen, eingestimmten Gegenständen (D&D 5e). */
-function itemSpellQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'items'>): QuickRoll[] {
+function itemSpellQuickRolls(
+  c: Pick<Character, 'templateId' | 'values' | 'items'> & Partial<Pick<Character, 'ownerPlayerId'>>,
+): QuickRoll[] {
   if (!SAVE_TEMPLATES.has(c.templateId)) return [];
-  return c.items.flatMap((it) =>
-    it.qty > 0 && !needsAttunement(it)
-      ? (it.spells ?? []).flatMap((s) => itemSpellRolls(c, it, s))
-      : [],
-  );
+  return c.items.flatMap((it) => {
+    if (it.qty <= 0 || needsAttunement(it)) return [];
+    const rolls = (it.spells ?? []).flatMap((s) => itemSpellRolls(c, it, s));
+    const check = scrollCheck(c, it);
+    if (!check || !rolls[0]) return rolls;
+    // Gleicher Name wie der Zauber: Ein Makro liest erst und wirkt beim nächsten Mal.
+    const { expression, dc } = check;
+    return [
+      {
+        label: rolls[0].label,
+        expression,
+        spellDc: dc,
+        scroll: { item: it.name, spell: check.spell.name },
+      },
+    ];
+  });
 }
 
 /** Zauber ab Grad 1 mit Skalierung: Würfel je höherem Platz (Knopf wählt den Grad). */
@@ -368,7 +391,8 @@ const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>
  * Abgeleitete Würfe mit gleichem Namen wie ein eigener Schnellwurf entfallen (kein Doppel).
  */
 export function characterQuickRolls(
-  c: Pick<Character, 'templateId' | 'values' | 'items' | 'quickRolls'>,
+  c: Pick<Character, 'templateId' | 'values' | 'items' | 'quickRolls'> &
+    Partial<Pick<Character, 'ownerPlayerId'>>,
 ): QuickRoll[] {
   const own = c.quickRolls.map((q) => ({
     ...q,

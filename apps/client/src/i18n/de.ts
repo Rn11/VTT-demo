@@ -1510,6 +1510,13 @@ export const de = {
   checkRolled: 'gewürfelt',
   checkRoll: 'Würfeln',
   checkRollAll: 'Alle offenen würfeln ({n})',
+  checkSkillLines: 'Weitere Fertigkeiten',
+  scrollReadTitle: 'Schriftrolle lesen: {name} (Grad {level})',
+  scrollReadHint:
+    'Der Zauber ist höher als deine eigenen: Probe auf das Zauberattribut gegen SG {dc}. Misslingt sie, ist die Rolle verloren.',
+  scrollReadButton: 'Lesen',
+  scrollReady: 'Entziffert, bereit zum Wirken',
+  scrollGone: 'Schriftrolle zerfallen',
   checkDc: 'SG {dc}',
   checkDcLabel: 'SG',
   checkDcHidden: 'SG verdeckt',

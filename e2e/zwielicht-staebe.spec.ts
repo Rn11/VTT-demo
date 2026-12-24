@@ -28,6 +28,8 @@ test('Zauber eines Stabs und eine Schriftrolle wirken', async ({ browser, baseUR
     isSheet,
   );
   const id = (made.item as { id: string }).id;
+  // Kann Grad 3 selbst wirken: keine Probe zum Lesen.
+  await act({ type: 'character.update', id, values: { class: 'Magier 5' } }, isSheet);
   const target = { kind: 'character', id };
   await act({ type: 'compendium.give', entryId: 'srd-i-staff-of-healing', target }, isSheet);
   await act({ type: 'compendium.give', entryId: 'srd-i-staff-of-power', target }, isSheet);

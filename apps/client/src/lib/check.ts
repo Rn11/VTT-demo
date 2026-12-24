@@ -1,6 +1,7 @@
 import {
   CHECK_MAX_TARGETS,
   checkFields,
+  hasCheck,
   type Advantage,
   type Character,
   type CheckTarget,
@@ -9,6 +10,7 @@ import {
 } from '@vtt/shared';
 import { send } from './socket';
 import { actorId } from './rights';
+import { sheetSitsOut } from './standIn';
 import type { GameState } from './store';
 
 /** Darf ich diese Probe würfeln? SL immer, Spieler für eigene Bögen. */
@@ -27,6 +29,16 @@ export function checkSheets(s: GameState): Character[] {
       (a, b) => Number(!a.ownerPlayerId) - Number(!b.ownerPlayerId) || a.name.localeCompare(b.name),
     );
 }
+
+/** Vorauswahl einer Anforderung: alle Spielercharaktere, die sie würfeln können (Begleiter und heute Abwesende nicht). */
+export const usualTargets = (
+  s: Pick<GameState, 'players'>,
+  sheets: readonly Character[],
+  field: string,
+): Character[] =>
+  sheets.filter(
+    (c) => c.ownerPlayerId && !c.companionOf && !sheetSitsOut(s, c) && hasCheck(c, field),
+  );
 
 export interface CheckRequestOptions {
   field: string;

@@ -200,6 +200,7 @@ import { carryTorch, handleTorch, planLight, type TorchMessage } from './torches
 import { handleDeck, type DeckMessage } from './decks';
 import { arriveDue, handleEncounter, type EncounterCtx, type EncounterMessage } from './encounters';
 import { handlePrefab, type PrefabMessage } from './prefabs';
+import { paidTurn, readScroll } from './scroll';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
 import { handleReward, type RewardMessage } from './rewards';
@@ -3493,6 +3494,23 @@ function runAction(
       else castSpellCheck(castCtx(), msg);
       return;
     }
+    case 'scroll.read':
+      readScroll(
+        {
+          ...castCtx(),
+          planCost: (as, cost) => {
+            const next = planSpend(econ, as, cost);
+            return () => {
+              if (!next) return undefined;
+              commitCombat(next);
+              return paidTurn(econ.combat, next);
+            };
+          },
+          noteFailure: (m, id, scroll) => noteFailedCheck(m, id, { scroll }),
+        },
+        msg,
+      );
+      return;
     case 'check.request': {
       const { check, label } = requestCheck({ db, advId, viewer: conn.viewer }, msg);
       addMessage(ctx, {

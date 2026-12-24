@@ -4,11 +4,17 @@ import {
   addDice,
   actionArea,
   characterQuickRolls,
+  OTHER_SKILLS,
   checkField,
   checkFields,
+  findSkillLine,
+  hasCheck,
+  parseSkillLines,
+  sharedSkillLines,
   isGmMacro,
   isOnTurn,
   isSanityCheck,
+  isSkillLineKey,
   getTemplate,
   macroLabel,
   magicValues,
@@ -25,10 +31,10 @@ import { attackTargets, quickAttack } from './attack';
 import { rollPercentAttack } from './percentAttack';
 import { rollMbAttack } from './mbAttack';
 import { rollHeal } from './heal';
-import { castSpellCheck } from './spellCheck';
+import { castSpellCheck, readScroll } from './spellCheck';
 import { isPlainChat, isRollCommand } from './chatCommands';
 import { sendChatInput } from './chatSend';
-import { checkSheets, requestCheck } from './check';
+import { checkSheets, requestCheck, usualTargets } from './check';
 import { castSpell, quickSave, saveTargets } from './save';
 import { sendRoll } from './rollMode';
 import { send } from './socket';
@@ -36,7 +42,6 @@ import { currentSpeaker, speakableCharacters } from './speaker';
 import { allowed } from './rights';
 import { useGame, type GameState } from './store';
 import { slotLabel } from './uses';
-import { sheetSitsOut } from './standIn';
 
 /** Bogen eines Makros, wenn ich für ihn würfeln darf. */
 function ownSheet(s: GameState, id: string): Character | undefined {
@@ -64,10 +69,12 @@ function combatantOf(s: GameState, c: Character) {
 
 /** Bögen, von denen eine Gruppenprobe verlangt wird (ohne Auswahl: alle Spielercharaktere). */
 function requestTargets(s: GameState, m: Extract<Macro, { kind: 'request' }>): string[] {
-  const ofTemplate = Object.values(s.characters).filter((c) => c.templateId === m.templateId);
+  const ofTemplate = Object.values(s.characters).filter(
+    (c) => c.templateId === m.templateId && hasCheck(c, m.field),
+  );
   const chosen = m.characterIds
     ? ofTemplate.filter((c) => m.characterIds!.includes(c.id))
-    : ofTemplate.filter((c) => c.ownerPlayerId && !c.companionOf && !sheetSitsOut(s, c));
+    : usualTargets(s, ofTemplate, m.field);
   return chosen.map((c) => c.id);
 }
 
@@ -92,7 +99,7 @@ export function macroProblem(s: GameState, m: Macro): TextKey | null {
         : 'checkNoSheets';
     case 'check': {
       const c = ownSheet(s, m.characterId);
-      return c && checkField(c.templateId, m.field) ? null : 'macroGone';
+      return c && hasCheck(c, m.field) ? null : 'macroGone';
     }
     case 'quick': {
       const c = ownSheet(s, m.characterId);
@@ -128,6 +135,7 @@ function runQuick(s: GameState, c: Character, roll: string, wantHidden: boolean)
   }
   if (q.mb) return rollMbAttack(q, c.id, hidden);
   if (q.percent) return rollPercentAttack(q, c.id, hidden);
+  if (q.scroll) return readScroll(c.id, q.scroll, { hidden });
   if (q.spellDc) return castSpellCheck(c.id, q.label, { hidden });
   const level = slot?.level || undefined;
   const use = q.use && { ...q.use, ...(level ? { slot: level } : {}) };
@@ -186,7 +194,19 @@ function runQuick(s: GameState, c: Character, roll: string, wantHidden: boolean)
 
 /** Probe wie der Würfelknopf im Bogen (mit magischen Werten; Nachteile baut der Server ein). */
 function runCheck(s: GameState, c: Character, key: string): boolean {
-  const field = checkField(c.templateId, key)!;
+  const line = isSkillLineKey(key) ? findSkillLine(c, key) : undefined;
+  if (line)
+    return sendRoll({
+      type: 'dice.roll',
+      expression: 'd100',
+      label: line.name,
+      hidden: isSecretSheet(s, c),
+      as: c.id,
+      target: line.value,
+      field: key,
+    });
+  const field = checkField(c.templateId, key);
+  if (!field) return false;
   const values = magicValues(c);
   const expression = fieldRollExpression(field, values[key], values);
   if (!expression) {
@@ -267,6 +287,10 @@ export function commandMacro(text: string, to?: string): Macro | null {
   };
 }
 
+/** Würfelbare Zeilen aus „Weitere Fertigkeiten“ (nur Systeme, die sie kennen). */
+const skillLines = (c: Character) =>
+  parseSkillLines(c.values[OTHER_SKILLS]).filter((x) => hasCheck(c, x.key));
+
 export interface MacroGroup {
   title: string;
   macros: Macro[];
@@ -282,7 +306,10 @@ export function macroSources(s: GameState): MacroGroup[] {
     },
     {
       title: `${c.name}: ${t('macroChecks')}`,
-      macros: checkFields(c.templateId).map((f) => checkMacro(c.id, f.key, sheetText(f.label))),
+      macros: [
+        ...checkFields(c.templateId).map((f) => checkMacro(c.id, f.key, sheetText(f.label))),
+        ...skillLines(c).map((x) => checkMacro(c.id, x.key, x.name)),
+      ],
     },
   ]);
   const tables = Object.values(s.rollTables)
@@ -291,9 +318,14 @@ export function macroSources(s: GameState): MacroGroup[] {
   // Ohne SG und für alle Spielercharaktere; Genaueres per Ziehen aus „Probe anfordern“.
   const requests = [...new Set(checkSheets(s).map((c) => c.templateId))].map((templateId) => ({
     title: `${t('checkRequest')}: ${sheetText(getTemplate(templateId).name)}`,
-    macros: checkFields(templateId).map((f): Macro => ({
+    macros: [
+      ...checkFields(templateId).map(({ key, label }) => ({ key, name: sheetText(label) })),
+      ...sharedSkillLines(
+        checkSheets(s).filter((c) => c.templateId === templateId && c.ownerPlayerId),
+      ),
+    ].map((f): Macro => ({
       kind: 'request',
-      label: macroLabel(sheetText(f.label)),
+      label: macroLabel(f.name),
       templateId,
       field: f.key,
       ...(isSanityCheck(templateId, f.key) ? { sanity: { success: '0', fail: '1W6' } } : {}),

@@ -605,6 +605,10 @@ const TEXTS = {
     'Zauber neu vorbereiten geht erst nach einer langen Rast.',
     'Spells can only be prepared again after a long rest.',
   ],
+  scrollCheck: [
+    'Der Zauber ist zu hoch für dich: erst die Probe zum Lesen der Schriftrolle.',
+    'The spell is too high for you: make the check to read the scroll first.',
+  ],
   spellLost: [
     '„{name}“ ist nach einer misslungenen Zauberprobe weg.',
     '“{name}” is gone after a failed spellcasting check.',

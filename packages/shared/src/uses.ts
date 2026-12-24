@@ -192,7 +192,8 @@ function spendItemSpell(c: Sheet, use: ItemUse & { spell: string }): Spent {
     const spell = it.name === use.item ? findItemSpell(it, use.spell) : undefined;
     return spell ? [{ it, index, spell }] : [];
   });
-  const found = holders.find((h) => canCastItemSpell(h.it, h.spell));
+  const ready = holders.filter((h) => canCastItemSpell(h.it, h.spell));
+  const found = ready.find((h) => h.it.read) ?? ready[0];
   if (!found)
     throw new UseError(holders.some((h) => needsAttunement(h.it)) ? 'notAttuned' : 'noUses');
   const { it, index, spell } = found;
@@ -201,8 +202,9 @@ function spendItemSpell(c: Sheet, use: ItemUse & { spell: string }): Spent {
   if (!cast) throw new UseError('noUses');
   const paid: Partial<SheetItem> =
     it.uses !== null ? { uses: it.uses - cast.cost } : isConsumable(it) ? { qty: it.qty - 1 } : {};
+  const { read: _read, ...left } = it;
   return {
-    items: c.items.map((x, i) => (i === index ? { ...x, ...paid } : x)),
+    items: c.items.map((x, i) => (i === index ? { ...left, ...paid } : x)),
     values: c.values,
     ...(cast.level >= 1 ? { slot: cast.level } : {}),
   };

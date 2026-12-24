@@ -232,6 +232,8 @@ function readyUp(
   if (!r) return { ...(secret ? { secret } : {}) };
   const q = sheet && characterQuickRolls(sheet).find((x) => x.label === r.label);
   if (!sheet || !q) throw new ActionError('notFound', { what: 'character' });
+  // Schriftrolle zu hohen Grades: erst entziffern.
+  if (q.scroll) throw new ActionError('scrollCheck');
   // Verbrauch und Konzentration aus dem Schnellwurf (nicht vom Client); Grad nur nach oben wählbar.
   const min = q.use?.slot;
   const use = q.use && { ...q.use, ...(min ? { slot: Math.max(min, r.use?.slot ?? min) } : {}) };
