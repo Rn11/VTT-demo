@@ -573,6 +573,17 @@ Liest der Server aus dem Bogentext (Merkmale/Angriffe); SRD-Monster bringen alle
 - **Legendäre Resistenz** („Legendäre Resistenz (3/Tag)“): Misslingt eine von der SL gewürfelte Rettung des Monsters, gilt sie automatisch als bestanden (★ im Protokoll), solange Resistenzen übrig sind (🛡 in der Leiste). Zählt je Kampf.
 - Aufladung, Vorrat und Resistenzen bleiben SL-Wissen.
 
+### Zauber der Monster
+
+Monster mit dem Merkmal **Zauberwirken** bringen ihre Zauber beim Setzen auf die Karte mit (SRD, eigene und aus Text eingefügte).
+
+- **Am Zug:** In der Monster-Zug-Box klappt **🪄 Zauber** auf, daneben stehen die freien Plätze je Grad. Jeder Zauber hat seinen Knopf; Rettungswurf, Schaden, Fläche, Dauerwirkung, Konzentration, Beschwörung und Gegenzauber laufen wie bei Spielern. **Schablone** wählt Kegel oder Explosion zum Aufziehen der Ziele.
+- **Vorrat:** Zauberplätze, „3/Tag“ (zählt herunter, lange Rast füllt auf) oder „beliebig oft“ (∞ im Bogen, kostet nichts). SG und Angriffsbonus kommen aus dem Merkmal, Zaubertricks wachsen mit der Zauberstufe, ohne Angabe mit dem HG.
+- **Verdeckt:** Der Haken **verdeckt** gilt auch für Zauber. Aus dem Bogen einer verborgenen Figur wirkt die SL immer verdeckt. Spieler bekommen dann auch keinen Gegenzauber angeboten.
+- **Schild und Gegenzauber** bekommt die SL für Monster als Reaktion angeboten, auch aus „3/Tag“.
+- **Ältere Bögen:** Unter **Zauber & Fähigkeiten** liest **Zauber als Knöpfe übernehmen** das Merkmal nachträglich aus. Dort stehen auch Zauber, die das Kompendium nicht kennt.
+- **Schreibweise für eigene Monster:** „Stufe 5, Zauber-SG 13, +5 auf Zauberangriffe. Zaubertricks: Licht. Grad 1 (4): Segnen, Heiligtum. 3/Tag: Fliegen. Beliebig oft: Magie entdecken.“ Auch die Schreibweise der Bücher (2014 und 2024, deutsch oder englisch) wird gelesen.
+
 ## Initiative-Leiste
 
 ![Kampf aus Sicht der Spielleitung: Initiative-Leiste oben, Reihenfolge rechts, Zug-Fenster für Monster](bilder/kampf-sl.webp)

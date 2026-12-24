@@ -49,6 +49,7 @@ const openItemSchema = z.object({
     .optional(),
   onHit: attackRiderSchema.optional(),
   level: z.number().int().min(0).max(SPELL_LEVEL_MAX).optional(),
+  atWill: z.boolean().optional(),
   scale: z.string().trim().min(1).max(SCALE_MAX_LENGTH).optional(),
   concentration: z.boolean().optional(),
   damageType: damageTypeSchema.optional(),

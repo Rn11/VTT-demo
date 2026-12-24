@@ -86,6 +86,18 @@ function shownItem(e: CompendiumEntry, lang: Lang): SheetItem {
   return entryToSheetItem({ ...shown, name: shownName(shown, lang) });
 }
 
+/** „Melf's Acid Arrow“ heißt im SRD „Acid Arrow“, „Mordenkainens …“ entsprechend. */
+const OWNER_NAME = /^\S+(?:['’]s?|s)\s+(?=\S)/;
+
+/** Zauber am Namen als Bogenzeile (D&D 5e), auch mit dem Eigennamen der Bücher davor. */
+export function findSpellItem(name: string, o: CatalogOptions = {}): SheetItem | null {
+  const at = { ...o, system: 'dnd5e' as const };
+  const entry =
+    findEntryByName('spell', name, at) ??
+    findEntryByName('spell', name.trim().replace(OWNER_NAME, ''), at);
+  return entry?.system === 'dnd5e' ? shownItem(entry, o.lang ?? 'de') : null;
+}
+
 const PLUS_NAME = /^(.+?)\s*\+([1-3])$/;
 const PLUS_RARITY = {
   weapon: ['uncommon', 'rare', 'veryRare'],

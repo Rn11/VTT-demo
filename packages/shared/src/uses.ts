@@ -91,6 +91,8 @@ export function ammoIndex(items: readonly SheetItem[], weapon: SheetItem): numbe
 
 /** Was ein Wurf dieses Eintrags verbraucht. */
 export type UseCost =
+  /** Beliebig oft (Monster): kostet nichts, der Server kennt trotzdem den Grad. */
+  | { kind: 'free' }
   | { kind: 'uses'; n: number }
   | { kind: 'qty' }
   | { kind: 'ammo'; index: number }
@@ -107,6 +109,7 @@ export function useCost(c: Sheet, it: SheetItem): UseCost | null {
   if (it.uses !== null && !it.weapon && !spent) return { kind: 'uses', n: it.usesCost ?? 1 };
   if (it.kind === 'ability') {
     const level = it.level ?? 0;
+    if (it.atWill && level >= 1) return { kind: 'free' };
     return level >= 1 && hasSlots ? { kind: 'slot', min: level } : null;
   }
   if (it.weapon) {
@@ -128,6 +131,8 @@ export function canUse(c: Sheet, it: SheetItem): boolean {
   const cost = useCost(c, it);
   if (!cost) return true;
   switch (cost.kind) {
+    case 'free':
+      return true;
     case 'uses':
       return (it.uses ?? 0) >= cost.n;
     case 'qty':
@@ -166,10 +171,14 @@ export function spendUse(c: Sheet, use: ItemUse): Spent {
   const set = (i: number, p: Partial<SheetItem>) =>
     c.items.map((x, j) => (j === i ? { ...x, ...p } : x));
   if (!cost) return { items: c.items, values: c.values };
+  // Ohne Zauberplatz gewirkt („beliebig oft“, „3/Tag“): Für Gegenzauber zählt der Zaubergrad.
+  const cast = it.kind === 'ability' && it.level ? { slot: it.level } : {};
   switch (cost.kind) {
+    case 'free':
+      return { items: c.items, values: c.values, ...cast };
     case 'uses':
       if ((it.uses ?? 0) < cost.n * times) throw new UseError('noUses');
-      return { items: set(idx, { uses: it.uses! - cost.n * times }), values: c.values };
+      return { items: set(idx, { uses: it.uses! - cost.n * times }), values: c.values, ...cast };
     case 'qty':
       if (it.qty < times) throw new UseError('noUses');
       return { items: set(idx, { qty: it.qty - times }), values: c.values };

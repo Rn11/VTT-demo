@@ -34,6 +34,7 @@ Spieler sehen den Monster-Bereich nicht; eigene Monster schickt der Server nie a
 - **verdeckt (Figur & Würfe):** an = Würfe nur für die SL, neue Figur verdeckt. Standard: an.
 - **Auf Karte setzen** oder Eintrag am Griff ⠿ **auf die Karte ziehen** (auch per Finger): Es entstehen
   - ein **NSC-Bogen** (D&D 5e) mit Werten, Fertigkeiten, Merkmalen und den Aktionen als Schnellwürfe (Angriffe mit Zusatzwirkung wie Ghul-Klauen tragen ✦ und lösen bei Treffer Rettungswurf und Zustand aus; Mehrfachangriff, Aufladung und legendäre Aktionen siehe [Kampf](Kampf.md#monster-spezialfähigkeiten-dd-5e)),
+  - bei Zauberwirkern ihre **Zauber** als Knöpfe mit SG, Plätzen und Nutzungen, siehe [Kampf](Kampf.md#zauber-der-monster),
   - eine **verknüpfte Figur** mit Porträt, Größe passend zum Monster (groß = 2 × 2 Felder), Lebenspunkte laufen mit dem Bogen.
   - Mehrere gleiche Monster werden durchnummeriert („Goblin“, „Goblin 2“ …).
   - Gezogene Monster landen immer verdeckt; aufdecken wie jede Figur.
@@ -87,6 +88,8 @@ sich der Editor mit ausgefüllten Feldern. Gespeichert wird erst dort.
 
 - **D&D 5e**, deutsch oder englisch, Aufbau von 2014 und 2024: Werte, Rettungswürfe, Fertigkeiten, Sinne, Abwehr, Angriffe mit
   Zusatzwirkung, Aufladung, Mehrfachangriff, Reaktionen, legendäre Aktionen und Hortaktionen.
+- **Zauberlisten** (Zauberplätze, „3/Tag“, „beliebig oft“) werden beim Setzen auf die Karte zu Knöpfen. Zauber, die das
+  Kompendium nicht kennt, bleiben als Text im Merkmal; der Bogen nennt sie. Als eigener Zauber angelegt, kommen sie mit.
 - **Shadowdark** in der Kurzform (`AC 13, HP 9, ATK 2 claw +3 (1d6), MV near, …`), auch mit `RK` und `TP`.
 - Ein Hinweis oben nennt Werte, die fehlen (dann gelten Vorgaben), und Zeilen, die zu keinem Feld passen. Diese stehen in der Beschreibung.
 - **Text ändern** führt zurück zum eingefügten Text, z. B. wenn im PDF zwei Spalten durcheinander geraten sind. Änderungen im Editor gehen dabei verloren.

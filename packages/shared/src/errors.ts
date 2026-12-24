@@ -518,6 +518,10 @@ const TEXTS = {
   ],
   noAmmo: ['Keine Munition mehr.', 'Out of ammunition.'],
   noSpellSlot: ['Kein passender Zauberplatz frei.', 'No suitable spell slot left.'],
+  noMonsterSpells: [
+    'Im Bogen steht kein Zauber, den das Kompendium kennt.',
+    'The sheet lists no spell the compendium knows.',
+  ],
   notHungry: ['{name} hat keinen Hunger.', '{name} is not hungry.'],
   noRations: [
     'Keine Rationen im Bogen und im Gruppeninventar.',

@@ -5,6 +5,7 @@ import {
   PrepareError,
   canPrepare,
   isReady,
+  isSpellItem,
   prepareSpells,
   RestError,
   restSheet,
@@ -99,6 +100,12 @@ export function planUse(
     if (err instanceof UseError) throw new ActionError(err.code);
     throw err;
   }
+}
+
+/** Steht der Eintrag als Zauber im Bogen des Sprechers (D&D 5e)? */
+export function isSheetSpell(ctx: UsesCtx, as: string, use: ItemUse): boolean {
+  const c = speakerSheet(ctx, as);
+  return c?.templateId === 'dnd5e' && c.items.some((it) => it.name === use.item && isSpellItem(it));
 }
 
 /** Eigener Bogen (SL alle, Spieler eigene), sonst „nicht gefunden“. */

@@ -381,6 +381,8 @@ export interface SheetItem {
   onHit?: AttackRider;
   /** Zauber: Grad (0 = Zaubertrick); ab 1 kostet Wirken einen Zauberplatz. */
   level?: number;
+  /** Zauber eines Monsters, der nichts kostet („beliebig oft“). */
+  atWill?: boolean;
   /** Zauber: Würfel je Grad über dem Zaubergrad bzw. (Zaubertrick) je Stufe 5/11/17, z. B. "1d6". */
   scale?: string;
   /** Zauber: Konzentration (neuer Konzentrationszauber beendet den alten, Schaden verlangt Rettung). */

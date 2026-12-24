@@ -923,7 +923,7 @@ const MONSTERS: Record<string, MonsterEn> = {
     [
       [
         'Spellcasting',
-        '9th level, spell save DC 14, +6 to hit with spell attacks. E.g. fire bolt, mage armor, magic missile, shield, misty step, fireball, counterspell, ice storm, cone of cold.',
+        '9th level, spell save DC 14, +6 to hit with spell attacks. Cantrips: fire bolt, light, mage hand, prestidigitation. Level 1 (4): detect magic, mage armor, magic missile, shield. Level 2 (3): misty step, suggestion. Level 3 (3): counterspell, fireball, fly. Level 4 (3): greater invisibility, ice storm. Level 5 (1): cone of cold.',
       ],
     ],
     [

@@ -1001,10 +1001,13 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      Betreiber des Servers die Datenbank lesen kann. Mit `security-reviewer`. (Wunschlisten, Foundry-Journal) `LI` `SI`
      Umgesetzt: auch der Hinweis, dass ein persönlicher Link der SL an den Platz samt Notizen führt. Offen: Umbenennen einer eigenen
      Notiz zieht Verweise darauf nicht mit, kein Hinweis bei der SL auf neu Geteiltes.
-217. **[+] Monster zaubern:** Das Merkmal „Zauberwirken“ wird zu Knöpfen: jeder genannte Zauber kommt aus dem Kompendium, mit SG,
+217. ✓ **[+] Monster zaubern:** Das Merkmal „Zauberwirken“ wird zu Knöpfen: jeder genannte Zauber kommt aus dem Kompendium, mit SG,
      Angriffsbonus und Plätzen des Monsters (auch „3/Tag“ und „beliebig oft“); Rettung, Fläche, Konzentration und Gegenzauber laufen wie
      bei Spielern. Gilt für SRD-Monster, eigene und aus Text eingefügte; Unbekanntes bleibt sichtbarer Text. Verdeckt Gewirktes
      bleibt bei der SL. (offen aus #208, Foundry) `KO` `AN`
+     Umgesetzt: Zauber werden beim Setzen zu Bogenzeilen (`packages/shared/src/monster-spells.ts`), Knöpfe in der Zugbox und im Bogen;
+     ältere Bögen übernehmen sie auf Klick. Auch Spieler wirken Zauber ohne Wurf jetzt per Knopf vom Bogen. Offen: zweites Zaubermerkmal mit
+     eigenem Angriffsbonus, Komponenten, Monster-Reaktionen außer Schild und Gegenzauber.
 218. ✓ **[+] Von der Karte zur Szene:** Eine oder mehrere Kartendateien auf den Tisch ziehen (am Handy auswählen), jede wird eine Szene: Name aus dem
      Dateinamen, Rastergröße aus Angaben wie „30x20“, sonst aus dem Bild vorgeschlagen; UVTT-Dateien bringen Wände mit. Danach ein
      Fenster mit Raster, Wandvorschlag, Nebel und Dunkelheit statt vier verstreuter Stellen. Neue Szenen bleiben für Spieler verborgen.
@@ -1034,7 +1037,8 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      Umgesetzt: 124 geänderte und 22 neue Zauber, 88 geänderte und 19 neue Gegenstände mit eigener ID (`srd24-…`), alle fehlenden Waffen auch
      für 2014. Flächen und Beschwörungen folgen dem Stand (`areaForSpell`, `summonDef`). Offen: Figuren mit eigenen Werten je Grad (Reittier
      finden, Rieseninsekt, Drachen herbeirufen, belebte Gegenstände), temporäre TP bei Verwandlung, KO-Rettungswurf beim Gegenzauber, helleres
-     Licht von Flamme erzeugen, wandernde Fläche der Tiergeister.
+     Licht von Flamme erzeugen, wandernde Fläche der Tiergeister; Waffenbeherrschung magischer Waffen mit eigenem Namen (Sonnenklinge,
+     Schwurbogen).
 222. **[+] Kompendium 2024, Monster:** Monster des SRD 5.2.1 mit Initiativebonus, Angriffen, Zusatzwirkungen und Zaubern, umbenannte über den
      alten Namen auffindbar; Begegnungen rechnen die Schwierigkeit mit dem EP-Budget von 2024. Mindestens die 303 vorhandenen,
      soweit im SRD 5.2.1 enthalten. Nach #221. (SRD 5.2.1) `KO`

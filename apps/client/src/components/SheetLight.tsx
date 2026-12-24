@@ -11,6 +11,7 @@ import {
 } from '@vtt/shared';
 import { useGame, type GameState } from '../lib/store';
 import { emptyHint, slotLabel } from '../lib/uses';
+import { useCastHidden } from '../lib/castHidden';
 import { targetNames } from '../lib/attack';
 import { castLight } from '../lib/save';
 import { t } from '../i18n';
@@ -21,6 +22,8 @@ interface Props {
   editable: boolean;
   use?: ItemUse;
   usable?: boolean;
+  /** Verdeckt wirken; fehlt = nur, wenn die Figur selbst verborgen ist. */
+  hidden?: boolean;
 }
 
 /** Wer leuchtet: die einzige ausgewählte Figur, sonst die des Wirkers auf dieser Szene. */
@@ -32,7 +35,8 @@ function lightTarget(s: GameState, c: Character, light: SpellLight): string | nu
 }
 
 /** Licht-Zauber (Licht, Tageslicht …): lässt eine Figur für die Dauer des Zaubers leuchten. */
-export function SheetLight({ c, it, editable, use, usable = true }: Props) {
+export function SheetLight({ c, it, editable, use, usable = true, hidden }: Props) {
+  const secret = useCastHidden(c, hidden);
   const light = it.kind === 'ability' && editable ? lightForSpell(it.name, c.templateId) : null;
   const target = useGame((s) => (light ? lightTarget(s, c, light) : null));
   const names = useGame((s) => (target ? targetNames(s, [target]) : ''));
@@ -64,6 +68,7 @@ export function SheetLight({ c, it, editable, use, usable = true }: Props) {
             light,
             targetId: target,
             use,
+            hidden: secret || undefined,
           })
         }
       >

@@ -3,6 +3,7 @@ import {
   SAVE_CONDITIONS,
   SAVE_MAX_ROUNDS,
   SAVE_TEMPLATES,
+  areaInText,
   germanExpression,
   itemSaveDc,
   magicOf,
@@ -21,6 +22,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { emptyHint, slotLabel } from '../lib/uses';
+import { useCastHidden } from '../lib/castHidden';
 import { targetNames } from '../lib/attack';
 import { castSpell, saveEffectText, saveTargets, SAVE_ABILITY_KEY } from '../lib/save';
 import { t, type TextKey } from '../i18n';
@@ -39,6 +41,8 @@ interface Props {
   /** Verbrauch beim Wirken (Zauberplatz, Ladung); `usable` false = nichts frei. */
   use?: ItemUse;
   usable?: boolean;
+  /** Verdeckt wirken; fehlt = nur, wenn die Figur selbst verborgen ist. */
+  hidden?: boolean;
 }
 
 /** Hat der Würfelausdruck echte Würfel (sonst kein Schaden)? */
@@ -48,7 +52,8 @@ const hasDice = (roll: string) => /\d*[dw]\d+/i.test(roll);
  * Zauberzeile einer Fähigkeit oder eines Gegenstands mit Rettungswurf (Zauberstab): Attribut, halb bei
  * Erfolg, SG (eigener oder vom Bogen), Wirken.
  */
-export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Props) {
+export function SheetSpell({ c, it, editable, onChange, use, usable = true, hidden }: Props) {
+  const secret = useCastHidden(c, hidden);
   const targets = useGame(useShallow((s) => (editable ? saveTargets(s, c.id) : [])));
   const names = useGame((s) => targetNames(s, targets));
   const mayRoll = useAllowed('dice');
@@ -57,6 +62,7 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
     it.kind === 'ability' || !!it.save || (it.usesMax !== null && !!magicOf(it) && !it.spells);
   if (!SAVE_TEMPLATES.has(c.templateId) || !fits) return null;
   const save = it.save;
+  const area = areaInText(it.note);
   if (!editable && !save) return null;
   const config = editable && !!onChange;
   const dc = itemSaveDc(c, it);
@@ -70,6 +76,7 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
     castSpell({
       label: slotLabel(it.name, use?.slot),
       as: c.id,
+      hidden: secret || undefined,
       use,
       ability: save.ability,
       dc,
@@ -147,6 +154,18 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
             >
               {t('spellCast')}
               {targets.length > 0 && ' 🎯'}
+            </button>
+          )}
+          {editable && mayRoll && area && targets.length === 0 && (
+            <button
+              type="button"
+              className="small secondary"
+              title={t('areaPick')}
+              onClick={() =>
+                useGame.getState().setMapTool(area === 'cone' ? 'draw-cone' : 'draw-burst')
+              }
+            >
+              {t('spellTemplate')}
             </button>
           )}
         </>

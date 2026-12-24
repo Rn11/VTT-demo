@@ -192,7 +192,11 @@ describe('Talente 2024', () => {
   });
 
   it('Zauber der Spezies, der schon im Bogen steht, bekommt den freien Einsatz', () => {
-    const values = { class: 'Zauberer 3', species: 'Tiefling (Infernalisch)', rulesEdition: '2024' };
+    const values = {
+      class: 'Zauberer 3',
+      species: 'Tiefling (Infernalisch)',
+      rulesEdition: '2024',
+    };
     const level = (items: SheetItem[], from: number) =>
       SPECIES_LEVELS['2024'].items(
         items,

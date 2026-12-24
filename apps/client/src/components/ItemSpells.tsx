@@ -1,22 +1,17 @@
 import { useState } from 'react';
 import {
   SAVE_TEMPLATES,
-  areaForSpell,
   builtinEntry,
-  buffForSpell,
   canCastItemSpell,
-  castingCost,
   germanExpression,
   itemCasts,
   itemSpellEntry,
   itemSpellLevel,
   itemSpellRolls,
   itemSpellUse,
-  lightForSpell,
   localizeEntry,
   needsAttunement,
   scrollCheck,
-  summonForSpell,
   type Character,
   type ItemSpell,
   type SheetItem,
@@ -24,17 +19,11 @@ import {
 import { useAllowed } from '../lib/rights';
 import { editionOf } from '../lib/edition';
 import { useGame } from '../lib/store';
-import { send } from '../lib/socket';
 import { readScroll } from '../lib/spellCheck';
-import { chargeText, slotLabel } from '../lib/uses';
+import { chargeText } from '../lib/uses';
 import { lang, t } from '../i18n';
 import { RollButtons } from './RollButtons';
-import { QuickRollButtons } from './QuickRollButtons';
-import { SheetArea } from './SheetArea';
-import { SheetBuff } from './SheetBuff';
-import { SheetLight } from './SheetLight';
-import { SheetSpell } from './SheetSpell';
-import { SheetSummon } from './SheetSummon';
+import { SpellActions } from './SpellActions';
 
 /** Mehr Zauber klappen zu, damit der Bogen am Handy kurz bleibt. */
 const OPEN_MAX = 4;
@@ -81,11 +70,6 @@ function SpellRow({ c, it, s, editable }: Props & { s: ItemSpell }) {
   const parts = { c, it: entry, editable, use, usable };
   // Rettungswürfe wirkt SheetSpell (kennt auch Verderben & Co.), hier nur Angriffe und Würfel.
   const rolls = s.save ? [] : itemSpellRolls(c, it, s, level);
-  const special =
-    buffForSpell(entry.name) ||
-    lightForSpell(entry.name, c.templateId) ||
-    areaForSpell(edition, entry.name) ||
-    summonForSpell(edition, entry.name);
   const pending = scrollCheck(edition, c, it);
   if (pending)
     return (
@@ -107,10 +91,9 @@ function SpellRow({ c, it, s, editable }: Props & { s: ItemSpell }) {
         </div>
       </div>
     );
-  const plain = !s.save && !rolls.length && !special;
   return (
     <div className="item-spell" data-testid={`item-spell-${s.name}`}>
-      <div className="row wrap small">
+      <SpellActions {...parts} rolls={rolls} plainHint={t('itemSpellHint')}>
         <b title={spellText(s)}>{s.name}</b>
         {it.read && <span className="outcome success">{t('scrollReady')}</span>}
         {casts.length > 1 ? (
@@ -129,57 +112,7 @@ function SpellRow({ c, it, s, editable }: Props & { s: ItemSpell }) {
         ) : (
           it.uses !== null && <span className="muted">{chargeText(cast?.cost ?? s.cost)}</span>
         )}
-        {editable && mayRoll && rolls.length > 0 && (
-          <>
-            <QuickRollButtons
-              rolls={rolls}
-              speaker={c.id}
-              hidden={false}
-              values={c.values}
-              onRoll={(expression, label, attack, paid, concentration, cost) =>
-                send({
-                  type: 'dice.roll',
-                  expression,
-                  label,
-                  as: c.id,
-                  attack,
-                  use: paid,
-                  concentration,
-                  cost,
-                })
-              }
-            />
-            <span className="muted">
-              {rolls.map((q) => germanExpression(q.expression)).join(' · ')}
-            </span>
-          </>
-        )}
-        {editable && mayRoll && plain && (
-          <button
-            type="button"
-            className="small"
-            disabled={!usable}
-            title={usable ? t('itemSpellHint') : t('useEmpty')}
-            onClick={() =>
-              send({
-                type: 'spell.use',
-                label: slotLabel(entry.name, use.slot),
-                as: c.id,
-                use,
-                concentration: s.concentration,
-                cost: castingCost(s.note),
-              })
-            }
-          >
-            {t('spellCast')}
-          </button>
-        )}
-      </div>
-      {s.save && <SheetSpell {...parts} />}
-      <SheetBuff {...parts} />
-      <SheetLight {...parts} />
-      {areaForSpell(edition, entry.name) && <SheetArea {...parts} />}
-      <SheetSummon {...parts} />
+      </SpellActions>
     </div>
   );
 }
