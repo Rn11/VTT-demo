@@ -11,6 +11,7 @@ import { HpQuick } from './HpQuick';
 import { HeightControl } from './HeightControl';
 import { TorchControl } from './TorchControl';
 import { TokenFloor } from './Floors';
+import { TokenLooks } from './TokenLooks';
 import { TokenKnowledgeFields } from './TokenKnowledge';
 
 /** Grenzen wie im Protokoll (`hpValue`). */
@@ -215,6 +216,7 @@ export function TokenExtras({ token }: { token: Token }) {
           {t('tokenRideable')}
         </label>
       </div>
+      <TokenLooks token={token} />
       <TokenKnowledgeFields token={token} />
       {!token.ownerPlayerId && !token.summon && (
         <button

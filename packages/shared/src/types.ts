@@ -1,3 +1,4 @@
+import type { TokenLooks } from './looks';
 import type { HealResult } from './heal';
 import type { ItemCast } from './item-spells';
 import type { CellSpec } from './cells';
@@ -220,6 +221,8 @@ export interface Token {
   /** Freigegebene Resistenzen, Immunitäten, Verwundbarkeiten (nur Spieleransicht). */
   defenses?: DamageDefenses;
   conditions: Condition[];
+  /** Weitere Bilder zum Umschalten (siehe looks.ts); fehlt = keine. Nur SL und Besitzer. */
+  looks?: TokenLooks;
   /** Gesperrt: niemand zieht die Figur versehentlich (SL entsperrt). */
   locked: boolean;
   /** Dauerwirkungen von Zaubern (Segnen, Hast …); fehlt = keine. */

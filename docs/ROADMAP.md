@@ -1117,9 +1117,12 @@ Herkunft, am Ende die Bereiche (Kürzel).
      direkt aus Figur, Gespräch (#210) oder Handout; bis dahin erfahren Spieler nichts, auch nicht über Suche, Verweise oder Vorschläge. Spieler
      ergänzen gemeinsame Anmerkungen. Eigener SL-Teil je Eintrag. Mit Export. Mit `security-reviewer`. (Foundry-Journal, Wunschlisten:
      verknüpfte Notizen) `LI` `SI`
-231. **[+] Figur mit mehreren Bildern:** Bis zu acht Bilder je Figur, umschalten im Kartenmenü (Wache schläft, Tür der Kutsche offen, Maske ab);
+231. ✓ **[+] Figur mit mehreren Bildern:** Bis zu acht Bilder je Figur, umschalten im Kartenmenü (Wache schläft, Tür der Kutsche offen, Maske ab);
      Name und Größe wechseln auf Wunsch mit, Werte nicht (das macht „Gestalt wechseln“). Besitzer dürfen bei ihrer Figur umschalten. Spieler
      bekommen nur das gezeigte Bild, nie die Zahl der übrigen. (Roll20: Figuren aus Tabellen) `FI` `KA`
+     Umgesetzt: Grundbild plus sieben weitere (`shared/src/looks.ts`, Spalte `tokens.looks`), angelegt im Reiter „Szene“, umgeschaltet dort oder
+     im Kartenmenü. Der Besitzer bekommt Bezeichnungen und Bilder seiner Figur, um wählen zu können; alle anderen nur das gezeigte. Der Name
+     wechselt auch in der Kampfliste. Offen: einzelne Bilder vor dem Besitzer verbergen, mehrere Figuren zugleich umschalten.
 232. **[+] Monster auffrischen:** Schon gesetzte Monster holen Trefferfolgen, Zauberknöpfe und Rettungswurf-Aktionen aus dem Kompendium nach,
      einzeln, je Szene oder im ganzen Abenteuer. Die Vorschau nennt jede Änderung; laufende TP, Zustände und von Hand Geändertes bleiben. Bearbeitete
      eigene Einträge ziehen so ebenfalls nach. Dazu: gehaltene Ziele zählen, wo der Werteblock eine Höchstzahl nennt. (offen aus #217 und #226,
