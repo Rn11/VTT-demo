@@ -34,10 +34,10 @@ import {
 } from '@vtt/shared';
 import { healField, healHint } from '../lib/heal';
 import { withMeta } from '../lib/metamagic';
+import { editionOf } from '../lib/edition';
 import { send } from '../lib/socket';
 import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
-import { editionOf } from '../lib/edition';
 import { sheetUse, slotLabel } from '../lib/uses';
 import { lang, t } from '../i18n';
 import { Icon } from './Icon';

@@ -13,12 +13,13 @@ import {
   signed,
   type AbilityMethod,
   type AsiAbility,
+  type Scores,
 } from '@vtt/shared';
 import { send } from '../../lib/socket';
 import { useAllowed } from '../../lib/rights';
 import { useGame } from '../../lib/store';
 import { t } from '../../i18n';
-import { assignSlot, baseScores, poolOf, suggestOrder, type Draft } from './draft';
+import { assignSlot, baseScores, poolOf, suggestOrder, type AbilityDraft } from './draft';
 import { tr, type StepProps } from './StepsBasics';
 
 const METHODS: readonly [AbilityMethod, Parameters<typeof t>[0]][] = [
@@ -78,7 +79,12 @@ export function useAbilityRoll(
   return { roll, waiting };
 }
 
-function pointBuyOps({ d, set }: StepProps) {
+interface AbilityProps {
+  d: AbilityDraft;
+  set: (patch: Partial<AbilityDraft>) => void;
+}
+
+function pointBuyOps({ d, set }: AbilityProps) {
   const left = POINT_BUY_BUDGET - pointBuySpent(d.pointBuy);
   const next = (k: AsiAbility, by: number) => ({ ...d.pointBuy, [k]: d.pointBuy[k] + by });
   const can = (k: AsiAbility, by: number) => {
@@ -92,11 +98,21 @@ function pointBuyOps({ d, set }: StepProps) {
 }
 
 export function StepAbilities({ d, set }: StepProps) {
+  const final = finalScores({ ...d, scores: baseScores(d) });
+  return <AbilityFields d={d} set={set} final={final} finalLabel={t('chargenFinal')} />;
+}
+
+/** Attribute verteilen, kaufen oder würfeln; `final` = Werte samt Boni. */
+export function AbilityFields({
+  d,
+  set,
+  final,
+  finalLabel,
+}: AbilityProps & { final: Scores; finalLabel: string }) {
   const { roll, waiting } = useAbilityRoll((pool) => set({ pool, order: suggestOrder(d.cls) }));
   const mayRoll = useAllowed('dice');
   const pool = poolOf(d);
   const base = baseScores(d);
-  const final = finalScores({ ...d, scores: base });
   const pb = pointBuyOps({ d, set });
 
   const cell = (k: AsiAbility) => {
@@ -151,7 +167,7 @@ export function StepAbilities({ d, set }: StepProps) {
               type="radio"
               name="method"
               checked={d.method === m}
-              onChange={() => set({ method: m as Draft['method'] })}
+              onChange={() => set({ method: m })}
             />
             {t(label)}
           </label>
@@ -185,7 +201,7 @@ export function StepAbilities({ d, set }: StepProps) {
             <tr key={k}>
               <th>{tr(ABILITY_SHORT[k])}</th>
               <td>{cell(k)}</td>
-              <td className="muted small">{t('chargenFinal')}</td>
+              <td className="muted small">{finalLabel}</td>
               <td data-testid={`chargen-final-${k}`}>
                 <strong>{final[k]}</strong> ({signed(abilityModifier(final[k]))})
               </td>

@@ -27,10 +27,12 @@ const use = { item: scroll.name, spell: 'Feuerball', slot: 3 };
 
 describe('Schriftrollen lesen (D&D 5e)', () => {
   it('kennt den höchsten eigenen Grad aus Plätzen oder Klasse', () => {
-    expect(highestCastable(sheet({}))).toBe(0);
-    expect(highestCastable(sheet({ class: 'Magier 5' }))).toBe(3);
-    expect(highestCastable(sheet({ class: 'Kämpfer 5' }))).toBe(0);
-    expect(highestCastable(sheet({ class: 'Eigene Klasse', slotMax1: 4, slotMax2: 2 }))).toBe(2);
+    expect(highestCastable('2014', sheet({}))).toBe(0);
+    expect(highestCastable('2014', sheet({ class: 'Magier 5' }))).toBe(3);
+    expect(highestCastable('2014', sheet({ class: 'Kämpfer 5' }))).toBe(0);
+    expect(
+      highestCastable('2014', sheet({ class: 'Eigene Klasse', slotMax1: 4, slotMax2: 2 })),
+    ).toBe(2);
   });
 
   it('verlangt die Probe nur über dem eigenen Grad: SG 10 + Grad, Zauberattribut', () => {

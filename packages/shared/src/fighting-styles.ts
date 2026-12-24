@@ -1,4 +1,5 @@
 import { formatTerm, parseDice } from './dice';
+import { rulesOf, sheetEdition } from './edition';
 import { parseClasses, subclassOf } from './levelup';
 import type { DndClassKey } from './levelup-data';
 import type { Character, SheetItem } from './types';
@@ -26,8 +27,6 @@ export const DUELING_BONUS = 2;
 export const DEFENSE_STYLE_AC = 1;
 /** Kampf mit großen Waffen: Schadenswürfel bis zu diesem Wert einmal neu würfeln. */
 const GREAT_WEAPON_REROLL = 2;
-/** Champion: zweiter Kampfstil ab dieser Kämpferstufe. */
-const SECOND_STYLE_LEVEL = 10;
 
 const CLASS_STYLES: Partial<
   Record<DndClassKey, { level: number; styles: readonly FightingStyle[] }>
@@ -42,12 +41,14 @@ type Sheet = Pick<Character, 'values'> & { templateId?: string };
 /** Kampfstile, die der Bogen wählen darf: je Platz die erlaubten Stile. */
 export function styleSlots(c: Sheet): (readonly FightingStyle[])[] {
   if ((c.templateId ?? 'dnd5e') !== 'dnd5e') return [];
+  const rule = rulesOf(sheetEdition(c)).fightingStyles;
   const slots = parseClasses(String(c.values['class'] ?? '')).flatMap((part) => {
     const own = part.key && CLASS_STYLES[part.key];
     if (!own || part.level < own.level) return [];
+    const styles = rule.any ? FIGHTING_STYLES : own.styles;
     const champion =
-      part.key === 'fighter' && part.level >= SECOND_STYLE_LEVEL && subclassOf(part).kind === 'srd';
-    return champion ? [own.styles, own.styles] : [own.styles];
+      part.key === 'fighter' && part.level >= rule.second && subclassOf(part).kind === 'srd';
+    return champion ? [styles, styles] : [styles];
   });
   return slots.slice(0, STYLE_KEYS.length);
 }

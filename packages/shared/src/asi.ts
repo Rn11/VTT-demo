@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Character } from './types';
 import { abilityModifier, fieldNumber, getTemplate } from './sheets';
+import { featPickSchema, type FeatPick } from './feats-data-2024';
 import {
   ABILITY_SHORT,
   ASI_ABILITIES,
@@ -11,7 +12,7 @@ import {
 
 /**
  * Attributswerterhöhung (D&D 5e): zwei Punkte (+2 auf ein Attribut oder +1/+1), höchstens 20,
- * oder ein Talent als Freitext. Abgeleitete Werte folgen dem neuen Modifikator: eingetragene
+ * oder ein Talent als Freitext (2024 auch aus der Liste, feats-2024.ts). Abgeleitete Werte folgen dem neuen Modifikator: eingetragene
  * Rettungswürfe/Fertigkeiten/Initiative, Zauber-SG (wenn er zum Attribut passt) und bei KO die TP
  * rückwirkend (+1 je bisheriger Stufe und Modifikatorpunkt).
  */
@@ -26,6 +27,7 @@ export const asiChoiceSchema = z.union([
       .max(FEAT_MAX_CHARS)
       .regex(/^[^\n\r]+$/),
   }),
+  featPickSchema,
 ]);
 export type AsiChoice = z.infer<typeof asiChoiceSchema>;
 
@@ -56,15 +58,15 @@ export class AsiCapError extends Error {
   }
 }
 
-/** Neue Attributswerte; wirft bei Überschreiten von 20. */
-function raise(values: Values, plus: readonly AsiAbility[]): AbilityChange[] {
+/** Neue Attributswerte; wirft bei Überschreiten des Höchstwerts. */
+function raise(values: Values, plus: readonly AsiAbility[], cap: number): AbilityChange[] {
   const out = new Map<AsiAbility, AbilityChange>();
   for (const k of plus) {
     const prev = out.get(k) ?? { key: k, from: scoreOf(values, k), to: scoreOf(values, k) };
     out.set(k, { ...prev, to: prev.to + 1 });
   }
   const changes = [...out.values()];
-  if (changes.some((c) => c.to > ASI_SCORE_MAX)) throw new AsiCapError();
+  if (changes.some((c) => c.to > cap)) throw new AsiCapError();
   return changes;
 }
 
@@ -81,7 +83,7 @@ function shiftBonuses(values: Values, deltas: ReadonlyMap<string, number>): Valu
 
 export function applyAsi(
   values: Values,
-  choice: AsiChoice,
+  choice: Exclude<AsiChoice, FeatPick>,
   oldLevel: number,
   prof: number,
   lang: Lang,
@@ -90,7 +92,19 @@ export function applyAsi(
     const label = lang === 'en' ? 'Feat' : 'Talent';
     return { values: {}, abilities: [], hpRetro: 0, text: `${label}: ${choice.feat}` };
   }
-  const abilities = raise(values, choice.plus);
+  return applyPlus(values, choice.plus, oldLevel, prof, lang);
+}
+
+/** Attribute um je 1 erhöhen; alles Abgeleitete zieht mit. */
+export function applyPlus(
+  values: Values,
+  plus: readonly AsiAbility[],
+  oldLevel: number,
+  prof: number,
+  lang: Lang,
+  cap: number = ASI_SCORE_MAX,
+): AsiResult {
+  const abilities = raise(values, plus, cap);
   const deltas = new Map(
     abilities.map((a) => [a.key, abilityModifier(a.to) - abilityModifier(a.from)] as const),
   );

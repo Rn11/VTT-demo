@@ -2,7 +2,8 @@ import { z } from 'zod';
 import type { Character, SheetItem } from './types';
 import { abilityModifier, fieldNumber } from './sheets';
 import { maxSlotLevel, parseClasses } from './levelup';
-import { PREPARES } from './levelup-spells';
+import { PREPARED_2024, preparedCount } from './levelup-spells';
+import { rulesOf, type Edition } from './edition';
 import {
   isAlwaysPrepared,
   isPreparable,
@@ -15,6 +16,7 @@ import {
 /**
  * Zauber vorbereiten (D&D 5e, SRD 5.1): Kleriker, Druide, Paladin, Magier wählen nach einer langen
  * Rast aus ihren Zaubern (Grad ≥ 1) bis zu Modifikator + Stufe (Paladin: halbe Stufe, mindestens 1).
+ * 2024 gilt die Klassentabelle, und auch der Waldläufer bereitet vor.
  * Nur vorbereitete Zauber erscheinen als Schnellwurf und lassen sich wirken (prep-flags.ts).
  */
 
@@ -40,18 +42,25 @@ export class PrepareError extends Error {
 }
 
 /** Wie viele Zauber der Bogen vorbereiten darf; null = keine vorbereitende Klasse. */
-export function preparedLimit(c: Pick<Character, 'templateId' | 'values'>): number | null {
+export function preparedLimit(
+  edition: Edition,
+  c: Pick<Character, 'templateId' | 'values'>,
+): number | null {
   if (c.templateId !== 'dnd5e') return null;
   const mod = (a: string) => abilityModifier(fieldNumber(c.values[a]) ?? 10);
-  let total: number | null = null;
-  for (const part of parseClasses(String(c.values['class'] ?? ''))) {
-    const p = part.key ? PREPARES[part.key] : undefined;
-    // Paladin zaubert erst ab Stufe 2.
-    if (!p || !part.key || maxSlotLevel(part.key, part.level) === 0) continue;
-    const level = p.half ? Math.floor(part.level / 2) : part.level;
-    total = (total ?? 0) + Math.max(1, mod(p.ability) + level);
-  }
-  return total;
+  // Paladin und Waldläufer zaubern 2014 erst ab Stufe 2.
+  const casters = parseClasses(String(c.values['class'] ?? '')).flatMap(({ key, level }) =>
+    key && maxSlotLevel(edition, key, level) > 0
+      ? [{ key, level, count: preparedCount(edition, key, level, mod) }]
+      : [],
+  );
+  if (casters.every((x) => x.count === null)) return null;
+  // Tabelle: Auch Barde und Co. haben „vorbereitete“ Zauber, die im Bogen mitzählen.
+  const table = rulesOf(edition).prepared === 'table';
+  return casters.reduce(
+    (sum, x) => sum + (x.count ?? (table ? (PREPARED_2024[x.key]?.[x.level - 1] ?? 0) : 0)),
+    0,
+  );
 }
 
 /** Darf ein Spieler gerade vorbereiten? (erste Vorbereitung oder nach langer Rast) */
@@ -63,10 +72,11 @@ export const canPrepare = (c: Sheet): boolean =>
  * Domänen-/Eidzauber bleiben bereit und zählen nicht mit.
  */
 export function prepareSpells(
+  edition: Edition,
   c: Sheet,
   names: readonly string[],
 ): { items: SheetItem[]; values: Values } {
-  const limit = preparedLimit(c);
+  const limit = preparedLimit(edition, c);
   if (limit === null) throw new PrepareError('prepareUnknown');
   const spells = c.items.filter(isPreparable);
   if (names.some((n) => !spells.some((it) => it.name === n)))
@@ -86,10 +96,11 @@ export function prepareSpells(
 
 /** Lange Rast bzw. Aufstieg: vorbereitende Bögen dürfen neu wählen. */
 export function openPreparation(
+  edition: Edition,
   c: Pick<Character, 'templateId' | 'values'>,
   values: Values,
 ): Values {
-  return preparedLimit(c) === null ? values : { ...values, [PREP_OPEN_KEY]: true };
+  return preparedLimit(edition, c) === null ? values : { ...values, [PREP_OPEN_KEY]: true };
 }
 
 /** Spieler dürfen die Vorbereitungs-Merker nicht selbst setzen. */

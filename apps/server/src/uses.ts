@@ -175,7 +175,7 @@ export function prepareCharacter(
   if (c.form) throw new ActionError('formActive');
   try {
     if (ctx.viewer.role !== 'gm' && !canPrepare(c)) throw new PrepareError('prepareLocked');
-    const next = prepareSpells(c, spells);
+    const next = prepareSpells(editionOf(ctx), c, spells);
     save(ctx, c, next.items, next.values);
     return { c, count: next.items.filter((it) => it.prepared === true).length };
   } catch (err) {

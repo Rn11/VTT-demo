@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { classLevel } from './class-features';
 import { crValue } from './compendium';
-import { rulesOf, type Edition } from './edition';
+import { rulesOf, sheetEdition, stepValue, type Edition } from './edition';
 import { KI_ACTIONS, KI_LEVEL, monkLevel } from './monk';
 import { creatureKind, type CreatureKind } from './creature-kind';
 import { parseClasses, subclassOf } from './levelup';
@@ -23,15 +23,16 @@ type Sheet = Pick<Character, 'templateId' | 'values'>;
 type Counted = Sheet & Pick<Character, 'items'>;
 
 export const SORCERY_LEVEL = 2;
-const NATURAL_LEVEL = 2;
 const CHANNEL_CLERIC = 2;
 const CHANNEL_PALADIN = 3;
 
-/** Göttliche Macht: Kleriker 1/2/3-mal ab Stufe 2/6/18, Paladin einmal ab 3 (zählt nicht zusammen). */
+/** Göttliche Macht je Klasse und Regelstand des Bogens; mehrere Klassen zählen nicht zusammen. */
 function channelUses(c: Sheet): number {
-  const cleric = classLevel(c, 'cleric');
-  const uses = cleric >= 18 ? 3 : cleric >= 6 ? 2 : cleric >= CHANNEL_CLERIC ? 1 : 0;
-  return Math.max(uses, classLevel(c, 'paladin') >= CHANNEL_PALADIN ? 1 : 0);
+  const { channelCleric, channelPaladin } = rulesOf(sheetEdition(c)).uses;
+  return Math.max(
+    stepValue(channelCleric, classLevel(c, 'cleric')),
+    stepValue(channelPaladin, classLevel(c, 'paladin')),
+  );
 }
 
 /** Hat der Bogen die SRD-Unterklasse dieser Klasse ab `min`? */
@@ -73,7 +74,7 @@ const POOLS: Readonly<
   natural: {
     match: /^(natürliche erholung|natural recovery)\b/i,
     name: ['Natürliche Erholung', 'Natural Recovery'],
-    max: (c) => (hasSubclass(c, 'druid', NATURAL_LEVEL) ? 1 : 0),
+    max: (c) => (hasSubclass(c, 'druid', rulesOf(sheetEdition(c)).naturalRecoveryLevel) ? 1 : 0),
   },
 };
 

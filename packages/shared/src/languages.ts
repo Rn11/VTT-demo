@@ -18,6 +18,7 @@ const KNOWN: readonly (readonly [string, string, ...string[]])[] = [
   ['Zwergisch', 'Dwarvish'],
   ['Elfisch', 'Elvish', 'Elbisch', 'Elven'],
   ['Riesisch', 'Giant'],
+  ['Gebärden-Gemeinsprache', 'Common Sign Language'],
   ['Gnomisch', 'Gnomish'],
   ['Goblinisch', 'Goblin'],
   ['Halblingisch', 'Halfling'],

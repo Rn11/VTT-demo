@@ -630,6 +630,10 @@ const TEXTS = {
     'Ein Attribut kann so nicht über 20 steigen.',
     'An ability score cannot go above 20 this way.',
   ],
+  levelUpFeat: [
+    'Dieses Talent passt so nicht: Voraussetzung oder Auswahl prüfen.',
+    'This feat does not fit: check its prerequisite or choices.',
+  ],
   levelUpSpells: [
     'Diese Zauberwahl passt nicht zur Klassenstufe.',
     'This spell choice does not fit the class level.',
@@ -681,6 +685,10 @@ const TEXTS = {
   chargenScores: [
     'Die Attributswerte passen nicht zur gewählten Methode.',
     'The ability scores do not match the chosen method.',
+  ],
+  chargenEdition: [
+    'Der Regelstand des Abenteuers hat sich geändert. Bitte die Erstellung neu öffnen.',
+    'The rules edition of this adventure has changed. Please reopen the character builder.',
   ],
   chargenChoice: [
     'Die Auswahl ist unvollständig oder passt nicht zusammen.',

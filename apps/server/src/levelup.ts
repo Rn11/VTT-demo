@@ -10,6 +10,12 @@ import {
   levelUpItems,
   withHp,
   openPreparation,
+  inRules,
+  profBonus,
+  sheetEdition,
+  SPECIES_LEVELS,
+  type Edition,
+  type SheetItem,
   preparationActive,
   type Character,
   type LevelUpPlan,
@@ -48,11 +54,32 @@ function spellList(plan: Pick<LevelUpPlan, 'items' | 'swapOut' | 'swapIn'>): str
     .join(', ');
 }
 
+/** Einträge nach dem Aufstieg: Neues, Zähler der Klasse (Regelstand des Abenteuers), Spezies. */
+function itemsAfter(
+  edition: Edition,
+  c: Character,
+  after: Character,
+  plan: LevelUpPlan,
+  lang: 'de' | 'en',
+): SheetItem[] {
+  const [was, now] = [inRules(c, edition), inRules(after, edition)];
+  const counted = levelFeatureItems(levelUpItems(c.items, plan), was, now, lang);
+  const cast = levelCasterItems(counted, was, now, lang);
+  const prof = plan.prof ?? { from: profBonus(plan.from), to: profBonus(plan.to) };
+  return SPECIES_LEVELS[sheetEdition(c)].items(
+    cast,
+    { values: c.values, level: plan.from, prof: prof.from },
+    { values: after.values, level: plan.to, prof: prof.to },
+    lang,
+  );
+}
+
 export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const c = getOne(ctx.db, 'characters', toCharacter, msg.id, ctx.advId);
   if (!c || (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, c.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   if (c.form) throw new ActionError('formActive');
+  const edition = editionOf(ctx);
   let plan;
   try {
     plan = planLevelUp(
@@ -66,7 +93,7 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
         swap: msg.swap,
       },
       msg.lang ?? 'de',
-      editionOf(ctx),
+      edition,
     );
   } catch (err) {
     if (err instanceof LevelUpError) throw new ActionError(err.code);
@@ -78,14 +105,13 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const detail = rolled.detail;
   // Neue Stufe: vorbereitende Klassen dürfen gleich neu vorbereiten (neue Zauber, höhere Grenze).
   const merged = { ...c.values, ...plan.values };
-  const values = preparationActive(c) ? openPreparation(c, merged) : merged;
+  const values = preparationActive(c) ? openPreparation(edition, c, merged) : merged;
   const next = { ...values, ...withHp(values, gain) };
   const withAc = { ...next, ...acAfterUpdate(c, { ...c, values: next }) };
   const data = JSON.stringify(withAc);
   const after = { ...c, values: withAc };
   const lang = msg.lang ?? 'de';
-  const counted = levelFeatureItems(levelUpItems(c.items, plan), c, after, lang);
-  const items = levelCasterItems(counted, c, after, lang);
+  const items = itemsAfter(edition, c, after, plan, lang);
   if (data.length > SHEET_MAX_CHARS || items.length > SHEET_ITEMS_MAX)
     throw new ActionError('sheetTooLarge');
   ctx.db

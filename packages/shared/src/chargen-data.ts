@@ -327,6 +327,18 @@ export const GEAR: Readonly<Record<string, Name>> = {
   incense: ['Räucherstäbchen', 'Sticks of incense'],
   vestments: ['Gewänder', 'Vestments'],
   clothes: ['Gewöhnliche Kleidung', 'Common clothes'],
+  // SRD 5.2.1
+  travelClothes: ['Reisekleidung', "Traveler's clothes"],
+  robe: ['Robe', 'Robe'],
+  book: ['Buch', 'Book'],
+  parchment: ['Pergament (Bogen)', 'Parchment (sheet)'],
+  quiver: ['Köcher', 'Quiver'],
+  pouch: ['Beutel', 'Pouch'],
+  crowbar: ['Brechstange', 'Crowbar'],
+  calligraphy: ['Kalligrafiewerkzeug', "Calligrapher's supplies"],
+  herbalism: ['Kräuterkundeausrüstung', 'Herbalism kit'],
+  gamingSet: ['Spielset (Würfel)', 'Gaming set (dice)'],
+  artisanTools: ['Handwerkszeug', "Artisan's tools"],
 };
 
 /** Ausrüstungszeile: Kompendium-Schlüssel (`srd-i-…`) bzw. GEAR-Schlüssel, Anzahl. */

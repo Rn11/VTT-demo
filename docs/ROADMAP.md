@@ -1042,9 +1042,13 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
 222. **[+] Kompendium 2024, Monster:** Monster des SRD 5.2.1 mit Initiativebonus, Angriffen, Zusatzwirkungen und Zaubern, umbenannte über den
      alten Namen auffindbar; Begegnungen rechnen die Schwierigkeit mit dem EP-Budget von 2024. Mindestens die 303 vorhandenen,
      soweit im SRD 5.2.1 enthalten. Nach #221. (SRD 5.2.1) `KO`
-223. **[+] Geführte Erstellung und Aufstieg 2024:** Hintergrund mit Attributen und Herkunftstalent, Spezies, zwölf Klassen mit je einer
+223. ✓ **[+] Geführte Erstellung und Aufstieg 2024:** Hintergrund mit Attributen und Herkunftstalent, Spezies, zwölf Klassen mit je einer
      Unterklasse des SRD, Waffenbeherrschung, vorbereitete Zauber; Stufenaufstieg mit Talenten. Bögen von 2014 rechnet niemand um, sie
      bekommen einen Hinweis. Nach #220 und #221. (D&D Beyond, SRD 5.2.1) `CH`
+     Umgesetzt: eigener Assistent (`chargen-2024.ts`), Merkmale bis Stufe 20 (`levelup-data-2024.ts`), Talente mit Folgen
+     (`feats-2024.ts`), Spezies mit Zaubern je Stufe. Die Marke `rulesEdition` am Bogen bestimmt Nutzungen und Kampfstile, das Abenteuer den
+     Aufstieg. Offen: Zirkelzauber des Landes, Expertise und Kampfstil-Talente beim Aufstieg, Magische Entdeckungen, Pakt des Buches,
+     Wilder Angreifer und Initiativetausch von selbst, Attributsschub auf Stufe 20, Startabenteuer mit Helden von 2024.
 224. ✓ **[+] Echte Würfel überall:** Eintragen gilt auch für Kampfvergleiche in Call of Cthulhu und Delta Green, Stabilitätswurf samt Verlust,
      Packen, Verstecken, Schlösser und Fallen. Nachfragen verraten weder SG noch Ergebnis der Gegenseite. Die SL trägt auf Wunsch ihre
      eigenen Würfe ein, je Wurf abwählbar. Mit `security-reviewer`. (offen aus #206) `WÜ` `AN`
