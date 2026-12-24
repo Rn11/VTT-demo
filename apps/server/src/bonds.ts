@@ -28,6 +28,7 @@ import { advanceTime } from './gametime';
 import { loadSheet, writeSheet } from './madness';
 import { toCharacter, toMessage } from './repo';
 import { visibleMessage, type Viewer } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Delta Green (Regeln: shared/bonds.ts): Verlust auf eine Bindung abwälzen, Störungen auswürfeln,
@@ -46,7 +47,7 @@ export interface BondCtx extends ConditionCtx {
 /** Eigener Bogen (SL: jeder); Fremdes und Unbekanntes klingt für Spieler gleich. */
 function ownSheet(ctx: BondCtx, id: string): Character {
   const c = loadSheet(ctx, id);
-  if (!c || (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId))
+  if (!c || (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, c.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   return c;
 }

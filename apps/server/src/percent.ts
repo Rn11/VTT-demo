@@ -112,7 +112,7 @@ export function percentRolled(
   note: RerollNote = {},
 ): string[] | null {
   const c = getOne(ctx.db, 'characters', toCharacter, characterId, advId);
-  if (!c || !ownerSees(c, message) || message.check?.blind) return null;
+  if (!c || !ownerSees(ctx.db, advId, c, message) || message.check?.blind) return null;
   tick(ctx, advId, c, roll, target);
   if (hasPercentOptions(percentOptions(c, roll, target)))
     return noteReroll(ctx, advId, message.id, c.id, note);
@@ -130,7 +130,7 @@ export function rolledInDuel(
   target: number,
 ): void {
   const c = getOne(ctx.db, 'characters', toCharacter, characterId, ctx.advId);
-  if (!c || !ownerSees(c, message)) return;
+  if (!c || !ownerSees(ctx.db, ctx.advId, c, message)) return;
   tick(ctx, ctx.advId, c, roll, target);
   expireOffers(ctx, ctx.advId, c.id, message.id);
 }

@@ -106,7 +106,10 @@ function pickSpeaker(st: SpeakerState, stored: string | null | undefined): strin
   if (stored === null) return null;
   if (stored && options.some((c) => c.id === stored)) return stored;
   // Nichts (Gültiges) gewählt: Spieler mit genau einem Charakter sprechen automatisch als dieser.
-  return me?.role === 'player' && options.length === 1 ? options[0]!.id : null;
+  // Vertretene zählen nicht: Die Übernahme darf den eigenen Sprecher nicht wegnehmen.
+  const own = options.filter((o) => !st.characters[o.id]?.standInFor);
+  const auto = own.length ? own : options;
+  return me?.role === 'player' && auto.length === 1 ? auto[0]!.id : null;
 }
 
 /** Aktuell gewählter Sprecher (oder null = ohne Charakter). */

@@ -3,6 +3,7 @@ import { ActionError } from './actions';
 import type { Db } from './db';
 import { toCharacter } from './repo';
 import type { Viewer } from './visibility';
+import { owns, standIns } from './standIn';
 
 /**
  * Gesprochene Sprache samt Spielern, die sie gerade können. Der Kreis wird beim Sprechen
@@ -25,11 +26,14 @@ export function spokenLanguage(
   const speakers = sheets.filter((c) => knowsLanguage(c, name));
   if (
     viewer.role === 'player' &&
-    !speakers.some((c) => (as ? c.id === as : c.ownerPlayerId === viewer.playerId))
+    !speakers.some((c) => (as ? c.id === as : owns(viewer, c.ownerPlayerId)))
   )
     throw new ActionError('languageUnknown', {
       name: speaker?.name ?? viewer.name,
       language: name,
     });
-  return { name, readers: [...new Set(speakers.flatMap((c) => c.ownerPlayerId ?? []))] };
+  // Wer den Kundigen vertritt, hört mit dessen Ohren.
+  const by = standIns(db, advId);
+  const readers = speakers.flatMap(({ ownerPlayerId: o }) => (o ? [o, by.get(o) ?? o] : []));
+  return { name, readers: [...new Set(readers)] };
 }

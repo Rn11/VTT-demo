@@ -56,6 +56,8 @@ import { endCombatSummons, tickSummons } from './summons';
 import { monsterTurnStart, useLair, useLegendary } from './legendary';
 import { advanceCombatTime } from './gametime';
 import { groupAlike, keptSettings, stampTurn, ungroupAll, ungroupOne } from './combatGroups';
+import { owns } from './standIn';
+import type { Viewer } from './visibility';
 
 export type CombatMessage = Extract<ClientMessage, { type: `combat.${string}` }>;
 
@@ -279,15 +281,15 @@ export function initiativeExpression(
 }
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem Spieler? */
-function ownedBy(ctx: CombatCtx, c: Combatant, playerId: string): boolean {
+function ownedBy(ctx: CombatCtx, c: Combatant, viewer: Viewer): boolean {
   const advId = ctx.adv.id;
   if (c.characterId) {
     const ch = getOne(ctx.db, 'characters', toCharacter, c.characterId, advId);
-    if (ch?.ownerPlayerId === playerId) return true;
+    if (owns(viewer, ch?.ownerPlayerId)) return true;
   }
   if (c.tokenId) {
     const t = getOne(ctx.db, 'tokens', toToken, c.tokenId, advId);
-    if (t?.ownerPlayerId === playerId) return true;
+    if (owns(viewer, t?.ownerPlayerId)) return true;
   }
   return false;
 }
@@ -396,8 +398,7 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
   // Erst alles prüfen, dann würfeln: kein halber Wurf bei Ablehnung.
   // Spieler würfeln nur einmal; Neuwurf bleibt der Spielleitung vorbehalten.
   if (v.role === 'player') {
-    for (const c of targets)
-      if (c.hidden || c.initiative !== null || !ownedBy(ctx, c, v.playerId)) deny();
+    for (const c of targets) if (c.hidden || c.initiative !== null || !ownedBy(ctx, c, v)) deny();
   }
   let next = combat;
   const secret = (c: Combatant) => ctx.rooms.combatantSecret(ctx.adv.id, c);
@@ -641,7 +642,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       if (!combat.active) throw new ActionError('noCombat');
       if (v.role === 'player') {
         const cur = combat.combatants.find((c) => c.id === combat.currentId);
-        if (!cur || cur.hidden || !ownedBy(ctx, cur, v.playerId)) deny();
+        if (!cur || cur.hidden || !ownedBy(ctx, cur, v)) deny();
       }
       const fallen: SkipTurn = (c) => fallenNpc(ctx, c);
       // Zugende: Rettungswürfe gegen Zustände wiederholen, dann Zauberflächen (neue Zustände
@@ -664,7 +665,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
     case 'combat.delay': {
       if (!combat.active) throw new ActionError('noCombat');
       const cur = combat.combatants.find((c) => c.id === combat.currentId);
-      if (v.role === 'player' && (!cur || cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
+      if (v.role === 'player' && (!cur || cur.hidden || !ownedBy(ctx, cur, v))) deny();
       if (!combat.delayTurns) throw new ActionError('delayOff');
       const begun = v.role === 'player' ? turnMembers(combat).find(turnBegun) : undefined;
       if (begun) throw new ActionError('delayBegun', { name: begun.name });
@@ -705,7 +706,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       if (!combat.active) throw new ActionError('noCombat');
       const cur = combat.combatants.find((c) => c.id === combat.currentId);
       if (!cur) throw new ActionError('notFound', { what: 'combatant' });
-      if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
+      if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v))) deny();
       if (msg.on === !!cur.dash) return;
       save(ctx, dashed(ctx, combat, cur, msg.on));
       return;
@@ -714,7 +715,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       if (!combat.active) throw new ActionError('noCombat');
       const cur = combat.combatants.find((c) => c.id === combat.currentId);
       if (!cur) throw new ActionError('notFound', { what: 'combatant' });
-      if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
+      if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v))) deny();
       save(ctx, standardAction(ctx, combat, cur, msg));
       return;
     }
@@ -729,7 +730,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
         throw new ActionError(msg.maneuver === 'release' ? 'notGrappling' : 'notFound', {
           what: 'combatant',
         });
-      if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
+      if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v))) deny();
       const pushes: Push[] = [];
       save(
         ctx,
@@ -742,7 +743,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       if (!combat.active) throw new ActionError('noCombat');
       const c = find(combat, msg.id);
       // Spieler: nur eigene Einträge und nur verbrauchen (nicht zurückholen).
-      if (v.role === 'player' && (c.hidden || !msg.used || !ownedBy(ctx, c, v.playerId))) deny();
+      if (v.role === 'player' && (c.hidden || !msg.used || !ownedBy(ctx, c, v))) deny();
       save(ctx, setEconomy(combat, c, msg.slot, msg.used));
       return;
     }

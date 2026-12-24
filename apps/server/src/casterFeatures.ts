@@ -51,6 +51,7 @@ import { appliedDamage } from './reroll';
 import { sanctify } from './sacredWeapon';
 import { GM_SERVER, castSpell, npcTargets, rollSaves, type RolledSaves } from './save';
 import { sceneTokens, visibilityContext, visibleEntity, visibleMessage } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Klassenmerkmale der Zauberwirkenden (Regeln: shared/caster-features.ts, monk.ts): Ki-Aktionen,
@@ -420,7 +421,7 @@ function empowerSave(ctx: CasterCtx, msg: Message): void {
   const offer = msg.save?.empower;
   if (!msg.save || !offer || !msg.roll) return gone();
   const isGm = ctx.viewer.role === 'gm';
-  if (ctx.viewer.role !== 'gm' && offer.owner !== ctx.viewer.playerId)
+  if (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, offer.owner))
     throw new ActionError('forbidden');
   if (msg.reactions?.countered?.ok || (!isGm && offer.turn !== turnKey(ctx.combat))) gone();
   if (appliedDamage(ctx, msg.id).length) throw new ActionError('featureDamage');

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { isOnTurn, turnUnits, type Combatant, type Token } from '@vtt/shared';
 import { ConditionChip } from './ConditionChip';
 import { addTokensToCombat } from '../lib/combatEntries';
@@ -30,6 +31,7 @@ import { CrawlPanel } from './CrawlPanel';
 import { EncountersPanel } from './EncountersPanel';
 import { RewardDialog } from './RewardDialog';
 import { rewardDraft, type RewardDraft } from '../lib/rewards';
+import { tokenSitsOut } from '../lib/standIn';
 
 const MAX_EFFECT_ROUNDS = 100;
 
@@ -312,7 +314,10 @@ function newCombatTokens(s: GameState): Token[] {
   const selected = new Set(s.selectedTokenIds);
   return Object.values(s.tokens).filter(
     (tok) =>
-      tok.sceneId === sceneId && !inCombat.has(tok.id) && (!selected.size || selected.has(tok.id)),
+      tok.sceneId === sceneId &&
+      !inCombat.has(tok.id) &&
+      // Heute Abwesende nur mit ausdrücklicher Auswahl.
+      (selected.size ? selected.has(tok.id) : !tokenSitsOut(s, tok)),
   );
 }
 
@@ -321,6 +326,11 @@ const addSceneTokens = (s: GameState): void =>
     s,
     newCombatTokens(s).map((tok) => tok.id),
   );
+
+const combatantOwner = (s: GameState, c: Combatant) => ({
+  ownerPlayerId: (c.tokenId && s.tokens[c.tokenId]?.ownerPlayerId) || null,
+  characterId: c.characterId ?? (c.tokenId ? (s.tokens[c.tokenId]?.characterId ?? null) : null),
+});
 
 export function CombatPanel() {
   const combat = useGame((s) => s.combat);
@@ -333,7 +343,13 @@ export function CombatPanel() {
   const selectedNew = useGame((s) =>
     s.selectedTokenIds.length ? newCombatTokens(s).length : null,
   );
-  const missing = combat.combatants.filter((c) => c.initiative === null).map((c) => c.id);
+  const missing = useGame(
+    useShallow((s) =>
+      s.combat.combatants
+        .filter((c) => c.initiative === null && !tokenSitsOut(s, combatantOwner(s, c)))
+        .map((c) => c.id),
+    ),
+  );
   const [reward, setReward] = useState<RewardDraft | null>(null);
 
   const actions = isGm ? (

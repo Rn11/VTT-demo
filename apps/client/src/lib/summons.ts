@@ -1,5 +1,6 @@
 import { builtinEntry, type Character, type SummonKey, type Token } from '@vtt/shared';
 import { entryName } from './compendium';
+import { realOwner } from './standIn';
 
 /** Name einer Gestalt (eingebauter Eintrag) in der Sprache der Oberfläche. */
 export function formName(id: string): string {
@@ -20,7 +21,7 @@ export function summonsOf(tokens: Record<string, Token>, c: Character, key: Summ
     (t) =>
       t.summon?.key === key &&
       (t.summon.caster === c.id ||
-        (t.summon.caster === null && !!c.ownerPlayerId && t.ownerPlayerId === c.ownerPlayerId)),
+        (t.summon.caster === null && !!c.ownerPlayerId && realOwner(t) === realOwner(c))),
   );
 }
 

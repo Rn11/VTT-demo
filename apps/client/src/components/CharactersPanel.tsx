@@ -66,6 +66,8 @@ import { DamageTypeSelect } from './DamageType';
 import { SheetConditions } from './SheetConditions';
 import { mapCenter } from './MapView';
 import { freeTokenSpot } from '../lib/tokenPlacement';
+import { realOwner } from '../lib/standIn';
+import { StandInNote } from './StandIn';
 
 type Value = string | number | boolean;
 
@@ -334,6 +336,7 @@ export function Sheet({ c }: { c: Character }) {
       {editingTemplate && (
         <TemplateDialog templateId={c.templateId} onClose={() => setEditingTemplate(false)} />
       )}
+      <StandInNote c={c} />
       <SheetTransfer c={c} editable={editable} />
       <SheetForm key={c.id} c={c} editable={editable} />
       {!c.form && <LevelUpPanel c={c} editable={editable} />}
@@ -754,7 +757,8 @@ export function CharactersPanel() {
                 <strong>{c.name}</strong>
                 <div className="muted small">
                   {sheetText(getTemplate(c.templateId).name)} ·{' '}
-                  {c.ownerPlayerId ? (players[c.ownerPlayerId]?.name ?? '?') : t('npc')}
+                  {c.ownerPlayerId ? (players[realOwner(c)!]?.name ?? '?') : t('npc')}
+                  {c.standInFor && ` · ${t('standInCovered')}`}
                 </div>
               </div>
               {isGm && (

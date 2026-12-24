@@ -5,6 +5,7 @@ import { useGame } from '../lib/store';
 import { tokenRing } from '../lib/tokenRing';
 import { t } from '../i18n';
 import { CropDialog, type CropSource } from './CropDialog';
+import { realOwner } from '../lib/standIn';
 
 const NPC_RING = '#8a7a5c';
 
@@ -19,9 +20,7 @@ export function PortraitThumb({ c }: { c: Character }) {
 export function SheetPortrait({ c, editable }: { c: Character; editable: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const adventureId = useGame((s) => s.adventure?.id);
-  const ownerColor = useGame((s) =>
-    c.ownerPlayerId ? (s.players[c.ownerPlayerId]?.color ?? null) : null,
-  );
+  const ownerColor = useGame((s) => s.players[realOwner(c) ?? '']?.color ?? null);
   const [source, setSource] = useState<CropSource | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

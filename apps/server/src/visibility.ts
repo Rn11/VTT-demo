@@ -72,6 +72,7 @@ import type { Db } from './db';
 import { toAdventure, toToken } from './repo';
 import { calendarRefs, questRefs, NO_REFS, refFilter, refNames, type RefFilter } from './refs';
 import { playerSight, tokenUnderFogVisible, type PlayerSight } from './sight';
+import { actingEyes, asOwn, owns } from './standIn';
 
 /**
  * Figuren der SL: besondere Sinne bleiben ihr Wissen. Die der Spielerfiguren kennen alle am Tisch
@@ -97,6 +98,8 @@ export type Viewer =
       name: string;
       /** Zuschauer: sieht durch alle Spielerfiguren, darf nichts ändern. */
       spectator?: boolean;
+      /** Vertretung: für diese Spieler spielt er mit (standIn.ts); Rechte nur über `owns` prüfen. */
+      standsFor?: readonly string[];
       /** Spielleitung schaut durch die Augen dieses Spielers: gleicher Filter, nur lesen. */
       preview?: boolean;
       /** Spieleransicht einer zweiten Spielleitung: endet mit deren Zugang. */
@@ -106,7 +109,7 @@ export type Viewer =
 type PlayerViewer = Extract<Viewer, { role: 'player' }>;
 
 /** Wessen Figuren entscheiden, was dieser Betrachter sieht (Zuschauer: alle Spielerfiguren). */
-export const eyesOf = (v: PlayerViewer): string => (v.spectator ? GROUP_EYES : v.playerId);
+export const eyesOf = (v: PlayerViewer): string => (v.spectator ? GROUP_EYES : actingEyes(v));
 
 export interface VisibilityContext {
   /** Szene, die dieser Spieler gerade sieht (aktive Szene oder eigene bei aufgeteilter Gruppe). */
@@ -263,7 +266,7 @@ function rideSpeed(
   ctx: VisibilityContext,
 ): Pick<Token, 'rideSpeed'> {
   if (!t.characterId) return {};
-  const mine = (r: Token) => r.ownerPlayerId === viewer.playerId && !r.hidden;
+  const mine = (r: Token) => owns(viewer, r.ownerPlayerId) && !r.hidden;
   if (!ctx.riders(viewer.playerId, t).some(mine)) return {};
   const sheet = ctx.sheet(t.characterId);
   const base = speedFromValues(sheet?.values, t.conditions, armorSpeedPenalty(sheet));
@@ -326,12 +329,14 @@ export function visibleEntity<K extends EntityKind>(
       const mood = EMPTY_MOOD;
       // Zauberflächen: verdeckte, fremde im Nebel und Wirkungswerte bleiben SL-Wissen.
       const fog = ctx.fogOf(viewer.playerId);
-      const areas = publicAreas(sc.areas).filter(
-        (a) =>
-          (a.authorId !== 'gm' && seesThrough(a.authorId, eyesOf(viewer))) ||
-          !fog ||
-          circleRevealed(fog, fixedCircle(a, sc), sc.gridSize),
-      );
+      const areas = publicAreas(sc.areas)
+        .filter(
+          (a) =>
+            (a.authorId !== 'gm' && seesThrough(a.authorId, eyesOf(viewer))) ||
+            !fog ||
+            circleRevealed(fog, fixedCircle(a, sc), sc.gridSize),
+        )
+        .map((a) => (owns(viewer, a.authorId) ? { ...a, authorId: viewer.playerId } : a));
       // Geheimtüren kommen als Wand an, Schlösser gar nicht.
       const walls = playerWalls(sc.walls, sc.doors);
       const doors = playerDoors(sc.doors);
@@ -382,7 +387,7 @@ export function visibleEntity<K extends EntityKind>(
         own &&
         !viewer.spectator &&
         t.characterId &&
-        ctx.sheet(t.characterId)?.ownerPlayerId === viewer.playerId
+        owns(viewer, ctx.sheet(t.characterId)?.ownerPlayerId)
           ? t.characterId
           : null;
       const shown = {
@@ -396,7 +401,7 @@ export function visibleEntity<K extends EntityKind>(
           ? shown
           : { ...shown, hp: null, hpMax: null, hpTemp: null };
       // Name, Bild, Zustand, RK und Abwehr von Gegnern nur, soweit freigegeben.
-      return knownToken(t, open, ctx.sheet) as EntityMap[K];
+      return asOwn(viewer, knownToken(t, open, ctx.sheet)) as EntityMap[K];
     }
     case 'handout': {
       const h = item as EntityMap['handout'];
@@ -414,7 +419,7 @@ export function visibleEntity<K extends EntityKind>(
     case 'character': {
       const { folder: _folder, sort: _sort, ...sheet } = item as EntityMap['character'];
       return sheet.ownerPlayerId
-        ? ({ ...sheet, items: sheet.items.map(publicItem) } as EntityMap[K])
+        ? (asOwn(viewer, { ...sheet, items: sheet.items.map(publicItem) }) as EntityMap[K])
         : null;
     }
     case 'asset':
@@ -454,7 +459,7 @@ function visibleReactions(viewer: Extract<Viewer, { role: 'player' }>, m: Messag
   const r = m.reactions;
   if (!r) return m;
   const { level, ...rest } = r;
-  const offers = r.offers.filter((o) => o.owner === viewer.playerId);
+  const offers = r.offers.filter((o) => owns(viewer, o.owner));
   const mine = m.authorId === viewer.playerId;
   return { ...m, reactions: { ...rest, offers, ...(mine && level ? { level } : {}) } };
 }
@@ -465,7 +470,7 @@ function visibleHp(
   { targets, source, undo, ...log }: HpLog,
   mine: boolean,
 ): HpLog | null {
-  const own = (owner: string | undefined) => owner === viewer.playerId && !viewer.spectator;
+  const own = (owner: string | undefined) => owns(viewer, owner) && !viewer.spectator;
   const shown = targets
     // Aus einem Heilwurf (`source`) können auch Verbündete stammen: Deren TP bleiben verdeckt.
     .filter((x) => (mine && !source) || x.open || own(x.owner))
@@ -477,9 +482,9 @@ function visibleHp(
 /** Heilung: Spieler lesen nur Ziele, die sie sehen, und erfahren, wen sie selbst heilen dürfen. */
 function visibleHeal(viewer: PlayerViewer, heal: HealResult, mine: boolean): HealResult {
   const may = ({ ally, owner }: HealTarget) =>
-    !viewer.spectator && ((mine && !!ally) || (!!owner && owner === viewer.playerId));
+    !viewer.spectator && ((mine && !!ally) || owns(viewer, owner));
   const targets = heal.targets
-    .filter((x) => mine || !x.secret || x.owner === viewer.playerId)
+    .filter((x) => mine || !x.secret || owns(viewer, x.owner))
     .map((x) => {
       const { ally: _a, owner: _o, secret: _s, far, ...open } = x;
       // Der Abstand verriete anderen, wo der Wirkende steht.
@@ -521,7 +526,7 @@ function hideForeign(viewer: PlayerViewer, m: Message): Message {
 
 /** Wem das Ziel gehört, erfährt nur dieser Spieler selbst (sein Handy zeigt dann die eigene Abwehr). */
 const ownTarget = (viewer: PlayerViewer, owner: string | undefined): { owner?: string } =>
-  owner && owner === viewer.playerId ? { owner } : {};
+  owns(viewer, owner) ? { owner: viewer.playerId } : {};
 
 /** Prozentangriff für Spieler: Werte von SL-Figuren fehlen, ein verdecktes Ziel bleibt ganz geheim. */
 function visibleDuel(viewer: PlayerViewer, stored: AttackDuel, hideTarget: boolean): AttackDuel {
@@ -555,7 +560,7 @@ function visibleFeatures(
   viewer: PlayerViewer,
   { features, extras }: { [K in 'features' | 'extras']: AttackResult[K] | undefined },
 ): Pick<AttackResult, 'features' | 'extras'> {
-  const mine = !!features?.owner && features.owner === viewer.playerId;
+  const mine = owns(viewer, features?.owner);
   // Der Zug verriete, welche verdeckte Figur gerade handelt.
   const { turn: _t, ...open } = features ?? { as: '', owner: null };
   return {
@@ -599,9 +604,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
   const mine = m.authorId === viewer.playerId;
   if (m.attack) {
     // Wer angegriffen wird, muss sich auch im Dunkeln wehren können.
-    const attacked =
-      !!viewer.playerId &&
-      (m.attack.duel?.owner === viewer.playerId || m.attack.mb?.owner === viewer.playerId);
+    const attacked = owns(viewer, m.attack.duel?.owner) || owns(viewer, m.attack.mb?.owner);
     // Die Rüstung eines Spielercharakters ist kein Geheimnis.
     const openArmor = !!m.attack.mb && !m.attack.mb.gmDefender;
     // Sein Ziel kennt der Werfer selbst; wer ihn aus dem Dunkeln festhält, bleibt geheim.
@@ -660,7 +663,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     const { empower, ...save } = m.save;
     // Angebot nur für den Wirker; der Zug verriete, welche verdeckte Figur gerade handelt.
     const { turn: _t, ...offer } = empower ?? { as: '', owner: null };
-    const own = !!offer.owner && offer.owner === viewer.playerId;
+    const own = owns(viewer, offer.owner);
     return { ...m, save: { ...save, ...(own ? { empower: offer } : {}), targets } };
   }
   if (m.heal) return { ...m, heal: visibleHeal(viewer, m.heal, mine) };
@@ -818,7 +821,7 @@ function meFor(viewer: Viewer): Me {
     };
   return {
     role: 'player',
-    playerId: eyesOf(viewer),
+    playerId: viewer.spectator ? GROUP_EYES : viewer.playerId,
     name: viewer.name,
     ...(viewer.spectator ? { spectator: true as const } : {}),
     ...(viewer.preview ? { preview: viewer.playerId } : {}),
@@ -952,7 +955,11 @@ export function visibleOffers(
   const owners = new Map(characters.map((c) => [c.id, c.ownerPlayerId]));
   // Fehlt einer der beiden (gelöscht, jetzt NSC), gilt das Angebot nicht mehr.
   const open = offers.filter((o) => owners.get(o.fromId) && owners.get(o.toId));
-  return offersFor(open, viewer.playerId, (id) => owners.get(id) ?? null).map(publicGoods);
+  const ownerOf = (id: string) => {
+    const owner = owners.get(id) ?? null;
+    return owns(viewer, owner) ? viewer.playerId : owner;
+  };
+  return offersFor(open, viewer.playerId, ownerOf).map(publicGoods);
 }
 
 /** Beschwörung für Spieler: wer sie gewirkt hat, bleibt SL-Wissen. */

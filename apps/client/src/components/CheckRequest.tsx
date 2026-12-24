@@ -11,6 +11,7 @@ import {
   macroLabel,
   validSanityLoss,
   STRESS_KINDS,
+  type Character,
   type Macro,
   type StressKind,
 } from '@vtt/shared';
@@ -19,6 +20,7 @@ import { checkSheets, requestCheck } from '../lib/check';
 import { macroDragProps } from '../lib/macroDrag';
 import { sheetText, t } from '../i18n';
 import { TensSelect } from './PercentRoll';
+import { sheetSitsOut } from '../lib/standIn';
 
 /** Standardfeld je Vorlage (Wahrnehmung in D&D, sonst erstes Würfelfeld). */
 const DEFAULT_FIELD: Record<string, string> = { dnd5e: 'perception' };
@@ -38,10 +40,11 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
   // Feld einer eigenen Vorlage inzwischen gelöscht oder ohne Wurf: erstes nehmen.
   const field = checkField(templateId, chosenField) ? chosenField : firstField;
   const candidates = sheets.filter((c) => c.templateId === templateId);
-  // Standard: alle Spielercharaktere (Begleiter nicht).
-  const [picked, setPicked] = useState<string[]>(() =>
-    candidates.filter((c) => c.ownerPlayerId && !c.companionOf).map((c) => c.id),
-  );
+  // Standard: alle Spielercharaktere (Begleiter und heute Abwesende nicht).
+  const players = useGame((s) => s.players);
+  const isUsual = (c: Character) =>
+    !!c.ownerPlayerId && !c.companionOf && !sheetSitsOut({ players }, c);
+  const [picked, setPicked] = useState<string[]>(() => candidates.filter(isUsual).map((c) => c.id));
   const [dc, setDc] = useState('');
   const [dcHidden, setDcHidden] = useState(false);
   const [blind, setBlind] = useState(false);
@@ -74,7 +77,7 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
           .find((f) => f.roll)?.key ??
         '',
     );
-    setPicked(next.filter((c) => c.ownerPlayerId && !c.companionOf).map((c) => c.id));
+    setPicked(next.filter(isUsual).map((c) => c.id));
   };
   const toggle = (id: string) =>
     setPicked((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
@@ -99,7 +102,7 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
   const asMacro = (): Macro | null => {
     if (!ready) return null;
     const { characterIds, ...rest } = request;
-    const usual = candidates.filter((c) => c.ownerPlayerId && !c.companionOf);
+    const usual = candidates.filter(isUsual);
     const everyone = usual.length === chosen.length && usual.every((c) => chosen.includes(c.id));
     const name = sheetText(checkField(templateId, field)?.label ?? field);
     return {
@@ -206,6 +209,7 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
             <input type="checkbox" checked={picked.includes(c.id)} onChange={() => toggle(c.id)} />{' '}
             {c.name}
             {!c.ownerPlayerId && <span className="muted"> ({t('checkNpc')})</span>}
+            {sheetSitsOut({ players }, c) && <span className="muted"> ({t('standInOut')})</span>}
           </label>
         ))}
       </fieldset>

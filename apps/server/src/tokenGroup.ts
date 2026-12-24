@@ -15,6 +15,7 @@ import { linkedTokens } from './hplink';
 import { linkCarriers, resendRiders, ridersOn } from './carry';
 import { turnOf } from './movement';
 import { ActionError } from './actions';
+import { actingEyes } from './standIn';
 
 /** Mehrere Figuren gemeinsam: Formation verschieben, Kopien einfügen. */
 
@@ -52,7 +53,7 @@ export function moveMany(ctx: GroupCtx, moves: Moves, moveOne: (m: Moves[number]
   if (group.some(({ t }) => t.sceneId !== sc.id)) throw new ActionError('forbidden');
 
   if (conn.viewer.role === 'player') {
-    const { playerId } = conn.viewer;
+    const playerId = actingEyes(conn.viewer);
     const mayMove = (t: Token) => playerMoves(t, playerId, sc.gridSize, () => ridersOn(lookup, t));
     if (sc.id !== adv.activeSceneId || !group.every(({ t }) => mayMove(t)))
       throw new ActionError('forbidden');

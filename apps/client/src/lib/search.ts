@@ -6,6 +6,7 @@ import { plainText } from './markdown';
 import { RULE_GROUP_LABEL, rulesFor, rulesSystem } from './rules';
 import { QUEST_LABEL } from './sessionPlan';
 import type { GameState } from './store';
+import { realOwner } from './standIn';
 
 /** Höchstens so viele Treffer zeigen, davon Kompendium und Regelhilfe. */
 const HIT_LIMIT = 40;
@@ -152,7 +153,7 @@ function ownDocs(s: SearchState): Doc[] {
       icon: 'shield',
       extra: [
         sheetText(getTemplate(c.templateId).name),
-        c.ownerPlayerId ? (s.players[c.ownerPlayerId]?.name ?? '') : '',
+        s.players[realOwner(c) ?? '']?.name ?? '',
         c.folder ?? '',
       ]
         .filter(Boolean)

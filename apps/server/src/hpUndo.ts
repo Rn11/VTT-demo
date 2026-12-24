@@ -30,6 +30,7 @@ import { chainPatch, diffJson, revertJson, type Patch } from './jsonPatch';
 import { getOne, parseJson, toCharacter, toMessage, toScene, toToken } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Schaden und Heilung zurücknehmen: `token.hpDelta` merkt sich zu seinem Protokolleintrag, was
@@ -452,14 +453,14 @@ function mayUndo(ctx: ConditionCtx, viewer: Viewer, m: Message, log: HpLog): boo
   if (m.authorId !== viewer.playerId) return false;
   return log.targets.every(({ tokenId }) => {
     const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
-    if (t?.ownerPlayerId === viewer.playerId) return true;
+    if (owns(viewer, t?.ownerPlayerId)) return true;
     // Heilung aus dem eigenen Wurf: auch an Verbündeten.
     if (t && log.source && isAlly(ctx, t)) return true;
     // Bogen ohne Figur steht mit seiner eigenen ID im Protokoll.
     const sheet = t ? t.characterId : tokenId;
     const c = sheet ? getOne(ctx.db, 'characters', toCharacter, sheet, ctx.advId) : null;
     if (!t && !c) return true;
-    return !!c && c.ownerPlayerId === viewer.playerId;
+    return !!c && owns(viewer, c.ownerPlayerId);
   });
 }
 
