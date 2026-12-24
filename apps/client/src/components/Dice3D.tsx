@@ -11,7 +11,6 @@ import {
   useQuality,
   type QualitySetting,
 } from '../lib/quality';
-import { useGmDice } from '../lib/handDice';
 import { DICE_SIZE_DEFAULT, DICE_STYLES, type DiceStyle } from '../lib/diceOptions';
 import { diceHits, useSfx } from '../lib/sfx';
 import { Icon } from './Icon';
@@ -139,25 +138,12 @@ export function Dice3DToggle() {
   const spellFx = useSpellFx();
   const sfx = useSfx();
   const quality = useQuality();
-  const gmDice = useGmDice();
-  const isGm = useGame((s) => s.me?.role === 'gm');
   return (
     <details className="dice-options">
       <summary title={t('diceOptions')}>
         <Icon name="dice" /> {t('diceOptions')}
       </summary>
       <div className="dice-options-panel">
-        {isGm && (
-          <label className="check" title={t('gmDiceHint')}>
-            <input
-              type="checkbox"
-              checked={gmDice.on}
-              onChange={(e) => gmDice.set(e.target.checked)}
-              data-testid="gm-dice"
-            />{' '}
-            {t('gmDice')}
-          </label>
-        )}
         <label className="check" title={t('dice3dHint')}>
           <input type="checkbox" checked={on} onChange={toggle} /> {t('dice3dHint')}
         </label>

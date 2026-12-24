@@ -137,6 +137,8 @@ export function declareManeuver(ctx: DuelCtx, msg: ManeuverMessage): void {
   if (smaller === null) throw new ActionError('percentTooStrong');
   announce(ctx, {
     ...a,
+    // Die Frage lässt sich abbrechen und verriete sonst umsonst, wie groß das Ziel ist.
+    askSteps: clampSteps(near.steps + own.steps),
     situation: {
       steps: clampSteps(near.steps + own.steps - smaller),
       reasons: [...near.reasons, ...own.reasons, ...(smaller ? ['stronger' as const] : [])],

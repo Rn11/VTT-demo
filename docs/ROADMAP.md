@@ -1038,7 +1038,7 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      eigenen Würfe ein, je Wurf abwählbar. Mit `security-reviewer`. (offen aus #206) `WÜ` `AN`
      Umgesetzt: Bei angesagten Angriffen trägt der Angreifer Wurf und Schaden gleich ein; sie bleiben bis zur Verteidigung auf dem Server,
      auch vor der SL. Stabilität fragt beide Verluste, es zählt einer. Dazu Hinterhältiger Angriff, Niederstrecken und der zweite Angriff
-     durch Spalten. Die SL schaltet es je Gerät unter „Würfel & Effekte“ ein. Offen: Wiederwürfe, Forcieren, Folgewürfe (Intelligenz,
+     durch Spalten. Die SL schaltet es je Gerät im Protokoll ein. Offen: Wiederwürfe, Forcieren, Folgewürfe (Intelligenz,
      Konstitution), Reaktionen und Trefferwürfel.
 225. **[+] Reichweite im Nahkampf:** Gelegenheitsangriffe erkennen 3 m und mehr (Peitsche, Stangenwaffen, große Monster), gemessen ab der
      verlassenen Reichweite des einzelnen Angriffs; die Reichweite zeigt sich dezent beim Ziehen der Figur, für Spieler nur die eigene.

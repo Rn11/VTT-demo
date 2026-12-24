@@ -266,6 +266,8 @@ export interface Attack {
   /** Ziel (bzw. Angreifer) für Spieler unsichtbar. */
   secret: (t: Token) => boolean;
   situation: Situation;
+  /** Schritte für die Frage nach echten Würfeln, wenn `situation` Geheimes enthält (Statur). */
+  askSteps?: number;
   sceneId: string | null;
   author?: Pick<Message, 'authorId' | 'authorName'>;
 }
@@ -443,9 +445,13 @@ export function askAttack(ctx: DuelCtx, a: Attack): HandThrow[] | null {
   const place = placeOf(ctx.combat(), [a.target]);
   const damage = shotDamage(a);
   const { rolls } = firePlan(a.fire, a.weapon.attack.value);
+  const known: Attack = {
+    ...a,
+    situation: { ...a.situation, steps: a.askSteps ?? a.situation.steps },
+  };
   const covered = !a.weapon.attack.melee && place?.dive === 'ok';
   const parts = Array.from({ length: rolls }, (_, i): HandPart[] => [
-    { part: 'attack', expression: shotPlan(a, i, place, covered).expression },
+    { part: 'attack', expression: shotPlan(known, i, place, covered).expression },
     ...(damage ? [{ part: 'damage' as const, expression: damage }] : []),
   ]);
   return ctx.hand.take(parts.flat(), a.sheet.name);

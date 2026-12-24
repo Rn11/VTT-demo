@@ -6,6 +6,7 @@ import {
   handForm,
   isLoss,
   partLabel,
+  useGmDice,
   type DiceAsk,
   type HandInput,
 } from '../lib/handDice';
@@ -178,5 +179,17 @@ export function HandDiceDialog() {
     <Modal title={askTitle(ask, actor)} onClose={() => closeAsk(ask)}>
       <AskForm key={JSON.stringify(ask.msg)} ask={ask} />
     </Modal>
+  );
+}
+
+/** Schalter der Spielleitung: eigene Würfe eintragen (nur dieses Gerät). */
+export function GmDiceToggle() {
+  const { on, set } = useGmDice();
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  if (!isGm) return null;
+  return (
+    <label className="check" title={t('gmDiceHint')}>
+      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /> {t('gmDice')}
+    </label>
   );
 }
