@@ -30,9 +30,9 @@ test('Personen und Orte: vorbereiten, aufdecken, gemeinsam anmerken', async ({ b
     await form.getByLabel('Art').selectOption({ label: kind });
     await form.getByLabel('Name', { exact: true }).fill(name);
     await form.getByLabel('Ein Satz für alle').fill(line);
-    if (place) await form.getByLabel('Ort', { exact: true }).selectOption({ label: place });
+    if (place) await form.getByRole('combobox', { name: 'Ort', exact: true }).selectOption({ label: place });
     await form.getByRole('textbox', { name: 'Nur für die Spielleitung' }).fill('Ist ein Vampir.');
-    await form.getByRole('button', { name: 'Erstellen' }).click();
+    await form.getByRole('button', { name: 'Anlegen' }).click();
     await expect(form).toHaveCount(0);
   };
   await create('Ort', 'Schloss Orlok', 'Hoch über dem Pass.');
@@ -50,7 +50,7 @@ test('Personen und Orte: vorbereiten, aufdecken, gemeinsam anmerken', async ({ b
   const tab = player.getByRole('tab', { name: 'Tagebuch' });
   await expect(tab.locator('.badge')).toHaveText('1');
   await tab.click();
-  await expect(player.getByTestId('lore')).toContainText('Neu');
+  await expect(player.getByTestId('lore')).toContainText('neu');
   await player.getByRole('button', { name: 'Graf Orlok' }).click();
   const view = player.getByTestId('lore-view');
   await expect(view).toContainText('Blass und höflich.');
@@ -84,7 +84,7 @@ test('Personen und Orte: aus dem Handout übernehmen', async ({ browser }) => {
   await gm.getByRole('tab', { name: 'Handouts' }).click();
   await gm.getByRole('button', { name: 'Neues Handout' }).click();
   await gm.getByLabel('Titel').fill('Schloss Orlok');
-  await gm.getByRole('button', { name: 'Erstellen' }).click();
+  await gm.getByRole('button', { name: 'Anlegen' }).click();
 
   await gm.getByRole('button', { name: 'Ins Verzeichnis' }).click();
   const form = gm.getByRole('dialog');
@@ -94,7 +94,7 @@ test('Personen und Orte: aus dem Handout übernehmen', async ({ browser }) => {
   await expect(reveal).not.toBeChecked();
   await reveal.check();
   await form.getByLabel('Art').selectOption({ label: 'Ort' });
-  await form.getByRole('button', { name: 'Erstellen' }).click();
+  await form.getByRole('button', { name: 'Anlegen' }).click();
   await gm.getByRole('button', { name: 'Im Verzeichnis' }).click();
   await expect(gm.getByTestId('lore-view')).toContainText('Ort');
   await expect(gm.getByRole('checkbox', { name: 'Für die Spieler aufgedeckt' })).toBeChecked();
