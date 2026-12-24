@@ -41,6 +41,7 @@ import { shownSceneId, useGame, type AreaDraft, type GameState } from '../lib/st
 import { useAllowed } from '../lib/rights';
 import { send } from '../lib/socket';
 import { emptyHint, slotLabel } from '../lib/uses';
+import { useCastHidden } from '../lib/castHidden';
 import { t, type TextKey } from '../i18n';
 
 interface Props {
@@ -49,6 +50,10 @@ interface Props {
   editable: boolean;
   use?: ItemUse;
   usable?: boolean;
+  /** Verdeckt wirken; fehlt = nur, wenn die Figur selbst verborgen ist. */
+  hidden?: boolean;
+  /** Zugeklappt beginnen (Kampfleiste). */
+  folded?: boolean;
 }
 
 interface Options {
@@ -159,7 +164,8 @@ const activeAreas = (s: GameState, c: Character, name: string): SpellArea[] =>
     .filter((a) => a.caster === c.id && spellBaseName(a.name) === spellBaseName(name));
 
 /** Bleibende Zauberfläche oder Aura aus dem Bogen wirken und beenden. */
-export function SheetArea({ c, it, editable, use, usable = true }: Props) {
+export function SheetArea({ c, it, editable, use, usable = true, hidden, folded = false }: Props) {
+  const secret = useCastHidden(c, hidden);
   const preset = it.kind === 'ability' ? areaForSpell(it.name) : null;
   const [own, setOwn] = useState<Partial<Options>>({});
   const active = useGame(useShallow((s) => (editable ? activeAreas(s, c, it.name) : [])));
@@ -170,7 +176,7 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
   if (!preset && !it.save) return null;
   // Ohne Recht „Zauberflächen“ nur noch laufende beenden.
   if (!mayDraw && active.length === 0) return null;
-  const o = { ...optionsOf(preset, use?.slot), ...own };
+  const o = { ...optionsOf(preset, use?.slot), hidden: secret, ...own };
   const set = (p: Partial<Options>) => setOwn({ ...own, ...p });
   const wall = !o.aura && isWallShape(o.shape);
   /** Wind wirken Spieler nur mit einem Windzauber (der Server prüft Form und Größe). */
@@ -232,7 +238,7 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
     Math.min(max, Math.max(min, Number(v) || min));
 
   return (
-    <details className="sheet-spell" open={!!preset} data-testid={`area-${it.name}`}>
+    <details className="sheet-spell" open={!!preset && !folded} data-testid={`area-${it.name}`}>
       <summary className="small">⭕ {t('areaTitle')}</summary>
       <div className="row sheet-weapon">
         <select

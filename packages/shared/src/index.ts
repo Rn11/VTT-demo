@@ -171,5 +171,6 @@ export * from './languages';
 export * from './speech';
 export * from './library';
 export * from './catalog';
+export * from './monster-spells';
 export * from './standIn';
 export * from './version';

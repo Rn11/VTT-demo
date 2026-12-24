@@ -993,7 +993,7 @@ const MONSTERS: CompendiumEntry[] = [
     traits: [
       tr(
         'Zauberwirken',
-        'Stufe 9, Zauber-SG 14, +6 auf Zauberangriffe. Z. B. Feuerpfeil, Magierrüstung, Magisches Geschoss, Schild, Nebelschritt, Feuerball, Gegenzauber, Eissturm, Kältekegel.',
+        'Stufe 9, Zauber-SG 14, +6 auf Zauberangriffe. Zaubertricks: Feuerpfeil, Licht, Magierhand, Taschenspielerei. Grad 1 (4): Magie entdecken, Magierrüstung, Magisches Geschoss, Schild. Grad 2 (3): Nebelschritt, Einflüsterung. Grad 3 (3): Gegenzauber, Feuerball, Fliegen. Grad 4 (3): Mächtige Unsichtbarkeit, Eissturm. Grad 5 (1): Kältekegel.',
       ),
     ],
     actions: [

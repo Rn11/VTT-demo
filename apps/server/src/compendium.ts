@@ -10,6 +10,9 @@ import {
   localizeEntry,
   addEntryToItems,
   addToItems,
+  addMonsterSpells,
+  monsterSpells,
+  sheetSpells,
   spellScroll,
   SHEET_ITEMS_MAX,
   type ClientMessage,
@@ -83,20 +86,33 @@ function numberedName(db: Db, advId: string, base: string): string {
 const withHpMax = (system: string, values: Record<string, string | number>) =>
   percentSystem(system) && values['hp'] !== undefined ? { hpMax: values['hp'], ...values } : values;
 
-/** Bogen (Vorlage, Werte, Schnellwürfe, Größe) für ein Monster oder eine Kreatur. */
-function spawnSheet(e: CompendiumEntry, lang: 'de' | 'en') {
-  if (e.monster)
+/** Eigene Einträge der SL: Ihre Zauber gehen den eingebauten vor. */
+function customEntries(db: Db, advId: string): CompendiumEntry[] {
+  const rows = db.prepare('SELECT * FROM compendium WHERE adventure_id = ?').all(advId);
+  return (rows as Record<string, unknown>[]).map(toCompendium);
+}
+
+/** Bogen (Vorlage, Werte, Zauber, Schnellwürfe, Größe) für ein Monster oder eine Kreatur. */
+function spawnSheet(e: CompendiumEntry, lang: 'de' | 'en', custom: readonly CompendiumEntry[]) {
+  if (e.monster) {
+    const base = {
+      values: monsterSheetValues(e.monster, lang === 'en' ? 'CR' : 'HG', lang),
+      items: [],
+      quickRolls: monsterQuickRolls(e.monster),
+    };
+    const spells = monsterSpells(e.monster, { custom, lang });
     return {
       template: 'dnd5e',
-      values: monsterSheetValues(e.monster, lang === 'en' ? 'CR' : 'HG', lang),
-      rolls: monsterQuickRolls(e.monster),
+      ...(spells ? addMonsterSpells(base, spells) : base),
       size: monsterSize(e.monster.type),
     };
+  }
   if (e.creature)
     return {
       template: e.system,
       values: withHpMax(e.system, creatureSheetValues(e.creature)),
-      rolls: creatureQuickRolls(e.system, e.creature),
+      items: [],
+      quickRolls: creatureQuickRolls(e.system, e.creature),
       size: e.creature.size,
     };
   return null;
@@ -140,6 +156,29 @@ function giveEntry(ctx: CompendiumCtx, msg: GiveMessage): void {
   ctx.broadcastCharacter(c.id);
 }
 
+/** Zauber aus dem Bogentext in Knöpfe verwandeln; nur Bögen der Spielleitung. */
+function readSpells(ctx: CompendiumCtx, characterId: string, lang: 'de' | 'en'): void {
+  const { db, advId, viewer } = ctx;
+  const c = getOne(db, 'characters', toCharacter, characterId, advId);
+  if (!c || viewer.role !== 'gm') throw new ActionError('notFound', { what: 'character' });
+  if (c.form) throw new ActionError('formActive');
+  const spells = sheetSpells(c, { custom: customEntries(db, advId), lang });
+  if (!spells?.items.length) throw new ActionError('noMonsterSpells');
+  const next = addMonsterSpells(c, spells);
+  if (next.items.length > SHEET_ITEMS_MAX) throw new ActionError('tooManyItems');
+  const items = JSON.stringify(next.items);
+  const data = JSON.stringify(next.values);
+  if (items.length > SHEET_MAX_CHARS || data.length > SHEET_MAX_CHARS)
+    throw new ActionError('sheetTooLarge');
+  db.prepare('UPDATE characters SET items = ?, data = ?, quick_rolls = ? WHERE id = ?').run(
+    items,
+    data,
+    JSON.stringify(next.quickRolls),
+    c.id,
+  );
+  ctx.broadcastCharacter(c.id);
+}
+
 /** Bild des Abenteuers oder null (gelöschte/fremde Bilder fallen still weg). */
 export function validImageOf(db: Db, advId: string, assetId: string | null): string | null {
   if (!assetId) return null;
@@ -172,13 +211,13 @@ export function createMonsterSheet(
   const found = findEntry(db, advId, req.entryId) ?? notFound();
   const lang = req.lang ?? 'de';
   const entry = localizeEntry(found, lang);
-  const sheet = spawnSheet(entry, lang);
+  const sheet = spawnSheet(entry, lang, customEntries(db, advId));
   if (entry.kind !== 'monster' || !sheet) throw new ActionError('notAMonster');
   const shownName = lang === 'en' && entry.nameEn ? entry.nameEn : entry.name;
   const name = numberedName(db, advId, shownName).slice(0, 120);
   const charId = newId();
   db.prepare(
-    'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, quick_rolls, companion_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, items, quick_rolls, companion_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     charId,
     advId,
@@ -186,7 +225,8 @@ export function createMonsterSheet(
     sheet.template,
     req.ownerPlayerId ?? null,
     JSON.stringify(sheet.values),
-    JSON.stringify(sheet.rolls),
+    JSON.stringify(sheet.items),
+    JSON.stringify(sheet.quickRolls),
     req.companionOf ?? null,
   );
   ctx.broadcastCharacter(charId);
@@ -234,7 +274,7 @@ export function spawnMonster(
 /** Größe (Felder) der Figur eines Monster-Eintrags; null = kein Monster. */
 export function monsterEntrySize(entry: CompendiumEntry): number | null {
   if (entry.kind !== 'monster') return null;
-  return spawnSheet(entry, 'de')?.size ?? null;
+  return entry.monster ? monsterSize(entry.monster.type) : (entry.creature?.size ?? null);
 }
 
 export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): void {
@@ -245,6 +285,9 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
   switch (msg.type) {
     case 'compendium.give':
       giveEntry(ctx, msg);
+      return;
+    case 'compendium.spells':
+      readSpells(ctx, msg.characterId, msg.lang ?? 'de');
       return;
     case 'compendium.create': {
       const raw = cleanData(msg.entry);

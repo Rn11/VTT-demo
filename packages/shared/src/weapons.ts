@@ -268,10 +268,13 @@ export function isSpellAttack(
   );
 }
 
+/** Verborgener Bogenwert: Zauberangriff eines Monsters, der nicht zu seinem Zauber-SG passt. */
+export const SPELL_ATTACK_KEY = 'spellAttack';
+
 /** Zauberangriff = Zauber-SG − 8 (Übung + Zaubermodifikator); magische Zuschläge zählen getrennt. */
 export function spellAttackBonus(c: Parameters<typeof spellDc>[0]): number {
   const magic = spellMagic(c);
-  return spellDc(c) - magic.dc - 8 + magic.attack;
+  return (num(c.values[SPELL_ATTACK_KEY]) ?? spellDc(c) - magic.dc - 8) + magic.attack;
 }
 
 /** Zauberangriff als Paar („Feuerpfeil“ W20 + Bonus, „Feuerpfeil ⚔“ Schaden); ohne Würfel nur der Angriff. */
