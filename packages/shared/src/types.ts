@@ -57,6 +57,7 @@ import type { ItemSecret } from './sheet-item';
 import type { Explored } from './explored';
 import type { Below } from './openings';
 import type { SceneLevel } from './floors';
+import type { Speech } from './speech';
 
 export type Role = 'gm' | 'player';
 
@@ -783,6 +784,8 @@ export type ServerMessage =
   | { type: 'calendar'; state: CalendarData | null }
   /** Bühne: gezeigtes Bild (null = geschlossen). */
   | { type: 'stage'; stage: Stage | null }
+  /** Sprechblase bzw. Gesprächsbild zur gerade gesendeten Nachricht. */
+  | { type: 'speech'; speech: Speech }
   /** Tisch-Bildschirm: SL alles, Zuschauer nur den Ausschnitt ihrer Szene, sonst niemand. */
   | { type: 'tableView'; state: TableView }
   /** Verbundene Tisch-Bildschirme, nur an die SL. */

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import {
   DEFENSES,
+  formatBonuses,
+  parseBonuses,
   parseDamageTypes,
   type Defense,
   type MonsterAction,
   type MonsterStats,
 } from '@vtt/shared';
-import { t } from '../i18n';
+import { lang, t } from '../i18n';
 import { DEFENSE_LABEL, damageTypeName } from './DamageType';
 import { NumField } from './NumField';
 import { PortraitPicker } from './PortraitPicker';
@@ -59,6 +61,28 @@ function DefenseInput({
           const list = parseDamageTypes(text);
           setText(list.map(damageTypeName).join(', '));
           set({ ...m, [k]: list.length ? list : undefined });
+        }}
+      />
+    </label>
+  );
+}
+
+/** Rettungswürfe und Fertigkeiten als Text („GES +6, Wahrnehmung +13“), beim Verlassen gelesen. */
+function BonusInput({ m, set }: { m: MonsterStats; set: (m: MonsterStats) => void }) {
+  const [text, setText] = useState(formatBonuses(m.bonuses, lang));
+  return (
+    <label>
+      {t('compBonuses')}
+      <input
+        value={text}
+        maxLength={400}
+        placeholder={t('compBonusesHint')}
+        data-testid="monster-bonuses"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => {
+          const { bonuses } = parseBonuses(text);
+          setText(formatBonuses(bonuses, lang));
+          set({ ...m, bonuses });
         }}
       />
     </label>
@@ -158,6 +182,7 @@ export function MonsterFields({ m, set }: { m: MonsterStats; set: (m: MonsterSta
           </label>
         ))}
       </div>
+      <BonusInput m={m} set={set} />
       <div className="row wrap">
         <label className="grow">
           {t('compSenses')}

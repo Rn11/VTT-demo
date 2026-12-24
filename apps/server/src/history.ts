@@ -307,6 +307,8 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
         { summon: string | null } | undefined;
       return r?.summon ? null : tokenScene(msg.id);
     }
+    case 'npc.create':
+      return msg.place?.sceneId ?? null;
     case 'character.place':
     case 'drawing.create':
       return getAdventure(db, advId)?.activeSceneId ?? null;

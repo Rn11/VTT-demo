@@ -57,6 +57,7 @@ import { CheckRequest } from './CheckRequest';
 import { OpportunityButton } from './OpportunityButton';
 import { CounteredNote, ReactionOffers } from './ReactionOffers';
 import { ChatInput, ChatText } from './ChatText';
+import { NpcSwitch } from './NpcSwitch';
 import { useStickToEnd } from '../lib/stickToEnd';
 import { QuickRollButtons, type QuickAttack } from './QuickRollButtons';
 
@@ -483,6 +484,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
   const quickRolls = sheet ? characterQuickRolls(sheet) : undefined;
   const [chat, setChat] = useState('');
   const [whisper, setWhisper] = useState('');
+  const [big, setBig] = useState(false);
   const [chosenLanguage, setLanguage] = useState('');
   const languages = useGame(useShallow((s) => speakableLanguages(s, speaker)));
   // Anderer Sprecher oder geänderter Bogen: Was er nicht kann, gilt nicht weiter.
@@ -532,7 +534,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
     e.preventDefault();
     if (!chat.trim()) return;
     // Ohne Verbindung bleibt der Text stehen, damit nichts verloren geht.
-    if (sendChatInput(chat, speaker, whisper, false, language)) setChat('');
+    if (sendChatInput(chat, speaker, whisper, false, language, big)) setChat('');
   };
 
   return (
@@ -572,6 +574,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
             <SpeakerSelect />
             <LanguageSelect value={language} choices={languages} onChange={setLanguage} />
           </div>
+          {isGm && <NpcSwitch speaker={speaker} big={big && speaker !== null} onBig={setBig} />}
           {sheet && <DeathSaveButton sheet={sheet} />}
           {sheet && <StabilizeButtons sheet={sheet} />}
           {sheet && <AidButtons sheet={sheet} />}

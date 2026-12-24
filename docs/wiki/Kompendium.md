@@ -76,6 +76,18 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 - **Als eigene Kopie:** eingebauten Eintrag kopieren und anpassen (auch Kreaturen anderer Systeme).
 - Eigene Einträge haben ein ★, gehören zum Abenteuer und wandern mit [Export und Import](Export-und-Import.md).
 
+### Monster aus Text einfügen
+
+Bei den Monstern: **Aus Text einfügen**. Werteblock aus dem eigenen Buch oder PDF kopieren, einfügen, **Auslesen**; danach öffnet
+sich der Editor mit ausgefüllten Feldern. Gespeichert wird erst dort.
+
+- **D&D 5e**, deutsch oder englisch, Aufbau von 2014 und 2024: Werte, Rettungswürfe, Fertigkeiten, Sinne, Abwehr, Angriffe mit
+  Zusatzwirkung, Aufladung, Mehrfachangriff, Reaktionen, legendäre Aktionen und Hortaktionen.
+- **Shadowdark** in der Kurzform (`AC 13, HP 9, ATK 2 claw +3 (1d6), MV near, …`), auch mit `RK` und `TP`.
+- Ein Hinweis oben nennt Werte, die fehlen (dann gelten Vorgaben), und Zeilen, die zu keinem Feld passen. Diese stehen in der Beschreibung.
+- **Text ändern** führt zurück zum eingefügten Text, z. B. wenn im PDF zwei Spalten durcheinander geraten sind. Änderungen im Editor gehen dabei verloren.
+- Der Text wird nur im Browser gelesen, kein fremder Dienst. Der Eintrag gehört zum Abenteuer; Spieler sehen ihn nicht.
+
 ### Kreaturen-Editor
 
 Monster gibt es für **jedes System**; Wechsel des Systems behält Name, Texte, Porträt und Angriffe (Werte beginnen

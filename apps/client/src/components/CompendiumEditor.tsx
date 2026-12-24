@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   COMPENDIUM_KINDS,
   COMPENDIUM_SYSTEMS,
@@ -70,9 +70,12 @@ function cleaned(data: CompendiumData): CompendiumData {
 export function CompendiumEditor({
   entry,
   onClose,
+  note,
 }: {
   entry: CompendiumEntry;
   onClose: () => void;
+  /** Hinweis über dem Formular (z. B. nach dem Einfügen aus Text). */
+  note?: ReactNode;
 }) {
   const { id: _id, source: _source, ...initial } = entry;
   const [data, setData] = useState<CompendiumData>(initial);
@@ -95,6 +98,7 @@ export function CompendiumEditor({
 
   return (
     <Modal title={isNew ? t('compNew') : t('edit')} onClose={onClose}>
+      {note}
       <div className="comp-editor-grid">
         <div className="stack comp-editor">
           <div className="row wrap">
