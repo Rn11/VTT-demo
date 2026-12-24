@@ -89,6 +89,10 @@ test('Personen und Orte: aus dem Handout übernehmen', async ({ browser }) => {
   await gm.getByRole('button', { name: 'Ins Verzeichnis' }).click();
   const form = gm.getByRole('dialog');
   await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Schloss Orlok');
+  // Das Handout ist noch verdeckt, also beginnt auch der Eintrag so.
+  const reveal = form.getByRole('checkbox', { name: 'Für die Spieler aufgedeckt' });
+  await expect(reveal).not.toBeChecked();
+  await reveal.check();
   await form.getByLabel('Art').selectOption({ label: 'Ort' });
   await form.getByRole('button', { name: 'Erstellen' }).click();
   await gm.getByRole('button', { name: 'Im Verzeichnis' }).click();

@@ -1000,7 +1000,7 @@ export function insertAdventure(
         e.kind,
         e.name,
         e.line,
-        remap(e.assetId),
+        e.assetId && imageFile(e.assetId),
         placeOf(e.placeId, e.id),
         e.day,
         e.gmText,

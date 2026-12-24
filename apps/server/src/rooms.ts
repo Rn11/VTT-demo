@@ -609,6 +609,17 @@ export class Rooms {
 
   /** Sendet je Empfänger entweder die (gefilterte) Fassung oder eine Entfernung. */
   private visibilityContext(adventureId: string): VisibilityContext {
+    // Je Verteilung einmal geladen: Gefragt wird für jeden Eintrag und jeden Spieler.
+    let places: ReadonlySet<string> | null = null;
+    let days: boolean | null = null;
+    const loadPlaces = () =>
+      new Set(
+        (
+          this.db
+            .prepare('SELECT id FROM lore WHERE adventure_id = ? AND shown = 1')
+            .all(adventureId) as { id: string }[]
+        ).map((r) => String(r.id)),
+      );
     return splitVisibilityContext(
       this.sceneResolver(adventureId),
       (id) => getOne(this.db, 'scenes', toScene, id, adventureId),
@@ -618,8 +629,8 @@ export class Rooms {
       this.refs(adventureId),
       () => editionOf({ db: this.db, advId: adventureId }),
       {
-        placeShown: (id) => getOne(this.db, 'lore', toLore, id, adventureId)?.shown === true,
-        daysShown: () => getAdventure(this.db, adventureId)?.time.shown === true,
+        placeShown: (id) => (places ??= loadPlaces()).has(id),
+        daysShown: () => (days ??= getAdventure(this.db, adventureId)?.time.shown === true),
       },
     );
   }

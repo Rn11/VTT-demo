@@ -229,7 +229,10 @@ export function HandoutsPanel() {
                   <button type="button" className="link" onClick={() => setStaging(h)}>
                     {t('stageShow')}
                   </button>
-                  <LoreFromHandout source={{ name: h.title, assetId: h.assetId }} />
+                  <LoreFromHandout
+                    source={{ name: h.title, assetId: h.assetId }}
+                    open={h.visibility === 'all'}
+                  />
                   <button type="button" className="link" onClick={() => setEditing(h)}>
                     {t('edit')}
                   </button>

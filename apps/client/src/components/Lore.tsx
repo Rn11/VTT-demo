@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { LORE_KINDS, fold, type LoreEntry } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import {
@@ -47,8 +48,11 @@ export function IntroduceButton({ source }: { source: LoreSource }) {
   );
 }
 
-/** Handout ins Verzeichnis (nur SL): vorbelegtes Fenster, denn es kann Person oder Ort zeigen. */
-export function LoreFromHandout({ source }: { source: LoreSource }) {
+/**
+ * Handout ins Verzeichnis (nur SL): vorbelegtes Fenster, denn es kann Person oder Ort zeigen.
+ * Aufgedeckt vorbelegt nur, wenn alle das Handout (`open`) schon kennen.
+ */
+export function LoreFromHandout({ source, open }: { source: LoreSource; open: boolean }) {
   const known = useGame((s) => findLore(s.lore, source.name)?.id);
   const [draft, setDraft] = useState<LoreDraft | null>(null);
   return (
@@ -56,11 +60,13 @@ export function LoreFromHandout({ source }: { source: LoreSource }) {
       <button
         type="button"
         className="link"
-        onClick={() => (known ? openLore(known) : setDraft(loreDraft('person', source)))}
+        onClick={() => (known ? openLore(known) : setDraft(loreDraft('person', source, open)))}
       >
         {t(known ? 'loreKnown' : 'loreFromHandout')}
       </button>
-      {draft && <NewLoreDialog draft={draft} onClose={() => setDraft(null)} />}
+      {/* Außerhalb der Karte: Verdeckte Handouts sind durchscheinend und lägen sonst darüber. */}
+      {draft &&
+        createPortal(<NewLoreDialog draft={draft} onClose={() => setDraft(null)} />, document.body)}
     </>
   );
 }
@@ -128,6 +134,12 @@ export function Lore({
     useGame.getState().markLoreSeen();
   }, [unseen]);
 
+  // Verdeckt oder gelöscht: vergessen, sonst spränge das Fenster beim nächsten Aufdecken wieder auf.
+  const gone = open !== null && !lore[open];
+  useEffect(() => {
+    if (gone) setOpen(null);
+  }, [gone, setOpen]);
+
   const entries = useMemo(() => sortLore(Object.values(lore)), [lore]);
   if (!isGm && entries.length === 0) return null;
   const filtered = entries.length >= FILTER_FROM;
@@ -176,7 +188,7 @@ export function Lore({
         );
       })}
       {filtered && shown.length === 0 && <p className="empty">{t('loreNoMatch')}</p>}
-      {entry && <LoreDialog key={entry.id} entry={entry} onOpen={setOpen} onClose={close} />}
+      {entry && <LoreDialog entry={entry} onOpen={setOpen} onClose={close} />}
       {creating && <NewLoreDialog draft={loreDraft('person')} onClose={() => setCreating(false)} />}
     </Section>
   );

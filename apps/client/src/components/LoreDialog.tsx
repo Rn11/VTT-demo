@@ -210,7 +210,8 @@ export function LoreDialog({
 }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const calendar = useGame((s) => s.calendar?.calendar ?? null);
-  const [editing, setEditing] = useState(false);
+  /** Eintrag in Bearbeitung: Ein Sprung zum nächsten zeigt den wieder zum Lesen. */
+  const [editing, setEditing] = useState<string | null>(null);
   // Vor dem Aufdecken kennt den Text nur die SL: Würfe daraus verdeckt.
   const scope = useMemo(
     () => ({ secret: !entry.shown, onFollow: onClose }),
@@ -225,8 +226,8 @@ export function LoreDialog({
   ];
   return (
     <Modal title={entry.name} onClose={onClose}>
-      {editing ? (
-        <LoreEditor entry={entry} draft={draft} onDone={() => setEditing(false)} />
+      {editing === entry.id ? (
+        <LoreEditor key={entry.id} entry={entry} draft={draft} onDone={() => setEditing(null)} />
       ) : (
         <TextRefContext value={scope}>
           <div className="stack lore-view" data-testid="lore-view">
@@ -234,8 +235,8 @@ export function LoreDialog({
             <p className="muted small">{facts.join(' · ')}</p>
             {entry.line && <FormattedText text={entry.line} />}
             <Related entry={entry} onOpen={onOpen} />
-            <Remarks entry={entry} />
-            {isGm && <GmPart entry={entry} onEdit={() => setEditing(true)} onClose={onClose} />}
+            <Remarks key={entry.id} entry={entry} />
+            {isGm && <GmPart entry={entry} onEdit={() => setEditing(entry.id)} onClose={onClose} />}
           </div>
         </TextRefContext>
       )}

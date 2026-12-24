@@ -78,9 +78,11 @@ export function LoreEditor({
     const name = form.name.trim();
     if (!name) return;
     const { shown, ...rest } = { ...form, name, line: form.line.trim() };
-    if (entry) send({ type: 'lore.update', id: entry.id, ...rest });
-    else send({ type: 'lore.create', ...rest, shown });
-    onDone();
+    const sent = entry
+      ? send({ type: 'lore.update', id: entry.id, ...rest })
+      : send({ type: 'lore.create', ...rest, shown });
+    // Ohne Verbindung bleibt der Entwurf stehen.
+    if (sent) onDone();
   };
   return (
     <form className="stack" onSubmit={submit}>
