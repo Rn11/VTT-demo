@@ -8,12 +8,16 @@ import {
   buildCharacter,
   buildCharacter2024,
   buildCopy,
+  buildNameTaken,
+  buildNamesOk,
   buildSchema,
   buildSources,
   classNameOk,
   classSpellOptions,
   compendiumDataSchema,
+  freeName,
   gainFeatures,
+  materialKey,
   ownRef,
   parseClasses,
   planLevelUp,
@@ -113,6 +117,46 @@ describe('Schema', () => {
   test('Kompendium-Eintrag trägt den Bau mit', () => {
     const parsed = compendiumDataSchema.parse(entry('c1', 'Runenwart', warden));
     expect(parsed.build).toEqual(warden);
+  });
+});
+
+describe('Namen', () => {
+  const named = (name: string, build: Build, nameEn = '') => ({
+    ...entry('x', name, build),
+    nameEn,
+  });
+
+  test('nichts darf wie etwas aus dem SRD heißen', () => {
+    for (const [name, build] of [
+      ['Zwerg', ash],
+      ['Dwarf', ash],
+      ['Soldat', smith],
+      ['Champion', { ...ember, cls: 'fighter' }],
+      ['Druidenwache', warden],
+    ] as const)
+      expect(buildNamesOk(named(name, build)), name).toBe(false);
+    expect(buildNamesOk(named('Aschling', ash, 'Dwarf'))).toBe(false);
+    // Anderer Klasse, darum eindeutig.
+    expect(buildNamesOk(named('Champion', { ...ember, cls: 'wizard' }))).toBe(true);
+    expect(buildNamesOk(named('Aschling (Küste)', ash))).toBe(true);
+  });
+
+  test('je Art nur einmal, Unterklassen je Klasse', () => {
+    expect(buildNameTaken(named('runenwart ', warden), custom)).toBe(true);
+    expect(buildNameTaken(named('Wächter', warden, 'Runenwart'), custom)).toBe(true);
+    expect(buildNameTaken(named('Runenwart', ash), custom)).toBe(false);
+    expect(buildNameTaken(named('Glut', { ...ember, cls: 'wizard' }), custom)).toBe(false);
+  });
+
+  test('„beide behalten“ gibt einen Namen, den der Bogen wieder liest', () => {
+    const e = named('Runenwart', warden);
+    const name = freeName(e, new Set([materialKey(e), materialKey({ ...e, name: 'Runenwart B' })]));
+    expect(name).toBe('Runenwart C');
+    expect(classNameOk(name)).toBe(true);
+  });
+
+  test('ein Klassenname in der Unterklasse ändert die Klasse nicht', () => {
+    expect(parseClasses('Kämpfer (Druidenwache) 3')[0]!.key).toBe('fighter');
   });
 });
 

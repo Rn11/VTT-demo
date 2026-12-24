@@ -43,6 +43,10 @@ export type SubPick =
 const ownNames = (book: Rulebook, cls: BookClass): string[] =>
   ownSubclasses(book, cls).map((s) => s.name[L()]);
 
+/** Gibt es die gewählte eigene Unterklasse noch? Die SL kann sie inzwischen löschen oder umbenennen. */
+export const subStands = (book: Rulebook, cls: BookClass | null, pick: SubPick): boolean =>
+  pick.mode !== 'own' || (cls !== null && ownNames(book, cls).includes(pick.name));
+
 /** Vorgabe auf der Stufe der Unterklasse: SRD, sonst die erste eigene, sonst später. */
 export function defaultSub(book: Rulebook, cls: BookClass): SubPick {
   if (cls.srd) return { mode: 'srd' };

@@ -262,7 +262,7 @@ export function CompendiumPreview({ entry }: { entry: CompendiumEntry }) {
         </span>
       </div>
       {entry.text && <p className="small">{entry.text}</p>}
-      {entry.build && <BuildBlock build={entry.build} />}
+      {entry.build && <BuildBlock build={entry.build} meta={entry.meta} />}
       {entry.monster && <StatBlock m={entry.monster} name={name} hidden />}
       {entry.creature && (
         <CreatureBlock c={entry.creature} system={entry.system} name={name} hidden />
@@ -336,7 +336,7 @@ export function CompendiumDetail({ entry, onEdit }: Props) {
   return (
     <div className="stack comp-detail">
       {entry.text && <p className="small">{entry.text}</p>}
-      {entry.build && <BuildBlock build={entry.build} />}
+      {entry.build && <BuildBlock build={entry.build} meta={entry.meta} />}
       {entry.monster && <StatBlock m={entry.monster} name={name} hidden={isGm && hidden} />}
       {entry.creature && (
         <CreatureBlock

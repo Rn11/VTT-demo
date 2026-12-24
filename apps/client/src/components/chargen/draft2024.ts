@@ -194,8 +194,9 @@ function cleanOrigin(d: Draft2024, book: Rulebook): Draft2024 {
   const sp = fromBook(book.species2024, d.species);
   const bg = fromBook(book.backgrounds2024, d.background);
   const lineage = d.lineage && sp.lineages?.[d.lineage] ? d.lineage : null;
-  const backgroundSkills = bg.freeSkills ? d.backgroundSkills : [];
-  const taken = [...(sp.skills ?? []), ...bg.skills, ...backgroundSkills];
+  const given = [...(sp.skills ?? []), ...bg.skills];
+  const backgroundSkills = keep(d.backgroundSkills, (s) => !given.includes(s), bg.freeSkills ?? 0);
+  const taken = [...given, ...backgroundSkills];
   const maySkill =
     d.speciesSkill !== null &&
     sp.skill !== undefined &&

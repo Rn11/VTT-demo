@@ -133,6 +133,7 @@ function Checks<K extends string>({
   keys,
   name,
   value,
+  max = Infinity,
   onChange,
   children,
 }: {
@@ -140,6 +141,8 @@ function Checks<K extends string>({
   keys: readonly K[];
   name: (k: K) => string;
   value: readonly K[];
+  /** So viele höchstens, dann sind die übrigen gesperrt. */
+  max?: number;
   onChange: (v: K[]) => void;
   children?: ReactNode;
 }) {
@@ -151,7 +154,12 @@ function Checks<K extends string>({
       {children}
       {keys.map((k) => (
         <label key={k} className="check">
-          <input type="checkbox" checked={value.includes(k)} onChange={() => flip(k)} />
+          <input
+            type="checkbox"
+            checked={value.includes(k)}
+            disabled={value.length >= max && !value.includes(k)}
+            onChange={() => flip(k)}
+          />
           {name(k)}
         </label>
       ))}
@@ -179,6 +187,7 @@ function Check({
 const SkillChecks = (p: {
   legend: string;
   value: readonly SkillKey[];
+  max?: number;
   onChange: (v: SkillKey[]) => void;
 }) => <Checks {...p} keys={SKILL_KEYS} name={skillName} />;
 
@@ -401,7 +410,8 @@ function SpeciesFields({ b, set }: FieldsProps<BuildOf<'species'>>) {
       <SkillChecks
         legend={t('buildFixedSkills')}
         value={b.skills}
-        onChange={(skills) => set({ skills: skills.slice(0, SKILL_COUNT_MAX) })}
+        max={SKILL_COUNT_MAX}
+        onChange={(skills) => set({ skills })}
       />
       <div className="row wrap">
         <Num
@@ -458,6 +468,9 @@ function ItemsField({ b, set }: FieldsProps<BuildOf<'background'>>) {
           set({ items: textToItems(e.target.value) });
         }}
       />
+      {b.items.length >= BUILD_ITEMS_MAX && (
+        <span className="hint small">{t('buildItemsMax', { n: BUILD_ITEMS_MAX })}</span>
+      )}
     </label>
   );
 }
@@ -468,7 +481,8 @@ function BackgroundFields({ b, set }: FieldsProps<BuildOf<'background'>>) {
       <SkillChecks
         legend={t('buildFixedSkills')}
         value={b.skills}
-        onChange={(skills) => set({ skills: skills.slice(0, SKILL_COUNT_MAX) })}
+        max={SKILL_COUNT_MAX}
+        onChange={(skills) => set({ skills })}
       />
       <div className="row wrap">
         <Num

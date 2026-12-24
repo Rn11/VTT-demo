@@ -539,8 +539,12 @@ const TEXTS = {
   compendiumFull: ['Zu viele eigene Kompendium-Einträge.', 'Too many custom compendium entries.'],
   buildMissing: ['Diesem Eintrag fehlen die Angaben.', 'This entry is missing its details.'],
   className: [
-    'Der Name darf keine Klasse des SRD nennen, keine Klammern, Kommas oder Schrägstriche enthalten und nicht mit einer Zahl enden.',
-    'The name must not mention an SRD class, contain brackets, commas or slashes, or end with a number.',
+    'Der Name darf nicht so heißen wie etwas aus dem SRD. Bei Klassen und Unterklassen gehen außerdem keine Klammern, Kommas oder Schrägstriche und keine Zahl am Ende.',
+    'The name must differ from anything in the SRD. For classes and subclasses, brackets, commas, slashes and a number at the end are not allowed either.',
+  ],
+  buildNameTaken: [
+    'Eigenes Material dieser Art mit diesem Namen gibt es schon.',
+    'Custom material of this kind with this name already exists.',
   ],
   buildGone: [
     'Diese eigene Klasse, dieses Volk oder dieser Hintergrund ist nicht mehr im Kompendium.',

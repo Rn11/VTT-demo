@@ -5,6 +5,7 @@ import {
   SCALE_MAX_LENGTH,
   blankBuild,
   blankCreature,
+  buildNameTaken,
   buildNamesOk,
   blankMonster,
   compendiumDataSchema,
@@ -12,12 +13,14 @@ import {
   isCreatureSystem,
   localizeError,
   switchCreatureSystem,
+  type BuildFeature,
   type CompendiumData,
   type CompendiumEntry,
   type CompendiumKind,
   type CompendiumSystem,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { useGame } from '../lib/store';
 import { lang, t } from '../i18n';
 import { ImagePicker, Modal } from './ui';
 import { KIND_LABEL, SYSTEM_LABEL, suggestMeta } from '../lib/compendium';
@@ -55,6 +58,10 @@ export function blankEntry(
   return { ...base, ...switchCreatureSystem(data, system) };
 }
 
+/** Nur ganz leere Merkmale fallen weg; eines ohne Namen meldet das Speichern. */
+const featureStarted = (f: BuildFeature): boolean =>
+  Boolean(f.name.trim() || f.text.trim() || f.roll.trim() || f.uses || f.spells.length);
+
 /** Eintrag für Speichern und Vorschau: leere Angriffe weg, Kurzinfo vorschlagen. */
 function cleaned(data: CompendiumData): CompendiumData {
   const named = <T extends { name: string }>(list: T[]) => list.filter((a) => a.name.trim());
@@ -62,7 +69,9 @@ function cleaned(data: CompendiumData): CompendiumData {
     ...data,
     monster: data.monster ? { ...data.monster, actions: named(data.monster.actions) } : null,
     creature: data.creature ? { ...data.creature, attacks: named(data.creature.attacks) } : null,
-    ...(data.build ? { build: { ...data.build, features: named(data.build.features) } } : {}),
+    ...(data.build
+      ? { build: { ...data.build, features: data.build.features.filter(featureStarted) } }
+      : {}),
   };
   return d.meta.trim() ? d : { ...d, meta: suggestMeta(d) };
 }
@@ -88,9 +97,13 @@ export function CompendiumEditor({
   const clean = cleaned(data);
   const save = () => {
     // Gleiches Schema wie der Server.
+    if (clean.build?.features.some((f) => !f.name.trim())) return setError(t('buildFeatureNoName'));
     const parsed = compendiumDataSchema.safeParse(clean);
     if (!parsed.success) return setError(t('compInvalid'));
     if (!buildNamesOk(parsed.data)) return setError(localizeError({ code: 'className' }, lang));
+    const others = Object.values(useGame.getState().compendium).filter((e) => e.id !== entry.id);
+    if (buildNameTaken(parsed.data, others))
+      return setError(localizeError({ code: 'buildNameTaken' }, lang));
     send(
       isNew
         ? { type: 'compendium.create', entry: parsed.data }
@@ -112,6 +125,7 @@ export function CompendiumEditor({
                 disabled={!isNew}
                 onChange={(e) => {
                   const kind = e.target.value as CompendiumKind;
+                  if (data.build?.features.length && !window.confirm(t('buildKindAsk'))) return;
                   const isMonster = kind === 'monster';
                   if (isBuildKind(kind)) {
                     const { meta, text, name, nameEn, assetId } = data;

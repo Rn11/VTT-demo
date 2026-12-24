@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildCharacter2024, spellKeyOf } from '@vtt/shared';
+import { blankBuild, buildCharacter2024, rulebook, spellKeyOf } from '@vtt/shared';
+import type { CompendiumEntry } from '@vtt/shared';
 import {
   featSpells,
   initialDraft2024,
@@ -35,6 +36,21 @@ describe('Entwurf der Erstellung 2024', () => {
   it('wählt keine Fertigkeit doppelt', () => {
     const d = draft({ background: 'soldier', skills: ['athletics', 'perception'] });
     expect(d.skills).toEqual(['perception']);
+  });
+
+  it('gibt freie Fertigkeiten des Hintergrunds her, die ein eigenes Volk schon mitbringt', () => {
+    const own = (id: string, build: object) =>
+      ({ id, kind: 'species', name: id, nameEn: '', build }) as CompendiumEntry;
+    const book = rulebook([
+      own('volk', { ...blankBuild('species'), skills: ['athletics'] }),
+      own('herkunft', { ...blankBuild('background'), skills: [], freeSkills: 2 }),
+    ]);
+    const base = { ...initialDraft2024(), background: 'own:herkunft' };
+    const d = normalize2024({ ...base, backgroundSkills: ['athletics', 'history'] }, book);
+    expect(d.backgroundSkills).toEqual(['athletics', 'history']);
+    expect(normalize2024({ ...d, species: 'own:volk' }, book).backgroundSkills).toEqual([
+      'history',
+    ]);
   });
 
   it('bietet bei „Eingeweihter“ keine schon gewählten Zauber an', () => {

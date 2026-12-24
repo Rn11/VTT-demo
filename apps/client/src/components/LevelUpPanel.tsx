@@ -37,6 +37,7 @@ import {
   asiValue,
   defaultPick,
   defaultSub,
+  subStands,
   subValue,
   type AsiPick,
   type FeatContext,
@@ -302,7 +303,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   const baseOk = typeof base === 'object' && base !== null ? base : null;
   // Standard: SRD- bzw. erste eigene Unterklasse auf ihrer Stufe, sonst (verspätet) „Später“.
   const subMode: SubPick =
-    subPick ??
+    (subPick && subStands(book, baseOk?.cls ?? null, subPick) ? subPick : null) ??
     (baseOk?.cls && baseOk.classLevel === baseOk.subLevel
       ? defaultSub(book, baseOk.cls)
       : { mode: 'later' });

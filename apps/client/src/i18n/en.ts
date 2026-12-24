@@ -3371,6 +3371,9 @@ export const en: Dict = {
   buildCopyOf: 'Copy from the SRD',
   buildCopyNone: 'Start empty',
   buildCopyAsk: 'Replace everything below with the copy?',
+  buildKindAsk: 'Change the kind? All features below will be lost.',
+  buildFeatureNoName: 'One feature has no name yet.',
+  buildItemsMax: 'At most {n} lines, further ones are dropped.',
   buildNameHint:
     'Sheets recognize custom material by name. After renaming, change the name on existing sheets and subclasses too.',
   buildSave: 'Saving throw {n}',

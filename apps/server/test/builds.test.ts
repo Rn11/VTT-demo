@@ -126,6 +126,14 @@ describe('Eigene Klassen, Völker und Hintergründe', () => {
     expect(await bad({ ...warden, name: 'Magier' })).toBe('className');
     expect(await bad({ ...warden, name: 'Runen/Wart' })).toBe('className');
     expect(await bad({ ...warden, kind: 'species' })).toBe('buildMissing');
+    expect(await bad({ ...ash, name: 'Zwerg' })).toBe('className');
+    expect(await bad({ ...warden, name: 'runenWART' })).toBe('buildNameTaken');
+    // Sich selbst darf ein Eintrag beim Speichern gleich heißen.
+    const again = { ...warden, meta: 'Neu' };
+    await g.act(
+      { type: 'compendium.update', id: cls.id, entry: again },
+      (m) => m.type === 'upsert' && m.kind === 'compendium' && m.item.meta === 'Neu',
+    );
 
     const c = charOf(
       await a.act(

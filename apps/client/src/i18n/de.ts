@@ -3437,6 +3437,9 @@ export const de = {
   buildCopyOf: 'Kopie aus dem SRD',
   buildCopyNone: 'Leer beginnen',
   buildCopyAsk: 'Alle Angaben unten durch die Kopie ersetzen?',
+  buildKindAsk: 'Art wechseln? Alle Merkmale unten gehen verloren.',
+  buildFeatureNoName: 'Ein Merkmal hat noch keinen Namen.',
+  buildItemsMax: 'Höchstens {n} Zeilen, weitere fallen weg.',
   buildNameHint:
     'Bögen erkennen eigenes Material am Namen. Nach dem Umbenennen den Namen auch auf vorhandenen Bögen und bei Unterklassen ändern.',
   buildSave: 'Rettungswurf {n}',

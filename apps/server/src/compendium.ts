@@ -10,6 +10,7 @@ import {
   localizeEntry,
   addEntryToItems,
   buildNamesOk,
+  buildNameTaken,
   isBuildKind,
   rulebook,
   addToItems,
@@ -117,6 +118,13 @@ export function customEntries(db: Db, advId: string): CompendiumEntry[] {
     .prepare('SELECT * FROM compendium WHERE adventure_id = ? ORDER BY rowid')
     .all(advId);
   return (rows as Record<string, unknown>[]).map(toCompendium);
+}
+
+/** Bögen erkennen eigenes Material am Namen, er muss darum eindeutig sein. */
+function checkNameFree(db: Db, advId: string, d: CompendiumData, self?: string): void {
+  if (!d.build) return;
+  const others = customEntries(db, advId).filter((e) => e.id !== self);
+  if (buildNameTaken(d, others)) throw new ActionError('buildNameTaken');
 }
 
 /** Regelbuch des Abenteuers: SRD samt eigenen Klassen, Völkern und Hintergründen. */
@@ -331,6 +339,7 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
       return;
     case 'compendium.create': {
       const raw = cleanData(msg.entry);
+      checkNameFree(db, advId, raw);
       const data = { ...raw, assetId: validImage(raw.assetId) };
       const n = db
         .prepare('SELECT COUNT(*) AS n FROM compendium WHERE adventure_id = ?')
@@ -346,6 +355,7 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
     case 'compendium.update': {
       const before = own(msg.id);
       const raw = cleanData(msg.entry);
+      checkNameFree(db, advId, raw, msg.id);
       const data = { ...raw, assetId: validImage(raw.assetId) };
       db.prepare('UPDATE compendium SET kind = ?, data = ?, updated_at = ? WHERE id = ?').run(
         data.kind,

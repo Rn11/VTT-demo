@@ -119,7 +119,8 @@ async function planMaterial(
         } else {
           const name = freeName(e, taken);
           taken.add(materialKey({ ...e, name }));
-          plan.add.push({ ...e, name });
+          // Der englische Name gälte sonst auf Bögen für beide.
+          plan.add.push({ ...e, name, ...(e.build ? { nameEn: '' } : {}) });
         }
       }
     }

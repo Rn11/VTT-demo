@@ -156,9 +156,12 @@ export const castMod =
 
 const tr = (n: Name, lang: Lang) => n[lang === 'en' ? 1 : 0];
 
-/** SRD-Klasse an einem Wort der Bezeichnung erkennen. */
+/** SRD-Klasse an einem Wort der Bezeichnung erkennen; die Unterklasse in Klammern zählt nicht. */
 export function classKeyOf(label: string): DndClassKey | null {
-  const words = label.toLocaleLowerCase().split(/[\s()\-–]+/);
+  const words = label
+    .replace(/\([^)]*\)/g, ' ')
+    .toLocaleLowerCase()
+    .split(/[\s()\-–]+/);
   return DND_CLASS_KEYS.find((k) => words.some((w) => DND_CLASSES[k].match.test(w))) ?? null;
 }
 
