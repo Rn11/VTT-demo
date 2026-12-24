@@ -666,6 +666,7 @@ const TEXTS = {
     'At least one group must be there from the start.',
   ],
   encounterEmpty: ['Die Begegnung enthält keine Monster.', 'The encounter has no monsters.'],
+  tooManyPlayerNotes: ['Du hast zu viele Notizen.', 'You have too many notes.'],
   tooManyJournal: ['Zu viele Tagebucheinträge.', 'Too many journal entries.'],
   deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],
   tooManyEffects: ['Zu viele Effekte.', 'Too many effects.'],

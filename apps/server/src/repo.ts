@@ -14,6 +14,7 @@ import type {
   HandoutVisibility,
   Message,
   Note,
+  PlayerNote,
   Player,
   QuickRoll,
   SheetItem,
@@ -407,6 +408,15 @@ export const toJournal = (r: Row): JournalEntry => ({
   updatedAt: Number(r.updated_at),
 });
 
+export const toPlayerNote = (r: Row): PlayerNote => ({
+  id: str(r.id),
+  playerId: str(r.player_id),
+  title: str(r.title),
+  body: str(r.body),
+  shared: Boolean(r.shared),
+  updatedAt: Number(r.updated_at),
+});
+
 export const toEncounter = (r: Row): Encounter => ({
   id: str(r.id),
   sceneId: str(r.scene_id),
@@ -628,6 +638,8 @@ export interface AdventureData {
   clocks: Clock[];
   decks: Deck[];
   journal: JournalEntry[];
+  /** Private Texte der Spieler: nur über `visibleEntity` weitergeben, nie exportieren. */
+  playerNotes: PlayerNote[];
   compendium: CompendiumEntry[];
   encounters: Encounter[];
   prefabs: Prefab[];
@@ -671,6 +683,9 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
     journal: all('SELECT * FROM journal WHERE adventure_id = ? ORDER BY updated_at DESC').map(
       toJournal,
     ),
+    playerNotes: all(
+      'SELECT * FROM player_notes WHERE adventure_id = ? ORDER BY updated_at DESC',
+    ).map(toPlayerNote),
     compendium: all('SELECT * FROM compendium WHERE adventure_id = ? ORDER BY rowid').map(
       toCompendium,
     ),

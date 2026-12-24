@@ -23,6 +23,7 @@ export type HitKind =
   | 'pin'
   | 'quest'
   | 'journal'
+  | 'playerNote'
   | 'table'
   | 'rule'
   | 'compendium';
@@ -57,6 +58,7 @@ const KIND_ORDER: HitKind[] = [
   'pin',
   'quest',
   'journal',
+  'playerNote',
   'table',
   'rule',
   'compendium',
@@ -69,6 +71,7 @@ const FORMATTED: ReadonlySet<HitKind> = new Set([
   'pin',
   'quest',
   'journal',
+  'playerNote',
   'rule',
 ]);
 
@@ -119,6 +122,7 @@ export const SEARCH_SLICES = [
   'notes',
   'quests',
   'journal',
+  'playerNotes',
   'rollTables',
   'compendium',
 ] as const satisfies readonly (keyof GameState)[];
@@ -208,6 +212,15 @@ function ownDocs(s: SearchState): Doc[] {
       extra: '',
       body: j.body,
     })),
+    ...Object.values(s.playerNotes).map((n): Doc => ({
+      kind: 'playerNote',
+      id: n.id,
+      title: n.title,
+      label: 'searchNote',
+      icon: 'quill',
+      extra: isGm ? (s.players[n.playerId]?.name ?? '') : '',
+      body: n.body,
+    })),
     ...Object.values(s.rollTables).map((r): Doc => ({
       kind: 'table',
       id: r.id,
@@ -282,6 +295,7 @@ const LINK_ORDER: HitKind[] = [
   'table',
   'quest',
   'pin',
+  'playerNote',
   'compendium',
 ];
 
@@ -292,6 +306,8 @@ export function linkTargets(s: SearchState): LinkTarget[] {
   const rules = docs.filter((d) => d.kind === 'rule').map(linkTarget);
   const own = docs
     // Ohne eigenen Titel heißen alle Kartennotizen gleich.
+    // Geteilte Notizen kann der Verfasser jederzeit zurückziehen: Die SL verweist nicht darauf.
+    .filter((d) => !(isGm && d.kind === 'playerNote'))
     .filter((d) => d.kind !== 'rule' && !(d.kind === 'pin' && d.title === t('pinDefaultName')))
     .sort((a, b) => LINK_ORDER.indexOf(a.kind) - LINK_ORDER.indexOf(b.kind));
   if (cannotOpenBooks(s))

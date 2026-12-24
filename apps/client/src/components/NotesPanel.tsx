@@ -7,6 +7,7 @@ import { FormattedField } from './FormattedField';
 import { TextRefContext } from './TextRef';
 import { FolderField, FolderList } from './Folders';
 import { useReveal, scrollToItem } from '../lib/reveal';
+import { SharedPlayerNotes } from './PlayerNotes';
 import { SessionPlan } from './SessionPlan';
 import { Section, confirmDelete } from './ui';
 
@@ -121,6 +122,7 @@ export function NotesPanel() {
           </FolderList>
         </TextRefContext>
       </Section>
+      <SharedPlayerNotes />
     </div>
   );
 }

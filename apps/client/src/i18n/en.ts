@@ -148,6 +148,11 @@ export const en: Dict = {
   journalNew: 'New entry',
   journalHint:
     'Shared by everyone at the table: quest log, names, clues. Everyone can read and edit.',
+  playerNoteShare: 'share with the game master',
+  playerNotesHint:
+    'Only you can see your notes unless you share them. But whoever runs the server can read the database, and anyone who takes your seat with a personal link from the game master sees them too.',
+  playerNotesEmpty: 'No notes yet.',
+  playerNotesShared: 'Shared by players',
   journalEmpty: 'No entries yet.',
   journalEdited: 'Last edited by {name},',
 
@@ -511,7 +516,8 @@ export const en: Dict = {
   welcomeTipMove: 'Drag your token across the map; a coloured ring shows which one is yours.',
   welcomeTipDice: 'Roll with the buttons at the bottom right (d20 …) or in chat with /r 2d6+3.',
   welcomeTipPing: 'Double-click the map to place a ping everyone sees.',
-  welcomeTipTabs: 'Tabs at the top: log, handouts, character sheet and the shared journal.',
+  welcomeTipTabs:
+    'Tabs at the top: log, handouts, character sheet, the shared journal and your own notes.',
   welcomeTipKeys: 'Press ? for all keyboard shortcuts.',
   welcomeTipInvite:
     'Copy the invite link at the top and send it to your group; players need no account.',

@@ -157,6 +157,11 @@ export const de = {
   journalNew: 'Neuer Eintrag',
   journalHint:
     'Gemeinsam für alle am Tisch: Questlog, Namen, Hinweise. Alle können lesen und ändern.',
+  playerNoteShare: 'mit der Spielleitung teilen',
+  playerNotesHint:
+    'Nur du siehst deine Notizen, solange du sie nicht teilst. Wer den Server betreibt, kann aber die Datenbank lesen, und wer mit einem persönlichen Link der Spielleitung deinen Platz einnimmt, sieht sie auch.',
+  playerNotesEmpty: 'Noch keine Notizen.',
+  playerNotesShared: 'Von Spielern geteilt',
   journalEmpty: 'Noch keine Einträge.',
   journalEdited: 'Zuletzt geändert von {name},',
 
@@ -525,7 +530,7 @@ export const de = {
   welcomeTipDice: 'Würfeln unten rechts per Knopf (W20 …) oder im Chat mit /r 2W6+3.',
   welcomeTipPing: 'Doppelklick auf die Karte setzt ein Signal, das alle sehen.',
   welcomeTipTabs:
-    'Oben in der Leiste: Protokoll, Handouts, Charakterbogen und das gemeinsame Tagebuch.',
+    'Oben in der Leiste: Protokoll, Handouts, Charakterbogen, das gemeinsame Tagebuch und deine eigenen Notizen.',
   welcomeTipKeys: 'Taste ? zeigt alle Tastaturkürzel.',
   welcomeTipInvite:
     '„Einladungslink kopieren“ oben und an die Gruppe schicken; Spieler brauchen kein Konto.',

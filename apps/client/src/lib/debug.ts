@@ -53,6 +53,7 @@ const LIST_KEYS = [
   'clocks',
   'decks',
   'journal',
+  'playerNotes',
   'compendium',
   'prefabs',
 ] as const satisfies readonly (keyof GameState)[];

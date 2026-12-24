@@ -995,10 +995,12 @@ Ende die Bereiche (Kürzel).
 stellt „D&D 5e (2014)“ oder „D&D 5e (2024)“ ein, bestehende bleiben unverändert auf 2014. Grundlage ist nur das SRD 5.2.1 (CC BY 4.0,
 auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
 
-216. **[+] Eigene Notizen der Spieler:** Reiter „Notizen“ auch für Spieler: private Einträge mit Formatierung und Verweisen, die nur der
+216. ✓ **[+] Eigene Notizen der Spieler:** Reiter „Notizen“ auch für Spieler: private Einträge mit Formatierung und Verweisen, die nur der
      Verfasser sieht; je Eintrag „mit der SL teilen“. Bisher gibt es nur das Tagebuch, und auch den Bogen sehen alle. Die SL
      erfährt nicht, dass es private Notizen gibt, auch nicht in Spieleransicht, Suche, Export oder Vertretung. Dem Spieler sagt ein Satz, dass der
      Betreiber des Servers die Datenbank lesen kann. Mit `security-reviewer`. (Wunschlisten, Foundry-Journal) `LI` `SI`
+     Umgesetzt: auch der Hinweis, dass ein persönlicher Link der SL an den Platz samt Notizen führt. Offen: Umbenennen einer eigenen
+     Notiz zieht Verweise darauf nicht mit, kein Hinweis bei der SL auf neu Geteiltes.
 217. **[+] Monster zaubern:** Das Merkmal „Zauberwirken“ wird zu Knöpfen: jeder genannte Zauber kommt aus dem Kompendium, mit SG,
      Angriffsbonus und Plätzen des Monsters (auch „3/Tag“ und „beliebig oft“); Rettung, Fläche, Konzentration und Gegenzauber laufen wie
      bei Spielern. Gilt für SRD-Monster, eigene und aus Text eingefügte; Unbekanntes bleibt sichtbarer Text. Verdeckt Gewirktes
