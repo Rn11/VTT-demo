@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import { fieldNumber } from './sheets';
 import type { Combatant } from './combat';
 import type { Character } from './types';
@@ -16,6 +17,7 @@ export const percentManeuverMessage = z.object({
   maneuver: z.enum(PERCENT_MANEUVERS),
   /** Fehlt nur beim Losreißen. */
   targetId: z.string().min(1).max(64).optional(),
+  ...handShape,
 });
 
 /** Statur (Call of Cthulhu) aus Stärke + Größe; ohne Werte Durchschnitt. */

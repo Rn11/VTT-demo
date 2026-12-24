@@ -139,11 +139,13 @@ export function applySanity(
   rng: Rng,
   /** An diese Art Schrecken gewöhnt: gelingt immer. */
   adapted = false,
+  /** Eigene Quelle für den Verlust bei misslungenem Wurf (echte Würfel). */
+  failRng = rng,
 ): { values: Character['values']; result: SanityApplied } {
   const success = adapted || total <= target;
   const expr = success ? loss.success : loss.fail;
   const fumble = c.templateId === 'coc7' && percentileOutcome(total, target) === 'fumble';
-  const roll = fumble ? maxRoll(expr) : rollDice(expr, rng);
+  const roll = fumble ? maxRoll(expr) : rollDice(expr, success ? rng : failRng);
   const lost = Math.max(0, roll.total);
   const dg = c.templateId === 'deltagreen';
   const bpBefore = sheetCount(c.values['bp']);

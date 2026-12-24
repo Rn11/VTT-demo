@@ -13,6 +13,7 @@ import { send } from '../lib/socket';
 import { emptyHint, slotLabel } from '../lib/uses';
 import { formCr, formName, summonsOf } from '../lib/summons';
 import { editionOf } from '../lib/edition';
+import { useCastHidden } from '../lib/castHidden';
 import { lang, t, type TextKey } from '../i18n';
 
 interface Props {
@@ -21,11 +22,14 @@ interface Props {
   editable: boolean;
   use?: ItemUse;
   usable?: boolean;
+  /** Verdeckt wirken; fehlt = nur, wenn die Figur selbst verborgen ist. */
+  hidden?: boolean;
 }
 
 /** Beschwörungszauber (Vertrauter, Tiere, Spirituelle Waffe): Gestalt wählen und wirken. */
-export function SheetSummon({ c, it, editable, use, usable = true }: Props) {
+export function SheetSummon({ c, it, editable, use, usable = true, hidden }: Props) {
   const edition = useGame(editionOf);
+  const secret = useCastHidden(c, hidden);
   const key = it.kind === 'ability' ? summonForSpell(edition, it.name) : null;
   const active = useGame(useShallow((s) => (key ? summonsOf(s.tokens, c, key) : [])));
   const def = key ? summonDef(edition, key) : null;
@@ -40,6 +44,7 @@ export function SheetSummon({ c, it, editable, use, usable = true }: Props) {
       summon: key,
       ...(def.forms.length ? { entryId: form } : {}),
       use,
+      hidden: secret || undefined,
       cost: def.bonus ? 'bonus' : 'action',
       lang,
     });

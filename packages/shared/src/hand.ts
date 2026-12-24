@@ -16,7 +16,7 @@ import type { ClientMessage } from './protocol';
  * prüft Anzahl und Bereich und rechnet alles Weitere. Beide Seiten zählen mit `handDice`.
  */
 
-/** Würfe, für die Spieler Augen eintragen können. */
+/** Würfe, für die man Augen eintragen kann. */
 export const HAND_TYPES = [
   'dice.roll',
   'spell.cast',
@@ -30,6 +30,15 @@ export const HAND_TYPES = [
   'aid.treat',
   'mb.attack',
   'mb.defend',
+  'percent.attack',
+  'percent.maneuver',
+  'percent.defend',
+  'combat.maneuver',
+  'combat.standard',
+  'door.try',
+  'door.search',
+  'chest.try',
+  'trap.disarm',
 ] as const satisfies readonly ClientMessage['type'][];
 export type HandMessage = Extract<ClientMessage, { type: (typeof HAND_TYPES)[number] }>;
 
@@ -40,8 +49,11 @@ export const isHandMessage = (msg: ClientMessage): msg is HandMessage =>
 export const HAND_MAX_DICE = 40;
 
 export interface HandPart {
-  /** `damage` nach `attack`: bei einer natürlichen 20 doppelte Würfel. */
-  part: 'roll' | 'attack' | 'damage';
+  /**
+   * `damage` nach `attack`: bei einer natürlichen 20 doppelte Würfel. `lossPass`/`lossFail`:
+   * Stabilitätsverlust bei gelungenem bzw. misslungenem Wurf, es zählt nur einer.
+   */
+  part: 'roll' | 'attack' | 'damage' | 'lossPass' | 'lossFail';
   expression: string;
 }
 
@@ -49,6 +61,8 @@ export interface HandDie {
   /** Gleich, solange sich davor nichts ändert: trägt die Eingabe im Client. */
   key: string;
   part: HandPart['part'];
+  /** Stelle in den gefragten Teilen (mehrere Schüsse haben je einen Angriff). */
+  at: number;
   sides: number;
   /** W100 mit Bonus- oder Strafwürfel: Einer und Zehner getrennt (10 = 0). */
   digit?: 'unit' | 'tens';
@@ -74,7 +88,7 @@ function critOf(expression: string): string {
 function termDice(
   t: DiceTerm,
   key: string,
-  ask: (die: Omit<HandDie, 'part'>) => number | undefined,
+  ask: (die: Omit<HandDie, 'part' | 'at'>) => number | undefined,
   mayExplode: () => boolean,
 ): void {
   if (t.tens) {
@@ -111,8 +125,8 @@ export function handDice(parts: readonly HandPart[], valueOf: HandValue): HandDi
   parts.forEach(({ part, expression }, p) => {
     const values: (number | undefined)[] = [];
     let explosions = 0;
-    const ask = (die: Omit<HandDie, 'part'>) => {
-      dice.push({ ...die, part });
+    const ask = (die: Omit<HandDie, 'part' | 'at'>) => {
+      dice.push({ ...die, part, at: p });
       const value = valueOf(die.key);
       values.push(value);
       return value;
@@ -131,15 +145,22 @@ export function handAsks(parts: readonly HandPart[]): boolean {
   return n > 0 && n <= HAND_MAX_DICE;
 }
 
+/** Ein eingetragener Würfel: `at` = Stelle in den gefragten Teilen. */
+export interface HandThrow {
+  at: number;
+  sides: number;
+  value: number;
+}
+
 /** Eingetragene Augen zu ihren Würfeln; null, wenn Anzahl oder Bereich nicht passt. */
 export function readHand(
   parts: readonly HandPart[],
   values: readonly number[],
-): { part: HandPart['part']; sides: number; value: number }[] | null {
+): HandThrow[] | null {
   let i = 0;
   const dice = handDice(parts, () => values[i++]);
   if (dice.length !== values.length) return null;
-  const read = dice.map(({ part, sides }, n) => ({ part, sides, value: values[n]! }));
+  const read = dice.map(({ at, sides }, n) => ({ at, sides, value: values[n]! }));
   return read.every((d) => Number.isInteger(d.value) && d.value >= 1 && d.value <= d.sides)
     ? read
     : null;
@@ -155,6 +176,32 @@ export function handRng(dice: readonly { sides: number; value: number }[], rng: 
     const at = left.findIndex((d) => d.sides === sides);
     return at < 0 ? rng(sides) : left.splice(at, 1)[0]!.value;
   };
+}
+
+const DIGITS = 10;
+/** Ziffer als Augen eines W10 (0 = 10). */
+const digitDie = (n: number) => ({ sides: DIGITS, value: n % DIGITS || DIGITS });
+
+/**
+ * Prozentwurf, dessen Bonus- oder Strafwürfel sich seit dem Eintragen geändert haben (Sprung in
+ * Deckung, Überzahl): Der gefallene W100 bleibt, fehlende Zehner wirft der Server dazu.
+ */
+export function percentHand(
+  dice: readonly Omit<HandThrow, 'at'>[],
+  expression: string,
+): Omit<HandThrow, 'at'>[] {
+  const split = parseDice(expression).some((t) => t.type === 'dice' && t.tens);
+  const [first, tens] = dice;
+  if (split && first?.sides === 100)
+    return [digitDie(first.value), digitDie(Math.floor(first.value / DIGITS))];
+  if (!split && first?.sides === DIGITS && tens)
+    return [
+      {
+        sides: 100,
+        value: (tens.value % DIGITS) * DIGITS + (first.value % DIGITS) || 100,
+      },
+    ];
+  return [...dice];
 }
 
 export const byHand = (roll: RollResult): RollResult => ({ ...roll, hand: true });

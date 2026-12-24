@@ -73,6 +73,13 @@ export function characterLevel(values: Character['values']): number {
   return Math.min(Math.max(level, 1), CHARACTER_LEVEL_MAX);
 }
 
+/** Verborgener Bogenwert: Zauberstufe eines Monsters (der HG im Feld „Klasse“ ist keine Stufe). */
+export const CASTER_LEVEL_KEY = 'casterLevel';
+
+/** Stufe, nach der Zaubertricks wachsen. */
+const cantripLevel = (values: Character['values']): number =>
+  num(values[CASTER_LEVEL_KEY]) ?? characterLevel(values);
+
 /** Wie oft die Zaubertrick-Würfel dazukommen (Stufe 5 → 1, 11 → 2, 17 → 3). */
 export const cantripSteps = (level: number): number =>
   CANTRIP_TIERS.filter((tier) => level >= tier).length;
@@ -110,6 +117,6 @@ export function spellRoll(
   if (!it.roll) return it.roll;
   const roll = withOwnModifier(c, it);
   if (!it.scale || it.level === undefined) return roll;
-  if (it.level === 0) return addDice(roll, it.scale, cantripSteps(characterLevel(c.values)));
+  if (it.level === 0) return addDice(roll, it.scale, cantripSteps(cantripLevel(c.values)));
   return addDice(roll, it.scale, (slot ?? it.level) - it.level);
 }

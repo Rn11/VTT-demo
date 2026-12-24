@@ -1001,10 +1001,13 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      Betreiber des Servers die Datenbank lesen kann. Mit `security-reviewer`. (Wunschlisten, Foundry-Journal) `LI` `SI`
      Umgesetzt: auch der Hinweis, dass ein persönlicher Link der SL an den Platz samt Notizen führt. Offen: Umbenennen einer eigenen
      Notiz zieht Verweise darauf nicht mit, kein Hinweis bei der SL auf neu Geteiltes.
-217. **[+] Monster zaubern:** Das Merkmal „Zauberwirken“ wird zu Knöpfen: jeder genannte Zauber kommt aus dem Kompendium, mit SG,
+217. ✓ **[+] Monster zaubern:** Das Merkmal „Zauberwirken“ wird zu Knöpfen: jeder genannte Zauber kommt aus dem Kompendium, mit SG,
      Angriffsbonus und Plätzen des Monsters (auch „3/Tag“ und „beliebig oft“); Rettung, Fläche, Konzentration und Gegenzauber laufen wie
      bei Spielern. Gilt für SRD-Monster, eigene und aus Text eingefügte; Unbekanntes bleibt sichtbarer Text. Verdeckt Gewirktes
      bleibt bei der SL. (offen aus #208, Foundry) `KO` `AN`
+     Umgesetzt: Zauber werden beim Setzen zu Bogenzeilen (`packages/shared/src/monster-spells.ts`), Knöpfe in der Zugbox und im Bogen;
+     ältere Bögen übernehmen sie auf Klick. Auch Spieler wirken Zauber ohne Wurf jetzt per Knopf vom Bogen. Offen: zweites Zaubermerkmal mit
+     eigenem Angriffsbonus, Komponenten, Monster-Reaktionen außer Schild und Gegenzauber.
 218. ✓ **[+] Von der Karte zur Szene:** Eine oder mehrere Kartendateien auf den Tisch ziehen (am Handy auswählen), jede wird eine Szene: Name aus dem
      Dateinamen, Rastergröße aus Angaben wie „30x20“, sonst aus dem Bild vorgeschlagen; UVTT-Dateien bringen Wände mit. Danach ein
      Fenster mit Raster, Wandvorschlag, Nebel und Dunkelheit statt vier verstreuter Stellen. Neue Szenen bleiben für Spieler verborgen.
@@ -1037,9 +1040,13 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
 223. **[+] Geführte Erstellung und Aufstieg 2024:** Hintergrund mit Attributen und Herkunftstalent, Spezies, zwölf Klassen mit je einer
      Unterklasse des SRD, Waffenbeherrschung, vorbereitete Zauber; Stufenaufstieg mit Talenten. Bögen von 2014 rechnet niemand um, sie
      bekommen einen Hinweis. Nach #220 und #221. (D&D Beyond, SRD 5.2.1) `CH`
-224. **[+] Echte Würfel überall:** Eintragen gilt auch für Kampfvergleiche in Call of Cthulhu und Delta Green, Stabilitätswurf samt Verlust,
+224. ✓ **[+] Echte Würfel überall:** Eintragen gilt auch für Kampfvergleiche in Call of Cthulhu und Delta Green, Stabilitätswurf samt Verlust,
      Packen, Verstecken, Schlösser und Fallen. Nachfragen verraten weder SG noch Ergebnis der Gegenseite. Die SL trägt auf Wunsch ihre
      eigenen Würfe ein, je Wurf abwählbar. Mit `security-reviewer`. (offen aus #206) `WÜ` `AN`
+     Umgesetzt: Bei angesagten Angriffen trägt der Angreifer Wurf und Schaden gleich ein; sie bleiben bis zur Verteidigung auf dem Server,
+     auch vor der SL. Stabilität fragt beide Verluste, es zählt einer. Dazu Hinterhältiger Angriff, Niederstrecken und der zweite Angriff
+     durch Spalten. Die SL schaltet es je Gerät im Protokoll ein. Offen: Wiederwürfe, Forcieren, Folgewürfe (Intelligenz,
+     Konstitution), Reaktionen und Trefferwürfel.
 225. ✓ **[+] Reichweite im Nahkampf:** Gelegenheitsangriffe erkennen 3 m und mehr (Peitsche, Stangenwaffen, große Monster), gemessen ab der
      verlassenen Reichweite des einzelnen Angriffs; die Reichweite zeigt sich dezent beim Ziehen der Figur, für Spieler nur die eigene.
      Bisher zählt nur direkt daneben. `KF`

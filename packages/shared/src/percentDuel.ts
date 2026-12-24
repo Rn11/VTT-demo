@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import {
   formatTerm,
   parseDice,
@@ -38,6 +39,7 @@ export const percentDuelMessages = [
     cover: coverChoiceSchema.optional(),
     /** Mehrere Schüsse, Feuerstoß, Dauerfeuer; fehlt = ein Schuss. */
     fire: fireModeSchema.optional(),
+    ...handShape,
   }),
   /** Manöver der Figur am Zug: Umwerfen, Entwaffnen, Festhalten, Losreißen. */
   percentManeuverMessage,
@@ -48,6 +50,7 @@ export const percentDuelMessages = [
     choice: z.enum(DEFENSE_CHOICES),
     /** Zurückschlagen: Nahkampfangriff des eigenen Bogens; fehlt = der erste. */
     label: z.string().trim().min(1).max(120).optional(),
+    ...handShape,
   }),
 ] as const;
 
@@ -216,6 +219,15 @@ export interface DamageSource {
 
 const DIGIT_ZERO = 10;
 const digit = (n: number): number => (n === 0 ? DIGIT_ZERO : n);
+
+/**
+ * Schadenswürfel, die man zum Angriff gleich mitwirft (echte Würfel): die eines gewöhnlichen
+ * Treffers. Durchbohrt der Angriff, zählen die Waffenwürfel daraus.
+ */
+export function duelDice(system: PercentSystem, src: DamageSource, rounds = 1): string | undefined {
+  if (system === 'deltagreen') return src.lethality ? 'd100' : src.damage;
+  return src.damage && repeatedDamage(src.damage, bulletsHit(rounds, false));
+}
 
 /** Schaden eines Treffers. `initiated`: eigener Angriff (Zurückschlagen kennt keinen Extremschaden). */
 export function duelDamage(

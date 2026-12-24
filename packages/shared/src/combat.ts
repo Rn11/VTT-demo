@@ -210,6 +210,7 @@ export const combatMessages = [
     bonus: z.boolean().optional(),
     /** Bereithalten: konkreter Angriff/Zauber aus den Schnellwürfen. */
     readied: readiedSchema.optional(),
+    ...handShape,
   }),
   z.object({
     type: z.literal('combat.effect.add'),
