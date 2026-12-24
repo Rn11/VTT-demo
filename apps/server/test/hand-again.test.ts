@@ -301,6 +301,25 @@ describe('Echte Würfel: Call of Cthulhu', { timeout: 30_000 }, () => {
     expect(t.sheet().conditions).toContain('dead');
   });
 
+  it('Aussitzen geht nicht: Zu Beginn des eigenen Zugs wirft der Server', async () => {
+    const t = await placed();
+    await t.fight();
+    await t.hurt(-5);
+    expect(t.sheet().conditions).toEqual(['prone']);
+    dice.push(90);
+    await t.run(t.g, { type: 'combat.next' });
+    expect(t.sheet().conditions).toContain('unconscious');
+  });
+
+  it('am Kampfende wirft der Server, was noch offen ist', async () => {
+    const t = await placed();
+    await t.fight();
+    await t.hurt(-5);
+    dice.push(90);
+    await t.run(t.g, { type: 'combat.end' });
+    expect(t.sheet().conditions).toContain('unconscious');
+  });
+
   it('Spieler nicht am Tisch: Der Server wirft sofort', async () => {
     const t = await placed();
     t.a.close();

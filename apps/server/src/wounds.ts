@@ -144,8 +144,9 @@ function die(ctx: ConditionCtx, c: Character): void {
 }
 
 /** Zugende: Was der Spieler bis jetzt nicht geworfen hat, wirft der Server. */
-function rollOpenChecks(ctx: ConditionCtx, id: string, rng: Rng): void {
-  for (const m of woundChecks(ctx, id).filter(isOpen)) {
+function rollOpenChecks(ctx: ConditionCtx, id: string, rng: Rng, only?: WoundCheck): void {
+  const open = woundChecks(ctx, id).filter((m) => isOpen(m) && (!only || m.check!.wound === only));
+  for (const m of open) {
     const done = rollChecks({ ...ctx, viewer: SERVER }, m.id, [id], 'normal', rng);
     if (!done) continue;
     ctx.rooms.broadcastMessage(ctx.advId, done.message);
@@ -153,11 +154,34 @@ function rollOpenChecks(ctx: ConditionCtx, id: string, rng: Rng): void {
   }
 }
 
+/**
+ * Aussitzen geht nicht: Ob jemand wach ist, steht spätestens zu Beginn seines Zugs fest, am Kampfende
+ * alles, was noch offen ist.
+ */
+export function settleOpenWounds(
+  ctx: ConditionCtx,
+  list: readonly Combatant[],
+  rng: Rng,
+  only?: WoundCheck,
+): void {
+  for (const id of new Set(list.flatMap((c) => sheetIdOf(ctx, c) ?? [])))
+    rollOpenChecks(ctx, id, rng, only);
+}
+
 /** Schwere Wunde zurückgenommen: Die Ohnmacht aus der selbst geworfenen Probe geht mit. */
-export function woundAfterUndo(ctx: ConditionCtx, c: Character, wasMajor: boolean): void {
+export function woundAfterUndo(
+  ctx: ConditionCtx,
+  c: Character,
+  wasMajor: boolean,
+  /** Beginn der zurückgenommenen Änderung: Ältere Proben gehören zu anderen Wunden. */
+  since: number | undefined,
+): void {
+  if (since === undefined) return;
   if (!wasMajor || c.values[MAJOR_WOUND] === true || (sheetNumber(c.values['hp']) ?? 0) <= 0)
     return;
-  const last = woundChecks(ctx, c.id).findLast((m) => m.check!.wound === 'awake');
+  const last = woundChecks(ctx, c.id).findLast(
+    (m) => m.check!.wound === 'awake' && m.createdAt >= since,
+  );
   if (last?.check!.targets.some((x) => failed(x.outcome)))
     setSheetCondition(ctx, c.id, 'unconscious', false);
 }

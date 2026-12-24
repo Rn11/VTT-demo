@@ -56,7 +56,7 @@ Wer am Tisch selbst würfelt, trägt die Augen ein. Die Spielleitung schaltet da
 - **Call of Cthulhu und Delta Green:** Der Angreifer trägt Wurf und Schaden schon beim Ansagen ein. Bis zur Verteidigung sieht das niemand, auch die Spielleitung nicht. Der Verteidiger würfelt seine Abwehr, beim Zurückschlagen gleich mit Schaden. Kommt danach ein Strafwürfel dazu (Sprung in Deckung), wirft ihn der Server.
 - **Stabilität:** Prozentwurf und die Verluste für Erfolg und Misserfolg kommen zusammen; es zählt der zum Ausgang passende. Höchstverlust bei einem Patzer rechnet der Server.
 - **Intelligenzprobe** (Call of Cthulhu): Ab 5 Punkten eingetragenem Verlust erscheint ihr Feld gleich mit; sie zählt nur, wenn dieser Verlust eintritt.
-- **Konstitution** (Call of Cthulhu, schwere Wunde oder im Sterben): Sie steht als offene Probe im Protokoll. Wer bis zum Ende seines nächsten Zugs nicht würfelt oder nicht am Tisch ist, für den wirft der Server.
+- **Konstitution** (Call of Cthulhu, schwere Wunde oder im Sterben): Sie steht als offene Probe im Protokoll. Ob du bei Bewusstsein bleibst, wirft spätestens zu Beginn deines Zugs der Server, das Durchhalten im Sterben am Ende deines nächsten Zugs. Am Kampfende wirft er alles Offene, ebenso sofort, wenn du nicht am Tisch bist. Außerhalb des Kampfs kann die Spielleitung für dich würfeln.
 - **Wiederwurf** mit Inspiration, Glücksmarke oder Omen, Bardische Inspiration und **Forcieren** fragen ebenso. Ging der Angriff daneben, kommt der Schaden gleich mit dazu.
 - **Gegenzauber:** Der W20 wird immer verlangt, zählt aber nur, wenn dein Zauberplatz nicht von selbst reicht. So verrät die Frage den Grad des Zaubers nicht.
 - **Trefferwürfel** und **TP beim Aufstieg** (gewürfelt), Realitätsprüfung und Zwischenzeit fragen auch.
