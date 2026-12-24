@@ -17,6 +17,7 @@ import { combatantSheet } from './economy';
 import { linkedTokens } from './hplink';
 import {
   announce,
+  askAttack,
   clampSteps,
   fighter,
   helpless,
@@ -158,12 +159,10 @@ function escape(ctx: DuelCtx, as: string, tokens: readonly Token[]): void {
   const target = figures[0] ?? held;
   const scene = getOne(ctx.db, 'scenes', toScene, held.sceneId, ctx.advId);
   const a = plan(ctx, 'escape', as, scene, target, tokens);
+  const thrown = askAttack(ctx, a);
   const grip = figures[0] && !helpless(target) ? fighter(ctx, target.id) : null;
-  resolve(
-    ctx,
-    a,
-    grip ? 'fight' : 'none',
-    () => spendAttack(ctx, a),
-    grip ? maneuverWeapon(grip.sheet, grip.system) : undefined,
-  );
+  resolve(ctx, a, grip ? 'fight' : 'none', () => spendAttack(ctx, a), {
+    counterWith: grip ? maneuverWeapon(grip.sheet, grip.system) : undefined,
+    thrown,
+  });
 }

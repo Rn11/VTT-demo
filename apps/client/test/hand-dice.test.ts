@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { answerAsk, handForm, queueAsk, type DiceAsk } from '../src/lib/handDice';
+import {
+  answerAsk,
+  askForDice,
+  handForm,
+  partLabel,
+  queueAsk,
+  useGmDice,
+  type DiceAsk,
+} from '../src/lib/handDice';
 
 const ask = (over: Partial<DiceAsk> = {}): DiceAsk => ({
   type: 'dice.ask',
@@ -46,5 +54,28 @@ describe('Eingabe echter Würfel', () => {
     expect(queueAsk(one, ask({ msg: { type: 'death.save', as: 'c' } }))).toHaveLength(2);
     expect(answerAsk(ask(), [7])).toEqual({ type: 'dice.roll', expression: 'd20', hand: [7] });
     expect(answerAsk(ask(), 'server')).toMatchObject({ hand: 'server' });
+  });
+});
+
+describe('Würfe der Spielleitung', () => {
+  it('fragt nur mit Schalter und nur bei Würfen', () => {
+    const roll = { type: 'dice.roll', expression: 'd20' } as const;
+    expect(askForDice(roll, true)).toEqual(roll);
+    useGmDice.getState().set(true);
+    expect(askForDice(roll, true)).toEqual({ ...roll, hand: 'ask' });
+    expect(askForDice(roll, false)).toEqual(roll);
+    expect(askForDice({ ...roll, hand: 'server' }, true)).toEqual({ ...roll, hand: 'server' });
+    expect(askForDice({ type: 'combat.start' }, true)).toEqual({ type: 'combat.start' });
+    useGmDice.getState().set(false);
+  });
+
+  it('nummeriert mehrere Schüsse', () => {
+    const parts: DiceAsk['parts'] = [
+      { part: 'attack', expression: 'd100' },
+      { part: 'damage', expression: '1d10' },
+      { part: 'attack', expression: 'd100' },
+    ];
+    expect(partLabel(parts, 2, 'Angriff')).toBe('Angriff 2');
+    expect(partLabel(parts, 1, 'Schaden')).toBe('Schaden');
   });
 });

@@ -1835,6 +1835,7 @@ function runAction(
     viewer: conn.viewer,
     activeSceneId: adv.activeSceneId,
     rng: serverRng,
+    hand,
     post: (m) => addMessage(ctx, m),
     planAction,
     noteFailure: (m, characterId, door) => noteFailedCheck(m, characterId, { door }),

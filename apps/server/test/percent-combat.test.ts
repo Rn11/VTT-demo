@@ -632,3 +632,104 @@ describe('Manöver, Zielen, mehrere Schüsse, Deckung', () => {
     expect(JSON.stringify(seen.alex)).not.toContain('Bürgermeister');
   });
 });
+
+describe('Echte Würfel', () => {
+  type Ask = Extract<ServerMessage, { type: 'dice.ask' }>;
+  const asks = (list: ServerMessage[]) =>
+    list.flatMap((m): Ask[] => (m.type === 'dice.ask' ? [m] : []));
+  const own = async (templateId = 'coc7', o: { distance?: number } = {}) => {
+    const t = await setup(templateId, o);
+    await t.run(t.g, { type: 'rights.update', rights: { ownDice: true } });
+    return t;
+  };
+
+  it('Angriff: Augen beim Ansagen, bis zur Abwehr kennt sie niemand', async () => {
+    const { a, g, ivy, npc, attack, defend } = await own();
+    const asked = await attack(a, ivy.id, npc.token);
+    expect(asks(asked.alex)[0]!.parts).toEqual([
+      { part: 'attack', expression: 'd100' },
+      { part: 'damage', expression: expect.stringMatching(/^1d4/) },
+    ]);
+    expect(messages(asked.gm)).toEqual([]);
+    const since = g.messages.length;
+    const said = last((await attack(a, ivy.id, npc.token, 'Messer', { hand: [23, 3] })).gm);
+    expect(said).toMatchObject({ roll: null, attack: { duel: { open: true } } });
+    expect(JSON.stringify(g.messages.slice(since))).not.toMatch(/"hand"|"value":23/);
+    const done = last((await defend(g, said, 'dodge', [90])).gm);
+    expect(done).toMatchObject({
+      roll: { total: 23, hand: true },
+      attack: { damage: { total: 3 } },
+    });
+    const left = srv.db.prepare('SELECT hand FROM messages WHERE id = ?').get(said.id);
+    expect(left).toMatchObject({ hand: null });
+  });
+
+  it('Abwehr: fragt mit Schaden, ohne den Wurf des Angreifers zu verraten', async () => {
+    const { a, g, ivy, npc, attack, run } = await own();
+    const said = last((await attack(g, npc.id, ivy.token)).gm);
+    const fight: ClientMessage = { type: 'percent.defend', messageId: said.id, choice: 'fight' };
+    const asked = await run(a, fight);
+    expect(asks(asked.alex)[0]).toMatchObject({
+      name: 'Ivy',
+      parts: [{ part: 'roll', expression: 'd100' }, { part: 'damage' }],
+    });
+    // Noch offen, nichts gewürfelt.
+    expect([messages(asked.gm), messages(asked.alex)]).toEqual([[], []]);
+    dice.push(90);
+    const done = last((await run(a, { ...fight, hand: [40, 2] })).gm);
+    expect(done).toMatchObject({
+      roll: { total: 90 },
+      attack: { damage: { total: 2 }, duel: { counter: true, defense: { roll: { hand: true } } } },
+    });
+    expect(done.roll!.hand).toBeUndefined();
+  });
+
+  it('In Deckung geworfen: Der W100 bleibt, den Strafwürfel wirft der Server', async () => {
+    const { a, g, ivy, npc, attack, defend, run } = await own('coc7', { distance: 4 });
+    await run(g, { type: 'combat.add', entries: [entry(ivy), entry(npc)] });
+    await run(g, { type: 'combat.roll', ids: g.state.combat.combatants.map((c) => c.id) });
+    await run(g, { type: 'combat.start' });
+    const said = last((await attack(a, ivy.id, npc.token, 'Revolver', { hand: [34, 6] })).gm);
+    // Sprung 10 (gelungen), Zehner des Strafwürfels 8.
+    const done = last((await defend(g, said, 'dive', [10, 8])).gm);
+    expect(done.roll).toMatchObject({ total: 84, hand: true });
+  });
+
+  it('Delta Green: Tödlichkeit und Ansage ohne Augen', async () => {
+    const { a, g, ivy, npc, attack, defend } = await own('deltagreen');
+    const said = last((await attack(a, ivy.id, npc.token, 'Messer', { hand: 'server' })).gm);
+    const done = last((await defend(g, said, 'none', [20, 3])).gm);
+    expect(done.roll!.total).toBe(20);
+    expect(done.roll!.hand).toBeUndefined();
+  });
+
+  it('Stabilität: Wurf und beide Verluste zusammen, einer zählt', async () => {
+    const { a, g, ivy, run, sheet } = await own();
+    await run(g, { type: 'character.update', id: ivy.id, values: { san: 50 } });
+    const request = async () =>
+      last(
+        (
+          await run(g, {
+            type: 'check.request',
+            field: 'san',
+            characterIds: [ivy.id],
+            sanity: { success: '1d2', fail: '1d6+1' },
+          })
+        ).gm,
+      ).id;
+    const roll = (messageId: string, hand?: number[]): ClientMessage => ({
+      type: 'check.roll',
+      messageId,
+      characterIds: [ivy.id],
+      ...(hand ? { hand } : {}),
+    });
+    const first = await request();
+    const asked = asks((await run(a, roll(first))).alex)[0]!;
+    expect(asked.parts.map((p) => p.part)).toEqual(['roll', 'lossPass', 'lossFail']);
+    expect(sheet(ivy.id).values['san']).toBe(50);
+    await run(a, roll(first, [80, 2, 3]));
+    expect(sheet(ivy.id).values['san']).toBe(46);
+    await run(a, roll(await request(), [12, 2, 6]));
+    expect(sheet(ivy.id).values['san']).toBe(44);
+  });
+});

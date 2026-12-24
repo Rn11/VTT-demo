@@ -331,6 +331,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'messages', 'heal', 'heal TEXT');
   // Womit Inspiration bzw. Glücksmarke den Wurf neu bewerten (reroll.ts).
   ensureColumn(db, 'messages', 'reroll', 'reroll TEXT');
+  // Echte Würfel eines angesagten Angriffs bis zur Verteidigung (percentCombat.ts), nie an Clients.
+  ensureColumn(db, 'messages', 'hand', 'hand TEXT');
   // Bild an Ereigniskarten; Würfel und Bilder der Zufallstabellen (tables.ts).
   ensureColumn(db, 'messages', 'image', 'image TEXT');
   ensureColumn(db, 'roll_tables', 'dice', "dice TEXT NOT NULL DEFAULT ''");
