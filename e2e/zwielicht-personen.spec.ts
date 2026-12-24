@@ -30,7 +30,8 @@ test('Personen und Orte: vorbereiten, aufdecken, gemeinsam anmerken', async ({ b
     await form.getByLabel('Art').selectOption({ label: kind });
     await form.getByLabel('Name', { exact: true }).fill(name);
     await form.getByLabel('Ein Satz für alle').fill(line);
-    if (place) await form.getByRole('combobox', { name: 'Ort', exact: true }).selectOption({ label: place });
+    if (place)
+      await form.getByRole('combobox', { name: 'Ort', exact: true }).selectOption({ label: place });
     await form.getByRole('textbox', { name: 'Nur für die Spielleitung' }).fill('Ist ein Vampir.');
     await form.getByRole('button', { name: 'Anlegen' }).click();
     await expect(form).toHaveCount(0);
