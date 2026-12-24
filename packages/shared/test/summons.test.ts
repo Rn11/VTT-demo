@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_ENTRIES,
-  COMPANION_FORMS,
-  SUMMONS,
+  EDITIONS,
+  SUMMON_KEYS,
+  companionForms,
   placeFollowers,
   summonCount,
+  summonDef,
   summonEndsWithCombat,
   summonForSpell,
   type Combatant,
@@ -41,9 +43,15 @@ describe('Beschwörungen', () => {
   });
 
   it('alle Gestalten gibt es im Kompendium', () => {
-    const ids = new Set(BUILTIN_ENTRIES.filter((e) => e.monster).map((e) => e.id));
-    const forms = [...COMPANION_FORMS, ...Object.values(SUMMONS).flatMap((d) => d.forms)];
-    expect(forms.filter((f) => !ids.has(f))).toEqual([]);
+    for (const edition of EDITIONS) {
+      const own = BUILTIN_ENTRIES.filter((e) => e.monster && e.edition === edition);
+      const ids = new Set(own.map((e) => e.id));
+      const forms = [
+        ...companionForms(edition),
+        ...SUMMON_KEYS.flatMap((key) => summonDef(edition, key).forms),
+      ];
+      expect(forms.filter((f) => !ids.has(f))).toEqual([]);
+    }
   });
 
   it('nur Beschwörungen bis 1 Minute enden mit dem Kampf', () => {

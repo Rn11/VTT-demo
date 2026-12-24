@@ -1,5 +1,6 @@
 import type { Combatant } from './combat';
 import { crValue } from './compendium';
+import { srdKeyOf } from './compendium-edition';
 import type { Edition } from './edition';
 
 /**
@@ -36,7 +37,7 @@ export const MAX_SUMMONS = 64;
 /** Höchstzahl Begleiter je Bogen. */
 export const MAX_COMPANIONS = 4;
 
-/** Vertraute (SRD 5.1). */
+/** Vertraute (SRD); die Listen nennen die IDs von 2014, `formIds` übersetzt sie. */
 export const FAMILIAR_FORMS = ['srd-m-owl', 'srd-m-cat', 'srd-m-raven', 'srd-m-bat'] as const;
 
 /** Tiere für „Tiere beschwören“ (HG ≤ 2). */
@@ -51,8 +52,15 @@ export const BEAST_FORMS = [
   'srd-m-giant-spider',
 ] as const;
 
+const COMPANION_FORMS = [...new Set([...BEAST_FORMS, ...FAMILIAR_FORMS])];
+
+/** Dieselben Tiere mit den Werten des Regelstands. */
+const FORM_PREFIX: Record<Edition, string> = { '2014': 'srd-m-', '2024': 'srd24-m-' };
+const formIds = (edition: Edition, ids: readonly string[]): string[] =>
+  ids.map((id) => FORM_PREFIX[edition] + srdKeyOf(id));
+
 /** Begleiter, die Spieler an ihren Bogen hängen dürfen (SL: jedes Monster). */
-export const COMPANION_FORMS: readonly string[] = [...new Set([...BEAST_FORMS, ...FAMILIAR_FORMS])];
+export const companionForms = (edition: Edition): string[] => formIds(edition, COMPANION_FORMS);
 
 export const SUMMONS: Readonly<Record<SummonKey, SummonDef>> = {
   findFamiliar: {
@@ -116,6 +124,7 @@ export const canSummon = (edition: Edition, key: SummonKey): boolean =>
 export const summonDef = (edition: Edition, key: SummonKey): SummonDef => ({
   ...SUMMONS[key],
   ...SUMMON_CHANGES[edition][key],
+  forms: formIds(edition, SUMMONS[key].forms),
 });
 
 /** Beschwörung zu einem Zaubernamen, sonst null. */

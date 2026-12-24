@@ -31,7 +31,7 @@ import { entryName, findCompendiumEntry } from './compendium';
 
 /** Zufallsverlies für den Baukasten: Generator (shared) plus Namen und Beute je Sprache. */
 
-export type DungeonForm = Omit<DungeonOptions, 'seed'>;
+export type DungeonForm = Omit<DungeonOptions, 'seed' | 'edition'>;
 
 const DEFAULT_PARTY_SIZE = 4;
 
@@ -99,7 +99,10 @@ export function buildDungeonLayout(
   custom: readonly CompendiumEntry[],
   edition: Edition = DEFAULT_EDITION,
 ): MapLayout {
-  const { layout, spots } = generateDungeon({ ...form, seed }, [...BUILTIN_ENTRIES, ...custom]);
+  const { layout, spots } = generateDungeon({ ...form, edition, seed }, [
+    ...BUILTIN_ENTRIES,
+    ...custom,
+  ]);
   const rnd = seededRandom(seed);
   const rng: Rng = (sides) => 1 + Math.floor(rnd() * sides);
   const catalog: CatalogOptions = { custom, system: form.system, lang, edition };

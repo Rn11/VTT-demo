@@ -35,9 +35,9 @@ const BY_ID = new Map(BUILTIN_ENTRIES.map((e) => [e.id, e]));
 /** Eingebauter Eintrag zu einer ID, sonst undefined. */
 export const builtinEntry = (id: string): CompendiumEntry | undefined => BY_ID.get(id);
 
-/** Gegenstand (`i`) oder Zauber (`s`) des SRD am Schlüssel, in der Fassung des Regelstands. */
+/** Gegenstand (`i`), Zauber (`s`) oder Monster (`m`) des SRD am Schlüssel, in der Fassung des Regelstands. */
 export function srdEntry(
-  kind: 'i' | 's',
+  kind: 'i' | 's' | 'm',
   key: string,
   edition: Edition,
 ): CompendiumEntry | undefined {

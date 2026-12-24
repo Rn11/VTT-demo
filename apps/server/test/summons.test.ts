@@ -145,6 +145,17 @@ describe('Beschwörungen', () => {
       entryId: 'srd-m-wolf',
     });
     await refused;
+    // Der Vertraute kommt mit den Werten von 2024, die alten nimmt der Server nicht mehr an.
+    const familiar = {
+      ...{ type: 'summon.cast', label: 'Vertrauten finden', as: ada.id },
+      ...{ summon: 'findFamiliar' },
+    } as const;
+    const outdated = a.next((m) => m.type === 'error' && m.code === 'summonForm');
+    a.send({ ...familiar, entryId: 'srd-m-owl' });
+    await outdated;
+    const owl = g.next((m) => tokOf(m)?.summon?.key === 'findFamiliar');
+    a.send({ ...familiar, entryId: 'srd24-m-owl' });
+    expect(tokOf(await owl)!.name).toBe('Eule');
   });
 
   it('Tiere beschwören: acht Wölfe, enden mit der Konzentration', async () => {

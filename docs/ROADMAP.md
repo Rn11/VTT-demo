@@ -1031,9 +1031,13 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      für 2014. Flächen und Beschwörungen folgen dem Stand (`areaForSpell`, `summonDef`). Offen: Figuren mit eigenen Werten je Grad (Reittier
      finden, Rieseninsekt, Drachen herbeirufen, belebte Gegenstände), temporäre TP bei Verwandlung, KO-Rettungswurf beim Gegenzauber, helleres
      Licht von Flamme erzeugen, wandernde Fläche der Tiergeister.
-222. **[+] Kompendium 2024, Monster:** Monster des SRD 5.2.1 mit Initiativebonus, Angriffen, Zusatzwirkungen und Zaubern, umbenannte über den
+222. ✓ **[+] Kompendium 2024, Monster:** Monster des SRD 5.2.1 mit Initiativebonus, Angriffen, Zusatzwirkungen und Zaubern, umbenannte über den
      alten Namen auffindbar; Begegnungen rechnen die Schwierigkeit mit dem EP-Budget von 2024. Mindestens die 303 vorhandenen,
      soweit im SRD 5.2.1 enthalten. Nach #221. (SRD 5.2.1) `KO`
+     Umgesetzt: alle 330 Monster deutsch und englisch (`shared/src/srd-monsters-2024/`, ID `srd24-m-…`), die 303 von 2014 bleiben.
+     Kompendium, Begegnungen, Zufallsverlies, Gestalten, Vertraute und Begleiter folgen dem Stand; EP-Budget über `rulesOf(edition).encounter`.
+     Offen: Zustände, die ein Treffer ohne Rettungswurf auslöst (Liegend, Gepackt), setzt die SL von Hand; Aktionen nur mit Rettungswurf ohne
+     Schaden haben keinen Würfelknopf.
 223. **[+] Geführte Erstellung und Aufstieg 2024:** Hintergrund mit Attributen und Herkunftstalent, Spezies, zwölf Klassen mit je einer
      Unterklasse des SRD, Waffenbeherrschung, vorbereitete Zauber; Stufenaufstieg mit Talenten. Bögen von 2014 rechnet niemand um, sie
      bekommen einen Hinweis. Nach #220 und #221. (D&D Beyond, SRD 5.2.1) `CH`

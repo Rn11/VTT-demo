@@ -21,6 +21,7 @@ import {
   filterEntries,
   findCompendiumEntry,
 } from '../lib/compendium';
+import { editionOf, editionText } from '../lib/edition';
 import { changeGroups, encounterRating, partyLevels, withGroup } from '../lib/encounters';
 import { lang, t, type TextKey } from '../i18n';
 import { Section, confirmDelete } from './ui';
@@ -45,21 +46,25 @@ const monsterLabel = (m: CompendiumEntry): string =>
 const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en' : 'de');
 
 function RatingBadge({ rating }: { rating: EncounterRating | null }) {
+  const edition = useGame(editionOf);
   if (!rating) return <span className="badge">{t('encounterNoRating')}</span>;
-  const [easy, medium, hard, deadly] = rating.thresholds;
+  const [easy, medium, hard, deadly] = rating.thresholds.map(fmt);
   return (
     <span
       className={`badge diff-${rating.difficulty}`}
       data-testid="encounter-rating"
-      title={t('encounterThresholds', {
-        easy: fmt(easy),
-        medium: fmt(medium),
-        hard: fmt(hard),
-        deadly: fmt(deadly),
+      title={t(editionText('encounterThresholds', edition), {
+        easy: easy!,
+        medium: medium!,
+        hard: hard!,
+        deadly: deadly ?? '',
       })}
     >
-      {t(`difficulty_${rating.difficulty}` as TextKey)} ·{' '}
-      {t('encounterXp', { xp: fmt(rating.xp), adjusted: fmt(rating.adjusted) })}
+      {t(editionText(`difficulty_${rating.difficulty}` as TextKey, edition))} ·{' '}
+      {t(editionText('encounterXp', edition), {
+        xp: fmt(rating.xp),
+        adjusted: fmt(rating.adjusted),
+      })}
     </span>
   );
 }
@@ -84,13 +89,15 @@ function useMapPick(onPick: ((p: { x: number; y: number }) => void) | null): voi
 function AddMonster({ enc }: { enc: Encounter }) {
   const compendium = useGame((s) => s.compendium);
   const characters = useGame((s) => s.characters);
+  const edition = useGame(editionOf);
   const [query, setQuery] = useState('');
   const monsters = useMemo(
     () =>
       filterEntries(Object.values(compendium), 'monster', '', {
         prefer: adventureSystem(Object.values(characters)) ?? 'dnd5e',
+        edition,
       }),
-    [compendium, characters],
+    [compendium, characters, edition],
   );
   const total = enc.groups.reduce((n, g) => n + g.count, 0);
   const full = enc.groups.length >= MAX_ENCOUNTER_GROUPS || total >= MAX_ENCOUNTER_MONSTERS;
@@ -100,6 +107,7 @@ function AddMonster({ enc }: { enc: Encounter }) {
     const entry =
       monsters.find((m) => monsterLabel(m).toLowerCase() === q) ??
       monsters.find((m) => entryName(m).toLowerCase() === q) ??
+      monsters.find((m) => m.aliases?.some((a) => a.toLowerCase() === q)) ??
       monsters.find((m) => entryName(m).toLowerCase().includes(q));
     if (!q || !entry) return;
     setQuery('');
@@ -149,6 +157,7 @@ function AddMonster({ enc }: { enc: Encounter }) {
 }
 
 function EncounterCard({ enc, levels }: { enc: Encounter; levels: number[] }) {
+  const edition = useGame(editionOf);
   const [picking, setPicking] = useState<number | null>(null);
   const [starting, setStarting] = useState(false);
   // Zeilen verschieben sich beim Entfernen: Auswahl dann aufgeben statt falsche Gruppe zu setzen.
@@ -179,7 +188,7 @@ function EncounterCard({ enc, levels }: { enc: Encounter; levels: number[] }) {
 
   const patch = (i: number, p: Partial<EncounterGroup>) =>
     changeGroups(enc.id, (now) => withGroup(now, i, p));
-  const rating = encounterRating(enc, levels);
+  const rating = encounterRating(edition, enc, levels);
   return (
     <li className="encounter" data-testid="encounter">
       <div className="row">

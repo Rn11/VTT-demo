@@ -54,6 +54,11 @@ export interface EditionRules {
   hitDieMin: number;
   /** Tage ohne Essen bis zur ersten Erschöpfung; `null` = 3 + Konstitutionsmodifikator. */
   hungerDays: number | null;
+  /**
+   * Schwierigkeit einer Begegnung: angepasste EP (Aufschlag für mehrere Monster) gegen Schwellen
+   * oder reine EP gegen das Budget der Gruppe.
+   */
+  encounter: 'thresholds' | 'budget';
 }
 
 const IMMOBILE = ['grappled', 'restrained', 'paralyzed', 'unconscious', 'dead'] as const;
@@ -75,6 +80,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     restHitDice: 'half',
     hitDieMin: 0,
     hungerDays: null,
+    encounter: 'thresholds',
   },
   '2024': {
     exhaustion: { roll: 2, speed: 1.5 },
@@ -96,6 +102,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     hitDieMin: 1,
     // Am Ende des fünften Tags ohne Essen und jedes weiteren.
     hungerDays: 4,
+    encounter: 'budget',
   },
 };
 

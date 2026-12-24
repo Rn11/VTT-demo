@@ -89,7 +89,7 @@ const compendiumDoc = (e: CompendiumEntry): Doc => ({
   otherName: lang === 'en' ? e.name : e.nameEn,
   label: COMPENDIUM_LABEL[e.kind],
   icon: 'books',
-  extra: [e.name, e.nameEn, e.meta].join(' '),
+  extra: [e.name, e.nameEn, ...(e.aliases ?? []), e.meta].join(' '),
   body: '',
 });
 

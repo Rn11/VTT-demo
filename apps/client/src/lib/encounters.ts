@@ -6,6 +6,7 @@ import {
   type Character,
   type Encounter,
   type EncounterGroup,
+  type Edition,
   type EncounterRating,
 } from '@vtt/shared';
 import { findCompendiumEntry } from './compendium';
@@ -32,9 +33,13 @@ export function encounterCrs(groups: readonly EncounterGroup[]): string[] | null
 }
 
 /** Schwierigkeit der Begegnung (nur D&D 5e mit bekannter Gruppe), sonst null. */
-export function encounterRating(enc: Encounter, levels: readonly number[]): EncounterRating | null {
+export function encounterRating(
+  edition: Edition,
+  enc: Encounter,
+  levels: readonly number[],
+): EncounterRating | null {
   const crs = encounterCrs(enc.groups);
-  return crs ? rateEncounter(crs, levels) : null;
+  return crs ? rateEncounter(edition, crs, levels) : null;
 }
 
 /** Gruppe ersetzen (unveränderlich). */

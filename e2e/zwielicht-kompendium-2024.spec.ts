@@ -4,7 +4,7 @@ import { loginGm } from './gm-login';
 /*
  * Kompendium nach Regelstand: Vorgabe folgt dem Abenteuer, die andere Fassung zeigt der Filter.
  */
-test('Kompendium zeigt die Zauber des Regelstands, der Filter auch die anderen', async ({
+test('Kompendium zeigt Zauber und Monster des Regelstands, der Filter auch die anderen', async ({
   browser,
 }) => {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
@@ -31,5 +31,12 @@ test('Kompendium zeigt die Zauber des Regelstands, der Filter auch die anderen',
   await expect(entry.filter({ hasText: /^Wunden heilen2014/ })).toHaveCount(1);
   await expect(entry.filter({ hasText: /^Wunden heilen2024/ })).toHaveCount(1);
   await gm.getByTestId('compendium').screenshot({ path: test.info().outputPath('kompendium.png') });
+
+  // Monster haben den Filter ebenso, umbenannte finden sich unter dem alten Namen.
+  await gm.getByRole('button', { name: 'Monster', exact: true }).click();
+  await filter.selectOption('2024');
+  await gm.getByLabel(/^Suchen/).fill('Käferschwarm');
+  await expect(entry).toHaveCount(1);
+  await expect(entry).toContainText('Insektenschwarm');
   await ctx.close();
 });

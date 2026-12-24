@@ -1,5 +1,7 @@
 import { crValue, monsterSize, type CompendiumEntry, type CompendiumSystem } from '../compendium';
 import { creatureKind, type CreatureKind } from '../creature-kind';
+import { inEdition } from '../compendium-edition';
+import type { Edition } from '../edition';
 import { DIFFICULTIES, rateEncounter, type Difficulty } from '../encounters';
 import type { LayoutEncounter } from './items';
 
@@ -9,6 +11,8 @@ type Groups = LayoutEncounter['groups'];
 
 export interface Party {
   system: CompendiumSystem;
+  /** Regelstand des Abenteuers (D&D 5e). */
+  edition: Edition;
   level: number;
   size: number;
 }
@@ -53,7 +57,7 @@ export function rateMonsters(
   if (entry.monster) {
     const crs = new Array<string>(count).fill(entry.monster.cr);
     const levels = new Array<number>(party.size).fill(party.level);
-    return rateEncounter(crs, levels)?.difficulty ?? null;
+    return rateEncounter(party.edition, crs, levels)?.difficulty ?? null;
   }
   const level = Number(entry.creature?.values['level'] ?? NaN);
   if (!Number.isFinite(level)) return null;
@@ -91,7 +95,9 @@ export class MonsterPicker {
     private readonly dice: Dice,
   ) {
     this.pool = entries
-      .filter((e) => e.kind === 'monster' && e.system === party.system)
+      .filter(
+        (e) => e.kind === 'monster' && e.system === party.system && inEdition(e, party.edition),
+      )
       .map((entry) => ({
         entry,
         size: monsterSize(entry.monster?.type ?? ''),

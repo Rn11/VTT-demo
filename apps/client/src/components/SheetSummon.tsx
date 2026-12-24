@@ -29,7 +29,8 @@ export function SheetSummon({ c, it, editable, use, usable = true }: Props) {
   const key = it.kind === 'ability' ? summonForSpell(edition, it.name) : null;
   const active = useGame(useShallow((s) => (key ? summonsOf(s.tokens, c, key) : [])));
   const def = key ? summonDef(edition, key) : null;
-  const [form, setForm] = useState<string>(def?.forms[0] ?? '');
+  const [picked, setForm] = useState('');
+  const form = def?.forms.includes(picked) ? picked : (def?.forms[0] ?? '');
   if (!key || !def || !editable) return null;
   const count = summonCount(key, formCr(form), use?.slot);
   const cast = () =>

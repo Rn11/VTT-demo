@@ -215,7 +215,7 @@ const SENSE_NAMES: Record<Sense, string> = {
   darkvision: 'dunkelsicht|darkvision',
   blindsight: 'blindsicht|blindsight',
   tremorsense: 'erschütterungssinn|erschuetterungssinn|tremorsense',
-  truesight: 'wahre\\s*sicht|wahrsicht|truesight',
+  truesight: 'wahre\\s*sicht|wahrer\\s*blick|wahrsicht|truesight',
 };
 
 /** Reichweite eines Sinns in Metern aus einem Sinne-Text („Blindsicht 9 m“, „truesight 120 ft“), sonst 0. */

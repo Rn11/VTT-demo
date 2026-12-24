@@ -17,6 +17,12 @@ const TEXT_2024: Partial<Record<TextKey, TextKey>> = {
   inspirationHint: 'inspirationHint2024',
   exhaustionHint: 'exhaustionHint2024',
   surprisedHint: 'surprisedHint2024',
+  encounterThresholds: 'encounterThresholds2024',
+  encounterXp: 'encounterXp2024',
+  difficulty_easy: 'difficulty_easy2024',
+  difficulty_medium: 'difficulty_medium2024',
+  difficulty_hard: 'difficulty_hard2024',
+  difficulty_deadly: 'difficulty_deadly2024',
 };
 
 /** Textschlüssel passend zum Regelstand. */

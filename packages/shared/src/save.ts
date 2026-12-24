@@ -120,6 +120,26 @@ const DE_ABILITY: Record<string, SaveAbility> = {
 const HALF =
   /(?<!andert|einein|inner|außer|ober|unter|des|wes)halb(?!\p{L}*\s+(?:bewegung|geschwindigkeit|flug|deckung))|half(?!\s+(?:(?:its|their|your|his|her)\s+)?(?:\p{L}+\s+)?(?:speed|cover))|die hälfte(?! (?:der|ihrer|seiner) (?:bewegung|geschwindigkeit|flug))/iu;
 
+/** Schreibweise von 2024: „… Misserfolg: 28 (8W6) Feuer. Erfolg: Halber Schaden.“ */
+const ON_FAIL = /(?:Misserfolg|Failure)\s*:/;
+const ON_SUCCESS = /(?<!\p{L})(?:Erfolg|Success)\s*:/u;
+/** Strengere Folge eines deutlichen Misserfolgs: ansagen, nicht automatisch. */
+const FAIL_BY = /(?:Misserfolg um|Failure by)\s/;
+/** Gilt bei jedem Ausgang: gehört weder zum Misserfolg noch zum Erfolg. */
+const EITHER_WAY = /(?:Erfolg oder Misserfolg|Misserfolg oder Erfolg|Failure or Success)\s*:/;
+
+/** Folgen bei Misserfolg und Erfolg; null = in Prosa geschrieben, ohne diese Abschnitte. */
+function saveOutcomes(text: string): { fail: string; success: string } | null {
+  const own = text.split(EITHER_WAY)[0]!;
+  const at = ON_FAIL.exec(own);
+  if (!at) return null;
+  const [fail = '', success = ''] = own.slice(at.index + at[0].length).split(ON_SUCCESS);
+  return { fail: fail.split(FAIL_BY)[0]!, success };
+}
+
+/** SG direkt am Rettungswurf; „Flucht-SG 14“ davor zählt nicht. */
+const SAVE_DC = /(?:Rettungswurf|Saving Throw)\s*:?\s*(?:SG|DC)\s*(\d{1,2})\b/;
+
 /**
  * Rettungswurf aus einem Regeltext lesen („GE-Rettungswurf SG 14 … (halb bei Erfolg)“ bzw.
  * „Dexterity saving throw … DC 14 … half“); null = kein Rettungswurf.
@@ -133,13 +153,14 @@ export function parseSave(text: string): SpellSave | null {
       ? (en[1]!.toLowerCase() as SaveAbility)
       : undefined;
   if (!ability) return null;
-  const dcMatch = /\b(?:SG|DC)\s*(\d{1,2})\b/.exec(text);
-  const half = HALF.test(text);
+  const dcMatch = SAVE_DC.exec(text) ?? /\b(?:SG|DC)\s*(\d{1,2})\b/.exec(text);
+  const parts = saveOutcomes(text);
+  const half = HALF.test(parts?.success ?? text);
   return {
     ability,
     half,
     ...(dcMatch ? { dc: Number(dcMatch[1]) } : {}),
-    ...parseSaveEffect(text),
+    ...parseSaveEffect(parts?.fail ?? text),
   };
 }
 
@@ -156,9 +177,19 @@ const CONDITION_WORDS: readonly [RegExp, SaveCondition][] = [
   [/liegend|\bprone/i, 'prone'],
 ];
 
+const NEXT_TURN =
+  /(until the (?:start|end) of)[^.;:]{0,40}next turn|bis zum (Beginn|Ende)[^.;:]{0,20}nächsten Zug/i;
+
+/** „bis zum Ende des nächsten Zugs“: Runden zählen am Zugbeginn herunter, das Ende braucht zwei. */
+function turnRounds(text: string): number {
+  const m = NEXT_TURN.exec(text);
+  if (!m) return 0;
+  return /end/i.test(m[1] ?? m[2]!) ? 2 : 1;
+}
+
 /** Neue Rettung am Ende jedes Zugs, auch ausgeschrieben wie in Büchern. */
 const REPEAT =
-  /Wiederholung am Zugende|repeat[^.;]{0,80}end of[^.;]{0,60}turn|wiederhol[^.;]{0,80}Ende[^.;]{0,60}Z[uü]g|Ende[^.;]{0,60}Z[uü]g[^.;]{0,80}wiederhol/i;
+  /Wiederholung am Zugende|repeat[^.;]{0,80}end of[^.;]{0,60}turn|end of[^.;]{0,60}turns?,[^.;]{0,40}repeat|wiederhol[^.;]{0,80}Ende[^.;]{0,60}Z[uü]g|Ende[^.;]{0,60}Z[uü]g[^.;]{0,80}wiederhol/i;
 
 /**
  * Zustand bei Misserfolg aus einem Regeltext: „… oder 1 Minute gelähmt; Wiederholung am
@@ -172,15 +203,15 @@ export function parseSaveEffect(text: string): SaveEffect {
   }
   if (!found) return {};
   const repeat = REPEAT.test(text);
-  const minutes = /(\d{1,2})\s*(?:Minuten?|minutes?)\b/i.exec(text);
+  const minutes = /(?<!\p{L})(\d{1,2}|einer?)\s*(?:Minuten?|minutes?)(?!\p{L})/iu.exec(text);
   const rounds = /(\d{1,2})\s*(?:Runden?|rounds?)\b/i.exec(text);
   const n = minutes
-    ? Number(minutes[1]) * ROUNDS_PER_MINUTE
+    ? (Number(minutes[1]) || 1) * ROUNDS_PER_MINUTE
     : rounds
       ? Number(rounds[1])
       : repeat
         ? ROUNDS_PER_MINUTE
-        : 0;
+        : turnRounds(text);
   return {
     condition: found.condition,
     ...(n > 0 ? { rounds: Math.min(n, SAVE_MAX_ROUNDS) } : {}),

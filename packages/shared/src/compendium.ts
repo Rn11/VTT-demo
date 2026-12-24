@@ -129,6 +129,8 @@ export interface CompendiumEntry {
   name: string;
   /** Englischer Name (für die Suche und englische Oberfläche); leer = wie `name`. */
   nameEn: string;
+  /** Frühere Namen, nur für die Suche. */
+  aliases?: readonly string[];
   /** Kurzinfo unter dem Namen, z. B. „Grad 3 · Hervorrufung“ oder „Waffe · 1W8 Hieb“. */
   meta: string;
   text: string;
@@ -499,6 +501,7 @@ export function matchesQuery(e: CompendiumEntry, query: string): boolean {
     [
       e.name,
       e.nameEn,
+      ...(e.aliases ?? []),
       e.meta,
       e.monster?.type ?? '',
       e.monster ? `hg ${e.monster.cr} cr ${e.monster.cr}` : '',

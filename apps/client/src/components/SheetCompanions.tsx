@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { COMPANION_FORMS, MAX_COMPANIONS, type Character } from '@vtt/shared';
+import { companionForms, MAX_COMPANIONS, type Character } from '@vtt/shared';
 import { useShallow } from 'zustand/react/shallow';
+import { editionOf } from '../lib/edition';
 import { useGame } from '../lib/store';
 import { send } from '../lib/socket';
 import { companionsOf, formName } from '../lib/summons';
@@ -9,7 +10,10 @@ import { lang, t } from '../i18n';
 /** Begleiter (Tiergefährte, Reittier …): eigene Bögen, die am Charakter hängen. */
 export function SheetCompanions({ c, editable }: { c: Character; editable: boolean }) {
   const list = useGame(useShallow((s) => companionsOf(s.characters, c)));
-  const [form, setForm] = useState<string>(COMPANION_FORMS[0]!);
+  const forms = companionForms(useGame(editionOf));
+  const [picked, setForm] = useState('');
+  // Nach einem Wechsel des Regelstands gilt die alte Wahl nicht mehr.
+  const form = forms.includes(picked) ? picked : forms[0]!;
   // Nur D&D-Bögen; Begleiter haben keine eigenen Begleiter.
   if (c.templateId !== 'dnd5e' || c.companionOf) return null;
   if (!editable && list.length === 0) return null;
@@ -39,7 +43,7 @@ export function SheetCompanions({ c, editable }: { c: Character; editable: boole
             value={form}
             onChange={(e) => setForm(e.target.value)}
           >
-            {COMPANION_FORMS.map((f) => (
+            {forms.map((f) => (
               <option key={f} value={f}>
                 {formName(f)}
               </option>

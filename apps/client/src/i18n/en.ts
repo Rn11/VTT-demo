@@ -1035,7 +1035,8 @@ export const en: Dict = {
   edition2014Conditions: 'The stunned cannot move; hiding is rolled against passive Perception.',
   edition2014Rest:
     'A long rest restores only half the hit dice; hunger sets in after 3 + CON modifier days.',
-  edition2024Compendium: 'Compendium, scrolls, shops and new spells use the SRD 5.2.1 version.',
+  edition2024Compendium:
+    'Compendium including monsters, scrolls, shops and new spells use the SRD 5.2.1 version.',
   edition2014Compendium: 'Compendium, scrolls, shops and new spells use the SRD 5.1 version.',
   editionKeeps: 'Sheets, spells and monsters stay as they are. You can switch back at any time.',
   rulesSrd2024:
@@ -3445,6 +3446,8 @@ export const en: Dict = {
   encounterXp: '{xp} XP (adjusted {adjusted})',
   encounterThresholds:
     'Party thresholds: easy {easy}, medium {medium}, hard {hard}, deadly {deadly}',
+  encounterXp2024: '{xp} XP',
+  encounterThresholds2024: 'Party XP budget: low {easy}, moderate {medium}, high {hard}',
   encounterParty: 'Party: {n} PCs (level {levels})',
   encounterPartyManual: 'No D&D characters. Party:',
   encounterPartySize: 'Number of PCs',
@@ -3454,6 +3457,10 @@ export const en: Dict = {
   difficulty_medium: 'Medium',
   difficulty_hard: 'Hard',
   difficulty_deadly: 'Deadly',
+  difficulty_easy2024: 'Low',
+  difficulty_medium2024: 'Moderate',
+  difficulty_hard2024: 'High',
+  difficulty_deadly2024: 'Over budget',
   chargenOpen: '✨ Guided creation (D&D 5e)',
   chargenTitle: 'Create character (D&D 5e)',
   chargenStepSpecies: 'Species',

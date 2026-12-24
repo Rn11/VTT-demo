@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { rulesOf, type Edition } from './edition';
 
 /** Aufstellung einer Monstergruppe um ihren Ankerpunkt. */
 export const FORMATIONS = ['cluster', 'line', 'circle'] as const;
@@ -134,7 +135,7 @@ export function formationOffsets(
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-// --- Schwierigkeit (D&D 5e, SRD 5.1 / Spielleiterhandbuch 2014) ---
+// --- Schwierigkeit (D&D 5e: Spielleiterhandbuch 2014 bzw. EP-Budget des SRD 5.2.1) ---
 
 /** Erfahrungspunkte je Herausforderungsgrad. */
 const CR_XP: Record<string, number> = {
@@ -216,6 +217,51 @@ export function partyThresholds(levels: readonly number[]): [number, number, num
   return sum;
 }
 
+/** EP-Budget je Charakterstufe 1–20: niedrig, moderat, hoch (SRD 5.2.1). */
+const BUDGETS: readonly (readonly [number, number, number])[] = [
+  [50, 75, 100],
+  [100, 150, 200],
+  [150, 225, 400],
+  [250, 375, 500],
+  [500, 750, 1100],
+  [600, 1000, 1400],
+  [750, 1300, 1700],
+  [1000, 1700, 2100],
+  [1300, 2000, 2600],
+  [1600, 2300, 3100],
+  [1900, 2900, 4100],
+  [2200, 3700, 4700],
+  [2600, 4200, 5400],
+  [2900, 4900, 6200],
+  [3300, 5400, 7800],
+  [3800, 6100, 9800],
+  [4500, 7200, 11700],
+  [5000, 8700, 14200],
+  [5500, 10700, 17200],
+  [6400, 13200, 22000],
+];
+
+/** Budget der ganzen Gruppe. */
+export function partyBudget(levels: readonly number[]): [number, number, number] {
+  const rows = levels.map((l) => BUDGETS[Math.min(Math.max(Math.trunc(l), 1), 20) - 1]!);
+  const sum = (i: 0 | 1 | 2) => rows.reduce((n, r) => n + r[i], 0);
+  return [sum(0), sum(1), sum(2)];
+}
+
+/** Unter diesem Anteil des niedrigen Budgets ist die Begegnung kaum der Rede wert. */
+const TRIVIAL_SHARE = 0.5;
+
+/**
+ * Schwierigkeit 2024: das kleinste Budget, in das die Begegnung passt. „Leicht“ heißt dort niedrig,
+ * „mittel“ moderat, „schwer“ hoch; „tödlich“ sprengt auch das hohe Budget.
+ */
+function budgetDifficulty(xp: number, [low, moderate, high]: readonly number[]): Difficulty {
+  if (xp < low! * TRIVIAL_SHARE) return 'trivial';
+  if (xp <= low!) return 'easy';
+  if (xp <= moderate!) return 'medium';
+  return xp <= high! ? 'hard' : 'deadly';
+}
+
 const MULTIPLIERS = [0.5, 1, 1.5, 2, 2.5, 3, 4] as const;
 
 /** Multiplikator für mehrere Monster; kleine Gruppen (<3) eine Stufe höher, große (≥6) niedriger. */
@@ -240,10 +286,11 @@ export function encounterMultiplier(monsters: number, partySize: number): number
 export interface EncounterRating {
   /** Summe der Monster-EP (Belohnung). */
   xp: number;
-  /** Mit Multiplikator angepasste EP (für die Schwierigkeit). */
+  /** Mit Multiplikator angepasste EP (für die Schwierigkeit); 2024 ohne Aufschlag. */
   adjusted: number;
   multiplier: number;
-  thresholds: [number, number, number, number];
+  /** Schwellen leicht, mittel, schwer, tödlich bzw. Budget niedrig, moderat, hoch. */
+  thresholds: readonly number[];
   difficulty: Difficulty;
 }
 
@@ -252,6 +299,7 @@ export interface EncounterRating {
  * null, wenn kein SC da ist oder ein Grad unbekannt ist (z. B. andere Systeme).
  */
 export function rateEncounter(
+  edition: Edition,
   crs: readonly string[],
   levels: readonly number[],
 ): EncounterRating | null {
@@ -261,6 +309,11 @@ export function rateEncounter(
     const v = crXp(cr);
     if (v === null) return null;
     xp += v;
+  }
+  if (rulesOf(edition).encounter === 'budget') {
+    const budget = partyBudget(levels);
+    const difficulty = budgetDifficulty(xp, budget);
+    return { xp, adjusted: xp, multiplier: 1, thresholds: budget, difficulty };
   }
   const multiplier = encounterMultiplier(crs.length, levels.length);
   const adjusted = Math.round(xp * multiplier);
