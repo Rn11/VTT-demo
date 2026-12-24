@@ -79,31 +79,40 @@ export const exportDrawing = z.object({
   gmOnly: z.boolean(),
 });
 
+const exportQuickRoll = z.object({
+  label: z.string().max(40),
+  expression: z.string().max(200),
+  save: spellSaveSchema.optional(),
+  onHit: attackRiderSchema.optional(),
+  hitEffect: hitEffectSchema.optional(),
+  damageType: damageTypeSchema.optional(),
+  range: attackRangeSchema.optional(),
+  percent: percentAttackSchema.optional(),
+  cost: actionCostSchema.optional(),
+});
+
 export const exportCharacter = z.object({
   name: z.string().max(120),
   templateId: z.string().max(40),
   values: z.record(z.string().max(60), z.union([z.string().max(5000), z.number(), z.boolean()])),
   custom: z.array(z.object({ label: z.string().max(120), value: z.string().max(5000) })).max(100),
-  quickRolls: z
-    .array(
-      z.object({
-        label: z.string().max(40),
-        expression: z.string().max(200),
-        save: spellSaveSchema.optional(),
-        onHit: attackRiderSchema.optional(),
-        hitEffect: hitEffectSchema.optional(),
-        damageType: damageTypeSchema.optional(),
-        range: attackRangeSchema.optional(),
-        percent: percentAttackSchema.optional(),
-        cost: actionCostSchema.optional(),
-      }),
-    )
-    .max(30)
-    .default([]),
+  quickRolls: z.array(exportQuickRoll).max(30).default([]),
   items: z.array(sheetItemSchema).max(SHEET_ITEMS_MAX).default([]),
   conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).default([]),
   /** Eigenes Porträt (ältere Exporte ohne). */
   portrait: idS.optional(),
+});
+
+/** Herkunft eines Monsterbogens: Eintrag und Stand beim Setzen (refresh.ts). */
+export const exportOrigin = z.object({
+  entryId: idS,
+  lang: z.enum(['de', 'en']),
+  base: z.object({
+    values: exportCharacter.shape.values,
+    // Geratene Stände nennen je Zeile nur, was übereinstimmte.
+    items: z.array(sheetItemSchema.partial()).max(SHEET_ITEMS_MAX),
+    quickRolls: z.array(exportQuickRoll.partial()).max(30),
+  }),
 });
 
 export const exportRegion = regionSchema

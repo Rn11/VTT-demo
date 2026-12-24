@@ -1120,10 +1120,14 @@ Herkunft, am Ende die Bereiche (Kürzel).
 231. **[+] Figur mit mehreren Bildern:** Bis zu acht Bilder je Figur, umschalten im Kartenmenü (Wache schläft, Tür der Kutsche offen, Maske ab);
      Name und Größe wechseln auf Wunsch mit, Werte nicht (das macht „Gestalt wechseln“). Besitzer dürfen bei ihrer Figur umschalten. Spieler
      bekommen nur das gezeigte Bild, nie die Zahl der übrigen. (Roll20: Figuren aus Tabellen) `FI` `KA`
-232. **[+] Monster auffrischen:** Schon gesetzte Monster holen Trefferfolgen, Zauberknöpfe und Rettungswurf-Aktionen aus dem Kompendium nach,
+232. ✓ **[+] Monster auffrischen:** Schon gesetzte Monster holen Trefferfolgen, Zauberknöpfe und Rettungswurf-Aktionen aus dem Kompendium nach,
      einzeln, je Szene oder im ganzen Abenteuer. Die Vorschau nennt jede Änderung; laufende TP, Zustände und von Hand Geändertes bleiben. Bearbeitete
      eigene Einträge ziehen so ebenfalls nach. Dazu: gehaltene Ziele zählen, wo der Werteblock eine Höchstzahl nennt. (offen aus #217 und #226,
      Roll20 Compendium Sync) `KO` `KF`
+     Umgesetzt: Jeder Monsterbogen merkt sich Eintrag und Stand beim Setzen (`characters.origin`, `apps/server/src/refresh.ts`); nur was
+     seither unverändert ist, zieht nach (`packages/shared/src/refresh.ts`). Ältere Bögen finden ihren Eintrag über Name und Werte.
+     Unverletzte behalten volle TP, Verletzte ihren Stand. Griffe zählen je Angriff bis zur Höchstzahl im Text (`maxHeld`).
+     Offen: Bild und Größe der Figur ziehen nicht nach; umbenannte ältere Bögen ohne Vermerk bleiben außen vor.
 233. **[+] Eigene Klassen, Unterklassen, Völker und Hintergründe:** Die SL legt sie an: Trefferwürfel, geübte Rettungen, Zauberart, Merkmale
      je Stufe mit Nutzungen und Rast. Erstellung und Aufstieg bieten sie an wie die des SRD, für 2014 und 2024. Startpunkt ist eine Kopie des
      SRD-Eintrags. Sie wandern mit dem eigenen Material aus #228. Bisher zählt eine eigene Klasse nur ihre Stufe hoch. Nach #228.

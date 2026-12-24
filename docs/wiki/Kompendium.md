@@ -81,6 +81,19 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 - **Als eigene Kopie:** eingebauten Eintrag kopieren und anpassen (auch Kreaturen anderer Systeme).
 - Eigene Einträge haben ein ★, gehören zum Abenteuer und wandern mit [Export und Import](Export-und-Import.md).
 
+### Gesetzte Monster auffrischen
+
+Schon gesetzte Monster behalten ihren Bogen, auch wenn sich das Kompendium ändert: durch eine neue Version oder weil ein eigener Eintrag
+bearbeitet wurde. Bei den Monstern gleicht **Gesetzte auffrischen** sie ab, für **Diese Szene** oder das **Ganze Abenteuer**; ein
+einzelner Bogen hat dafür **Aus dem Kompendium auffrischen**.
+
+- Die **Vorschau** nennt je Bogen jede Änderung (neue Folgen bei Treffer, Zauber, Rettungswürfe, Werte). Haken weg = Bogen bleibt.
+- **Es bleiben:** laufende TP, Zustände, verbrauchte Zauberplätze und Nutzungen sowie alles, was von Hand geändert, ergänzt oder gelöscht
+  wurde. Weicht es vom Kompendium ab, steht es unter „Von Hand geändert, bleibt“.
+- Steigt das TP-Maximum, haben unverletzte Monster wieder volle TP; verletzte behalten ihren Stand.
+- Vor Version 1.5 gesetzte Monster erkennt der Tisch am Namen („Goblin 3“) und an ihren Werten. Umbenannte findet er dann nicht.
+- Bögen von Spielern und Monster in fremder Gestalt bleiben unberührt, ebenso Bild und Größe der Figur.
+
 ### Monster aus Text einfügen
 
 Bei den Monstern: **Aus Text einfügen**. Werteblock aus dem eigenen Buch oder PDF kopieren, einfügen, **Auslesen**; danach öffnet

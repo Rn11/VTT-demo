@@ -404,6 +404,8 @@ function migrate(db: Db): void {
   // Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe) und Begleiter am Bogen.
   ensureColumn(db, 'tokens', 'summon', 'summon TEXT');
   ensureColumn(db, 'characters', 'companion_of', 'companion_of TEXT');
+  // Kompendium-Eintrag eines Monsterbogens samt Stand beim Setzen (refresh.ts).
+  ensureColumn(db, 'characters', 'origin', 'origin TEXT');
   // Reiten, Tragen, Fahrzeuge (carry.ts): Verweis ohne Fremdschlüssel, sonst scheitert das
   // Wiederherstellen gelöschter Träger; der Auslöser setzt Getragene ab.
   ensureColumn(db, 'tokens', 'carrier', 'carrier TEXT');

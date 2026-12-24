@@ -94,6 +94,7 @@ import {
   TAGS_MAX,
   EDITIONS,
   normalizeEdition,
+  type SheetOrigin,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -114,6 +115,7 @@ import { importedKnowledge } from './knowledge';
 import { linkCarriers } from './carry';
 import {
   exportCharacter,
+  exportOrigin,
   exportDoor,
   exportDrawing,
   exportLoot,
@@ -122,7 +124,7 @@ import {
   exportWall,
 } from './exportShapes';
 import { exportPrefabs, importPrefabs, prefabsExport } from './prefabData';
-import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
+import { loadAdventureData, parseJson, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
 import { sceneLayout } from './mapbuild';
 import {
@@ -410,6 +412,8 @@ export const exportSchema = z.object({
         id: idS,
         folder: folderName.default(''),
         sort: z.number().int().optional(),
+        /** Kompendium-Eintrag eines Monsterbogens (ältere Exporte ohne). */
+        origin: exportOrigin.optional(),
       }),
     )
     .max(5000),
@@ -518,11 +522,25 @@ export function exportAdventure(
   return { name: content.adventure.name, zip: zipSync(files) };
 }
 
+/** Herkunft der Monsterbögen (steht nicht am Bogen, den die Geräte bekommen). */
+function characterOrigins(db: Db, adventureId: string): Map<string, { origin: SheetOrigin }> {
+  const rows = db
+    .prepare('SELECT id, origin FROM characters WHERE adventure_id = ? AND origin IS NOT NULL')
+    .all(adventureId) as { id: string; origin: string }[];
+  return new Map(
+    rows.flatMap((r) => {
+      const origin = parseJson<SheetOrigin | null>(r.origin, null);
+      return origin ? [[r.id, { origin }] as const] : [];
+    }),
+  );
+}
+
 /** Inhalt eines Abenteuers wie im Export, noch ohne Dateiliste. */
 export function adventureJson(db: Db, adventureId: string): ExportData | null {
   const loaded = loadAdventureData(db, adventureId);
   if (!loaded) return null;
   const data = { ...loaded, ...ownShapes(db, loaded.adventure.edition, loaded) };
+  const origins = characterOrigins(db, adventureId);
   return {
     format: FORMAT,
     version: VERSION,
@@ -588,6 +606,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
     characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => ({
       ...c,
       folder: c.folder ?? '',
+      ...origins.get(c.id),
     })),
     macros: exportMacros(db, adventureId),
     concentration: exportConcentration(db, adventureId, data),
@@ -1011,7 +1030,7 @@ export function insertAdventure(
     }
     for (const c of parsed.characters) {
       db.prepare(
-        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions, portrait, folder, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions, portrait, folder, sort, origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(c.id),
         advId,
@@ -1025,6 +1044,9 @@ export function insertAdventure(
         remap(c.portrait ?? null),
         c.folder,
         c.sort ?? null,
+        c.origin
+          ? JSON.stringify({ ...c.origin, entryId: remap(c.origin.entryId) ?? c.origin.entryId })
+          : null,
       );
     }
     // Verknüpfungen erst jetzt: Charaktere haben neue IDs.
