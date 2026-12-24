@@ -77,6 +77,7 @@ export * from './upcast';
 export * from './looks';
 export * from './concentration';
 export * from './buffs';
+export * from './effects';
 export * from './area-shapes';
 export * from './areas';
 export * from './obscure';

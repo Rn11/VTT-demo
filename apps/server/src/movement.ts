@@ -17,7 +17,6 @@ import {
   threatReaches,
   wallCover,
   withinReach,
-  buffSpeedFactor,
   combatTurnKey,
   dragFactor,
   turnMembers,
@@ -28,6 +27,7 @@ import {
   type Condition,
   type Scene,
   type Token,
+  boostedSpeed,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { getOne, toCharacter, editionOf } from './repo';
@@ -108,7 +108,7 @@ function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant, ride = false): number |
   const base = speedFromValues(editionOf(ctx), ch?.values, t.conditions, armorSpeedPenalty(ch));
   // Hast verdoppelt, Verlangsamen halbiert die Bewegungsrate.
   if (base === null) return null;
-  return markedSpeed(base * buffSpeedFactor(t.buffs), combatantOf(ctx.combat, t)?.marks);
+  return markedSpeed(boostedSpeed(base, t), combatantOf(ctx.combat, t)?.marks);
 }
 
 /** Erlaubte Bewegung für diesen Zug; null = unbekannt. */

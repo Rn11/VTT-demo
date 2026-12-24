@@ -20,6 +20,7 @@ import {
   type RollResult,
 } from '@vtt/shared';
 import { throwDice, type Hand } from './handDice';
+import { withEffects } from './effects';
 import { getOne, toCharacter, editionOf } from './repo';
 import { sheetHasField } from './hplink';
 import { auraSaveTerm } from './areas';
@@ -157,8 +158,13 @@ export function rollDeathSave(
   // Erschöpfung wirkt auch auf den Todesrettungswurf.
   const roll = throwDice(
     hand,
-    exhaustedExpression(editionOf(ctx), '1d20', exhaustionLevel(c.values), 'save') +
-      auraSaveTerm(ctx, c.id),
+    withEffects(
+      ctx,
+      c.id,
+      'save',
+      exhaustedExpression(editionOf(ctx), '1d20', exhaustionLevel(c.values), 'save') +
+        auraSaveTerm(ctx, c.id),
+    ),
     rng,
     c.name,
   );

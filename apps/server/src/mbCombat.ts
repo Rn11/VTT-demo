@@ -37,7 +37,11 @@ import {
   type Token,
   byHand,
   type Rng,
+  effectAc,
+  opposedTerm,
+  effectTerm,
 } from '@vtt/shared';
+import { effectsOf } from './effects';
 import { handSources, throwDice } from './handDice';
 import { ActionError, type NewMessage } from './actions';
 import { HELPLESS, attacker, distance, targetCovers } from './attack';
@@ -274,12 +278,20 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
   const defender = mbSheet(ctx, target.id);
   const defends = !sheet.ownerPlayerId && !!defender?.ownerPlayerId;
   const owner = target.ownerPlayerId ?? defender?.ownerPlayerId;
-  const source: Source = { as: msg.as, label: msg.label, damage: weapon.damage };
+  const fx = effectsOf(ctx, msg.as);
+  const attackExpr = weapon.expression + effectTerm(fx, 'attack');
+  const source: Source = {
+    as: msg.as,
+    label: msg.label,
+    damage: weapon.damage + effectTerm(fx, 'damage'),
+  };
   const mb: MbAttack = {
     side: defends ? 'defense' : 'attack',
     dr: defends
       ? mbDefenseDr(sheet, defender) + mbLoadPenalty(defender)
-      : mbAttackDr(defender) + (weapon.melee ? mbLoadPenalty(sheet) : 0),
+      : mbAttackDr(defender) +
+        (weapon.melee ? mbLoadPenalty(sheet) : 0) +
+        effectAc(effectsOf(ctx, target.id)),
     attacker: sheet.id,
     ...(defender ? { defender: defender.id } : {}),
     ...(sheet.ownerPlayerId ? {} : { gmAttacker: true as const }),
@@ -302,7 +314,7 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
     : handSources(
         ctx.hand,
         [
-          { part: 'roll', expression: weapon.expression },
+          { part: 'roll', expression: attackExpr },
           { part: 'damage', expression: source.damage },
         ],
         ctx.rng,
@@ -321,7 +333,7 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
     post(ctx, who, msg.label, at, attack, null, msg.as);
     return;
   }
-  const thrown = rollDice(weapon.expression, dice.first);
+  const thrown = rollDice(attackExpr, dice.first);
   const roll = dice.own ? byHand(thrown) : thrown;
   const result = settle(ctx, mb, source, roll, entry(at), undefined, dice.damage);
   const attack: AttackResult = {
@@ -376,6 +388,10 @@ export function mbDefend(ctx: DuelCtx, msg: Msg<'mb.defend'>): void {
   const token = getOne(ctx.db, 'tokens', toToken, target.tokenId, ctx.advId);
   if (!token) throw new ActionError('reactionExpired');
   const me = requireOwn(ctx, mbSheet(ctx, mb.defender));
+  const ac = effectAc(effectsOf(ctx, token.id));
+  // Im Angriff der Gegner würfelt nur der Spieler: Ihr Bonus geht von seiner Abwehr ab.
+  const foe = opposedTerm(effectTerm(effectsOf(ctx, source.as), 'attack'));
+  const guard = (ac ? `${ac > 0 ? '+' : ''}${ac}` : '') + foe;
   const { open: _open, ...closed } = mb;
   // Rüstung und Zustand können sich seit der Ansage geändert haben.
   const now: MbAttack = {
@@ -383,7 +399,7 @@ export function mbDefend(ctx: DuelCtx, msg: Msg<'mb.defend'>): void {
     dr: mbDefenseDr(mbSheet(ctx, mb.attacker), me) + mbLoadPenalty(me),
     ...(helpless(token) ? { helpless: true } : {}),
   };
-  const roll = throwDice(ctx.hand, mbTest(me, 'agility'), ctx.rng, me.name);
+  const roll = throwDice(ctx.hand, mbTest(me, 'agility') + guard, ctx.rng, me.name);
   const result = settle(ctx, now, source, roll, target);
   // Ansage schließen: Ein zweiter Klick findet nichts Offenes mehr.
   save(ctx, m, { ...attack, mb: { ...closed, open: false } }, null);

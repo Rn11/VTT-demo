@@ -8,6 +8,7 @@ import { setSpeaker, useSpeaker } from '../lib/speaker';
 import { isOwn } from '../lib/ownTurn';
 import { shownSceneId, useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
+import { EffectChips, EffectForm, useTokenTemplate } from './Effects';
 import { Section } from './ui';
 import { Icon } from './Icon';
 import { MbMoraleAll } from './MbSheet';
@@ -33,57 +34,36 @@ import { RewardDialog } from './RewardDialog';
 import { rewardDraft, type RewardDraft } from '../lib/rewards';
 import { tokenSitsOut } from '../lib/standIn';
 
-const MAX_EFFECT_ROUNDS = 100;
+/** Längste Dauer eines einfachen Effekts am Kampfeintrag (ohne Folgen). */
+const PLAIN_ROUNDS_MAX = 100;
 
-function EffectForm({ id, onDone }: { id: string; onDone: () => void }) {
-  const [name, setName] = useState('');
-  const [rounds, setRounds] = useState(1);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    send({ type: 'combat.effect.add', id, name: name.trim(), rounds });
-    onDone();
-  };
+/**
+ * Effekt am Kampfeintrag. Ohne Folgen bleibt er eine Marke, die mit dem Kampf endet; mit Folgen,
+ * verdeckt oder länger hängt er an der Figur und gilt auch danach.
+ */
+function CombatEffectForm({ c, onDone }: { c: Combatant; onDone: () => void }) {
+  const token = useGame((s) => (c.tokenId ? s.tokens[c.tokenId] : undefined));
+  const templateId = useTokenTemplate(token);
   return (
-    <form className="effect-form" onSubmit={submit}>
-      <div className="effect-fields">
-        <label className="field grow">
-          <span>{t('effectName')}</span>
-          <input
-            value={name}
-            maxLength={40}
-            autoFocus
-            placeholder={t('effectNamePlaceholder')}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        <label className="field">
-          <span>{t('effectDuration')}</span>
-          <span className="with-unit">
-            <input
-              type="number"
-              min={1}
-              max={MAX_EFFECT_ROUNDS}
-              value={rounds}
-              className="num"
-              onChange={(e) =>
-                setRounds(Math.max(1, Math.min(MAX_EFFECT_ROUNDS, Number(e.target.value) || 1)))
-              }
-            />
-            {t('effectRounds')}
-          </span>
-        </label>
-      </div>
-      <p className="hint">{t('effectHelp')}</p>
-      <div className="row">
-        <button type="submit" className="small" disabled={!name.trim()}>
-          {t('combatAdd')}
-        </button>
-        <button type="button" className="small secondary" onClick={onDone}>
-          {t('cancel')}
-        </button>
-      </div>
-    </form>
+    <EffectForm
+      templateId={templateId}
+      plain={!token}
+      rounds={1}
+      onDone={onDone}
+      onSubmit={(effect) => {
+        const { name, rounds, mods, hidden } = effect;
+        const plain = !hidden && rounds !== null && rounds <= PLAIN_ROUNDS_MAX;
+        if (token && (!plain || Object.keys(mods).length))
+          send({ type: 'effect.add', tokenIds: [token.id], ...effect });
+        else
+          send({
+            type: 'combat.effect.add',
+            id: c.id,
+            name,
+            rounds: Math.min(rounds ?? PLAIN_ROUNDS_MAX, PLAIN_ROUNDS_MAX),
+          });
+      }}
+    />
   );
 }
 
@@ -150,6 +130,7 @@ type RowProps = { c: Combatant; current: boolean; grouped?: boolean };
 function CombatantRow({ c, current, grouped = false }: RowProps) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const own = useGame((s) => isOwn(s, c));
+  const token = useGame((s) => (c.tokenId ? s.tokens[c.tokenId] : undefined));
   const [addingEffect, setAddingEffect] = useState(false);
   return (
     <li className={`combatant${current ? ' current' : ''}${c.hidden ? ' hidden' : ''}`}>
@@ -203,8 +184,9 @@ function CombatantRow({ c, current, grouped = false }: RowProps) {
           )}
         </div>
       </div>
-      {(c.effects.length > 0 || (isGm && !addingEffect)) && (
+      {(c.effects.length > 0 || !!token?.effects || (isGm && !addingEffect)) && (
         <ul className="effects">
+          {token && <EffectChips token={token} />}
           {c.effects.map((e) => (
             <li
               key={e.id}
@@ -246,7 +228,7 @@ function CombatantRow({ c, current, grouped = false }: RowProps) {
           )}
         </ul>
       )}
-      {isGm && addingEffect && <EffectForm id={c.id} onDone={() => setAddingEffect(false)} />}
+      {isGm && addingEffect && <CombatEffectForm c={c} onDone={() => setAddingEffect(false)} />}
     </li>
   );
 }

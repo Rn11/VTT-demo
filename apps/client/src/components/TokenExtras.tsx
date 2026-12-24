@@ -7,6 +7,7 @@ import { ConditionHelp } from './ConditionChip';
 import { CONDITION_ICONS } from './map/conditions';
 import { Icon } from './Icon';
 import { lootDraft } from '../lib/loot';
+import { TokenEffects } from './Effects';
 import { HpQuick } from './HpQuick';
 import { HeightControl } from './HeightControl';
 import { TorchControl } from './TorchControl';
@@ -257,6 +258,7 @@ export function TokenExtras({ token }: { token: Token }) {
         ))}
       </div>
       <ConditionHelp conditions={token.conditions} />
+      <TokenEffects key={token.id} token={token} />
       {token.conditions.includes('flying') && token.conditions.includes('prone') && (
         <p className="fall-hint" role="note" data-testid="fall-hint">
           {t('tokenFlyingProne')}

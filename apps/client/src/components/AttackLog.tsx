@@ -41,6 +41,7 @@ const SITUATION: Record<SituationSource['reason'], TextKey> = {
   sapped: 'advSapped',
   vexed: 'advVexed',
   shaken: 'advShaken',
+  effect: 'advEffect',
 };
 
 function sourceText(x: AdvantageSource): string {

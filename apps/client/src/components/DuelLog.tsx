@@ -29,6 +29,7 @@ const REASON: Record<DuelReason, TextKey> = {
   dive: 'duelDived',
   stronger: 'duelStronger',
   shots: 'duelShots',
+  effect: 'advEffect',
 };
 
 const DEFENSE: Record<DefenseChoice, { icon: string; label: TextKey }> = {

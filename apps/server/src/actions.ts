@@ -136,7 +136,18 @@ import {
   isPotion,
   slotKey,
   spellSlots,
+  effectTerm,
+  checkField,
+  turnMembers,
 } from '@vtt/shared';
+import {
+  effectsOf,
+  endTurnEffects,
+  handleEffect,
+  turnEffects,
+  withEffects,
+  type EffectMessage,
+} from './effects';
 import {
   audioAssets,
   handleAudio,
@@ -1109,6 +1120,8 @@ function performAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage, han
     const now = getOne(db, 'tokens', toToken, id, advId);
     return !!now && isFlying(now) && !falls.some((f) => f.id === id);
   };
+  const before = msg.type === 'combat.next' ? getAdventure(db, advId)?.combat : undefined;
+  const leaving = before?.active ? turnMembers(before) : [];
   followRenames({ db, rooms, advId, viewer: conn.viewer }, msg, () =>
     withHistory(db, rooms, conn, msg, () => {
       runAction(db, rooms, conn, msg, undefined, hand ? { hand } : {});
@@ -1117,6 +1130,9 @@ function performAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage, han
   );
   const stillUp = new Set(aloft.filter(isStillUp).map((t) => t.id));
   if (TURN_CHANGES.has(msg.type) && !turnResumed(db, conn.adventureId)) {
+    const server = leaving.length ? serverCtx(db, rooms, advId) : null;
+    if (server) endTurnEffects(server, leaving);
+    startTurnEffects(db, rooms, conn);
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
     triggerTurnTraps(db, rooms, conn);
   }
@@ -1130,6 +1146,24 @@ function performAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage, han
   for (const f of falls)
     if (!moves.some((m) => m.id === f.id))
       triggerAreas(db, rooms, conn, (c) => climbHits(c, f.id, f.from));
+}
+
+/** Eigene Effekte der Figuren am Zug wirken (Schaden zieht die Spielleitung ab). */
+function startTurnEffects(db: Db, rooms: Rooms, conn: Conn): void {
+  const { adventureId: advId } = conn;
+  const ctx = serverCtx(db, rooms, advId);
+  const combat = getAdventure(db, advId)?.combat;
+  if (!ctx || !combat) return;
+  const gm = { ...conn, viewer: SERVER_GM };
+  turnEffects(
+    {
+      ...ctx,
+      rng: serverRng,
+      changeHp: (id, delta, damageType) =>
+        runAction(db, rooms, gm, { type: 'token.hpDelta', ids: [id], delta, damageType }),
+    },
+    combat,
+  );
 }
 
 /** Zurücknehmen stellt einen früheren Stand her: Dabei stürzt niemand. */
@@ -1621,6 +1655,11 @@ function runAction(
 
   if (msg.type.startsWith('plan.')) {
     handlePlan({ db, rooms, advId, viewer: conn.viewer }, msg as PlanMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('effect.')) {
+    handleEffect({ ...conditionCtxOf(ctx), viewer: conn.viewer }, msg as EffectMessage);
     return;
   }
 
@@ -3214,7 +3253,7 @@ function runAction(
       const plainExpression = (m: typeof msg): string => {
         if (!m.as) return m.expression;
         // Schadenswurf ohne Angriff: Der Kampfrausch zählt auch hier.
-        if (!m.rollKind) return m.expression + looseRage(m.as, m.label);
+        if (!m.rollKind) return m.expression + looseTerm(m.as, m);
         const who = attacker({ db, advId }, null, m.as);
         const armorDis =
           m.rollKind === 'check' && m.field !== undefined && who.armorDis.includes(m.field);
@@ -3227,11 +3266,11 @@ function runAction(
         );
         const sheet = sheetOfSpeaker(m.as);
         const raged = ragedExpression(tired, sheet?.values, m.field);
-        return (
+        const buffed =
           (m.rollKind === 'attack' ? looseAttack(raged, sheet, m.label) : raged) +
           (m.rollKind === 'check' ? '' : buffRollTerm(buffsOf({ db, advId }, m.as))) +
-          (m.rollKind === 'save' ? auraSaveTerm({ db, advId }, m.as) : '')
-        );
+          (m.rollKind === 'save' ? auraSaveTerm({ db, advId }, m.as) : '');
+        return withEffects({ db, advId }, m.as, m.rollKind, buffed);
       };
       /** Angriff ohne Ziel: Tollkühner Angriff und Geheiligte Waffe zählen auch hier. */
       const looseAttack = (expression: string, sheet: Character | null, label?: string) => {
@@ -3255,6 +3294,15 @@ function runAction(
       const looseRage = (as: string, label = ''): string => {
         const sheet = label.endsWith(' ⚔') ? sheetOfSpeaker(as) : null;
         return rageTerm(adv.edition, sheet, weaponByLabel(sheet?.items ?? [], label), false);
+      };
+      /** Ohne Wurfart: Schaden bekommt Kampfrausch und Effekte, Proben in Mörk Borg nur die Effekte. */
+      const looseTerm = (as: string, { label = '', field }: typeof msg): string => {
+        const fx = effectsOf({ db, advId }, as);
+        if (label.endsWith(' ⚔')) return looseRage(as, label) + effectTerm(fx, 'damage');
+        const sheet = field === undefined ? null : sheetOfSpeaker(as);
+        return sheet && isMb(sheet) && checkField(sheet.templateId, field!)
+          ? effectTerm(fx, 'check')
+          : '';
       };
       try {
         const rng = (sides: number) => randomInt(1, sides + 1);

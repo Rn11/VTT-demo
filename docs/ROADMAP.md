@@ -1099,10 +1099,12 @@ hängen an einem Abenteuer, eigene Klassen zählen nur die Stufe hoch, und ein v
 Bau-Wellen, darin nach Nutzen. Funktion vor Leistung, Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw.
 Herkunft, am Ende die Bereiche (Kürzel).
 
-227. **[+] Effekte, die rechnen:** Ein eigener Effekt trägt auf Wunsch Folgen: Bonus oder Würfel auf Angriff, Schaden, Rettung und Proben, RK,
+227. ✓ **[+] Effekte, die rechnen:** Ein eigener Effekt trägt auf Wunsch Folgen: Bonus oder Würfel auf Angriff, Schaden, Rettung und Proben, RK,
      Bewegung, Vorteil oder Nachteil, Schaden oder Heilung je Runde, dazu ein Symbol an der Figur. Als Vorlage je Abenteuer speicherbar, auch
      außerhalb des Kampfs. Läuft über dieselbe Rechnung wie „Segnen“; in den anderen Systemen gelten nur Felder, die es dort gibt. Verdeckte
      Effekte bleiben bei der SL. Bisher: Name und Runden. (Foundry Active Effects, Wunschlisten: Hausregeln ohne Programmieren) `KF` `AN` `BO`
+     Umgesetzt: `shared/src/effects.ts`, `server/src/effects.ts`, Spalten `tokens.effects` und `adventures.effect_templates`; Runden zählen am
+     Ende des eigenen Zugs. Offen: Initiative, Schaden von Zaubern mit Rettungswurf, Ausweichen in Prozentsystemen.
 228. ✓ **[+] Eigenes Material in jedem Abenteuer:** Eigene Kompendium-Einträge aus den anderen Abenteuern derselben SL übernehmen (wie bei
      den Bausteinen), einzeln oder alle, samt Bild; als Datei sichern und einlesen. Gleichnamige fragen: behalten, ersetzen, beide. Dazu
      Zauber und Gegenstände aus Text einfügen, wie seit #208 bei Monstern. Keine geschützten Texte in Code oder Tests. Mit

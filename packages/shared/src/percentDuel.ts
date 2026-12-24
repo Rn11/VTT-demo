@@ -67,6 +67,7 @@ export type DuelReason =
   | 'far'
   | 'veryFar'
   | 'aimed'
+  | 'effect'
   | 'held'
   | 'prone'
   | 'dive'

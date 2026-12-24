@@ -10,7 +10,6 @@ import {
   aidHeals,
   aidProblem,
   checkOutcome,
-  checkRoll,
   fieldNumber,
   healersKit,
   percentSkill,
@@ -25,7 +24,11 @@ import {
   type PercentSystem,
   type RollResult,
   type Rng,
+  effectTarget,
+  effectTens,
+  withTens,
 } from '@vtt/shared';
+import { checkWithEffects, effectsOf } from './effects';
 import { throwDice, type Hand } from './handDice';
 import { ActionError, type NewMessage } from './actions';
 import { stabilizeDeath } from './deathsave';
@@ -33,7 +36,7 @@ import { loadTime } from './gametime';
 import { linkedTokens, sheetNumber, syncTokensFromSheet } from './hplink';
 import { hpSnapshot, rememberHpUndo } from './hpUndo';
 import { loadSheet, writeSheet } from './madness';
-import { getOne, toScene, editionOf } from './repo';
+import { getOne, toScene } from './repo';
 import { lapseTreatment } from './reroll';
 import { sheetIdOf } from './sdDying';
 import { sheetHpChange, type TypedHpCtx } from './typedHp';
@@ -268,7 +271,7 @@ export function treat(ctx: TreatCtx, msg: Extract<ClientMessage, { type: 'aid.tr
   }
   const system = percentSystem(helper.templateId);
   if (!system) {
-    const plan = checkRoll(editionOf(ctx), helper, 'medicine', msg.advantage ?? 'normal');
+    const plan = checkWithEffects(ctx, helper, 'medicine', msg.advantage ?? 'normal');
     const roll = throwDice(ctx.hand, plan!.expression, ctx.rng, helper.name);
     const check = { field: 'medicine', dc: DEATH_STABILIZE_DC };
     const sent = postCheck(ctx, helper, target, kind, roll, check, null);
@@ -277,9 +280,11 @@ export function treat(ctx: TreatCtx, msg: Extract<ClientMessage, { type: 'aid.tr
     else ctx.noteFailure(sent, helper.id, target.id);
     return;
   }
-  const value = percentSkill(helper, kind);
+  const fx = effectsOf(ctx, helper.id);
+  const value = effectTarget(helper.templateId, kind, percentSkill(helper, kind), fx);
+  const expression = withTens('d100', effectTens(helper.templateId, kind, 0, fx));
   const roll = {
-    ...throwDice(ctx.hand, 'd100', ctx.rng, helper.name),
+    ...throwDice(ctx.hand, expression, ctx.rng, helper.name),
     percent: { field: kind },
   };
   lapseTreatment(ctx, target.id);
