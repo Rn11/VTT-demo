@@ -18,10 +18,17 @@ const MAX_CORNERS = 32;
 
 const dist = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** Abstand zur Wand höchstens `max`? Weit entfernte scheiden ohne Rechnung aus: Es sind sehr viele. */
+function nearWall(p: Point, w: Wall, max: number): boolean {
+  if (p.x < Math.min(w[0], w[2]) - max || p.x > Math.max(w[0], w[2]) + max) return false;
+  if (p.y < Math.min(w[1], w[3]) - max || p.y > Math.max(w[1], w[3]) + max) return false;
+  return distanceToSegment(p.x, p.y, w) <= max;
+}
+
 /** Richtungen (Winkel), in die von diesem Punkt aus Wände abgehen. */
 function wallAngles(p: Point, walls: readonly Wall[], joint: number): number[] {
   return walls
-    .filter((w) => distanceToSegment(p.x, p.y, w) <= joint)
+    .filter((w) => nearWall(p, w, joint))
     .flatMap((w) => [
       { x: w[0], y: w[1] },
       { x: w[2], y: w[3] },
@@ -65,8 +72,7 @@ function sealed(walls: readonly Wall[], joint: number): Wall[] {
       { x: w[2], y: w[3] },
     ].flatMap((p) =>
       walls.flatMap((o): Wall[] => {
-        const d = o === w ? 0 : distanceToSegment(p.x, p.y, o);
-        if (d <= 0 || d > joint) return [];
+        if (o === w || !nearWall(p, o, joint) || distanceToSegment(p.x, p.y, o) <= 0) return [];
         const q = nearestOn(p, o);
         return [[p.x, p.y, q.x, q.y]];
       }),

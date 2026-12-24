@@ -1,12 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AttackResult, Message } from '@vtt/shared';
 import { startServer, type Client, type Server } from './helpers';
 import { ability, heroFight, item, latest } from './heroFight';
+
+/** Nächste Würfel des Servers; leer = Zufall. */
+const dice = vi.hoisted(() => [] as number[]);
+vi.mock('node:crypto', async (load) => {
+  const real = await load<typeof import('node:crypto')>();
+  const randomInt = (min: number, max: number) => dice.shift() ?? real.randomInt(min, max);
+  return { ...real, randomInt };
+});
 
 let srv: Server;
 const open: Client[] = [];
 
 beforeEach(async () => {
+  dice.length = 0;
   srv = await startServer();
 });
 afterEach(async () => {
@@ -278,6 +287,8 @@ describe('Klassenmerkmale 2024', { timeout: 30_000 }, () => {
     expect(await x.use(x.a, 'brutalForceful')).toBe('brutalLate');
     await x.use(x.a, 'reckless');
     expect(await x.use(x.a, 'brutalForceful')).toBeNull();
+    // Der Hieb gilt für genau einen Angriff, eine natürliche 1 ginge daneben.
+    dice.push(10);
     const hit = await x.attack(x.a, x.held, x.orc, { label: 'Speer' }, () => true);
     expect(hit.roll!.expression).toBe('d20+15');
     expect(attackOf(x.g, hit.id).extras).toMatchObject([

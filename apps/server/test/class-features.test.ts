@@ -1,13 +1,22 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClientMessage, Message } from '@vtt/shared';
 import { reevaluateAttack } from '../src/attack';
 import { startServer, type Client, type Server } from './helpers';
 import { ability, heroFight, item, latest } from './heroFight';
 
+/** Nächste Würfel des Servers; leer = Zufall. */
+const dice = vi.hoisted(() => [] as number[]);
+vi.mock('node:crypto', async (load) => {
+  const real = await load<typeof import('node:crypto')>();
+  const randomInt = (min: number, max: number) => dice.shift() ?? real.randomInt(min, max);
+  return { ...real, randomInt };
+});
+
 let srv: Server;
 const open: Client[] = [];
 
 beforeEach(async () => {
+  dice.length = 0;
   srv = await startServer();
 });
 afterEach(async () => {
@@ -421,6 +430,7 @@ describe('Zusatzwürfel ohne Knopf', { timeout: 30_000 }, () => {
     const axe = { label: 'Streitaxt' };
     const hit = await attack(g, held, orc, axe);
     expect(hit.attack!.extras).toBeUndefined();
+    dice.push(20);
     const crit = await attack(g, held, orc, axe, outcome('crit'));
     expect(crit.attack!.damage!.expression).toBe('2d8+3');
     expect(crit.attack!.extras).toMatchObject([
@@ -442,6 +452,7 @@ describe('Zusatzwürfel ohne Knopf', { timeout: 30_000 }, () => {
       radiant,
       { feature: 'smite' },
     ]);
+    dice.push(20);
     const crit = await attack(g, held, orc, axe, outcome('crit'));
     expect(crit.attack!.extras![0]!.roll.expression).toBe('2d8');
     const miss = await attack(g, held, orc, { ...axe, expression: 'd20-15' }, outcome('miss'));
