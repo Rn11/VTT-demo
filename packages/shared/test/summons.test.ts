@@ -4,6 +4,7 @@ import {
   EDITIONS,
   SUMMON_KEYS,
   companionForms,
+  isSpiritForm,
   placeFollowers,
   summonCount,
   summonDef,
@@ -50,8 +51,24 @@ describe('Beschwörungen', () => {
         ...companionForms(edition),
         ...SUMMON_KEYS.flatMap((key) => summonDef(edition, key).forms),
       ];
-      expect(forms.filter((f) => !ids.has(f))).toEqual([]);
+      expect(forms.filter((f) => !ids.has(f) && !isSpiritForm(f))).toEqual([]);
     }
+  });
+
+  it('Wesen mit Werten je Zaubergrad gibt es nur im Regelstand 2024', () => {
+    for (const name of [
+      'Reittier finden',
+      'Rieseninsekt',
+      'Drachen herbeirufen (Grad 6)',
+      'Animate Objects',
+    ]) {
+      expect(summonForSpell('2014', name), name).toBeNull();
+      expect(summonForSpell('2024', name), name).not.toBeNull();
+    }
+    const objects = (form: string, mod: number) =>
+      summonCount('animateObjects', '0', 5, { form: `spirit-object-${form}`, mod });
+    expect([objects('medium', 5), objects('large', 5), objects('huge', 5)]).toEqual([5, 2, 1]);
+    expect(objects('huge', 2)).toBe(0);
   });
 
   it('nur Beschwörungen bis 1 Minute enden mit dem Kampf', () => {

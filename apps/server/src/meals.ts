@@ -23,6 +23,7 @@ import { ActionError } from './actions';
 import type { ConditionCtx } from './conditions';
 import { newId, tx } from './db';
 import { exhaustionDeath } from './deathsave';
+import { dropFallenSummons } from './summons';
 import { loadTime } from './gametime';
 import { sheetNumber, syncTokensFromSheet } from './hplink';
 import { mbAfterHp } from './mbBroken';
@@ -61,6 +62,7 @@ export function tire(ctx: ConditionCtx, id: string, levels: number): void {
   writeValues(ctx, id, { exhaustion, ...exhaustionHpClamp(editionOf(ctx), values) });
   syncTokensFromSheet(ctx, id);
   exhaustionDeath(ctx, c, load(ctx, id) ?? c);
+  dropFallenSummons(ctx);
 }
 
 /** Hunger kostet TP: Folgen wie bei anderem Schaden (Wunden, Zerbrochen). */

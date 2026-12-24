@@ -153,9 +153,12 @@ Nur D&D 5e, Abschnitt **Gestalt wechseln** oben im Bogen: Gestalt wählen, **Ver
 - **Spielleitung:** jedes D&D-Monster, auch eigene, an jedem D&D-Bogen (z. B. wenn jemand anderes verwandelt wird).
 - **Zurück:** Knopf **Zurückverwandeln**, bei 0 TP von selbst (Restschaden trifft die eigenen TP) oder mit einer langen Rast.
 - Zauber und Ausrüstung ruhen in der Gestalt; Zauberplätze, Münzen, EP und neue Beute laufen weiter. Stufenaufstieg und Zauber vorbereiten gehen erst danach wieder. Änderungen an Werten und Schnellwürfen der Gestalt enden mit ihr; Trefferwürfel heilen die Gestalt.
+- **Im Regelstand 2024** bleiben die eigenen TP. Die Gestalt gibt temporäre TP: Tiergestalt so viele wie die Druidenstufe, Verwandlung so viele wie die TP des Tiers (vorhandene zählen nicht dazu, der höhere Wert gilt). Der Zauber „Verwandlung“ endet, sobald sie aufgebraucht sind. Tiergestalt kostet die Bonusaktion, Schwimmen geht ab Stufe 2.
 - **Dauer:** Tiergestalt hält halbe Druidenstufe in Stunden, Verwandlung 1 Stunde Spielzeit; die Restzeit steht im Bogen. Läuft sie ab, kommen die eigenen Werte zurück.
 - **Verwandlung braucht Konzentration:** Endet sie, endet die Gestalt, und umgekehrt. Spieler wirken auf sich selbst; die SL wählt den **Wirker** (ohne Wirker hält die Gestalt unbegrenzt). Hält ein anderer die Verwandlung, kann der Betroffene sie nicht selbst beenden. Den Zauberplatz bucht ihr über den Zauber im Bogen ab, die Konzentration läuft dann weiter.
 - Ein Export enthält immer die eigene Gestalt.
+
+**Bewegung in Gestalt:** Monster, die von selbst die Gestalt wechseln (Werwolf, Quasit, Teufelchen, Vampir, Sukkubus), haben im Bogen eine Auswahl. Sie setzt Gehen und Fliegen der Gestalt, alle anderen Werte bleiben. Gelesen wird der Text im Bogen, also auch bei eigenen Monstern mit gleicher Schreibweise („12 m (nur in Wolfsgestalt)“, „einer Fledermaus (3 m, Fliegen 12 m)“).
 
 ### Stufenaufstieg
 

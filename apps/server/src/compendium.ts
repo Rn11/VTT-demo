@@ -217,6 +217,8 @@ export interface SpawnRequest {
   ownerPlayerId?: string | null;
   /** Farbe der Figur; fehlt = Monsterrot. */
   color?: string;
+  /** Fertiger Eintrag in der Sprache des Bogens statt `entryId` (Wesen aus spirits.ts). */
+  entry?: CompendiumEntry;
   /** Haltung (Ringfarbe); fehlt = keine. */
   stance?: Stance;
 }
@@ -224,12 +226,13 @@ export interface SpawnRequest {
 /** Bogen eines Monster-Eintrags (nicht gefunden/kein Monster → Fehler), noch ohne Figur. */
 export function createMonsterSheet(
   ctx: CompendiumCtx,
-  req: Pick<SpawnRequest, 'entryId' | 'lang' | 'ownerPlayerId'> & { companionOf?: string },
+  req: Pick<SpawnRequest, 'entryId' | 'entry' | 'lang' | 'ownerPlayerId'> & {
+    companionOf?: string;
+  },
 ): { characterId: string; name: string; size: number; entry: CompendiumEntry } {
   const { db, advId } = ctx;
-  const found = findEntry(db, advId, req.entryId) ?? notFound();
   const lang = req.lang ?? 'de';
-  const entry = localizeEntry(found, lang);
+  const entry = req.entry ?? localizeEntry(findEntry(db, advId, req.entryId) ?? notFound(), lang);
   const sheet = spawnSheet(entry, lang, spellCatalog(db, advId));
   if (entry.kind !== 'monster' || !sheet) throw new ActionError('notAMonster');
   if (JSON.stringify(sheet.items).length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');

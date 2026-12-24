@@ -529,7 +529,8 @@ Eine **Fläche** bleibt auf der Karte liegen, eine **Aura** ist ein Ring um die 
 - **Wände halten Wolken auf:** Kreis, Würfel und Kegel reichen von ihrem Ausgangspunkt nur bis zur nächsten Wand, geschlossenen Tür oder zum geschlossenen Fenster; geht die Tür auf, strömt die Wolke hindurch. Wände, die niedriger als die Fläche sind, halten sie nicht auf. Wandernde Flächen bleiben vor der Wand stehen. Spieler sehen die Fläche nur an Wänden enden, die sie kennen. Auren und Zauberwände begrenzt nichts.
 - **Versetzen:** Mondstrahl und Flächen mit „per Aktion versetzen“ bekommen im Bogen den Knopf **Versetzen**: neue Stelle anklicken, die Vorschau ist rot, wenn es zu weit ist (gemessen wie mit dem Lineal). Geht im Kampf nur im eigenen Zug und kostet die Aktion (D&D 5e); wer nicht mitkämpft, versetzt währenddessen nichts. Die SL versetzt jede Fläche beliebig weit.
 - **Wandern:** Wolke des Todes zieht zu Beginn des Wirker-Zugs von seiner Figur weg. Ohne Figur des Wirkers auf der Karte bleibt sie liegen; teilen sich mehrere NSC einen Bogen, zählt die erste kämpfende Figur.
-- Wen eine versetzte oder wandernde Fläche überstreicht, trifft sie erst an dessen Zugbeginn bzw. Zugende.
+- Wen eine versetzte oder wandernde Fläche überstreicht, trifft sie erst an dessen Zugbeginn bzw. Zugende. Im Regelstand 2024 trifft eine **versetzte** Fläche (Mondstrahl, Geisterrudel) im Kampf sofort, wen sie erreicht, höchstens einmal je Zug.
+- **Geisterrudel** (Tiere beschwören, nur [Regelstand 2024](Spielleitung.md#regelstand-2014-oder-2024)): Fläche mit 3 Feldern Radius, GE-Rettung oder 3W10 Hieb (je höherem Grad 1W10 mehr) beim Betreten und am Zugende. **Versetzen** kostet keine Aktion, geht aber nur einmal je Zug und bis 6 Felder. Den Vorteil auf ST-Rettungen neben dem Rudel gebt ihr von Hand.
 - **Ende:** mit der Konzentration, nach Ablauf der Runden (zählen zu Beginn des Wirker-Zugs), per **Beenden** im Bogen oder mit dem Radierer (Spieler nur eigene). Das Ende der Konzentration nimmt auch Zustände des Zaubers weg. Kampfende beendet Flächen mit höchstens 10 Restrunden.
 - **Höhe:** Flächen und Auren wirken als Kugel (Flächen ab dem Boden, Auren um ihren Träger), Linien und Ringe 4 Felder hoch, Würfel so hoch wie ihre Kante, Kegel halb so hoch wie lang. Wer hoch genug darüber fliegt, bleibt verschont; Steigen oder Sinken hinein löst sie aus.
 - **Sichtbarkeit:** Spieler sehen Ring und Namen, keine Werte. **Verdeckt** (nur SL) zeigt sie nur der SL. Auren verdeckter Figuren und fremde Flächen ganz im Nebel sehen Spieler nicht. Spieler wirken nur Fähigkeiten, die in ihrem Bogen stehen; den SG liest der Server dort ab. Export/Import nimmt laufende Flächen nicht mit.
@@ -548,7 +549,17 @@ Beschwörungszauber setzen beim Wirken Figuren neben die Figur des Wirkers (akti
 | 🗡️ Spirituelle Waffe | erzeugte Figur ohne Bogen (Angriff über den Zauber im Bogen)                                | wie der Wirker, steht direkt hinter ihm | 1 Minute (endet auch mit dem Kampf) |
 
 - **Wirken:** im Bogen beim Zauber Gestalt wählen, **Beschwören** drücken (verbraucht Aktion bzw. Bonusaktion und Zauberplatz). Erkennung am Namen, deutsch oder englisch.
-- **Anzahl** bei Tiere beschwören nach HG: acht (≤ 1/4), vier (1/2), zwei (1), eins (2); Platz Grad 5 doppelt, Grad 7 dreifach, Grad 9 vierfach.
+- **Nur im Regelstand 2024**, Werte aus dem bezahlten Platz und dem Bogen des Wirkers (Zauberangriff, Zauber-SG, Zaubermodifikator); „Tiere beschwören“ ist dort eine [Fläche](#auren-und-bleibende-zauberflächen):
+
+| Zauber                 | Gestalten                                    | Initiative     | Dauer                                                        |
+| ---------------------- | -------------------------------------------- | -------------- | ------------------------------------------------------------ |
+| 🐎 Reittier finden     | celestisch, Fee, Unhold; ab Grad 4 fliegt es | wie der Wirker | bis entlassen, 0 TP oder zum Tod des Wirkers                 |
+| 🕷️ Rieseninsekt        | Tausendfüßler, Spinne, Wespe                 | wie der Wirker | 10 Minuten, Konzentration                                    |
+| 🐉 Drachen herbeirufen | Säure, Kälte, Feuer, Blitz, Gift             | wie der Wirker | 1 Stunde, Konzentration; Wirker resistent gegen dieselbe Art |
+| 🪑 Gegenstände beleben | bis mittelgroß, groß, riesig                 | wie der Wirker | 1 Minute, Konzentration                                      |
+
+- Belebte Gegenstände: so viele wie der Zaubermodifikator, große zählen doppelt, riesige dreifach; je Wirken eine Größe. Von Hand: Lebensbindung, Heilende Berührung und Feenschritt des Reittiers, Bewegung 0 durch den Netzbolzen der Spinne.
+- **Anzahl** bei Tiere beschwören (2014) nach HG: acht (≤ 1/4), vier (1/2), zwei (1), eins (2); Platz Grad 5 doppelt, Grad 7 dreifach, Grad 9 vierfach.
 - **Kampf:** läuft ein Kampf, stoßen die Beschworenen sofort dazu. Ihre Runden zählen zu Beginn des Wirker-Zugs herunter.
 - **Ende:** Dauer abgelaufen, Konzentration endet, 0 TP oder **Entlassen ✕** im Bogen (SL: Figur löschen). Figur, erzeugter Bogen und Kampfeintrag verschwinden mit Protokollmeldung. Neu gewirkter Vertrauter bzw. neue Waffe ersetzt den alten.
 - **Sichtbarkeit:** Spieler sehen die Figuren wie andere Spielerfiguren, aber nie, wer sie beschworen hat. Die SL darf mit jedem Monster beschwören, Spieler nur die Gestalten der Liste.
@@ -675,6 +686,7 @@ Nur D&D 5e, nur im laufenden Kampf. Der Server bietet den Zauber direkt am Proto
 
 - **🛡 Schild**: Wird die Figur von einem Angriff **getroffen**, den +5 RK abwenden würden, erscheint „🛡 Schild wirken (Name)“ am Angriff. Annehmen: der Treffer wird neu bewertet (meist **Verfehlt**, Schaden fällt weg), am Ziel steht „🛡 Schild“. Die +5 RK gelten bis zum Beginn des eigenen nächsten Zugs auch gegen weitere Angriffe. Kritische Treffer (natürliche 20) bleiben Treffer: kein Angebot.
 - **✋ Gegenzauber**: Wirkt ein **Gegner** einen Zauber mit Zauberplatz (Grad 1+), bekommen Figuren der anderen Seite in **18 m** Abstand das Angebot, sofern sie den Wirker sehen (Nebel, Dunkelheit, Wände zählen). Ist der eigene Platz mindestens so hoch wie der Grad des Zaubers, gelingt er sofort, sonst würfelt der Server eine Probe **W20 + Zaubermodifikator** (Zauber-SG − 8 − Übungsbonus, sonst bester aus IN/WE/CH) gegen **SG 10 + Grad**. Gelingt er, ist der Zauber unterbrochen: Rettungswürfe sind gesperrt, Angriffe verfehlen, Konzentration darauf endet. Geht nur, solange noch niemand gegen den Zauber gerettet hat.
+- **Gegenzauber im Regelstand 2024:** Statt der Probe macht der **Unterbrochene** einen KO-Rettungswurf gegen den Zauber-SG des Reagierenden, egal auf welchem Grad. Den Wurf macht der Server sofort (bei SL-Figuren sieht ihn nur die SL), legendäre Resistenz springt bei Monstern von selbst ein. Misslingt er, ist der Zauber unterbrochen und der Zauberplatz des Unterbrochenen bleibt erhalten.
 - Sichtbarkeit: Spieler sehen nur Angebote für ihre eigenen Figuren, NSC-Angebote nur die SL. Den Grad des Zaubers sieht nur die SL (und der Wirker). Verdeckte Würfe der SL erzeugen keine Angebote an Spieler.
 - Grenzen: Zaubertricks (ohne Platz) lösen keinen Gegenzauber aus. Hat ein Angriff schon eine Zusatzwirkung mit Rettungswurf ausgelöst, bleibt diese stehen; die SL entfernt sie ggf. von Hand.
 

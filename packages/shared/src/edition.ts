@@ -131,6 +131,18 @@ export interface EditionRules {
   uses: { channelCleric: Steps; channelPaladin: Steps; secondWind: Steps };
   /** Zirkel des Landes: Natürliche Erholung ab dieser Druidenstufe. */
   naturalRecoveryLevel: number;
+  /** Gestalt wechseln (forms.ts). */
+  forms: {
+    /** Eigene TP bleiben, die Gestalt gibt temporäre; sonst gelten die TP des Tiers. */
+    ownHp: boolean;
+    wildCost: 'action' | 'bonus';
+    /** Tiergestalt mit Schwimmbewegung ab dieser Druidenstufe. */
+    swimLevel: number;
+  };
+  /** Gegenzauber: Probe des Wirkers ab höherem Grad oder KO-Rettungswurf des Unterbrochenen. */
+  counterspell: 'check' | 'save';
+  /** Versetzte Zauberflächen treffen sofort, wen sie erreichen. */
+  areaMoveHits: boolean;
   /** Kampfstile: jede Klasse alle, Champion der zweite ab dieser Kämpferstufe. */
   fightingStyles: { any: boolean; second: number };
 }
@@ -200,6 +212,9 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
       secondWind: [[1, 1]],
     },
     naturalRecoveryLevel: 2,
+    forms: { ownHp: false, wildCost: 'action', swimLevel: 4 },
+    counterspell: 'check',
+    areaMoveHits: false,
     fightingStyles: { any: false, second: 10 },
   },
   '2024': {
@@ -281,6 +296,9 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
       ],
     },
     naturalRecoveryLevel: 6,
+    forms: { ownHp: true, wildCost: 'bonus', swimLevel: 2 },
+    counterspell: 'save',
+    areaMoveHits: true,
     fightingStyles: { any: true, second: 7 },
   },
 };

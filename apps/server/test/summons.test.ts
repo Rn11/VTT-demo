@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Character, Combat, ServerMessage, Token } from '@vtt/shared';
+import type { Character, Combat, DamageType, ServerMessage, SummonKey, Token } from '@vtt/shared';
+import { tokenDefense } from '../src/damage';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -276,5 +277,134 @@ describe('Beschwörungen', () => {
     const gone = g.next(removed('character', sheet.id));
     a.send({ type: 'companion.remove', id: sheet.id });
     await gone;
+  });
+});
+
+describe('Beschworene Wesen mit Werten je Grad (2024)', () => {
+  const ability = (name: string, level: number) => ({
+    kind: 'ability' as const,
+    name,
+    qty: 1,
+    note: '',
+    roll: '',
+    uses: null,
+    usesMax: null,
+    level,
+  });
+  /** Ada (Weisheit 20, Übung 3) mit Plätzen Grad 4 und 6. */
+  async function setup2024() {
+    const t = await setup(false);
+    t.g.send({ type: 'edition.set', edition: '2024' });
+    await t.g.act(
+      {
+        type: 'character.update',
+        id: t.ada.id,
+        values: { spellAbility: 'wis', wis: 20, prof: 3, slotMax4: 1, slotMax6: 1 },
+        items: [
+          ability('Reittier finden', 2),
+          ability('Heilendes Wort', 1),
+          ability('Drachen herbeirufen', 5),
+          ability('Gegenstände beleben', 5),
+        ],
+      },
+      (m) => charOf(m)?.id === t.ada.id && charOf(m)!.items.length === 4,
+    );
+    const cast = async (summon: SummonKey, item: string, entryId: string, slot?: number) => {
+      const since = t.g.messages.length;
+      t.a.send({
+        type: 'summon.cast',
+        label: item,
+        as: t.ada.id,
+        summon,
+        entryId,
+        ...(slot ? { use: { item, slot } } : {}),
+      });
+      await t.g.settle(since, 300);
+      const news = t.g.messages.slice(since);
+      return [...summoned(t.g).values()]
+        .filter((x) => x.summon!.key === summon)
+        .map((tok) => ({
+          tok,
+          sheet: news
+            .map(charOf)
+            .filter((c) => c?.id === tok.characterId)
+            .at(-1),
+        }));
+    };
+    return { ...t, cast };
+  }
+
+  it('Reittier: Werte aus dem bezahlten Platz, verschwindet mit dem Tod des Wirkers', async () => {
+    const { g, ada, alexId, cast } = await setup2024();
+    const [steed] = await cast('findSteed', 'Reittier finden', 'spirit-steed-fey', 4);
+    expect(steed!.tok).toMatchObject({ hp: 45, hpMax: 45, ownerPlayerId: alexId, size: 2 });
+    expect(steed!.tok.summon).toEqual({ key: 'findSteed', caster: ada.id, rounds: null });
+    expect(steed!.sheet!.values).toMatchObject({ ac: 14, hp: 45, flySpeed: 18 });
+    expect(steed!.sheet!.quickRolls[0]!.expression).toBe('d20+8');
+
+    const gone = g.next(removed('token', steed!.tok.id));
+    g.send({ type: 'character.update', id: ada.id, conditions: ['dead'] });
+    await gone;
+  });
+
+  it('Spieler: nur mit dem Zauber im Bogen und gegen seinen Platz', async () => {
+    const { a, ada, cast } = await setup2024();
+    const [steed] = await cast('findSteed', 'Reittier finden', 'spirit-steed-fey', 4);
+    const seen = a.messages.map(tokOf).filter((t) => t?.id === steed!.tok.id);
+    expect(seen.length).toBeGreaterThan(0);
+    const insect = { summon: 'giantInsect', entryId: 'spirit-insect-wasp' } as const;
+    const dragon = { summon: 'summonDragon', entryId: 'spirit-dragon-fire' } as const;
+    for (const extra of [insect, dragon, { ...dragon, use: { item: 'Heilendes Wort', slot: 4 } }]) {
+      const err = await a.act(
+        { type: 'summon.cast', label: 'x', as: ada.id, ...extra },
+        (m) => m.type === 'error',
+      );
+      expect(err.type === 'error' && err.code).toBe('forbidden');
+    }
+  });
+
+  it('Reittier geht auch beim Tod durch Erschöpfung; Resistenz bleibt SL-Wissen', async () => {
+    const { g, a, ada, cast } = await setup2024();
+    const [dragon] = await cast('summonDragon', 'Drachen herbeirufen', 'spirit-dragon-fire', 6);
+    expect(dragon!.tok.summon!.shares).toBe('fire');
+    const seen = a.messages.map(tokOf).filter((t) => t?.id === dragon!.tok.id);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((t) => t!.summon?.shares === undefined)).toBe(true);
+    const [steed] = await cast('findSteed', 'Reittier finden', 'spirit-steed-fey', 4);
+    const gone = g.next(removed('token', steed!.tok.id));
+    g.send({ type: 'character.update', id: ada.id, values: { exhaustion: 6 } });
+    await gone;
+  });
+
+  it('Drache: Wirker wird gegen seine Art resistent, bis der Zauber endet', async () => {
+    const { g, ada, adaTok, cast } = await setup2024();
+    const [dragon] = await cast('summonDragon', 'Drachen herbeirufen', 'spirit-dragon-fire', 6);
+    expect(dragon!.sheet!.values).toMatchObject({ ac: 20, hp: 60 });
+    const defense = (type: DamageType) => tokenDefense(srv.db, g.state.adventure.id, adaTok, type);
+    expect(defense('fire')).toBe('resist');
+    expect(defense('cold')).toBeNull();
+    const gone = g.next(removed('token', dragon!.tok.id));
+    g.send({ type: 'character.update', id: ada.id, conditions: [] });
+    await gone;
+    expect(defense('fire')).toBeNull();
+  });
+
+  it('Gegenstände: Anzahl nach Zaubermodifikator und Größe; Kompendium-Monster abgelehnt', async () => {
+    const { g, a, ada, cast } = await setup2024();
+    const large = await cast('animateObjects', 'Gegenstände beleben', 'spirit-object-large', 6);
+    expect(large.map((x) => x.tok.hp)).toEqual([20, 20]);
+    for (const client of [a, g]) {
+      const err = await client.act(
+        {
+          type: 'summon.cast',
+          label: 'Reittier finden',
+          as: ada.id,
+          summon: 'findSteed',
+          entryId: 'srd24-m-wolf',
+        },
+        (m) => m.type === 'error',
+      );
+      expect(err.type === 'error' && err.code).toBe('summonForm');
+    }
   });
 });

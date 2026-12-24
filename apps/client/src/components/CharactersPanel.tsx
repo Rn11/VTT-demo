@@ -47,6 +47,7 @@ import { SheetItems } from './SheetItems';
 import { SheetCompanions } from './SheetCompanions';
 import { SheetBar } from './SheetBar';
 import { SheetForm } from './SheetForm';
+import { SheetSpeedShape } from './SheetSpeedShape';
 import { TemplateDialog } from './templates/TemplateDialog';
 import { SheetPrepare } from './SheetPrepare';
 import { MbImprove, MbStatus } from './MbSheet';
@@ -341,6 +342,7 @@ export function Sheet({ c }: { c: Character }) {
       <StandInNote c={c} />
       <SheetTransfer c={c} editable={editable} />
       <SheetForm key={c.id} c={c} editable={editable} />
+      <SheetSpeedShape c={c} editable={editable} />
       <EditionNote c={c} editable={editable} />
       {!c.form && <LevelUpPanel c={c} editable={editable} />}
       {editable && mayRoll && allowsTens(c.templateId, '') && (
