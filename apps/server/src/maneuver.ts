@@ -15,7 +15,6 @@ import {
   grapplerOf,
   pushTarget,
   releaseGrapple,
-  rollDice,
   sizeAllows,
   type Character,
   type ClientMessage,
@@ -33,6 +32,7 @@ import {
   type SaveAbility,
 } from '@vtt/shared';
 import { carryAlong, liftAlong, setCarrier, type CarryCtx } from './carry';
+import { throwDice, type Hand } from './handDice';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError, type NewMessage } from './actions';
 import type { FigureRef } from './audience';
@@ -147,8 +147,9 @@ function postRoll(
   secret: boolean,
   /** Im Namen der SL: Der Handelnde sähe seinen eigenen verdeckten Wurf sonst doch. */
   asGm = false,
+  hand?: Hand,
 ): number {
-  const r = rollDice(expression, rng);
+  const r = throwDice(hand, expression, rng, who.name);
   const [text, key] = ROLL_TEXT[label];
   ctx.post(
     {
@@ -172,6 +173,8 @@ const skillCheck = (
   who: Roller,
   skill: 'athletics' | 'acrobatics',
   secret: boolean,
+  /** Wer handelt, darf echte Würfel eintragen; die Gegenseite wirft der Server. */
+  hand?: Hand,
 ): number =>
   postRoll(
     ctx,
@@ -184,11 +187,13 @@ const skillCheck = (
       'check',
     ),
     secret,
+    false,
+    hand,
   );
 
 /** Vergleichende Probe (2014): Athletik des Angreifers gegen die bessere Abwehr. */
 function contest(ctx: CombatCtx, att: Roller, def: Roller, secret: boolean): boolean {
-  const a = skillCheck(ctx, att, ATHLETICS, secret);
+  const a = skillCheck(ctx, att, ATHLETICS, secret, ctx.hand);
   return contestWon(a, skillCheck(ctx, def, defenseSkill(def.sheet), secret));
 }
 
@@ -226,7 +231,7 @@ function overpowers(
 
 /** Gelingt das Befreien? 2014 vergleichende Probe, 2024 Probe gegen den SG des Griffs. */
 function breaksFree(ctx: CombatCtx, held: Roller, holder: Roller, secret: boolean): boolean {
-  const own = skillCheck(ctx, held, defenseSkill(held.sheet), secret);
+  const own = skillCheck(ctx, held, defenseSkill(held.sheet), secret, ctx.hand);
   return rulesOf(ctx.adv.edition).maneuver === 'save'
     ? own >= maneuverDc(holder.sheet)
     : contestWon(own, skillCheck(ctx, holder, ATHLETICS, secret));
@@ -387,7 +392,8 @@ function escape(
   const spent = spendFor(ectx, cur, 'action', sheet) ?? ectx.combat;
   const secret = secrecy(ctx, cur, undefined) || (!!holder && secrecy(ctx, holder, undefined));
   if (!held || !holder) {
-    skillCheck(ctx, { name: cur.name, ref: cur, sheet }, defenseSkill(sheet), secret);
+    const self: Roller = { name: cur.name, ref: cur, sheet };
+    skillCheck(ctx, self, defenseSkill(sheet), secret, ctx.hand);
     log(ctx, 'escapeUnknown', { name: cur.name, target: '' }, secret, { name: cur });
     return spent;
   }

@@ -5,6 +5,7 @@ import {
   handAsks,
   handDice,
   handRng,
+  percentHand,
   parseDice,
   readHand,
   rerollD20,
@@ -101,5 +102,18 @@ describe('Echte Würfel', () => {
     for (const bad of ['client', [0], [-1], [1.5], [1001], ['5'], Array(201).fill(1)])
       expect(msg(bad), JSON.stringify(bad).slice(0, 20)).toBe(false);
     expect(parseDice('d20')).toHaveLength(1);
+  });
+});
+
+describe('Prozentwurf mit geänderten Bonus- oder Strafwürfeln', () => {
+  const total = (thrown: number[], from: string, to: string, server = never) =>
+    rollDice(to, handRng(percentHand(readHand(roll(from), thrown)!, to), server)).total;
+
+  it('behält den gefallenen Wurf', () => {
+    expect(total([34], 'd100', 'd100')).toBe(34);
+    expect(total([34], 'd100', 'd100p1', () => 8)).toBe(84);
+    expect(total([100], 'd100', 'd100b1', () => 10)).toBe(100);
+    expect(total([5, 7, 2], 'd100b1', 'd100')).toBe(75);
+    expect(total([10, 10, 2], 'd100b1', 'd100')).toBe(100);
   });
 });

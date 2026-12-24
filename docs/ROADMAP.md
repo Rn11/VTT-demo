@@ -1041,9 +1041,13 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
 223. **[+] Geführte Erstellung und Aufstieg 2024:** Hintergrund mit Attributen und Herkunftstalent, Spezies, zwölf Klassen mit je einer
      Unterklasse des SRD, Waffenbeherrschung, vorbereitete Zauber; Stufenaufstieg mit Talenten. Bögen von 2014 rechnet niemand um, sie
      bekommen einen Hinweis. Nach #220 und #221. (D&D Beyond, SRD 5.2.1) `CH`
-224. **[+] Echte Würfel überall:** Eintragen gilt auch für Kampfvergleiche in Call of Cthulhu und Delta Green, Stabilitätswurf samt Verlust,
+224. ✓ **[+] Echte Würfel überall:** Eintragen gilt auch für Kampfvergleiche in Call of Cthulhu und Delta Green, Stabilitätswurf samt Verlust,
      Packen, Verstecken, Schlösser und Fallen. Nachfragen verraten weder SG noch Ergebnis der Gegenseite. Die SL trägt auf Wunsch ihre
      eigenen Würfe ein, je Wurf abwählbar. Mit `security-reviewer`. (offen aus #206) `WÜ` `AN`
+     Umgesetzt: Bei angesagten Angriffen trägt der Angreifer Wurf und Schaden gleich ein; sie bleiben bis zur Verteidigung auf dem Server,
+     auch vor der SL. Stabilität fragt beide Verluste, es zählt einer. Dazu Hinterhältiger Angriff, Niederstrecken und der zweite Angriff
+     durch Spalten. Die SL schaltet es je Gerät im Protokoll ein. Offen: Wiederwürfe, Forcieren, Folgewürfe (Intelligenz,
+     Konstitution), Reaktionen und Trefferwürfel.
 225. ✓ **[+] Reichweite im Nahkampf:** Gelegenheitsangriffe erkennen 3 m und mehr (Peitsche, Stangenwaffen, große Monster), gemessen ab der
      verlassenen Reichweite des einzelnen Angriffs; die Reichweite zeigt sich dezent beim Ziehen der Figur, für Spieler nur die eigene.
      Bisher zählt nur direkt daneben. `KF`
