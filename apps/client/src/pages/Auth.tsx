@@ -70,6 +70,14 @@ export function AuthPage({ mode, tables = [], onDone }: AuthPageProps) {
         <button type="submit" disabled={busy}>
           {mode === 'setup' ? t('setupSubmit') : t('login')}
         </button>
+        {mode === 'login' && (
+          <p className="muted small">
+            {t('forgotPassword', {
+              command: 'npm run passwort',
+              docker: 'docker compose exec vtt npm run passwort',
+            })}
+          </p>
+        )}
       </form>
     </div>
   );

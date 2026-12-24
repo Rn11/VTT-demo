@@ -3,6 +3,7 @@ import { DEFAULT_EDITION, EDITIONS, type Edition, type StorageTotals } from '@vt
 import { api, copyText, inviteUrl, type AdventureSummary, type Gm } from '../lib/api';
 import { navigate } from '../lib/router';
 import { lang, t } from '../i18n';
+import { AccountSettings } from '../components/AccountSettings';
 import { LanguageToggle } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { MyTables, type MyTable } from '../components/MyTables';
@@ -389,6 +390,7 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
           </div>
           <p className="muted small">{t('importHint')}</p>
           <AddGm />
+          <AccountSettings name={gm.name} />
         </div>
         <VersionLine />
       </div>
