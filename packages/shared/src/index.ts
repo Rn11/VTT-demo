@@ -71,6 +71,7 @@ export * from './item-spell-of';
 export * from './scrolls';
 export * from './recharge';
 export * from './upcast';
+export * from './looks';
 export * from './concentration';
 export * from './buffs';
 export * from './area-shapes';

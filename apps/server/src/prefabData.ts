@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  mapLookImages,
   LOOT_MAX,
   MAX_DOORS,
   MAX_PREFABS,
@@ -123,7 +124,11 @@ export function relinkPrefab(data: PrefabData, links: PrefabLinks): PrefabData {
       const own = remap(portrait ?? null);
       return own ? { ...c, portrait: own } : c;
     }),
-    tokens: data.tokens.map((t) => ({ ...t, assetId: remap(t.assetId) })),
+    tokens: data.tokens.map((t) => ({
+      ...t,
+      assetId: remap(t.assetId),
+      ...(t.looks ? { looks: mapLookImages(t.looks, remap) } : {}),
+    })),
     regions: data.regions.map((r) => ({ ...r, soundId: remap(r.soundId) })),
     props: remapProps(data.props, remap),
     pins: data.pins.map((p) => ({ ...p, handoutId: handoutOf(p.handoutId) })),
@@ -134,7 +139,11 @@ export function relinkPrefab(data: PrefabData, links: PrefabLinks): PrefabData {
 export function prefabAssets(data: PrefabData): string[] {
   const ids = [
     ...data.sheets.map((c) => c.portrait),
-    ...data.tokens.map((t) => t.assetId),
+    ...data.tokens.flatMap((t) => [
+      t.assetId,
+      t.looks?.base?.assetId,
+      ...(t.looks?.list.map((l) => l.assetId) ?? []),
+    ]),
     ...data.regions.map((r) => r.soundId),
     ...data.props.flatMap((p) => [p.assetId, p.altId]),
   ];

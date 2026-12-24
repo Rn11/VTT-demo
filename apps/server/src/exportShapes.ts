@@ -23,6 +23,7 @@ import {
   spellSaveSchema,
   STANCES,
   tokenBurnSchema,
+  tokenLooksSchema,
   knowledgePatch,
   wallTopSchema,
 } from '@vtt/shared';
@@ -62,6 +63,7 @@ export const exportToken = z.object({
   conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
   locked: z.boolean().optional(),
   rideable: z.boolean().optional(),
+  looks: tokenLooksSchema.optional(),
   light: z.number().min(0).max(LIGHT_MAX).optional(),
   burn: tokenBurnSchema.optional(),
   darkvision: z.number().min(0).max(LIGHT_MAX).optional(),

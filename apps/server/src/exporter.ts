@@ -1,10 +1,12 @@
 import { tempOrNull } from './hplink';
+import { looksColumn } from './looks';
 import fs from 'node:fs';
 import path from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import {
+  mapLookImages,
   COMPENDIUM_MAX,
   compendiumDataSchema,
   CLOCK_MAX_SEGMENTS,
@@ -922,7 +924,7 @@ export function insertAdventure(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance, knowledge, rideable) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance, knowledge, rideable, looks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -950,6 +952,7 @@ export function insertAdventure(
         t.stance ?? 'none',
         importedKnowledge(t.knowledge),
         t.rideable ? 1 : 0,
+        looksColumn(t.looks && mapLookImages(t.looks, remap)),
       );
     }
     linkCarriers(db, new Map(parsed.tokens.map((t) => [remap(t.id), remap(t.carrier ?? null)])));
