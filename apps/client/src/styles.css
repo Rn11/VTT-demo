@@ -6564,6 +6564,18 @@ button.cond-chip {
 .edition-picker {
   margin-bottom: 12px;
 }
+.rules-source {
+  overflow-wrap: anywhere;
+}
+.edition-picker > label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.edition-confirm > p {
+  margin: 0;
+}
 .edition-picker select {
   width: auto;
 }

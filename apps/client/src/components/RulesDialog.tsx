@@ -153,7 +153,7 @@ function OpenRules({ keys }: { keys: readonly string[] }) {
           }}
         />
       )}
-      <p className="muted small">
+      <p className="muted small rules-source">
         {system === 'dnd5e' ? t('editionName', { edition }) : SYSTEM_LABEL[system]} ·{' '}
         {t(system !== 'dnd5e' ? 'rulesOwn' : edition === '2024' ? 'rulesSrd2024' : 'rulesSrd')}{' '}
         {system === 'dnd5e' && (

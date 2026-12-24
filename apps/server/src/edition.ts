@@ -58,6 +58,8 @@ export function setEdition(ctx: EditionCtx, adv: AdventureRow, edition: Edition)
       combatants: adv.combat.combatants.map((c) => convertSurprise(c, edition)),
     });
   refreshExhausted(ctx, edition);
+  // Gefilterte Werte (Rate des Reittiers) hängen am Regelstand.
+  ctx.rooms.resyncPlayers(ctx.advId);
   ctx.post({
     kind: 'system',
     text: `Ab jetzt gelten die Regeln von D&D 5e (${edition}).`,

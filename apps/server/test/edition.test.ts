@@ -229,6 +229,9 @@ describe('Regelstand 2024', { timeout: 30_000 }, () => {
     expect(saves).toHaveLength(1);
     expect(saves[0]).toMatchObject({ characterName: 'Ork' });
     expect(saves[0]!.i18n!.key).toMatch(/^save(Str|Dex)$/);
+    // Spieler lesen nur den Ausgang, nicht den Bonus des NSC.
+    expect(a.messages.some((m) => msgOf(m)?.i18n?.key.startsWith('save'))).toBe(false);
+    expect(a.messages.some((m) => msgOf(m)?.i18n?.key === 'logGrappleOk')).toBe(true);
     expect(g.messages.some((m) => msgOf(m)?.i18n?.key === 'logGrappleOk')).toBe(true);
     await run(a, { type: 'combat.next' });
     const bo = await figure('Bo', null, 4, { hp: 20, hpMax: 20 });

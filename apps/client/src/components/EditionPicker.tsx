@@ -33,7 +33,7 @@ export function EditionPicker() {
   const next = picked === edition ? null : picked;
   return (
     <div className="edition-picker">
-      <label className="row">
+      <label>
         <span>{t('edition')}</span>
         <select
           value={next ?? edition}

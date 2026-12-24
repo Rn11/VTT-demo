@@ -1,10 +1,9 @@
 import { z } from 'zod';
 import type { Combat, Combatant } from './combat';
+import { sheetCr } from './caster-features';
+import { profBonus } from './levelup';
 import { abilityModifier, fieldNumber } from './sheets';
 import type { Character } from './types';
-
-/** Kleinster Übungsbonus (HG 0 bis 4, Stufe 1 bis 4): gilt für Figuren ohne Bogenwert. */
-const MIN_PROF = 2;
 
 /**
  * Packen und Stoßen (D&D 5e): ersetzen je einen Angriff der Angriffsaktion. Vergleichende
@@ -55,7 +54,8 @@ export function sizeAllows(attackerCells: number, targetCells: number): boolean 
 /** Regelstand 2024: SG gegen Packen und Stoßen, 8 + ST-Modifikator + Übungsbonus. */
 export function maneuverDc(c: Pick<Character, 'values'> | null | undefined): number {
   const str = abilityModifier(fieldNumber(c?.values['str']) ?? 10);
-  return 8 + str + (fieldNumber(c?.values['prof']) ?? MIN_PROF);
+  // Monsterbögen haben kein Übungsbonus-Feld: aus dem Herausforderungsgrad (sonst der kleinste).
+  return 8 + str + (fieldNumber(c?.values['prof']) ?? profBonus(sheetCr(c) ?? 0));
 }
 
 /** Vergleichende Probe: Angreifer gewinnt nur mit höherem Ergebnis. */

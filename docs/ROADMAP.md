@@ -1014,7 +1014,7 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      (SRD 5.2.1, Roll20-Bogen 2024) `KF` `AN` `BO`
      Umgesetzt: Unterschiede in `packages/shared/src/edition.ts`, Wahl auf dem SL-Schirm. Dazu Verstecken gegen SG 15, alle Trefferwürfel bei
      langer Rast, Hunger ab dem fünften Tag und Konzentration bis SG 30. Der offizielle deutsche Name ist „Heldische Inspiration“.
-     Offen: Heldische Inspiration auf Schadenswürfel und Weitergabe an andere; Niederstrecken und Zauberplätze in Zauberpunkte zählen nicht
+     Offen: Heldische Inspiration auf Schadenswürfel und Weitergabe an andere; Niederstrecken, Magierrüstung vom Bogen und Zauberplätze in Zauberpunkte zählen nicht
      zur Grenze je Zug (#220); Nachteil Gepackter nur, wenn der Tisch den Packenden kennt.
 220. **[+] Waffenbeherrschung und Klassenmerkmale 2024:** Beherrschungen der Waffen als Folge am Treffer (z. B. Umstoßen mit Rettung, Schieben,
      Streifen bei Fehlschlag); geänderte Merkmale der Klassen, die der Tisch schon rechnet: Kampfrausch, Niederstrecken, Hinterhältiger

@@ -144,19 +144,24 @@ function postRoll(
   label: RollTextKey,
   expression: string,
   secret: boolean,
+  /** Im Namen der SL: Der Handelnde sähe seinen eigenen verdeckten Wurf sonst doch. */
+  asGm = false,
 ): number {
   const r = rollDice(expression, rng);
   const [text, key] = ROLL_TEXT[label];
-  ctx.post({
-    kind: 'roll',
-    text,
-    i18n: { key, params: {} },
-    roll: r,
-    hidden: secret,
-    characterName: who.name,
-    who: { speaker: who.ref },
-    target: null,
-  });
+  ctx.post(
+    {
+      kind: 'roll',
+      text,
+      i18n: { key, params: {} },
+      roll: r,
+      hidden: secret,
+      characterName: who.name,
+      who: { speaker: who.ref },
+      target: null,
+    },
+    asGm,
+  );
   return r.total;
 }
 
@@ -186,7 +191,10 @@ function contest(ctx: CombatCtx, att: Roller, def: Roller, secret: boolean): boo
   return contestWon(a, skillCheck(ctx, def, defenseSkill(def.sheet), secret));
 }
 
-/** Rettungswurf des Ziels (2024), Stärke oder Geschicklichkeit: das bessere von beiden. */
+/**
+ * Rettungswurf des Ziels (2024), Stärke oder Geschicklichkeit: das bessere von beiden. Wie bei
+ * Zaubern sehen Spieler von NSC nur den Ausgang; der Bonus verriete Werte und verdeckte Auren.
+ */
 function resists(ctx: CombatCtx, def: Roller, target: Token, dc: number, secret: boolean): boolean {
   const sheet = def.sheet ?? null;
   const dodge = dodging(ctx.adv.combat, target);
@@ -198,7 +206,8 @@ function resists(ctx: CombatCtx, def: Roller, target: Token, dc: number, secret:
     saveExpression(ctx.adv.edition, sheet, ability, edge(ability) ? 'advantage' : 'normal') +
     buffSaveTerm(target.buffs, ability) +
     auraSaveTerm({ db: ctx.db, advId: ctx.adv.id }, target.id);
-  return postRoll(ctx, def, ability, expression, secret) >= dc;
+  const npc = !target.ownerPlayerId && !sheet?.ownerPlayerId;
+  return postRoll(ctx, def, ability, expression, secret || npc, npc) >= dc;
 }
 
 /** Gelingt das Packen oder Stoßen nach dem Regelstand des Abenteuers? */

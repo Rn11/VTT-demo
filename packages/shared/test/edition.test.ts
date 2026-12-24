@@ -85,6 +85,7 @@ describe('Regelstand', () => {
     expect(hungerLimit('2024', sheet({ con: 14 }))).toBe(4);
     expect(maneuverDc(sheet({ str: 16, prof: 3 }))).toBe(14);
     expect(maneuverDc(null)).toBe(10);
+    expect(maneuverDc(sheet({ str: 30, class: 'HG 17' }))).toBe(24);
   });
 
   it('Heldische Inspiration: das neue Ergebnis gilt, bei zwei W20 nur für einen', () => {
