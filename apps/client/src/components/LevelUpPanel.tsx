@@ -19,6 +19,9 @@ import {
   type HpMode,
   type LevelUpChoice,
   firstSubLevel,
+  fieldNumber,
+  profBonus,
+  rulesOf,
   ABILITY_SHORT,
   type LevelUpPlan,
   spellKeyOf,
@@ -32,9 +35,10 @@ import {
   AsiChoiceField,
   SubclassChoice,
   asiValue,
-  defaultAsi,
+  defaultPick,
   subValue,
   type AsiPick,
+  type FeatContext,
   type SubPick,
 } from './LevelUpChoices';
 import { SpellChecks } from './chargen/StepsChoices';
@@ -266,7 +270,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   const [hp, setHp] = useState<HpMode>('roll');
   const [fixed, setFixed] = useState(1);
   const [subPick, setSubPick] = useState<SubPick | null>(null);
-  const [asiPick, setAsiPick] = useState<AsiPick>(() => defaultAsi(c));
+  const [asiPick, setAsiPick] = useState<AsiPick | null>(null);
   const [picked, setSpells] = useState<string[]>([]);
   const [swapPick, setSwap] = useState<SpellSwap>(NO_SWAP);
   useEffect(() => {
@@ -285,13 +289,35 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   // Standard: SRD-Unterklasse auf ihrer Stufe, sonst (verspätet) „Später“.
   const subMode: SubPick =
     subPick ??
-    (baseOk?.cls && baseOk.classLevel === firstSubLevel(baseOk.cls)
+    (baseOk?.cls && baseOk.classLevel === firstSubLevel(edition, baseOk.cls)
       ? { mode: 'srd' }
       : { mode: 'later' });
-  const sub = baseOk?.subPick ? subValue(subMode, baseOk.cls) : undefined;
-  const asi = baseOk?.asiPick ? asiValue(asiPick) : undefined;
+  const sub = baseOk?.subPick ? subValue(edition, subMode, baseOk.cls) : undefined;
+  const feats: FeatContext | null =
+    baseOk && rulesOf(edition).featList
+      ? {
+          edition,
+          boon: baseOk.boonPick,
+          caster:
+            (baseOk.cls && DND_CLASSES[baseOk.cls].caster !== 'none') ||
+            parseClasses(String(c.values['class'] ?? '')).some(
+              (p) => p.key && DND_CLASSES[p.key].caster !== 'none',
+            ),
+          prof: baseOk.prof?.to ?? fieldNumber(c.values['prof']) ?? profBonus(baseOk.to),
+          values: { ...c.values, ...baseOk.values },
+          taken: [...picked, ...(swapPick.in ? [swapPick.in] : [])],
+        }
+      : null;
+  const asiMode = asiPick ?? defaultPick(c, feats);
+  const asi = baseOk?.asiPick ? asiValue(asiMode) : undefined;
+  // Angefangenes Talent nicht still verlieren.
+  const featOpen = Boolean(baseOk?.asiPick) && asiMode.mode === 'list' && !asi;
   // Gewählte Zauber, die nicht mehr angeboten werden (Bogen geändert), fallen still heraus.
-  const spells = picked.filter((k) => baseOk?.spellOptions.some((e) => spellKeyOf(e) === k));
+  // Zauber des Talents stehen für die Klasse nicht noch einmal zur Wahl.
+  const byFeat =
+    asiMode.mode === 'list' ? [...(asiMode.pick.cantrips ?? []), asiMode.pick.spell] : [];
+  const spellOptions = (baseOk?.spellOptions ?? []).filter((e) => !byFeat.includes(spellKeyOf(e)));
+  const spells = picked.filter((k) => spellOptions.some((e) => spellKeyOf(e) === k));
   const swap =
     baseOk?.swapPick && swapPick.out && swapPick.in && !spells.includes(swapPick.in)
       ? swapPick
@@ -343,7 +369,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
           if (!open) {
             setCls(firstKey);
             setSubPick(null);
-            setAsiPick(defaultAsi(c));
+            setAsiPick(null);
             setSpells([]);
             setSwap(NO_SWAP);
           }
@@ -361,6 +387,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
               value={cls}
               onChange={(v) => {
                 setCls(v);
+                setAsiPick(null);
                 setSpells([]);
                 setSwap(NO_SWAP);
               }}
@@ -383,9 +410,16 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
             </label>
           )}
           {baseOk?.subPick && baseOk.cls && (
-            <SubclassChoice cls={baseOk.cls} value={subMode} onChange={setSubPick} />
+            <SubclassChoice
+              edition={edition}
+              cls={baseOk.cls}
+              value={subMode}
+              onChange={setSubPick}
+            />
           )}
-          {baseOk?.asiPick && <AsiChoiceField c={c} value={asiPick} onChange={setAsiPick} />}
+          {baseOk?.asiPick && (
+            <AsiChoiceField c={c} feats={feats} value={asiMode} onChange={setAsiPick} />
+          )}
           {baseOk?.spellPick && (
             <SpellPicksField
               // Vorbereitbare Zahl aus dem Plan mit ASI (Attribut kann steigen).
@@ -396,7 +430,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
                     ? plan.spellPick.prepared
                     : baseOk.spellPick.prepared,
               }}
-              options={baseOk.spellOptions}
+              options={spellOptions}
               value={spells}
               onChange={setSpells}
             />
@@ -404,7 +438,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
           {baseOk?.swapPick && (
             <SpellSwapField
               c={c}
-              options={baseOk.spellOptions}
+              options={spellOptions}
               taken={spells}
               value={swapPick}
               onChange={setSwap}
@@ -444,13 +478,14 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
               />
             )}
           </div>
+          {featOpen && <p className="hint">{t('levelUpFeatOpen')}</p>}
           {typeof plan === 'string' ? (
             <p className="hint">{plan}</p>
           ) : (
             plan && <Preview plan={plan} hp={hp} fixed={fixed} />
           )}
           <div className="row">
-            <button type="button" disabled={typeof plan === 'string'} onClick={confirm}>
+            <button type="button" disabled={typeof plan === 'string' || featOpen} onClick={confirm}>
               {t('levelUpConfirm')}
             </button>
             <button type="button" className="secondary" onClick={() => setOpen(false)}>

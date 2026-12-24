@@ -1,6 +1,7 @@
 import {
   buildCharacter,
   isPreparable,
+  DEFAULT_EDITION,
   preparedLimit,
   prepareSpells,
   type BuiltCharacter,
@@ -71,11 +72,12 @@ export function buildHero(key: HeroKey, text: StarterTexts, lang: 'de' | 'en'): 
     lang,
   );
   const sheet = { templateId: 'dnd5e', ...built };
-  const limit = preparedLimit(sheet);
+  const limit = preparedLimit(DEFAULT_EDITION, sheet);
   if (limit === null) return built;
   // Zauber gleich vorbereitet: Der Held soll ohne Umweg spielbar sein.
   const spells = built.items.filter(isPreparable).slice(0, limit);
   return prepareSpells(
+    DEFAULT_EDITION,
     sheet,
     spells.map((it) => it.name),
   );

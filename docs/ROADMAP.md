@@ -1046,9 +1046,13 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      Kompendium, Begegnungen, Zufallsverlies, Gestalten, Vertraute und Begleiter folgen dem Stand; EP-Budget über `rulesOf(edition).encounter`.
      Offen: Zustände, die ein Treffer ohne Rettungswurf auslöst (Liegend, Gepackt), setzt die SL von Hand; Aktionen nur mit Rettungswurf ohne
      Schaden haben keinen Würfelknopf.
-223. **[+] Geführte Erstellung und Aufstieg 2024:** Hintergrund mit Attributen und Herkunftstalent, Spezies, zwölf Klassen mit je einer
+223. ✓ **[+] Geführte Erstellung und Aufstieg 2024:** Hintergrund mit Attributen und Herkunftstalent, Spezies, zwölf Klassen mit je einer
      Unterklasse des SRD, Waffenbeherrschung, vorbereitete Zauber; Stufenaufstieg mit Talenten. Bögen von 2014 rechnet niemand um, sie
      bekommen einen Hinweis. Nach #220 und #221. (D&D Beyond, SRD 5.2.1) `CH`
+     Umgesetzt: eigener Assistent (`chargen-2024.ts`), Merkmale bis Stufe 20 (`levelup-data-2024.ts`), Talente mit Folgen
+     (`feats-2024.ts`), Spezies mit Zaubern je Stufe. Die Marke `rulesEdition` am Bogen bestimmt Nutzungen und Kampfstile, das Abenteuer den
+     Aufstieg. Offen: Zirkelzauber des Landes, Expertise und Kampfstil-Talente beim Aufstieg, Magische Entdeckungen, Pakt des Buches,
+     Wilder Angreifer und Initiativetausch von selbst, Attributsschub auf Stufe 20, Startabenteuer mit Helden von 2024.
 224. ✓ **[+] Echte Würfel überall:** Eintragen gilt auch für Kampfvergleiche in Call of Cthulhu und Delta Green, Stabilitätswurf samt Verlust,
      Packen, Verstecken, Schlösser und Fallen. Nachfragen verraten weder SG noch Ergebnis der Gegenseite. Die SL trägt auf Wunsch ihre
      eigenen Würfe ein, je Wurf abwählbar. Mit `security-reviewer`. (offen aus #206) `WÜ` `AN`

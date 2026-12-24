@@ -70,13 +70,21 @@ export const ABILITY_METHODS = ['standard', 'pointBuy', 'roll'] as const;
 export type AbilityMethod = (typeof ABILITY_METHODS)[number];
 const SPELL_NAME_MAX = 40;
 const LABEL_MAX = 40;
-const oneLine = z
+export const oneLine = z
   .string()
   .trim()
   .max(LABEL_MAX)
   .regex(/^[^\n\r]*$/);
 
 const score = z.number().int().min(ROLL_MIN).max(ROLL_MAX);
+export const scoresSchema = z.object({
+  str: score,
+  dex: score,
+  con: score,
+  int: score,
+  wis: score,
+  cha: score,
+});
 const skillList = (max: number) => z.array(z.enum(SKILL_KEYS)).max(max);
 const spellList = (max: number) => z.array(z.string().min(1).max(SPELL_NAME_MAX)).max(max);
 
@@ -95,14 +103,7 @@ export const chargenChoiceSchema = z.object({
   alignment: oneLine.optional(),
   method: z.enum(ABILITY_METHODS),
   /** Grundwerte vor Volksboni. */
-  scores: z.object({
-    str: score,
-    dex: score,
-    con: score,
-    int: score,
-    wis: score,
-    cha: score,
-  }),
+  scores: scoresSchema,
   skills: skillList(4),
   expertise: skillList(2).optional(),
   pack: z.union([z.literal(0), z.literal(1)]),
@@ -323,7 +324,7 @@ export function gearItems(
 }
 
 /** Erste Rüstung und erster Schild werden angelegt. */
-function equipFirst(items: readonly SheetItem[]): SheetItem[] {
+export function equipFirst(items: readonly SheetItem[]): SheetItem[] {
   let body = false;
   let shield = false;
   return items.map((it) => {
@@ -423,9 +424,9 @@ function proficiencyText(c: ChargenChoice, skills: readonly SkillKey[], lang: La
   ].join('\n');
 }
 
-function slotValues(classText: string): Values {
+export function firstSlots(edition: Edition, classText: string): Values {
   const out: Values = {};
-  expectedSlots(parseClasses(classText)).forEach((n, i) => {
+  expectedSlots(edition, parseClasses(classText)).forEach((n, i) => {
     if (n > 0) {
       out[slotMaxKey(i + 1)] = n;
       out[slotKey(i + 1)] = n;
@@ -489,7 +490,7 @@ export function buildCharacter(
       .join(', '),
     features: featuresText(c, lang),
     gold: bg.gold,
-    ...slotValues(classText),
+    ...firstSlots(edition, classText),
     acAuto: true,
   };
 

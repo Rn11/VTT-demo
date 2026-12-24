@@ -12,6 +12,7 @@ import {
   scoresFromRoll,
   suggestScores,
   type Character,
+  type Chargen2024Choice,
   type ChargenChoice,
   type CocChoice,
   type CocScores,
@@ -435,5 +436,76 @@ describe('Geführte Erstellung Call of Cthulhu und Delta Green', () => {
     expect(c.templateId).toBe('deltagreen');
     expect(c.values).toMatchObject({ san: 60, bp: 48, search: 80, bonds: 'Tochter: 12' });
     expect(luckLog(await a.settle(since))).toEqual([]);
+  });
+});
+
+describe('Geführte Erstellung und Aufstieg 2024', () => {
+  const orc: Chargen2024Choice = {
+    species: 'orc',
+    cls: 'fighter',
+    background: 'soldier',
+    backgroundFeat: { pick: 'savageAttacker' },
+    boost: ['str', 'str', 'con'],
+    backgroundPack: 0,
+    method: 'standard',
+    scores: fighter.scores,
+    skills: ['perception', 'survival'],
+    languages: ['orc', 'dwarvish'],
+    style: 'defense',
+    masteries: ['greatsword'],
+    pack: 0,
+    cantrips: [],
+    spells: [],
+  };
+  const build = (choice: Chargen2024Choice, name = 'Grom') =>
+    ({ type: 'character.build2024', name, ownerPlayerId: null, choice, lang: 'de' }) as const;
+
+  it('nur im passenden Regelstand; Spieler baut und steigt nach 2024 auf', async () => {
+    const { g, a, alexId } = await setup();
+    const wrong = await a.act(build(orc), (m) => m.type === 'error');
+    expect(errCode(wrong)).toBe('chargenEdition');
+
+    await g.act(
+      { type: 'edition.set', edition: '2024' },
+      (m) => m.type === 'upsert' && m.kind === 'adventure',
+    );
+    const blank = await g.act(
+      { type: 'character.create', name: 'Leer', templateId: 'dnd5e', ownerPlayerId: null },
+      (m) => m.type === 'upsert' && m.kind === 'character',
+    );
+    expect(blank).toMatchObject({ item: { values: { rulesEdition: '2024' } } });
+    const old = await a.act(
+      { type: 'character.build', name: 'Brom', ownerPlayerId: null, choice: fighter, lang: 'de' },
+      (m) => m.type === 'error',
+    );
+    expect(errCode(old)).toBe('chargenEdition');
+    const bad = await a.act(
+      build({ ...orc, boost: ['cha', 'str', 'con'] }),
+      (m) => m.type === 'error',
+    );
+    expect(errCode(bad)).toBe('chargenChoice');
+
+    const c = charOf(await a.act(build(orc), (m) => charOf(m)?.name === 'Grom'))!;
+    expect(c.ownerPlayerId).toBe(alexId);
+    expect(c.values).toMatchObject({ rulesEdition: '2024', str: 17, mastery1: 'greatsword' });
+
+    const up = (level: string) => (m: ServerMessage) =>
+      String(charOf(m)?.values['class'] ?? '').endsWith(level);
+    const step = { type: 'character.levelUp', id: c.id, cls: 'fighter', hp: 'average' } as const;
+    await a.act(step, up(' 2'));
+    await a.act({ ...step, sub: 'Champion' }, up(' 3'));
+    const no = await a.act(
+      { ...step, asi: { pick: 'fate', ability: 'str' } },
+      (m) => m.type === 'error',
+    );
+    expect(errCode(no)).toBe('levelUpFeat');
+    const four = charOf(
+      await a.act({ ...step, asi: { pick: 'grappler', ability: 'str' } }, up(' 4')),
+    )!;
+    expect(four.values['str']).toBe(18);
+    expect(String(four.values['features'])).toContain('Ringer (ST +1)');
+    const uses = (re: RegExp) => four.items.find((it) => re.test(it.name))?.usesMax;
+    expect(uses(/^Durchatmen/)).toBe(3);
+    expect(uses(/^Tatendrang/)).toBe(1);
   });
 });

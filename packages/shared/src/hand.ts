@@ -39,6 +39,8 @@ export const HAND_TYPES = [
   'door.search',
   'chest.try',
   'trap.disarm',
+  'feature.strike',
+  'feature.mastery',
 ] as const satisfies readonly ClientMessage['type'][];
 export type HandMessage = Extract<ClientMessage, { type: (typeof HAND_TYPES)[number] }>;
 

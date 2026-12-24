@@ -32,10 +32,10 @@ export function scrollSpell(it: SheetItem): ItemSpell | null {
 }
 
 /** Höchster Grad, den der Bogen selbst wirken kann: aus Zauberplätzen oder Klasse und Stufe. */
-export function highestCastable(c: Sheet): number {
+export function highestCastable(edition: Edition, c: Sheet): number {
   const slots = spellSlots(c.values).map((s) => s.level);
   const classes = parseClasses(String(c.values['class'] ?? '')).map((p) =>
-    p.key ? maxSlotLevel(p.key, p.level) : 0,
+    p.key ? maxSlotLevel(edition, p.key, p.level) : 0,
   );
   return Math.max(0, ...slots, ...classes);
 }
@@ -57,7 +57,7 @@ export function scrollCheck(
   const spell = c.templateId === 'dnd5e' && c.ownerPlayerId ? scrollSpell(it) : null;
   if (!spell || it.read) return null;
   const level = itemSpellLevel(spell);
-  if (level < 1 || level <= highestCastable(c)) return null;
+  if (level < 1 || level <= highestCastable(edition, c)) return null;
   const values = magicValues(c);
   const mod = spellcastingModifier(values);
   const tired = exhaustionLevel(values);

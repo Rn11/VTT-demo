@@ -53,7 +53,8 @@ import { MbImprove, MbStatus } from './MbSheet';
 import { SheetClassFeatures } from './ClassFeatures';
 import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
-import { CharacterWizard } from './chargen/CharacterWizard';
+import { GuidedDnd } from './chargen/GuidedDnd';
+import { EditionNote } from './EditionNote';
 import { MbWizard } from './chargen/MbWizard';
 import { SdWizard } from './chargen/SdWizard';
 import { CocWizard } from './chargen/CocWizard';
@@ -340,6 +341,7 @@ export function Sheet({ c }: { c: Character }) {
       <StandInNote c={c} />
       <SheetTransfer c={c} editable={editable} />
       <SheetForm key={c.id} c={c} editable={editable} />
+      <EditionNote c={c} editable={editable} />
       {!c.form && <LevelUpPanel c={c} editable={editable} />}
       {editable && mayRoll && allowsTens(c.templateId, '') && (
         <TensSelect value={tens} onChange={setTens} />
@@ -795,7 +797,7 @@ export function CharactersPanel() {
       {creating === 'templates' && <TemplateDialog onClose={() => setCreating('simple')} />}
       {creating === 'guided' && (
         <Modal title={t('chargenTitle')} onClose={() => setCreating(false)}>
-          <CharacterWizard onDone={() => setCreating(false)} />
+          <GuidedDnd onDone={() => setCreating(false)} />
         </Modal>
       )}
       {creating === 'guidedSd' && (

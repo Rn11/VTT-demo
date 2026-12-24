@@ -238,5 +238,5 @@ export function restSheet(
     if (hpMax !== null && hpMax > 0) values['hp'] = hpMax;
     if (nonNeg(c.values['hpTemp'])) values['hpTemp'] = 0;
   }
-  return { items: rested, values: dnd ? openPreparation(c, values) : values };
+  return { items: rested, values: dnd ? openPreparation(edition, c, values) : values };
 }

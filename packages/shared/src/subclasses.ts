@@ -163,5 +163,7 @@ export const ABILITY_SHORT: Readonly<Record<AsiAbility, Name>> = {
 };
 /** Obergrenze eines Attributs durch Attributswerterhöhung. */
 export const ASI_SCORE_MAX = 20;
+/** Höchstwert mit einer Epischen Gabe (2024). */
+export const EPIC_SCORE_MAX = 30;
 export const FEAT_MAX_CHARS = 80;
 export const SUBCLASS_MAX_CHARS = 40;

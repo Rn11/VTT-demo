@@ -33,6 +33,17 @@ Im Dialog **+ Neuer Charakter** führt **✨ Geführt erstellen (D&D 5e)** Schri
 
 Der fertige Bogen enthält Attribute, geübte Rettungswürfe und Fertigkeiten als Gesamtbonus, TP (Trefferwürfel + KO, Zwerg +1), Bewegung, Dunkelsicht, Resistenz, Übungsbonus, Zauberplätze, Übungen, Sprachen, Merkmale, Gold und das Inventar: Waffen mit Angriff, Rüstung und Schild **angelegt** ([RK automatisch](#rüstung-und-rüstungsklasse-dd-5e)), Zauber mit Grad/Rettungswurf, Klassenfähigkeiten mit Nutzungen (z. B. Kampfrausch 2, Zweiter Wind). Der Server prüft die Wahl und baut den Bogen; danach ist alles frei änderbar.
 
+#### Mit den Regeln von 2024
+
+Steht das Abenteuer auf dem [Regelstand 2024](Spielleitung.md#regelstand-2014-oder-2024), fragt derselbe Knopf nach dem SRD 5.2.1:
+
+1. **Klasse**: alle zwölf; Kleriker wählen die göttliche, Druiden die urtümliche Ordnung.
+2. **Hintergrund**: Akolyth, Krimineller, Weiser, Soldat oder ein **eigener**. Er bringt zwei Fertigkeiten, ein Herkunftstalent und drei Attributspunkte (+2/+1 oder dreimal +1, höchstens 20).
+3. **Spezies**: Drachenblütiger, Zwerg, Elf, Gnom, Goliath, Halbling, Mensch, Ork, Tiefling, wo nötig mit Abstammung. Attributspunkte gibt sie keine.
+4. **Attribute**, **Fertigkeiten** (mit Expertise und zwei Sprachen neben der Gemeinsprache), dazu Kampfstil und [Waffenbeherrschung](Kampf.md#klassenmerkmale-im-regelstand-2024), wo die Klasse sie hat.
+5. **Ausrüstung**: je ein Paket oder nur Gold, für Klasse und Hintergrund getrennt.
+6. **Zauber** (auch Paladin und Waldläufer ab Stufe 1) und **Talente** (Eingeweihter der Magie: zwei Zaubertricks und ein Zauber, einmal je langer Rast ohne Zauberplatz).
+
 ### Geführt erstellen (Shadowdark)
 
 **✨ Geführt erstellen (Shadowdark)** im selben Dialog baut einen Shadowdark-Bogen der Stufe 1:
@@ -163,6 +174,17 @@ Bögen für **D&D 5e** und **Shadowdark** haben oben den Knopf **⬆ Stufenaufst
 - **Neue Zauber**: Zaubertricks und bekannte Zauber nach den SRD-Tabellen der Klasse (Barde, Hexenmeister, Zauberer, Waldläufer; Zaubertricks auch Kleriker, Druide, Magier), Magier +2 ins Zauberbuch. Ankreuzen aus der SRD-Klassenliste (alle Zauber bis Grad 5, mit Suchfeld nach Name, Grad oder Schule) bis zum höchsten Platzgrad der Klasse; schon vorhandene Zauber fehlen. Die Zauber landen samt Würfel, Rettungswurf und Grad im Bogen. Vorbereitende Klassen (Kleriker, Druide, Paladin, Magier) sehen „Vorbereitbar nach langer Rast: N Zauber“ (Modifikator + Stufe, Paladin halbe Stufe). Weniger ankreuzen geht immer; andere Zauber kommen wie gewohnt per Ziehen aus dem Kompendium.
 
 Die Vorschau zeigt alle Änderungen vor dem Klick auf **Aufsteigen**. Das Protokoll meldet „Ada erreicht Stufe 4: +6 TP (W10: 6).“ bzw. „… Neue Zauber: Feuerball, Nebelschritt.“ (NSC nur für die SL).
+
+#### Aufstieg mit den Regeln von 2024
+
+Im [Regelstand 2024](Spielleitung.md#regelstand-2014-oder-2024) gelten Merkmale, Unterklassen und Zaubertabellen des SRD 5.2.1:
+
+- **Unterklasse** bei jeder Klasse ab Stufe 3.
+- **Talente**: neben den Attributspunkten **Talent aus dem SRD** (der Server prüft die Wahl und trägt die Folgen ein) oder ein eigenes als Freitext. Auf Stufe 19 kommt eine **epische Gabe**.
+- **Vorbereitete Zauber**: feste Zahl je Klasse und Stufe statt Modifikator + Stufe. Paladin und Waldläufer zaubern ab Stufe 1.
+- **Nutzungen** von Klassen- und Speziesmerkmalen wachsen mit der Stufe.
+
+**Bögen von 2014** rechnet niemand um. In einem Abenteuer mit dem Stand 2024 steht oben im Bogen ein Hinweis. Aufstiege folgen dort dem Abenteuer, die vorhandenen Merkmale und ihre Nutzungen bleiben auf 2014. **Als Bogen von 2024 führen** stellt nur die Zählung um; Volk, Hintergrund und Merkmale passt ihr selbst an.
 
 ### Zauber vorbereiten (D&D 5e)
 

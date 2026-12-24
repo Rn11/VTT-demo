@@ -14,6 +14,7 @@ import {
   ABILITY_ROLL_EXPRESSION,
   ASI_ABILITIES,
   ChargenError,
+  buildCharacter2024,
   SdChargenError,
   InvChargenError,
   MB_ABILITY_KEYS,
@@ -129,6 +130,7 @@ import {
   type SaveResult,
   type ItemUse,
   type ActionCost,
+  editionMark,
   rulesOf,
   isPotion,
   slotKey,
@@ -1399,6 +1401,7 @@ function runAction(
     return held && isPotion(held) ? cost : undefined;
   };
   const featureCtx = (): FeatureCtx => ({
+    hand,
     ...conditionCtxOf(ctx),
     viewer: conn.viewer,
     combat: ctx.adv.combat,
@@ -1447,11 +1450,13 @@ function runAction(
   });
 
   /** Angriff prüfen, ohne ihn auszuführen (wirft wie der echte). */
-  const tryAttack = (m: Extract<ClientMessage, { type: 'dice.roll' }>) => {
+  const tryAttack = (m: Extract<ClientMessage, { type: 'dice.roll' }>, probe?: Hand) => {
     if (!m.attack) return;
-    const { combat, activeSceneId } = ctx.adv;
+    const { combat } = ctx.adv;
+    // Wie im echten Durchlauf: Für die SL gilt die Szene der angreifenden Figur.
+    const activeSceneId = isGm ? gmSceneOf(db, rooms, ctx.adv, m) : ctx.adv.activeSceneId;
     const attackCtx = { db, advId, activeSceneId, viewer: conn.viewer, combat };
-    resolveAttack(attackCtx, m.expression, m.as, { ...m.attack, label: m.label }, () => 1);
+    resolveAttack(attackCtx, m.expression, m.as, { ...m.attack, label: m.label }, () => 1, probe);
   };
   /** Weggestoßen: Fallen, Gruben und Kanten am neuen Platz. */
   const pushed = ({ sceneId, tokenId, from }: Push) => {
@@ -1463,9 +1468,10 @@ function runAction(
     ...featureCtx(),
     send: (m) => addMessage(ctx, m),
     finishSaves: (u) => finishSaves(ctx, u),
-    tryAttack,
+    tryAttack: (m) => tryAttack(m, hand?.probe()),
     pushed,
-    attack: (m) => runAction(db, rooms, conn, m, groupScene, { free: true }),
+    attack: (m) =>
+      runAction(db, rooms, conn, m, groupScene, { free: true, ...(hand ? { hand } : {}) }),
   });
   /** Metamagie: Zauber angepasst wirken, danach Zauberpunkte abziehen. */
   const castMeta = (m: MetaMessage & { meta: NonNullable<MetaMessage['meta']> }) => {
@@ -2622,7 +2628,12 @@ function runAction(
 
     case 'character.create': {
       if (!knownTemplate(advId, msg.templateId)) throw new ActionError('unknownTemplate');
-      insertCharacter(msg.name, msg.templateId, msg.ownerPlayerId);
+      insertCharacter(
+        msg.name,
+        msg.templateId,
+        msg.ownerPlayerId,
+        JSON.stringify(editionMark(msg.templateId, adv.edition)),
+      );
       return;
     }
     case 'npc.create': {
@@ -2637,15 +2648,22 @@ function runAction(
       placeCharacter(character(id), spot.id, { x, y }, place.hidden);
       return;
     }
-    case 'character.build': {
+    case 'character.build':
+    case 'character.build2024': {
       // Geführte Erstellung: Server prüft die Wahl und baut den Bogen (Sinne inklusive).
+      const byBackground = msg.type === 'character.build2024';
+      if (byBackground !== (rulesOf(adv.edition).creation === 'background'))
+        throw new ActionError('chargenEdition');
       const rollId =
         msg.choice.method === 'roll'
           ? requireAbilityRoll(isGm ? 'gm' : playerId, Object.values(msg.choice.scores))
           : null;
       let built;
       try {
-        built = buildCharacter(msg.choice, msg.lang ?? 'de', adv.edition);
+        built =
+          msg.type === 'character.build2024'
+            ? buildCharacter2024(msg.choice, msg.lang ?? 'de')
+            : buildCharacter(msg.choice, msg.lang ?? 'de', adv.edition);
       } catch (err) {
         if (err instanceof ChargenError) throw new ActionError(err.code);
         throw err;

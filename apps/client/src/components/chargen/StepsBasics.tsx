@@ -45,7 +45,7 @@ export function Cards<K extends string>({
   name: string;
   label: string;
   keys: readonly K[];
-  value: K;
+  value: K | null;
   onChange: (k: K) => void;
   title: (k: K) => string;
   info: (k: K) => string;

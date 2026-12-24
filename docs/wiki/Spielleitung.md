@@ -824,7 +824,7 @@ D&D 5e läuft je Abenteuer nach den Regeln von **2014** (Vorgabe, auch für alle
 | Kompendium          | Monster, Zauber, Gegenstände SRD 5.1  | Fassung des SRD 5.2.1, die andere über einen Filter               |
 | Begegnungen         | angepasste EP gegen vier Schwellen    | reine EP gegen das Budget: niedrig, moderat, hoch                 |
 
-Die Zauberplatz-Grenze gilt nur im laufenden Kampf und nur für Spieler, die Spielleitung darf mehr. Bereits eingesetzte Monster, Erstellung und Aufstieg bleiben (bis auf die Zauberlisten) vorerst bei den Werten von 2014. Der Wechsel zurück auf 2014 senkt die TP von Figuren mit Erschöpfung 4 und mehr sofort auf das halbe Maximum.
+Die Zauberplatz-Grenze gilt nur im laufenden Kampf und nur für Spieler, die Spielleitung darf mehr. [Erstellung](Charakterboegen.md#mit-den-regeln-von-2024) und [Aufstieg](Charakterboegen.md#aufstieg-mit-den-regeln-von-2024) folgen ebenfalls dem Regelstand; bestehende Bögen und bereits eingesetzte Monster rechnet niemand um, Bögen zeigen einen Hinweis. Der Wechsel zurück auf 2014 senkt die TP von Figuren mit Erschöpfung 4 und mehr sofort auf das halbe Maximum.
 
 ## SL-Schirm
 

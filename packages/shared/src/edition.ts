@@ -21,6 +21,11 @@ export const editionMessage = z.object({
   edition: z.enum(EDITIONS),
 });
 
+/** Wert ab einer Stufe, höchste Stufe zuerst. */
+export type Steps = readonly (readonly [level: number, value: number])[];
+export const stepValue = (steps: Steps, level: number): number =>
+  steps.find(([from]) => level >= from)?.[1] ?? 0;
+
 export interface EditionRules {
   /**
    * Erschöpfung: `null` = Stufentabelle von 2014, sonst Abzug je Stufe auf jede W20-Prüfung und
@@ -114,6 +119,20 @@ export interface EditionRules {
    * oder reine EP gegen das Budget der Gruppe.
    */
   encounter: 'thresholds' | 'budget';
+  /** Geführte Erstellung: Attributsboni kommen vom Volk oder vom Hintergrund (samt Herkunftstalent). */
+  creation: 'species' | 'background';
+  /** Talente aus der Liste des SRD wählbar (feats-2024.ts). */
+  featList: boolean;
+  /** Halbzauberer: Plätze schon ab Stufe 1, halbe Stufe auch bei Mehrfachklassen aufgerundet. */
+  halfCasterUp: boolean;
+  /** Vorbereitete Zauber: Anzahl aus der Klassentabelle oder Attribut + Stufe. */
+  prepared: 'table' | 'modifier';
+  /** Nutzungen je Klassenstufe, höchste zuerst. */
+  uses: { channelCleric: Steps; channelPaladin: Steps; secondWind: Steps };
+  /** Zirkel des Landes: Natürliche Erholung ab dieser Druidenstufe. */
+  naturalRecoveryLevel: number;
+  /** Kampfstile: jede Klasse alle, Champion der zweite ab dieser Kämpferstufe. */
+  fightingStyles: { any: boolean; second: number };
 }
 
 const IMMOBILE = ['grappled', 'restrained', 'paralyzed', 'unconscious', 'dead'] as const;
@@ -167,6 +186,21 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     layOnHands: 'action',
     shortRestOne: false,
     encounter: 'thresholds',
+    creation: 'species',
+    featList: false,
+    halfCasterUp: false,
+    prepared: 'modifier',
+    uses: {
+      channelCleric: [
+        [18, 3],
+        [6, 2],
+        [2, 1],
+      ],
+      channelPaladin: [[3, 1]],
+      secondWind: [[1, 1]],
+    },
+    naturalRecoveryLevel: 2,
+    fightingStyles: { any: false, second: 10 },
   },
   '2024': {
     exhaustion: { roll: 2, speed: 1.5 },
@@ -226,7 +260,46 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     layOnHands: 'bonus',
     shortRestOne: true,
     encounter: 'budget',
+    creation: 'background',
+    featList: true,
+    halfCasterUp: true,
+    prepared: 'table',
+    uses: {
+      channelCleric: [
+        [18, 4],
+        [6, 3],
+        [2, 2],
+      ],
+      channelPaladin: [
+        [11, 3],
+        [3, 2],
+      ],
+      secondWind: [
+        [10, 4],
+        [4, 3],
+        [1, 2],
+      ],
+    },
+    naturalRecoveryLevel: 6,
+    fightingStyles: { any: true, second: 7 },
   },
 };
 
 export const rulesOf = (edition: Edition): EditionRules => EDITION_RULES[edition];
+
+/**
+ * Merker im Bogen: nach welchem Regelstand er geführt wird (Erstellung 2024 bzw. „Als 2024 führen“).
+ * Fehlt er, ist der Bogen von 2014; umgerechnet wird nie. Nur für Zahlen, die am Bogen hängen
+ * (Nutzungen, Kampfstile); was der Tisch regelt, richtet sich nach dem Abenteuer.
+ */
+export const SHEET_EDITION_KEY = 'rulesEdition';
+type Marked = { values: Readonly<Record<string, unknown>> };
+/** Marke für neue Bögen; ohne Marke gilt die Vorgabe. */
+export const editionMark = (templateId: string, edition: Edition): Record<string, Edition> =>
+  templateId === 'dnd5e' && edition !== DEFAULT_EDITION ? { [SHEET_EDITION_KEY]: edition } : {};
+export const sheetEdition = (c: Marked): Edition => normalizeEdition(c.values[SHEET_EDITION_KEY]);
+/** Derselbe Bogen, nach diesem Regelstand geführt. */
+export const inRules = <T extends Marked>(c: T, edition: Edition): T => ({
+  ...c,
+  values: { ...c.values, [SHEET_EDITION_KEY]: edition },
+});

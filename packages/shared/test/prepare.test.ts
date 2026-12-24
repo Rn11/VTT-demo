@@ -40,20 +40,24 @@ const cleric = () =>
 
 describe('Vorbereitbare Zauber', () => {
   it('Grenze = Modifikator + Stufe, Paladin halb, ab Stufe 2', () => {
-    expect(preparedLimit(sheet({ class: 'Kleriker 3', wis: 16 }))).toBe(6);
-    expect(preparedLimit(sheet({ class: 'Magierin 1', int: 8 }))).toBe(1);
-    expect(preparedLimit(sheet({ class: 'Paladin 5', cha: 14 }))).toBe(4);
-    expect(preparedLimit(sheet({ class: 'Paladin 1', cha: 14 }))).toBeNull();
-    expect(preparedLimit(sheet({ class: 'Zauberer 5', cha: 18 }))).toBeNull();
-    expect(preparedLimit(sheet({ class: 'Druide 2 / Magier 3', wis: 12, int: 14 }))).toBe(3 + 5);
-    expect(preparedLimit({ templateId: 'shadowdark', values: { class: 'Priest 3' } })).toBeNull();
+    expect(preparedLimit('2014', sheet({ class: 'Kleriker 3', wis: 16 }))).toBe(6);
+    expect(preparedLimit('2014', sheet({ class: 'Magierin 1', int: 8 }))).toBe(1);
+    expect(preparedLimit('2014', sheet({ class: 'Paladin 5', cha: 14 }))).toBe(4);
+    expect(preparedLimit('2014', sheet({ class: 'Paladin 1', cha: 14 }))).toBeNull();
+    expect(preparedLimit('2014', sheet({ class: 'Zauberer 5', cha: 18 }))).toBeNull();
+    expect(preparedLimit('2014', sheet({ class: 'Druide 2 / Magier 3', wis: 12, int: 14 }))).toBe(
+      3 + 5,
+    );
+    expect(
+      preparedLimit('2014', { templateId: 'shadowdark', values: { class: 'Priest 3' } }),
+    ).toBeNull();
   });
 
   it('alter Bogen: alles bereit; nach Vorbereitung nur markierte Zauber als Schnellwurf', () => {
     const c = cleric();
     expect(characterQuickRolls(c).map((q) => q.label)).toHaveLength(4);
     expect(canPrepare(c)).toBe(true);
-    const next = prepareSpells(c, ['Wunden heilen']);
+    const next = prepareSpells('2014', c, ['Wunden heilen']);
     const after = { ...c, ...next };
     expect(characterQuickRolls(after).map((q) => q.label)).toEqual([
       'Heilige Flamme',
@@ -65,20 +69,20 @@ describe('Vorbereitbare Zauber', () => {
 
   it('prüft Anzahl und Namen', () => {
     const c = sheet({ class: 'Magier 1', int: 10 }, [spell('A', 1), spell('B', 1)]);
-    expect(() => prepareSpells(c, ['A', 'B'])).toThrow(PrepareError);
-    expect(() => prepareSpells(c, ['C'])).toThrow(PrepareError);
-    expect(() => prepareSpells(sheet({ class: 'Kämpfer 3' }, [spell('A', 1)]), ['A'])).toThrow(
-      PrepareError,
-    );
+    expect(() => prepareSpells('2014', c, ['A', 'B'])).toThrow(PrepareError);
+    expect(() => prepareSpells('2014', c, ['C'])).toThrow(PrepareError);
+    expect(() =>
+      prepareSpells('2014', sheet({ class: 'Kämpfer 3' }, [spell('A', 1)]), ['A']),
+    ).toThrow(PrepareError);
   });
 
   it('lange Rast öffnet neue Vorbereitung, kurze nicht', () => {
     const c = cleric();
-    const prepared = { ...c, ...prepareSpells(c, ['Wunden heilen']) };
+    const prepared = { ...c, ...prepareSpells('2014', c, ['Wunden heilen']) };
     expect(restSheet('2014', prepared, 'short').values[PREP_OPEN_KEY]).toBeUndefined();
     const rested = { ...prepared, ...restSheet('2014', prepared, 'long') };
     expect(canPrepare(rested)).toBe(true);
-    const again = prepareSpells(rested, ['Geistliche Waffe']);
+    const again = prepareSpells('2014', rested, ['Geistliche Waffe']);
     expect(again.values[PREP_OPEN_KEY]).toBeUndefined();
     expect(
       restSheet('2014', sheet({ class: 'Kämpfer 3' }), 'long').values[PREP_OPEN_KEY],
@@ -106,9 +110,9 @@ describe('Vorbereitbare Zauber', () => {
     ]);
     expect(isReady(c, c.items[0]!)).toBe(true);
     // Grenze 1: Segnen zählt nicht mit, auch wenn es genannt wird.
-    const next = prepareSpells(c, ['Segnen', 'A']);
+    const next = prepareSpells('2014', c, ['Segnen', 'A']);
     expect(next.items.map((it) => it.prepared)).toEqual([true, true, false]);
-    expect(() => prepareSpells(c, ['A', 'B'])).toThrow(PrepareError);
+    expect(() => prepareSpells('2014', c, ['A', 'B'])).toThrow(PrepareError);
     const kept = keepPrepared(c.items, [
       spell('Segnen', 1),
       spell('A', 1, { alwaysPrepared: true }),

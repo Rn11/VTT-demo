@@ -26,7 +26,7 @@ export type CasterKind = 'none' | 'full' | 'half' | 'pact';
 /** [de, en] */
 export type Name = readonly [string, string];
 /** Stufe, Merkmal; `sub` = Merkmal der Unterklasse. */
-export type FeatureRow = readonly [number, Name | 'sub' | 'asi'];
+export type FeatureRow = readonly [number, Name | 'sub' | 'asi' | 'boon'];
 
 export interface DndClass {
   name: Name;
@@ -330,6 +330,8 @@ export const DND_CLASSES: Readonly<Record<DndClassKey, DndClass>> = {
 };
 
 export const ASI_NAME: Name = ['Attributswerterhöhung', 'Ability Score Improvement'];
+/** Stufe 19 im Regelstand 2024. */
+export const BOON_NAME: Name = ['Epische Gabe', 'Epic Boon'];
 
 /** Zauberplätze je Zauberstufe (SRD-Tabelle Vollzauberer bzw. Mehrfachklassen), Grad 1–9. */
 export const SLOT_TABLE: readonly (readonly number[])[] = [

@@ -56,6 +56,7 @@ import { rewardMessages } from './rewards';
 import { levelUpMessages } from './levelup';
 import { prepareMessages } from './prepare';
 import { chargenMessages } from './chargen';
+import { chargen2024Messages } from './chargen-2024';
 import { sdChargenMessages } from './chargen-sd';
 import { invChargenMessages } from './chargen-inv';
 import { mbChargenMessages } from './chargen-mb';
@@ -801,6 +802,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...prepareMessages,
   // Geführte Charaktererstellung (siehe chargen.ts)
   ...chargenMessages,
+  ...chargen2024Messages,
   ...sdChargenMessages,
   ...invChargenMessages,
   ...mbChargenMessages,
@@ -884,6 +886,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'character.levelUp',
   'character.prepare',
   'character.build',
+  'character.build2024',
   'character.buildShadowdark',
   'character.buildInvestigator',
   'character.buildMorkBorg',
