@@ -25,6 +25,7 @@ import {
   type SheetItem,
   type SpellCheck,
 } from '@vtt/shared';
+import { throwDice, type Hand } from './handDice';
 import { ActionError, type NewMessage } from './actions';
 import { startConcentration } from './concentration';
 import { planHeal } from './heal';
@@ -45,6 +46,7 @@ export interface CastCtx extends Omit<ConditionCtx, 'post'> {
   activeSceneId: string | null;
   paused: boolean;
   rng: Rng;
+  hand?: Hand | undefined;
   post: (m: NewMessage) => Message;
   /** Darf der Betrachter für diesen Bogen/diese Figur sprechen? Name fürs Protokoll. */
   speaker: (as: string) => string | null;
@@ -175,7 +177,7 @@ export function castSpellCheck(ctx: CastCtx, msg: CheckMessage): void {
     ...(msg.hidden ? { hidden: true } : {}),
   };
   const mode: Advantage = msg.advantage ?? 'normal';
-  const roll = rollDice(sdCastExpression(c, mode), ctx.rng);
+  const roll = throwDice(ctx.hand, sdCastExpression(c, mode), ctx.rng);
   const hidden = Boolean(msg.hidden);
   const { outcome, spell, apply } = settle(ctx, c, it, note, roll, hidden);
   const check: CheckResult = {

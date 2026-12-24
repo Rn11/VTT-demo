@@ -3,6 +3,7 @@ import type { ItemCast } from './item-spells';
 import type { CellSpec } from './cells';
 import type { Travel } from './travel';
 import type { Crawl, CrawlRules } from './crawl';
+import type { HandMessage, HandPart } from './hand';
 import type { OwnRights, PlayerRights } from './rights';
 import type { TableFrame, TableView } from './tableScreen';
 import type { Health, NameSlot, TokenKnowledge } from './knowledge';
@@ -815,6 +816,8 @@ export type ServerMessage =
   | { type: 'explored'; sceneId: string; explored: Explored | null }
   /** Neuer Blick durch Öffnungen im Boden (null = nichts mehr zu sehen). */
   | { type: 'below'; below: Below | null }
+  /** Echte Würfel: Augen zu diesem eigenen Wurf gesucht, nur an den Werfenden (hand.ts). */
+  | { type: 'dice.ask'; msg: HandMessage; parts: HandPart[]; name?: string }
   /** Vorschlag aus einer Zufallstabelle, nur an die würfelnde Spielleitung. */
   | ({ type: 'tableResult' } & TableProposal)
   | { type: 'error'; message: string; code?: string; params?: Record<string, string | number> };

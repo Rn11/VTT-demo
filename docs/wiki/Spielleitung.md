@@ -876,7 +876,9 @@ für alle Spieler des Abenteuers ohne eigene Ausnahme, die SL darf immer alles.
 - **Signal (Ping) und Zeigestock**
 - **Im Tagebuch schreiben** (lesen geht weiter)
 - **Frei würfeln**: Würfelfeld, Schnellwürfe, Angriffe und Zauber mit Rettungswurf. Angeforderte Proben, Rettungswürfe,
-  Initiative und Todesrettung gehen immer. Praktisch, wenn ihr mit echten Würfeln spielt.
+  Initiative und Todesrettung gehen immer.
+- **Echte Würfel** (Vorgabe: aus): Eigene Würfe der Spieler fragen nach den Augen vom Tisch, siehe
+  [Würfeln](Wuerfeln.md#echte-würfel). Braucht für freie Würfe und Angriffe auch **Frei würfeln**.
 
 **Ausnahmen je Spieler:** Auf der Karte des Spielers unter **Eigene Rechte** stellst du jedes Recht auf „Wie Gruppe“,
 „Erlaubt“ oder „Gesperrt“. Die Ausnahme geht vor; die Zahl daneben zeigt, wie viele gesetzt sind. Andere Spieler erfahren

@@ -15,7 +15,6 @@ import {
   healersKit,
   percentSkill,
   percentSystem,
-  rollDice,
   timeParts,
   type AidKind,
   type Character,
@@ -27,6 +26,7 @@ import {
   type RollResult,
   type Rng,
 } from '@vtt/shared';
+import { throwDice, type Hand } from './handDice';
 import { ActionError, type NewMessage } from './actions';
 import { stabilizeDeath } from './deathsave';
 import { loadTime } from './gametime';
@@ -55,6 +55,7 @@ export interface TreatCtx extends TypedHpCtx {
   viewer: Viewer;
   combat: Combat;
   rng: Rng;
+  hand?: Hand | undefined;
   planAction: (as: string) => () => void;
   /** Gegenstand verbrauchen (wirft ohne Vorrat). */
   spendItem: (characterId: string, item: string) => void;
@@ -268,7 +269,7 @@ export function treat(ctx: TreatCtx, msg: Extract<ClientMessage, { type: 'aid.tr
   const system = percentSystem(helper.templateId);
   if (!system) {
     const plan = checkRoll(helper, 'medicine', msg.advantage ?? 'normal');
-    const roll = rollDice(plan!.expression, ctx.rng);
+    const roll = throwDice(ctx.hand, plan!.expression, ctx.rng, helper.name);
     const check = { field: 'medicine', dc: DEATH_STABILIZE_DC };
     const sent = postCheck(ctx, helper, target, kind, roll, check, null);
     pay();
@@ -277,8 +278,11 @@ export function treat(ctx: TreatCtx, msg: Extract<ClientMessage, { type: 'aid.tr
     return;
   }
   const value = percentSkill(helper, kind);
+  const roll = {
+    ...throwDice(ctx.hand, 'd100', ctx.rng, helper.name),
+    percent: { field: kind },
+  };
   lapseTreatment(ctx, target.id);
-  const roll = { ...rollDice('d100', ctx.rng), percent: { field: kind } };
   const sent = postCheck(ctx, helper, target, kind, roll, { field: kind }, value);
   pay();
   ctx.percentRolled(sent, helper.id, roll, value, { targetId: target.id, kind });

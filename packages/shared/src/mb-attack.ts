@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import { attackD20 } from './attack';
 import type { RollResult } from './dice';
 import { coverChoiceSchema } from './cover';
@@ -29,9 +30,10 @@ export const mbMessages = [
     targetId: id,
     hidden: z.boolean().optional(),
     cover: coverChoiceSchema.optional(),
+    ...handShape,
   }),
   /** Angriff eines Gegners abwehren. */
-  z.object({ type: z.literal('mb.defend'), messageId: id }),
+  z.object({ type: z.literal('mb.defend'), messageId: id, ...handShape }),
   /** Schild opfern: Der Treffer richtet keinen Schaden an. */
   z.object({ type: z.literal('mb.shield'), messageId: id }),
   /** Omen am Wurf einsetzen. */

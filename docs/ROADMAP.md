@@ -904,22 +904,29 @@ offenen Reste aus Phase 8 bis 11. Das meiste davon kann der Tisch schon. Es fehl
 mit echten Würfeln und Bildschirm, und eigenes Material ohne Abtippen. Reihenfolge = Nutzen am Tisch. Funktion vor Leistung, Effekte dezent. Je Punkt
 ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die Bereiche (Kürzel).
 
-206. **[+] Echte Würfel:** Wer am Tisch selbst würfelt, trägt die Augen ein, statt auf die Automatik zu verzichten (bisher kann die SL das
+206. ✓ **[+] Echte Würfel:** Wer am Tisch selbst würfelt, trägt die Augen ein, statt auf die Automatik zu verzichten (bisher kann die SL das
      Würfeln nur sperren). Schalter der SL für die Gruppe, je Spieler abweichend, Vorgabe aus; dann fragt jeder eigene Wurf nach den Augen
      der einzelnen Würfel, „Server würfelt“ bleibt daneben. Der Server prüft Schalter, Anzahl und Bereich, rechnet Bonus, Treffer und
      Folgen wie sonst; das Protokoll zeigt „von Hand“. Gilt für Probe, Angriff, Schaden, Rettung, Initiative und Todesrettung. Ändert
      die Regel „Würfeln nur auf dem Server“ in `CLAUDE.md`. Mit `security-reviewer`. (Foundry: Eingabe von Hand, Real Dice) `WÜ` `AN`
+     Umgesetzt: als Recht „Echte Würfel“ neben den anderen, Vorgabe aus. Angriff fragt Wurf und Schaden zusammen, sonst verriete die
+     Nachfrage den Treffer. Verdeckte Proben und Folgewürfe wirft weiter der Server. Auch Zauberproben, Sterbeuhr, Erste Hilfe, Mörk Borg.
+     Offen: Kampfvergleiche in Call of Cthulhu und Delta Green, Packen, Verstecken, Schlösser und Fallen, Stabilitätsverlust, Würfe der SL.
 207. ✓ **[+] Tisch-Bildschirm:** Fernseher oder Beamer im selben Raum. Baut auf „Zuschauer“ und „Nur Karte“ auf: Ein Feld lässt sich auf echte
      Größe stellen (einmal am Lineal abgleichen, je Gerät gemerkt, z. B. 2,5 cm für Miniaturen), die Ansicht ist gegen Verschieben gesperrt,
      die SL steuert Ausschnitt und Drehung von ihrem Platz aus. Auf Wunsch ohne Spielerfiguren, wenn Miniaturen darauf stehen.
      (Foundry Monk's Common Display, Lock View) `KA` `SP`
      Zuschauer schalten ihn oben am Gerät ein, die SL zieht den Rahmen mit dem Werkzeug „Tisch-Bildschirm“ (erscheint mit dem ersten Zuschauer).
      Offen: Fortschrittsuhren und Zugleiste drehen sich nicht mit; Ausschnitt kommt nicht mit in den Export.
-208. **[+] Monster aus Text einfügen:** Werteblock aus dem eigenen Buch oder PDF ins Textfeld kopieren, daraus wird ein ausgefüllter eigener
+208. ✓ **[+] Monster aus Text einfügen:** Werteblock aus dem eigenen Buch oder PDF ins Textfeld kopieren, daraus wird ein ausgefüllter eigener
      Eintrag: RK, TP, Bewegung, Attribute, Rettungen, Sinne, Abwehr, Angriffe mit Zusatzwirkung, Aufladung, Mehrfachangriff,
      legendäre Aktionen. D&D 5e deutsch und englisch, dazu die Kurzform von Shadowdark. Der vorhandene Editor zeigt das Ergebnis vor dem
      Speichern; nicht Erkanntes steht sichtbar als Text da. Rechnet ohne fremden Dienst, liefert keine geschützten Inhalte mit.
      (Foundry 5e Statblock Importer) `KO`
+     Umgesetzt: Knopf „Aus Text einfügen“ bei den Monstern. Liest den Aufbau von 2014 und 2024, umgebrochene PDF-Zeilen mit Trennstrichen und
+     Text von Webseiten. Der Mehrfachangriff steht als kurze Folge vor dem Wortlaut, Hortaktionen und Zauber-SG kommen mit. Ein Hinweis nennt fehlende
+     Werte und übrig gebliebene Zeilen. Neu im Editor: Rettungswürfe und Fertigkeiten als Text.
+     Offen: zwei Spalten, die beim Kopieren ineinander laufen; einzelne Zauber eines Zauberwirkers werden nicht mit dem Kompendium verknüpft.
 209. **[+] Vertretung:** Fehlt jemand, übernimmt ein Mitspieler oder die SL den Charakter für den Abend: Bogen, Figur, Würfe und Sicht gelten
      für beide, der Platz bleibt beim Besitzer, ein Klick beendet es. Bisher muss die SL den Bogen umschreiben und später zurückgeben.
      Dazu „heute nicht dabei“: Proben an alle, Gruppeninitiative und Rast übergehen den Charakter, die Belohnung fragt nach. Geflüstertes

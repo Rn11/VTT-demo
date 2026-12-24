@@ -44,7 +44,8 @@ CI (`.github/workflows/ci.yml`): lint, typecheck, test, e2e, Docker-Build mit St
   prüft Rechte, speichert, verteilt **pro Empfänger gefiltert** (`apps/server/src/visibility.ts`).
 - SL-Geheimnisse (versteckte Figuren, Notizen, verdeckte Handouts, verdeckte Würfe) verlassen nie den
   Server Richtung Spieler. Jede neue Nachricht/Entität braucht Sichtbarkeitsregel + Test.
-- Würfeln nur auf dem Server. Deutsche Schreibweise `W` statt `d` in der Anzeige.
+- Würfeln nur auf dem Server. Einzige Ausnahme: echte Würfel (Recht `ownDice`, Vorgabe aus): Der Client liefert nur die Augen,
+  der Server prüft Recht, Anzahl und Bereich (`apps/server/src/handDice.ts`) und rechnet alles Weitere; Eintrag „von Hand“. Deutsche Schreibweise `W` statt `d` in der Anzeige.
 - Alle UI-Texte zentral in `apps/client/src/i18n/de.ts` + `en.ts`; Bogen-Texte englisch in `i18n/sheets-en.ts`.
 - Server-Fehler nur mit Code (`CodedError`, Texte de/en in `packages/shared/src/errors.ts`); Client übersetzt per `localizeError`.
 - Spieler dürfen nur eigene Charaktere als Sprecher nutzen (serverseitig geprüft).
