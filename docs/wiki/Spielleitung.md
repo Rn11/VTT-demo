@@ -75,7 +75,7 @@ Der schnellste Weg: eine oder mehrere Kartendateien aus dem Dateimanager auf den
 
 Danach öffnet sich **Szene einrichten**, bei mehreren Karten der Reihe nach: Name, Raster, Wandvorschlag, Nebel, Dunkelheit und Wetter neben einer Vorschau. Alles wirkt sofort. Falsche Wandvorschläge klickst du in der Vorschau weg. Später öffnest du das Fenster über **Szene einrichten** im Reiter **Szene**.
 
-Ist gerade eine Szene offen, fragt der Tisch bei Bildern, was daraus wird: **Neue Szene**, **Figur**, **Objekt** oder **Handout**, bei einer Szene ohne Bild auch **Karte dieser Szene**. Figuren und Objekte landen an der Ablagestelle und sind zunächst versteckt. PDFs werden immer Handouts, die nur du siehst.
+Ist gerade eine Szene offen, fragt der Tisch bei Bildern, was daraus wird: **Neue Szene**, **Figur**, **Objekt** oder **Handout**, bei einer Szene ohne Bild auch **Karte dieser Szene**. Figuren und Objekte landen an der Ablagestelle und sind zunächst versteckt. PDFs werden immer Handouts, die nur du siehst. Für Markdown-Dateien öffnet sich [Texte einlesen](#texte-einlesen-und-sichern).
 
 ### Karte hochladen und setzen
 
@@ -752,6 +752,23 @@ Der Reiter **Notizen** ist nur für dich sichtbar. Spieler bekommen Notizen nie.
 2. Titel und Text eintragen. Gespeichert wird, sobald du das Feld verlässt.
 3. Mit „Gehört zu Szene“ bindest du eine Notiz an eine Szene, „Ganzes Abenteuer“ gilt für alle. Notizen der gerade bearbeiteten Szene stehen oben.
 4. **Löschen** entfernt die Notiz.
+
+### Texte einlesen und sichern
+
+**Texte einlesen** im Reiter **Notizen** nimmt Markdown-Dateien (`.md`, `.markdown`, `.txt`), auch mehrere, oder ein ZIP davon, etwa
+einen gepackten Obsidian-Ordner. Du kannst sie auch auf den Tisch ziehen.
+
+- **Zuordnen:** Je Ordner oder je Datei wählst du **Notiz**, **Handout**, **Person**, **Ort** oder **Auslassen**. Heißt ein Ordner etwa „NSC“,
+  „Orte“ oder „Handouts“, ist das schon vorgewählt.
+- **Alles landet verdeckt.** Der Text von Personen und Orten steht im Teil **Nur für die Spielleitung**.
+- **Ordner** bleiben bei Notizen und Handouts erhalten, verschachtelte heißen dann „Kapitel 1 / Orte“.
+- **Verweise** `[[Name]]` funktionieren weiter, auch mit Pfad, Überschrift oder Beschriftung. Gibt es das Ziel nicht, steht dort nur Text.
+- **Handouts** kommen ohne Kommentare (`%%…%%`, `<!-- … -->`; fehlt das Ende, warnt das Fenster) und ohne die Angaben im Kopf der Datei an, denn die lesen später die Spieler.
+- Bilder werden nicht übernommen, Links ins Netz stehen als Text da. Mehr als 20.000 Zeichen werden auf mehrere Einträge verteilt.
+- **Auslassen, was es hier schon gibt** verhindert Doppeltes, wenn du denselben Ordner noch einmal einliest.
+- **Grenzen:** 500 Einträge und 4 MB Text auf einmal, 1 MB je Datei, 200 MB je ZIP, 2000 Notizen und 2000 Handouts je Abenteuer.
+
+**Als Markdown sichern** lädt alle Notizen als ZIP herunter: eine Datei je Notiz, Ordner als Ordner. Die Szene einer Notiz steht nicht darin.
 
 ### Ablaufplan
 

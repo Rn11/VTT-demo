@@ -40,6 +40,8 @@ import {
   gridOffset,
   DEFAULT_EDITION,
   EDITIONS,
+  TEXT_IMPORT_BYTES,
+  textImportSchema,
 } from '@vtt/shared';
 
 /** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
@@ -124,6 +126,7 @@ import { STARTER_KEYS, createStarterAdventure } from './starter';
 import { removePortrait, storePortrait } from './portrait';
 import { buildScene, sceneLayout } from './mapbuild';
 import { importUvttScene } from './uvtt';
+import { importTexts } from './textImport';
 import { insertMapScene } from './mapScene';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import { adventureStats } from './stats';
@@ -1009,6 +1012,27 @@ export async function buildApp(config: Config) {
     const { asset: _asset, ...counts } = imported;
     return counts;
   });
+
+  /** Texte aus Markdown-Dateien (nur SL), vom Client schon umgewandelt; alles beginnt verdeckt. */
+  app.post(
+    '/api/adventures/:id/texts',
+    {
+      bodyLimit: TEXT_IMPORT_BYTES,
+      // Vor dem Einlesen der großen Anfrage: Wer nicht leitet, schickt nichts davon.
+      onRequest: async (req) => {
+        ledAdventure(req, parse(idParam, req.params).id);
+        enforce(limits.upload, clientKey(req));
+      },
+    },
+    async (req) => {
+      const { id } = parse(idParam, req.params);
+      // Während des Hochladens kann die Sitzung geendet haben.
+      ledAdventure(req, id);
+      const { entries } = parse(textImportSchema, req.body);
+      importTexts({ db, rooms, advId: id }, entries);
+      return { created: entries.length };
+    },
+  );
 
   /** Gespeicherter Bauplan einer Szene (nur SL; verrät die ganze Karte). */
   app.get('/api/adventures/:id/scenes/:sceneId/layout', async (req) => {

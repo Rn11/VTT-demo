@@ -1134,9 +1134,11 @@ Herkunft, am Ende die Bereiche (Kürzel).
      je Stufe mit Nutzungen und Rast. Erstellung und Aufstieg bieten sie an wie die des SRD, für 2014 und 2024. Startpunkt ist eine Kopie des
      SRD-Eintrags. Sie wandern mit dem eigenen Material aus #228. Bisher zählt eine eigene Klasse nur ihre Stufe hoch. Nach #228.
      (D&D Beyond Homebrew, Foundry) `CH`
-234. **[+] Texte einlesen:** Markdown-Dateien (auch mehrere oder ein ZIP, etwa aus Obsidian) werden Notizen, Handouts oder Personen und Orte;
+234. ✓ **[+] Texte einlesen:** Markdown-Dateien (auch mehrere oder ein ZIP, etwa aus Obsidian) werden Notizen, Handouts oder Personen und Orte;
      Ordner bleiben Ordner, `[[Name]]` wird zum Verweis, unbekannte Verweise bleiben Text. Alles landet zuerst verdeckt. Rückweg: Notizen als
      Markdown sichern. Grenzen für Größe und Zahl, mit `security-reviewer`. Nach #230. (Foundry-Module für Obsidian) `LI`
+     Umgesetzt: im Reiter Notizen oder auf den Tisch ziehen, Ziel je Ordner oder Datei wählbar. ZIP und Umwandeln laufen im Browser
+     (`textFiles.ts`, `textConvert.ts`), der Server bekommt nur fertige Einträge. Offen: Bilder aus dem ZIP, Ordner für Personen und Orte.
 235. **[+] Berechnete Felder in eigenen Vorlagen:** Eine Zahl ergibt sich aus anderen Feldern (`@{Stärke}/2 + 3`, abrunden, kleinster und größter
      Wert), Würfe nehmen mehrere Felder (`W20 + @{Kampf} + @{Stärke}`), dazu Auswahlfelder. Eigener kleiner Rechner in
      `packages/shared`, kein `eval`; Kreisbezüge meldet der Editor. Bisher kennt ein Wurf nur sein eigenes Feld. (Roll20-Bögen,

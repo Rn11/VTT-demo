@@ -5,11 +5,16 @@ export const UVTT_ACCEPT = '.dd2vtt,.uvtt,.df2vtt,.json';
 const UVTT_NAME = /\.(dd2vtt|uvtt|df2vtt|json)$/i;
 const IMAGE_NAME = /\.(png|jpe?g|webp|gif|avif|webm|mp4)$/i;
 
-export type TableFileKind = 'uvtt' | 'image' | 'pdf' | 'other';
+/** Texte zum Einlesen (#234); im ZIP stecken Markdown-Dateien. */
+export const TEXT_ACCEPT = '.md,.markdown,.txt,.zip';
+const TEXT_NAME = /\.(md|markdown|txt|zip)$/i;
+
+export type TableFileKind = 'uvtt' | 'image' | 'pdf' | 'text' | 'other';
 
 /** Was eine auf den Tisch gezogene Datei ist; manche Systeme melden den Dateityp leer. */
 export function tableFileKind(file: Pick<File, 'name' | 'type'>): TableFileKind {
   if (UVTT_NAME.test(file.name)) return 'uvtt';
+  if (TEXT_NAME.test(file.name)) return 'text';
   if (file.type === PDF_MIME || /\.pdf$/i.test(file.name)) return 'pdf';
   if (/^(image\/|video\/(webm|mp4)$)/.test(file.type)) return 'image';
   return !file.type && IMAGE_NAME.test(file.name) ? 'image' : 'other';
