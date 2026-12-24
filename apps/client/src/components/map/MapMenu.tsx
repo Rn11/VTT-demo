@@ -10,6 +10,7 @@ import { deleteGroup, groupSummary, updateGroup } from '../../lib/mapGroup';
 import { countThings, toggleThing } from '../../lib/mapThings';
 import { copyToClipboard } from '../../lib/tokenClipboard';
 import { Icon, type IconName } from '../Icon';
+import { introduceOrOpen } from '../Lore';
 import { confirmDelete } from '../ui';
 import { assetUrl } from '../../lib/api';
 import { lookChoices } from '../../lib/looks';
@@ -49,6 +50,7 @@ const ENTRIES: Record<MapMenuAction, { label: TextKey; icon: IconName }> = {
   paste: { label: 'mapMenuPaste', icon: 'pin' },
   add: { label: 'mapMenuAdd', icon: 'select' },
   remove: { label: 'mapMenuRemove', icon: 'select' },
+  introduce: { label: 'loreIntroduce', icon: 'people' },
   conditions: { label: 'mapMenuConditions', icon: 'book' },
   ping: { label: 'mapMenuPing', icon: 'bell' },
   wind: { label: 'mapMenuWind', icon: 'wind' },
@@ -134,7 +136,10 @@ function run(action: MapMenuAction, menu: Menu, map: MapMenuHandlers): void {
   else if (action === 'wind') send({ type: 'area.wind', sceneId });
   else if (action === 'paste') map.paste(menu);
   else if (action === 'add' || action === 'remove') toggle(menu);
-  else if (action === 'conditions') {
+  else if (action === 'introduce') {
+    const token = tokens[menu.tokenId ?? ''];
+    if (token) introduceOrOpen({ name: token.name, assetId: token.assetId });
+  } else if (action === 'conditions') {
     const keys = (tokens[menu.tokenId ?? '']?.conditions ?? []).map(conditionKey);
     // Erst schließt das Menü und gibt den Fokus zurück, dann merkt ihn sich die Regelhilfe.
     requestAnimationFrame(() => openRules(keys));

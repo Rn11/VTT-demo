@@ -53,6 +53,7 @@ import {
   loadAdventureData,
   toCharacter,
   toHandout,
+  toLore,
   toPlayer,
   toScene,
   toToken,
@@ -109,6 +110,7 @@ const REF_KINDS: ReadonlySet<EntityKind> = new Set([
   'character',
   'journal',
   'compendium',
+  'lore',
 ]);
 
 const isPreview = (v: Viewer): boolean => v.role === 'player' && v.preview === true;
@@ -133,6 +135,7 @@ const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> =
   deck: 'decks',
   journal: 'journal',
   playerNote: 'playerNotes',
+  lore: 'lore',
   compendium: 'compendium',
   encounter: 'encounters',
   prefab: 'prefabs',
@@ -237,6 +240,8 @@ export class Rooms {
   private sentBelow = new WeakMap<Conn, string>();
   /** Zuletzt gesendete Handout-Texte (nur mit Verweisen neu verteilt, siehe refreshRefs). */
   private sentHandouts = new WeakMap<Conn, Map<string, string>>();
+  /** Zuletzt gesendete (gefilterte) Personen und Orte je Verbindung. */
+  private sentLore = new WeakMap<Conn, Map<string, string>>();
   /** Zuletzt gesendeter (gefilterter) Kalender je Verbindung. */
   private sentCalendar = new WeakMap<Conn, string>();
   /** Zuletzt gesendete (gefilterte) Aufgaben je Verbindung. */
@@ -258,6 +263,7 @@ export class Rooms {
       this.sentLoops.set(conn, JSON.stringify(msg.state.loops ?? []));
       this.sentBelow.set(conn, JSON.stringify(msg.state.below ?? null));
       this.sentHandouts.set(conn, new Map(msg.state.handouts.map((h) => [h.id, h.body])));
+      this.sentLore.set(conn, new Map(msg.state.lore.map((e) => [e.id, JSON.stringify(e)])));
       this.sentCalendar.set(conn, JSON.stringify(msg.state.calendar));
       this.sentQuests.set(conn, JSON.stringify(msg.state.quests));
     } else if (msg.type === 'combat') {
@@ -275,6 +281,10 @@ export class Rooms {
     } else if (msg.type === 'upsert' && msg.kind === 'handout') {
       const h = msg.item as EntityMap['handout'];
       this.sentHandouts.get(conn)?.set(h.id, h.body);
+    } else if (msg.type === 'upsert' && msg.kind === 'lore') {
+      this.sentLore.get(conn)?.set(msg.item.id, JSON.stringify(msg.item));
+    } else if (msg.type === 'remove' && msg.kind === 'lore') {
+      this.sentLore.get(conn)?.delete(msg.id);
     } else if (msg.type === 'upsert' && msg.kind === 'scene') {
       const sc = msg.item as EntityMap['scene'];
       let m = this.sentViews.get(conn);
@@ -570,6 +580,7 @@ export class Rooms {
   private afterChange(adventureId: string, kind: EntityKind): void {
     if (REF_KINDS.has(kind) || (kind === 'scene' && this.pinsChanged(adventureId)))
       this.refreshRefs(adventureId);
+    if (kind === 'lore') this.refreshLore(adventureId);
     // Auch neue Spieler: Ohne Figur erkunden sie mit den Augen der Gruppe.
     if (kind === 'scene' || kind === 'token' || kind === 'adventure' || kind === 'player')
       this.exploreActive(adventureId);
@@ -603,6 +614,17 @@ export class Rooms {
 
   /** Sendet je Empfänger entweder die (gefilterte) Fassung oder eine Entfernung. */
   private visibilityContext(adventureId: string): VisibilityContext {
+    // Je Verteilung einmal geladen: Gefragt wird für jeden Eintrag und jeden Spieler.
+    let places: ReadonlySet<string> | null = null;
+    let days: boolean | null = null;
+    const loadPlaces = () =>
+      new Set(
+        (
+          this.db
+            .prepare('SELECT id FROM lore WHERE adventure_id = ? AND shown = 1')
+            .all(adventureId) as { id: string }[]
+        ).map((r) => String(r.id)),
+      );
     return splitVisibilityContext(
       this.sceneResolver(adventureId),
       (id) => getOne(this.db, 'scenes', toScene, id, adventureId),
@@ -611,6 +633,10 @@ export class Rooms {
       (id) => getOne(this.db, 'characters', toCharacter, id, adventureId),
       this.refs(adventureId),
       () => editionOf({ db: this.db, advId: adventureId }),
+      {
+        placeShown: (id) => (places ??= loadPlaces()).has(id),
+        daysShown: () => (days ??= getAdventure(this.db, adventureId)?.time.shown === true),
+      },
     );
   }
 
@@ -675,7 +701,42 @@ export class Rooms {
       }
     }
     if (adv) this.sendPlayerQuests(adventureId, adv.quests, ctx.refs);
+    this.refreshLore(adventureId);
     this.refreshPlayerViews(adventureId);
+  }
+
+  /**
+   * Personen und Orte an die Spieler, soweit sich für sie etwas ändert: Arbeit an Verborgenem oder am
+   * Teil der SL bemerkt niemand. Zieht auch nach, was von anderem abhängt (Ort, Spielzeit, Verweise).
+   */
+  private refreshLore(adventureId: string): void {
+    const players = this.connections(adventureId).filter((c) => c.viewer.role === 'player');
+    if (players.length === 0) return;
+    const entries = (
+      this.db.prepare('SELECT * FROM lore WHERE adventure_id = ?').all(adventureId) as Record<
+        string,
+        unknown
+      >[]
+    ).map(toLore);
+    if (entries.length === 0) return;
+    const ctx = this.visibilityContext(adventureId);
+    for (const c of players)
+      for (const e of entries) {
+        const item = visibleEntity(c.viewer, 'lore', e, ctx);
+        if (!item) this.send(c, { type: 'remove', kind: 'lore', id: e.id });
+        else if (this.sentLore.get(c)?.get(e.id) !== JSON.stringify(item))
+          this.send(c, { type: 'upsert', kind: 'lore', item });
+      }
+  }
+
+  /** Geänderte Personen und Orte: SL ganz, Spieler nur, was für sie neu ist. */
+  broadcastLore(adventureId: string, ids: readonly string[]): void {
+    if (ids.length === 0) return;
+    for (const id of ids) {
+      const item = getOne(this.db, 'lore', toLore, id, adventureId);
+      if (item) this.sendGm(adventureId, { type: 'upsert', kind: 'lore', item });
+    }
+    this.afterChange(adventureId, 'lore');
   }
 
   /** Aktuelle (gefilterte) Fassung an eine Verbindung, z. B. nach abgelehnter Bewegung. */
@@ -861,6 +922,8 @@ export class Rooms {
     const forPlayers = gameTimeForPlayer(time);
     for (const c of this.connections(adventureId))
       this.send(c, { type: 'time', state: c.viewer.role === 'gm' ? time : forPlayers });
+    // Tage in Personen und Orten zeigen sich nur mit der Spielzeit.
+    this.refreshLore(adventureId);
   }
 
   /** Kalender: Spieler nur mit eingeblendeter Spielzeit, ohne verdeckte Einträge. */

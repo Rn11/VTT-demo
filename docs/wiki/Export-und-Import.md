@@ -40,6 +40,7 @@ Ein Abenteuer lässt sich als ZIP sichern und in einen anderen Spieltisch laden.
   - Spielfiguren (inkl. verdeckter)
   - Bausteine
   - Handouts (Titel, Text, Bild, Sichtbarkeit, Ordner)
+  - Personen und Orte samt SL-Teil und Anmerkungen (vom Verfasser bleibt nur der Name)
   - Zufallstabellen
   - Notizen
   - Charaktere (Werte, eigene Felder, Schnellwürfe, Ordner, Reihenfolge)

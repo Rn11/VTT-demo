@@ -60,6 +60,8 @@ import {
   pruneCrawl,
   type Crawl,
   type CrawlState,
+  LORE_GM_AUTHOR,
+  type LoreEntry,
   type PlayerNote,
   UNKNOWN_NAME,
   templatesOf,
@@ -140,6 +142,15 @@ export interface VisibilityContext {
   sheet: (id: string) => Character | null;
   /** Texte der SL ohne Verweise auf Verborgenes. */
   refs: RefFilter;
+  /** Was Einträge unter „Personen und Orte“ über sich hinaus nennen dürfen. */
+  lore: LoreLinks;
+}
+
+interface LoreLinks {
+  /** Ist dieser Ort aufgedeckt? */
+  placeShown: (id: string) => boolean;
+  /** Sehen Spieler die Spielzeit? */
+  daysShown: () => boolean;
 }
 
 type LoadHandout = VisibilityContext['handout'];
@@ -148,6 +159,7 @@ type LoadSheet = VisibilityContext['sheet'];
 /** Ohne Lader gilt jedes Handout als unbekannt: im Zweifel nichts verraten. */
 const NO_HANDOUTS: LoadHandout = () => null;
 const NO_SHEETS: LoadSheet = () => null;
+const NO_LORE_LINKS: LoreLinks = { placeShown: () => false, daysShown: () => false };
 
 /**
  * Sichtbarkeit für eine Szene samt Dunkelheit (alle Spieler auf dieser Szene). Figuren werden
@@ -170,6 +182,7 @@ export function visibilityContext(
     handout,
     sheet,
     refs,
+    lore: NO_LORE_LINKS,
     edition: defaultEdition,
     token: (_playerId, id) => (tokens ??= loadTokens()).find((t) => t.id === id) ?? null,
     riders: (_playerId, t) => ridersOf((tokens ??= loadTokens()), t),
@@ -198,6 +211,7 @@ export function splitVisibilityContext(
   sheet: LoadSheet = NO_SHEETS,
   refs: RefFilter = NO_REFS,
   edition: () => Edition = defaultEdition,
+  lore: LoreLinks = NO_LORE_LINKS,
 ): VisibilityContext {
   const perScene = new Map<string | null, VisibilityContext>();
   const forPlayer = (playerId: string): VisibilityContext => {
@@ -215,6 +229,7 @@ export function splitVisibilityContext(
     handout,
     sheet,
     refs,
+    lore,
     edition,
     fogOf: (playerId) => forPlayer(playerId).fogOf(playerId),
     token: (playerId, id) => forPlayer(playerId).token(playerId, id),
@@ -295,6 +310,24 @@ function rideSpeed(
 /** Eigene Notiz: der Verfasser selbst, geteilt auch die Spielleitung. */
 const seesPlayerNote = (viewer: Viewer, n: PlayerNote): boolean =>
   viewer.role === 'gm' ? n.shared : n.playerId === viewer.playerId && !viewer.preview;
+
+/**
+ * Aufgedeckter Eintrag ohne den Teil der SL. Ort und Tag nur, soweit Spieler sie kennen dürfen.
+ * Anmerkungen der Spieler bleiben wörtlich (alle lesen, was getippt wurde), die der SL gefiltert.
+ */
+function publicLore(viewer: PlayerViewer, e: LoreEntry, ctx: VisibilityContext): LoreEntry | null {
+  if (!e.shown) return null;
+  return {
+    ...e,
+    line: ctx.refs(viewer, e.line),
+    placeId: e.placeId && ctx.lore.placeShown(e.placeId) ? e.placeId : null,
+    day: ctx.lore.daysShown() ? e.day : null,
+    gmText: '',
+    remarks: e.remarks.map((r) =>
+      r.authorId === LORE_GM_AUTHOR ? { ...r, text: ctx.refs(viewer, r.text) } : r,
+    ),
+  };
+}
 
 export function visibleEntity<K extends EntityKind>(
   viewer: Viewer,
@@ -455,6 +488,8 @@ export function visibleEntity<K extends EntityKind>(
       return (item as EntityMap['clock']).visible ? item : null;
     case 'deck':
       return (item as EntityMap['deck']).visible ? item : null;
+    case 'lore':
+      return publicLore(viewer, item as LoreEntry, ctx) as EntityMap[K] | null;
     case 'journal':
       // Gemeinsames Tagebuch: alle am Tisch lesen mit (enthält keine SL-Geheimnisse).
       return item;
@@ -902,6 +937,10 @@ export function buildSnapshot(
       }),
     ),
     () => data.adventure.edition,
+    {
+      placeShown: (id) => data.lore.some((e) => e.id === id && e.shown),
+      daysShown: () => data.adventure.time.shown,
+    },
   );
   const adventure = visibleEntity(viewer, 'adventure', toAdventure(data.adventure), ctx)!;
   return {
@@ -920,6 +959,7 @@ export function buildSnapshot(
     decks: filterList(viewer, 'deck', data.decks, ctx),
     journal: filterList(viewer, 'journal', data.journal, ctx),
     playerNotes: filterList(viewer, 'playerNote', data.playerNotes, ctx),
+    lore: filterList(viewer, 'lore', data.lore, ctx),
     compendium: filterList(viewer, 'compendium', data.compendium, ctx),
     encounters: filterList(viewer, 'encounter', data.encounters, ctx),
     prefabs: filterList(viewer, 'prefab', data.prefabs, ctx),

@@ -25,6 +25,7 @@ export * from './daylight';
 export * from './torches';
 export * from './decks';
 export * from './journal';
+export * from './lore';
 export * from './playerNotes';
 export * from './folders';
 export * from './walls';

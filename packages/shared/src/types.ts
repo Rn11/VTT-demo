@@ -40,6 +40,7 @@ import type { Deck } from './decks';
 import type { Encounter } from './encounters';
 import type { Prefab } from './prefabs';
 import type { JournalEntry } from './journal';
+import type { LoreEntry } from './lore';
 import type { PlayerNote } from './playerNotes';
 import type { CompendiumEntry } from './compendium';
 import type { AttackResult, AttackRider } from './attack';
@@ -699,6 +700,8 @@ export interface Snapshot {
   journal: JournalEntry[];
   /** Eigene Notizen (Spieler: nur ihre; SL: nur geteilte). */
   playerNotes: PlayerNote[];
+  /** Personen und Orte. */
+  lore: LoreEntry[];
   /** Eigene Kompendium-Einträge (Spieler: nur Gegenstände und Zauber). */
   compendium: CompendiumEntry[];
   /** Vorbereitete Begegnungen (nur Spielleitung). */
@@ -765,6 +768,7 @@ export interface EntityMap {
   deck: Deck;
   journal: JournalEntry;
   playerNote: PlayerNote;
+  lore: LoreEntry;
   compendium: CompendiumEntry;
   encounter: Encounter;
   prefab: Prefab;
