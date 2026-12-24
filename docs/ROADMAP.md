@@ -1090,4 +1090,85 @@ bleiben dezent), Schrittgeräusche, isometrisches Raster, Bögen von 2014 nach 2
 
 Weiter zurückgestellt und bewusst nicht: wie in Phase 10 und 12.
 
+## Phase 14: Eigenes Material und eigene Regeln (Recherche 2026-12-24)
+
+Abgeglichen mit Roll20 (Änderungen September bis Dezember 2026), der Foundry-Abstimmung zu v15, Owlbear Rodeo (Blog bis Dezember 2026) und
+Wunschlisten von Spielleitungen, dazu die offenen Reste aus Phase 13 und eine Suche in Wiki und Code, ob es die Funktion schon gibt. Neues bei
+Karte und Licht kann der Tisch bereits. Die Lücken liegen beim Eigenen: Effekte haben nur Name und Dauer, eigene Kompendium-Einträge
+hängen an einem Abenteuer, eigene Klassen zählen nur die Stufe hoch, und ein vergessenes Passwort sperrt die Spielleitung aus. Reihenfolge =
+Bau-Wellen, darin nach Nutzen. Funktion vor Leistung, Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw.
+Herkunft, am Ende die Bereiche (Kürzel).
+
+227. **[+] Effekte, die rechnen:** Ein eigener Effekt trägt auf Wunsch Folgen: Bonus oder Würfel auf Angriff, Schaden, Rettung und Proben, RK,
+     Bewegung, Vorteil oder Nachteil, Schaden oder Heilung je Runde, dazu ein Symbol an der Figur. Als Vorlage je Abenteuer speicherbar, auch
+     außerhalb des Kampfs. Läuft über dieselbe Rechnung wie „Segnen“; in den anderen Systemen gelten nur Felder, die es dort gibt. Verdeckte
+     Effekte bleiben bei der SL. Bisher: Name und Runden. (Foundry Active Effects, Wunschlisten: Hausregeln ohne Programmieren) `KF` `AN` `BO`
+228. **[+] Eigenes Material in jedem Abenteuer:** Eigene Kompendium-Einträge aus den anderen Abenteuern derselben SL übernehmen (wie bei
+     den Bausteinen), einzeln oder alle, samt Bild; als Datei sichern und einlesen. Gleichnamige fragen: behalten, ersetzen, beide. Dazu
+     Zauber und Gegenstände aus Text einfügen, wie seit #208 bei Monstern. Keine geschützten Texte in Code oder Tests. Mit
+     `security-reviewer`. (Foundry-Kompendien, Roll20) `KO` `BI`
+229. **[+] Passwort ändern und zurücksetzen:** Auf der Übersicht das eigene Passwort ändern (altes nötig) und alle anderen Geräte abmelden.
+     Vergessen: ein Befehl auf dem Server setzt es neu, auch in Docker; nichts davon über das Netz. Anleitung in Wiki „Fehlersuche“, wo
+     bisher steht, dass es nicht geht. Mit `security-reviewer`. (Durchsicht Wiki) `OB`
+230. **[+] Personen und Orte:** Verzeichnis für alle: Bild, Name, ein Satz, optional Ort und Kalendertag. Die SL deckt Einträge auf, auch
+     direkt aus Figur, Gespräch (#210) oder Handout; bis dahin erfahren Spieler nichts, auch nicht über Suche, Verweise oder Vorschläge. Spieler
+     ergänzen gemeinsame Anmerkungen. Eigener SL-Teil je Eintrag. Mit Export. Mit `security-reviewer`. (Foundry-Journal, Wunschlisten:
+     verknüpfte Notizen) `LI` `SI`
+231. **[+] Figur mit mehreren Bildern:** Bis zu acht Bilder je Figur, umschalten im Kartenmenü (Wache schläft, Tür der Kutsche offen, Maske ab);
+     Name und Größe wechseln auf Wunsch mit, Werte nicht (das macht „Gestalt wechseln“). Besitzer dürfen bei ihrer Figur umschalten. Spieler
+     bekommen nur das gezeigte Bild, nie die Zahl der übrigen. (Roll20: Figuren aus Tabellen) `FI` `KA`
+232. **[+] Monster auffrischen:** Schon gesetzte Monster holen Trefferfolgen, Zauberknöpfe und Rettungswurf-Aktionen aus dem Kompendium nach,
+     einzeln, je Szene oder im ganzen Abenteuer. Die Vorschau nennt jede Änderung; laufende TP, Zustände und von Hand Geändertes bleiben. Bearbeitete
+     eigene Einträge ziehen so ebenfalls nach. Dazu: gehaltene Ziele zählen, wo der Werteblock eine Höchstzahl nennt. (offen aus #217 und #226,
+     Roll20 Compendium Sync) `KO` `KF`
+233. **[+] Eigene Klassen, Unterklassen, Völker und Hintergründe:** Die SL legt sie an: Trefferwürfel, geübte Rettungen, Zauberart, Merkmale
+     je Stufe mit Nutzungen und Rast. Erstellung und Aufstieg bieten sie an wie die des SRD, für 2014 und 2024. Startpunkt ist eine Kopie des
+     SRD-Eintrags. Sie wandern mit dem eigenen Material aus #228. Bisher zählt eine eigene Klasse nur ihre Stufe hoch. Nach #228.
+     (D&D Beyond Homebrew, Foundry) `CH`
+234. **[+] Texte einlesen:** Markdown-Dateien (auch mehrere oder ein ZIP, etwa aus Obsidian) werden Notizen, Handouts oder Personen und Orte;
+     Ordner bleiben Ordner, `[[Name]]` wird zum Verweis, unbekannte Verweise bleiben Text. Alles landet zuerst verdeckt. Rückweg: Notizen als
+     Markdown sichern. Grenzen für Größe und Zahl, mit `security-reviewer`. Nach #230. (Foundry-Module für Obsidian) `LI`
+235. **[+] Berechnete Felder in eigenen Vorlagen:** Eine Zahl ergibt sich aus anderen Feldern (`@{Stärke}/2 + 3`, abrunden, kleinster und größter
+     Wert), Würfe nehmen mehrere Felder (`W20 + @{Kampf} + @{Stärke}`), dazu Auswahlfelder. Eigener kleiner Rechner in
+     `packages/shared`, kein `eval`; Kreisbezüge meldet der Editor. Bisher kennt ein Wurf nur sein eigenes Feld. (Roll20-Bögen,
+     Wunschlisten: Bögen selbst bauen) `BO`
+236. **[+] Echte Würfel, Rest:** Eintragen auch für Wiederwürfe mit Inspiration und Glücksmarke, Forcieren, Folgewürfe in Call of Cthulhu und Delta
+     Green, Reaktionen, Trefferwürfel und TP beim Aufstieg. Keine Nachfrage verrät einen Ausgang. Mit `security-reviewer`.
+     (offen aus #224) `WÜ` `AN`
+237. **[+] Viele Gegner auf einmal:** Alle gleichen Monster einer Gruppe greifen mit einem Klick an, jedes mit eigenem Wurf, nur wer in Reichweite
+     steht und seine Aktion noch hat; das Protokoll fasst zusammen („5 Goblins gegen Ada: 3 Treffer, 14 Schaden“) und klappt auf. Beim
+     Setzen TP auf Wunsch aus den Trefferwürfeln statt Durchschnitt. Nach #227 und #232. (Foundry: Mob Attack Tool, HP-Würfeln) `KF` `AN`
+238. **[+] Erstellung und Aufstieg 2024, Rest:** Expertise und Kampfstil-Talente beim Aufstieg, Zirkelzauber des Landes, Magische Entdeckungen, Pakt des
+     Buches, Zauber der Ordnungen Thaumaturg und Magier, Attribute auf Stufe 20; Hügelzwerg 2014 bekommt sein +1 TP je Stufe. „Das stille
+     Mühlrad“ auch mit Helden von 2024. Jede Regel am SRD prüfen. Nach #233. (offen aus #223) `CH`
+239. **[+] Zauber 2024, Rest:** Beschworene Figuren mit Werten je Zaubergrad (Reittier finden, Rieseninsekt, Drachen herbeirufen, belebte
+     Gegenstände), wandernde Fläche der Tiergeister, temporäre TP bei Verwandlung, KO-Rettungswurf beim Gegenzauber, Tempo je Gestalt. Jede
+     Regel am SRD 5.2.1 prüfen. (offen aus #221 und #222) `KO` `RE`
+240. **[+] Kampfmerkmale, Rest:** Taktischer Meister, weitere Brutale Hiebe, Irritieren, Zielsuchzauber und Verwandelter Zauber, Göttliche Macht und
+     Untote vertreiben 2024, waffenloser Schlag für alle, Wilder Angreifer, Initiativetausch; „Jünger des Lebens“ rechnet in beiden Ständen
+     mit, Lahmlegen endet bei Schaden, die Lanze hat ihren Nachteil direkt daneben. Nach #227 und #237. (offen aus #220, #223, #225, #226)
+     `AN` `BO`
+241. **[+] Version 1.5:** Probeabend am echten Server mit eigenem Material: Notizen aus Markdown, eigene Unterklasse, Hausregel-Effekt, Monster aus
+     einem zweiten Abenteuer, ein Rudel Gegner; dazu eine Runde mit eigener Bogen-Vorlage samt berechneten Feldern, ein altes Abenteuer
+     mit aufgefrischten Monstern und das Zurücksetzen des Passworts nach Anleitung. Funde beheben, Änderungsliste, Wiki, Vorschau neu
+     veröffentlichen. Als Letztes. `OB`
+
+### Parallel bauen (Phase 14)
+
+Kürzel wie in Phase 7 und 8. In Wellen (höchstens fünf Threads, kein Kürzel doppelt):
+
+1. #227, #228, #229, #230, #231
+2. #232, #233, #234, #235, #236
+3. #237, #238, #239
+4. #240
+5. #241
+
+Geprüft und schon vorhanden: Mehrfachklassen, Blind- und Erschütterungssinn, Schlagworte für Dateien, bedienbare Objekte, Klangstimmung je
+Szene, Bewegung anhalten, Raster ausrichten, Protokoll als Datei.
+
+Geprüft und nicht aufgenommen: weitere Aura-Formen (Quadrat, Sechseck), Malwerkzeuge und Effektflächen, Schrittgeräusche, KI-Werkzeuge
+(externer Dienst), weitere Regelwerke mit eigener Automatik (#235 deckt den Bedarf besser ab).
+
+Weiter zurückgestellt und bewusst nicht: wie in Phase 10, 12 und 13.
+
 ## Später / offen
