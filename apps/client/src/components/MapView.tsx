@@ -106,6 +106,7 @@ import { AnimationPool } from './map/AnimationPool';
 import { PingLayer } from './map/PingLayer';
 import { PointerLayer } from './map/PointerLayer';
 import { SpeechLayer, type SpeechAnchor } from './map/SpeechLayer';
+import { Facing } from './Facing';
 import { TalkPanel } from './TalkPanel';
 import { PointerStick, type StickSpot } from './map/PointerStick';
 import { SpellFxLayer, type FxSpot } from './map/SpellFxLayer';
@@ -126,6 +127,9 @@ import { LassoLayer } from './map/LassoLayer';
 import { TableFrameLayer } from './map/TableFrameLayer';
 import type { MapArea } from './map/TableScreenTools';
 import {
+  facingOf,
+  inRadians,
+  isQuarter,
   isTableScreen,
   placeTable,
   realFieldPx,
@@ -495,9 +499,10 @@ class MapRenderer {
     busy =
       this.speech.tick(
         now,
-        this.app.screen,
+        this.faceSpeech(),
         (id) => this.speechAnchor(id),
         useMotion.getState().reduced,
+        () => barBottom(this.app.canvas),
       ) || busy;
     this.tokenFx = this.doors.tick(now) || fading || casting || busy;
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
@@ -509,13 +514,30 @@ class MapRenderer {
     reportFrame(ticker.deltaMS, this.ambient);
   };
 
-  /** Wo die sprechende Figur gerade auf dem Bildschirm steht (auch beim Gleiten und gedreht). */
+  /** Leserichtung des Tisch-Bildschirms (Bogenmaß). */
+  private facing(): number {
+    return inRadians(facingOf(this.state?.me ?? null, useTableDevice.getState().device));
+  }
+
+  /** Blasen in Leserichtung drehen; liefert die Bildschirmgröße, wie der Leser sie sieht. */
+  private faceSpeech(): { width: number; height: number } {
+    const { width, height } = this.app.screen;
+    const turn = facingOf(this.state?.me ?? null, useTableDevice.getState().device);
+    const size = isQuarter(turn) ? { width: height, height: width } : { width, height };
+    const { root } = this.speech;
+    root.rotation = inRadians(turn);
+    root.pivot.set(size.width / 2, size.height / 2);
+    root.position.set(width / 2, height / 2);
+    return size;
+  }
+
+  /** Wo die sprechende Figur gerade steht, aus Sicht des Lesers (auch beim Gleiten und gedreht). */
   private speechAnchor(id: string): SpeechAnchor | null {
     const view = this.tokens.get(id);
     const tok = this.state?.tokens[id];
     const scene = tok && this.state?.scenes[tok.sceneId];
     if (!view || !scene) return null;
-    const { x, y } = this.world.toGlobal(view.root.position);
+    const { x, y } = this.speech.root.toLocal(this.world.toGlobal(view.root.position));
     return { x, y, r: (tok.size * scene.gridSize * this.world.scale.x) / 2 };
   }
 
@@ -901,6 +923,7 @@ class MapRenderer {
         .map((c) => c.tokenId),
     );
     const animate = !useMotion.getState().reduced && this.tokensShown === scene.id;
+    const facing = this.facing();
     // Erst animieren, wenn die Figuren der Szene einmal da waren (nicht beim Laden aufploppen).
     if (Object.values(s.tokens).some((t) => t.sceneId === scene.id)) this.tokensShown = scene.id;
     const now = performance.now();
@@ -929,8 +952,8 @@ class MapRenderer {
         height: [heightLabel(tok, scene), burnLabel(tok)].filter(Boolean).join('  '),
         exhaustion: tok.characterId ? exhaustionLevel(s.characters[tok.characterId]?.values) : 0,
       });
-      // Figuren stehen auf dem gedrehten Tisch-Bildschirm aufrecht; Miniaturen ersetzen ihr Bild.
-      view.root.rotation = -this.world.rotation;
+      // Figuren stehen auf dem Tisch-Bildschirm in Leserichtung aufrecht; Miniaturen ersetzen ihr Bild.
+      view.root.rotation = facing - this.world.rotation;
       view.root.visible = !this.tabled || !standsAsMini(s.tableView.hide, tok);
       // Kurz nach dem Loslassen eintreffende ältere Zwischenstände nicht zurückgleiten lassen.
       const settling = !!this.dropped?.ids.has(tok.id) && now < this.dropped.until;
@@ -2367,6 +2390,13 @@ function movingHint(s: GameState): string | null {
 const isTravelTool = (tool: MapTool) => tool.startsWith('travel-');
 
 /** Bedienhinweis unten links, passend zum Werkzeug. */
+/** Unterkante der Zugleiste im Kartenfeld, aus Sicht des Lesers (0 = keine): Blasen bleiben darunter. */
+function barBottom(canvas: HTMLCanvasElement): number {
+  const bar = canvas.closest('.map')?.querySelector<HTMLElement>('.initiative-bar');
+  const top = bar?.offsetParent;
+  return bar && top instanceof HTMLElement ? top.offsetTop + bar.offsetTop + bar.offsetHeight : 0;
+}
+
 function hintFor(
   tool: MapTool,
   isGm: boolean,
@@ -2557,12 +2587,14 @@ export function MapView() {
         />
       )}
       {/* Oben mittig: Zugleiste, darunter (je nach Höhe der Leiste) der Monsterzug. */}
-      <div className="map-top">
-        <PauseBanner />
-        <InitiativeBar />
-        <CrawlBar />
-        <MonsterTurn />
-      </div>
+      <Facing>
+        <div className="map-top">
+          <PauseBanner />
+          <InitiativeBar />
+          <CrawlBar />
+          <MonsterTurn />
+        </div>
+      </Facing>
       {scene && isGm && <FloorBar scene={scene} />}
       <LegendaryBar />
       <SelectedTokenChip />
@@ -2571,7 +2603,9 @@ export function MapView() {
       {scene && <PinPanel scene={scene} isGm={isGm} />}
       {scene && <LootPanel scene={scene} isGm={isGm} />}
       {scene && <DoorPanel scene={scene} />}
-      <TalkPanel />
+      <Facing>
+        <TalkPanel />
+      </Facing>
       <Dice3DOverlay />
       <CritFlash />
       <SceneCurtain />

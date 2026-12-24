@@ -3557,6 +3557,11 @@ button {
   .clocks-bar > .row {
     flex-wrap: nowrap;
   }
+  /* Im Kampf passt die Uhr der Spieler genau über die Zugleiste. */
+  .table-main:has(.initiative-bar) span.clock-face svg {
+    width: 28px;
+    height: 28px;
+  }
   /* Ohne Uhren-Leiste (Spieler ohne Uhren) bleibt die Initiative oben. */
   .table-main:not(:has(.clocks-bar)) .map-top {
     top: 8px;
@@ -6351,6 +6356,49 @@ button.cond-chip {
 }
 .table-screen .map-hint {
   display: none;
+}
+/* Leserichtung: Fläche so groß wie das Feld darunter, um die Mitte gedreht (Facing.tsx). */
+.facing {
+  display: contents;
+}
+.facing:not([data-turn='0']) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 6;
+  display: block;
+  width: 100cqw;
+  height: 100cqh;
+  pointer-events: none;
+}
+.facing[data-turn='180'] {
+  transform: translate(-50%, -50%) rotate(180deg);
+}
+.facing:is([data-turn='90'], [data-turn='270']) {
+  width: 100cqh;
+  height: 100cqw;
+}
+.facing[data-turn='90'] {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.facing[data-turn='270'] {
+  transform: translate(-50%, -50%) rotate(270deg);
+}
+.table-screen :is(.map, .table-main) {
+  container-type: size;
+}
+/* Knöpfe am Rand und Bühne: ohne umgebenden Behälter zählt das Fenster. */
+.facing:not([data-turn='0']):has(> :is(.stage, .table-screen-corner)) {
+  position: fixed;
+}
+.facing:not([data-turn='0']):has(> .stage) {
+  z-index: 45;
+}
+.facing > :is(.stage, .table-screen-corner) {
+  pointer-events: auto;
+}
+.facing:is([data-turn='90'], [data-turn='270']) .stage-figure :is(img, video) {
+  max-height: calc(100vw - 170px);
 }
 .table-screen-corner {
   position: fixed;

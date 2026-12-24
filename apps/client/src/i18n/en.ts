@@ -369,7 +369,7 @@ export const en: Dict = {
   logPartyTo: '{name} receives {n} coins from the party fund (now {total}).',
   standInToday: 'Today',
   standInHint:
-    'If someone is missing, another player or the GM plays their characters. The seat stays with the owner, and so do whispers and handouts.',
+    'If someone is missing, another player or the GM plays their characters. The seat stays with the owner, and so do whispers and handouts. Ends on its own with the session.',
   standInPresent: 'Here',
   standInOut: 'Away today',
   standInGm: 'GM plays along',
@@ -387,6 +387,7 @@ export const en: Dict = {
   logStandInGm: 'The game master is playing for {name} today.',
   logStandInBy: '{by} is playing for {name} today.',
   logStandInBack: '{name} is back.',
+  logStandInOver: 'New session: {name} counts as present again.',
   logPartySplit: 'Party fund split: {n} coins to {names}.',
   logPartyGive: '{name} takes {qty}× {item} from the party inventory.',
 
@@ -2277,6 +2278,13 @@ export const en: Dict = {
     'Measure the bright bar on the screen with a ruler and enter its length. Once is enough.',
   tableBarCm: 'Length of the bar (cm)',
   tableFieldCm: 'One square (cm)',
+  tableFacing: 'Readable from',
+  tableFacingHint:
+    'Tokens, speech bubbles, turn bar, clocks and shown pictures stand upright for this screen edge.',
+  tableFacing0: 'bottom edge',
+  tableFacing90: 'left edge',
+  tableFacing180: 'top edge',
+  tableFacing270: 'right edge',
   tableToolHint: 'Drag the frame or click beside it: this is what the table screen shows.',
   tableToolMissing:
     'No table screen is on for this scene. Turn on “Table screen” at the top of the spectator device; until then the frame is a guess.',

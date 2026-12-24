@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   TABLE_CELLS_MAX,
   TABLE_CELLS_MIN,
+  TABLE_TURNS,
   type Me,
   type Scene,
   type TableHide,
@@ -35,6 +36,11 @@ export interface TableDevice {
   real: boolean;
   /** Kantenlänge eines Feldes in echt. */
   fieldCm: number;
+  /**
+   * Leserichtung: Drehung von Figuren, Blasen und Leisten im Uhrzeigersinn. 0 = lesbar von der unteren
+   * Bildschirmkante, 90 = von der linken, 180 = von der oberen, 270 = von der rechten.
+   */
+  facing: TableTurn;
   /** Gemessene Gerätepixel je Zentimeter (null = noch nicht abgeglichen). */
   pxPerCm: number | null;
 }
@@ -43,6 +49,7 @@ const DEFAULT_DEVICE: TableDevice = {
   on: false,
   real: false,
   fieldCm: FIELD_CM_DEFAULT,
+  facing: 0,
   pxPerCm: null,
 };
 const KEY = 'vtt.tableScreen';
@@ -64,6 +71,7 @@ export function parseTableDevice(raw: string | null): TableDevice {
     on: given.on === true,
     real: given.real === true && pxPerCm !== null,
     fieldCm: within(given.fieldCm, FIELD_CM_MIN, FIELD_CM_MAX) ? given.fieldCm : FIELD_CM_DEFAULT,
+    facing: TABLE_TURNS.find((turn) => turn === given.facing) ?? 0,
     pxPerCm,
   };
 }
@@ -96,6 +104,12 @@ export const useTableDevice = create<{
 export const isTableScreen = (me: Me | null, device: TableDevice): boolean =>
   device.on && me?.spectator === true && me.preview === undefined;
 
+/** Leserichtung auf diesem Gerät; überall sonst 0. */
+export const facingOf = (me: Me | null, device: TableDevice): TableTurn =>
+  isTableScreen(me, device) ? device.facing : 0;
+
+export const inRadians = (turn: TableTurn): number => (turn * Math.PI) / 180;
+
 /** Gerätepixel je cm aus einem Balken bekannter Länge; null bei unbrauchbarem Messwert. */
 export function measuredPxPerCm(barPx: number, dpr: number, cm: number): number | null {
   const v = (barPx * dpr) / cm;
@@ -120,7 +134,7 @@ export interface TablePlace {
   h: number;
 }
 
-const isQuarter = (turn: TableTurn): boolean => turn % 180 !== 0;
+export const isQuarter = (turn: TableTurn): boolean => turn % 180 !== 0;
 
 /** Lage der Karte auf einem Tisch-Bildschirm. */
 export function placeTable(
@@ -140,7 +154,7 @@ export function placeTable(
     spot && (spot.cells !== null || fieldPx !== null)
       ? { x: spot.x, y: spot.y }
       : { x: map.mapWidth / 2, y: map.mapHeight / 2 };
-  const rotation = (turn * Math.PI) / 180;
+  const rotation = inRadians(turn);
   const [cos, sin] = [Math.cos(rotation), Math.sin(rotation)];
   return {
     scale,

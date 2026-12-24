@@ -31,7 +31,7 @@ const WHAT: Partial<Record<DiceAsk['msg']['type'], TextKey>> = {
 };
 
 /** Worum es geht: Beschriftung des Wurfs, sonst seine Art; dazu die Figur. */
-function askTitle({ msg, name }: DiceAsk): string {
+function askTitle({ msg, name }: DiceAsk, actor: string | undefined): string {
   const what = WHAT[msg.type];
   const label = what
     ? t(what)
@@ -40,7 +40,7 @@ function askTitle({ msg, name }: DiceAsk): string {
       : 'item' in msg
         ? msg.item
         : '';
-  return [t('handTitle'), label, name].filter(Boolean).join(' · ');
+  return [t('handTitle'), label, name ?? actor].filter(Boolean).join(' · ');
 }
 
 function closeAsk(ask: DiceAsk): void {
@@ -136,10 +136,16 @@ function AskForm({ ask }: { ask: DiceAsk }) {
 /** Fragt nacheinander nach den Augen der eigenen Würfe (Recht „Echte Würfel“). */
 export function HandDiceDialog() {
   const ask = useGame((s) => s.handAsks[0]);
+  // Wer jemanden vertritt oder mehrere Figuren führt, muss sehen, für wen er würfelt.
+  const actor = useGame((s) => {
+    const msg = s.handAsks[0]?.msg;
+    const as = msg && 'as' in msg ? msg.as : null;
+    return as ? (s.characters[as] ?? s.tokens[as])?.name : undefined;
+  });
   if (!ask) return null;
   // Ein Fenster für alle Fragen (Fokus bleibt darin); neuer Wurf = leere Felder.
   return (
-    <Modal title={askTitle(ask)} onClose={() => closeAsk(ask)}>
+    <Modal title={askTitle(ask, actor)} onClose={() => closeAsk(ask)}>
       <AskForm key={JSON.stringify(ask.msg)} ask={ask} />
     </Modal>
   );

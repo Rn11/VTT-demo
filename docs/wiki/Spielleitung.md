@@ -877,6 +877,9 @@ weitergeben, selbst an den eigenen; das Protokoll nennt jede Übergabe. Geflüst
 bekommt der Vertreter nicht. **Ist da** beendet es, ebenso **Ich bin wieder da** beim Besitzer; der Vertreter kann im Bogen
 **Vertretung abgeben**. Alle lesen im Protokoll, wer für wen spielt.
 
+Von selbst endet es mit dem Abend: sobald SL und Mitspieler sechs Stunden nicht mehr zusammen am Tisch waren. Du liest das im Protokoll.
+Stellst du es vorab ein, wartet es auf den nächsten Abend.
+
 ### Spieleransicht
 
 **Ansicht** auf der Karte eines Spielers zeigt dir Karte, Protokoll, Handouts und Kampf genau so, wie der Server sie für
@@ -927,8 +930,10 @@ Ein Fernseher oder Beamer im selben Raum zeigt nur die Karte, auf Wunsch groß g
    Ein Feld ist dann 2,5 cm groß (änderbar). Das Gerät merkt sich den Abgleich, auch bei anderem Browser-Zoom.
 3. Du steuerst von deinem Platz aus: Werkzeug **Tisch-Bildschirm** in der Kartenleiste (erscheint, sobald es einen Zuschauer
    gibt). Den blauen Rahmen ziehen oder daneben klicken; **Mein Ausschnitt** zeigt am Tisch, was du gerade siehst, **−/+** zoomt,
-   **Drehen** dreht um 90°. Die dicke Kante des Rahmens ist unten am Bildschirm; Figuren bleiben aufrecht.
-4. **Weglassen** blendet am Tisch die Spielerfiguren oder alle Figuren aus. Licht und Sicht rechnen weiter mit ihnen, also
+   **Drehen** dreht um 90°. Die dicke Kante des Rahmens ist unten am Bildschirm; Figuren bleiben lesbar.
+4. Sitzt ihr an einer anderen Kante, wähle am Gerät **Lesbar von** (unterer, linker, oberer oder rechter Kante): Figuren, Sprechblasen,
+   Zugleiste, Uhren und gezeigte Bilder stehen dann für diese Kante richtig herum. Die Karte dreht weiter die SL.
+5. **Weglassen** blendet am Tisch die Spielerfiguren oder alle Figuren aus. Licht und Sicht rechnen weiter mit ihnen, also
    zieh sie auf der Karte mit.
 
 Der Ausschnitt gilt je Szene, Drehung und Weglassen fürs ganze Abenteuer. „Ansicht aller auf meinen Ausschnitt“ lässt den

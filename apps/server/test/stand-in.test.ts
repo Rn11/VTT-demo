@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Character, Player, ServerMessage, Token } from '@vtt/shared';
+import { serverCtx } from '../src/actions';
+import { endAbsences } from '../src/standIn';
 import { moveToFloor } from '../src/floors';
 import { getOne, toScene, toToken } from '../src/repo';
 import {
@@ -397,5 +399,53 @@ describe('Heute nicht dabei', () => {
     s.g.send({ type: 'party.rest', kind: 'long' });
     await s.g.settle(0);
     expect(hp()).toBe(20);
+  });
+});
+
+describe('Vertretung endet mit dem Abend', () => {
+  const HOUR = 60 * 60_000;
+  const sweep = (now: number) =>
+    endAbsences(srv.db, srv.rooms, now, (id) => serverCtx(srv.db, srv.rooms, id));
+
+  it('ist nach der Pause vorbei, und nur die SL liest es', async () => {
+    const s = await setup();
+    const alex = await standIn(s);
+    const now = Date.now();
+    sweep(now);
+    sweep(now + 5 * HOUR); // noch am Tisch: zählt weiter
+    alex.close();
+    await alex.closed;
+    sweep(now + 10 * HOUR);
+    expect(s.g.state.players).toBeDefined();
+    const row = () =>
+      (
+        srv.db.prepare('SELECT absence FROM players WHERE id = ?').get(s.pid('Ben')) as {
+          absence: string | null;
+        }
+      ).absence;
+    expect(row()).toBe(s.pid('Alex'));
+
+    const back = s.g.next((m) => up('player')(m) && !itemOf<Player>(m).absence);
+    sweep(now + 11 * HOUR);
+    await back;
+    expect(row()).toBeNull();
+    const note = srv.db.prepare('SELECT text, hidden FROM messages ORDER BY rowid DESC').get();
+    expect(note).toMatchObject({ text: 'Neuer Abend: Ben gilt wieder als da.', hidden: 1 });
+    // Der Vertreter kommt am nächsten Abend und führt den Bogen nicht mehr.
+    const again = await s.connect(s.agents['Alex']!);
+    expect(again.state.characters.find((c) => c.id === s.hero)?.ownerPlayerId).not.toBe(
+      s.pid('Alex'),
+    );
+  });
+
+  it('vorab Eingestelltes wartet auf seinen Abend', async () => {
+    const s = await setup();
+    await s.absence(s.pid('Ben'), 'out');
+    const now = Date.now();
+    sweep(now); // nur die SL ist da
+    sweep(now + 48 * HOUR);
+    expect(
+      srv.db.prepare('SELECT absence FROM players WHERE id = ?').get(s.pid('Ben')),
+    ).toMatchObject({ absence: 'out' });
   });
 });

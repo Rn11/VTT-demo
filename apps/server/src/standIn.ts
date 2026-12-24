@@ -3,6 +3,7 @@ import {
   absentOwners,
   GM_STANDS_IN,
   jointEyes,
+  SESSION_GAP_MS,
   standInOf,
   type ClientMessage,
   type Player,
@@ -88,7 +89,9 @@ type Ctx = { db: Db; rooms: Rooms; advId: string };
 
 function save(ctx: Ctx, p: Player, absence: string | null): void {
   ctx.db
-    .prepare('UPDATE players SET absence = ? WHERE id = ? AND adventure_id = ?')
+    .prepare(
+      'UPDATE players SET absence = ?, absence_played_at = NULL WHERE id = ? AND adventure_id = ?',
+    )
     .run(absence, p.id, ctx.advId);
   const after = getOne(ctx.db, 'players', toPlayer, p.id, ctx.advId);
   if (after) ctx.rooms.broadcastEntity(ctx.advId, 'player', after);
@@ -102,6 +105,58 @@ export function releaseStandIn(ctx: Ctx, playerId: string): void {
     if (p) save(ctx, p, ABSENT);
   }
   if (held.length) ctx.rooms.refreshStandIns(ctx.advId);
+}
+
+/** Sitzen gerade SL und mindestens ein Mitspieler am Tisch? Zuschauer (Fernseher) bleiben oft an. */
+function isPlaying(db: Db, rooms: Rooms, advId: string): boolean {
+  const online = rooms.online(advId);
+  if (!online.includes('gm')) return false;
+  const players = db
+    .prepare('SELECT id FROM players WHERE adventure_id = ? AND spectator = 0')
+    .all(advId) as { id: string }[];
+  return players.some((p) => online.includes(p.id));
+}
+
+/**
+ * „Heute“ endet mit dem Abend: Hat die Abwesenheit an einem Spielabend gegolten und war der Tisch danach
+ * so lange leer, dass der nächste Abend beginnt, ist der Spieler wieder da. Vorab Eingestelltes wartet
+ * auf seinen Abend. Nur die SL liest es: Ein offener Eintrag um Mitternacht zählte als eigene Sitzung.
+ */
+export function endAbsences(
+  db: Db,
+  rooms: Rooms,
+  now: number,
+  ctxFor: (advId: string) => (Ctx & { post: (m: NewMessage) => void }) | null,
+): void {
+  const rows = db
+    .prepare(
+      `SELECT id, adventure_id AS adv, name, absence_played_at AS played FROM players
+       WHERE absence IS NOT NULL ORDER BY adventure_id, created_at`,
+    )
+    .all() as { id: string; adv: string; name: string; played: number | null }[];
+  for (const advId of new Set(rows.map((r) => r.adv))) {
+    const mine = rows.filter((r) => r.adv === advId);
+    const over = mine.filter((r) => r.played !== null && now - Number(r.played) >= SESSION_GAP_MS);
+    const ctx = over.length ? ctxFor(advId) : null;
+    if (ctx) {
+      for (const r of over) {
+        const p = getOne(db, 'players', toPlayer, r.id, advId);
+        if (!p) continue;
+        save(ctx, p, null);
+        ctx.post({
+          ...noteOf(ctx, p.name, null),
+          text: `Neuer Abend: ${p.name} gilt wieder als da.`,
+          i18n: { key: 'logStandInOver', params: { name: p.name } },
+          hidden: true,
+        });
+      }
+      rooms.refreshStandIns(advId);
+    }
+    if (isPlaying(db, rooms, advId))
+      db.prepare(
+        'UPDATE players SET absence_played_at = ? WHERE adventure_id = ? AND absence IS NOT NULL',
+      ).run(now, advId);
+  }
 }
 
 /** Die SL darf alles, der Besitzer ist wieder da, sein Vertreter gibt ab. */

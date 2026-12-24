@@ -58,6 +58,7 @@ import { NotesPanel } from '../components/NotesPanel';
 import { PlayersPanel } from '../components/PlayersPanel';
 import { CombatPanel } from '../components/CombatPanel';
 import { TablesPanel } from '../components/TablesPanel';
+import { Facing } from '../components/Facing';
 import { ClocksBar } from '../components/ClocksBar';
 import { PauseButton } from '../components/Pause';
 import { SafetyBar, SafetyButton } from '../components/Safety';
@@ -570,7 +571,9 @@ export function TablePage({ adventureId }: { adventureId: string }) {
       <main className="table-main">
         {/* Neu aufbauen beim Wechsel der Sicht: Karte und Ebenen merken sich die Rolle. */}
         <MapView key={preview ?? 'own'} />
-        <ClocksBar />
+        <Facing>
+          <ClocksBar />
+        </Facing>
         {!(asTable || (spectator && wide)) && (
           <Sidebar
             key={`side-${preview ?? 'own'}`}
@@ -581,22 +584,26 @@ export function TablePage({ adventureId }: { adventureId: string }) {
         )}
       </main>
       {asTable && (
-        <div className="table-screen-corner">
-          <SoundButton />
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={t('tableScreenSetup')}
-            title={t('tableScreenSetup')}
-            onClick={() => setTableSetup(true)}
-          >
-            <Icon name="stage" size={20} />
-          </button>
-        </div>
+        <Facing>
+          <div className="table-screen-corner">
+            <SoundButton />
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={t('tableScreenSetup')}
+              title={t('tableScreenSetup')}
+              onClick={() => setTableSetup(true)}
+            >
+              <Icon name="stage" size={20} />
+            </button>
+          </div>
+        </Facing>
       )}
       {tableSetup && spectator && <TableScreenDialog onClose={() => setTableSetup(false)} />}
       <CompendiumDrop />
-      <StageOverlay />
+      <Facing>
+        <StageOverlay />
+      </Facing>
       <RulesDialog />
       {news && <ReleaseNotes onClose={() => setNews(false)} />}
       {help && (
