@@ -19,6 +19,7 @@ test('Eigene Notizen: privat, dann mit der SL geteilt', async ({ browser }) => {
   const gm = await gmCtx.newPage();
   await gm.goto(`/a/${adv.id}`);
   await gm.getByRole('tab', { name: 'Notizen' }).click();
+  await gm.getByRole('button', { name: 'Verstanden' }).click();
   const player = await pCtx.newPage();
   await player.goto(`/a/${adv.id}`);
   await player.getByRole('tab', { name: 'Notizen' }).click();
@@ -32,9 +33,11 @@ test('Eigene Notizen: privat, dann mit der SL geteilt', async ({ browser }) => {
   await expect(gm.getByText('Von Spielern geteilt')).toHaveCount(0);
 
   // Übersteht das Neuladen.
+  await player.getByRole('button', { name: 'Verstanden' }).click();
   await player.reload();
   await player.getByRole('tab', { name: 'Notizen' }).click();
   await expect(note.getByRole('textbox', { name: 'Titel' })).toHaveValue('Verdacht');
+  await note.scrollIntoViewIfNeeded();
   await player.screenshot({ path: test.info().outputPath('notizen-handy.png') });
 
   const share = note.getByRole('checkbox', { name: 'mit der Spielleitung teilen' });
@@ -43,6 +46,7 @@ test('Eigene Notizen: privat, dann mit der SL geteilt', async ({ browser }) => {
   const shared = gm.getByTestId('player-note');
   await expect(shared).toContainText('Alex');
   await expect(shared).toContainText('Der Graf lügt.');
+  await shared.scrollIntoViewIfNeeded();
   await gm.screenshot({ path: test.info().outputPath('notizen-sl.png') });
 
   await share.click();
