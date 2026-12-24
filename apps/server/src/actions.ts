@@ -14,6 +14,7 @@ import {
   ABILITY_ROLL_EXPRESSION,
   ASI_ABILITIES,
   ChargenError,
+  buildCharacter2024,
   SdChargenError,
   InvChargenError,
   MB_ABILITY_KEYS,
@@ -129,6 +130,7 @@ import {
   type SaveResult,
   type ItemUse,
   type ActionCost,
+  editionMark,
   rulesOf,
   isPotion,
   slotKey,
@@ -2621,7 +2623,12 @@ function runAction(
 
     case 'character.create': {
       if (!knownTemplate(advId, msg.templateId)) throw new ActionError('unknownTemplate');
-      insertCharacter(msg.name, msg.templateId, msg.ownerPlayerId);
+      insertCharacter(
+        msg.name,
+        msg.templateId,
+        msg.ownerPlayerId,
+        JSON.stringify(editionMark(msg.templateId, adv.edition)),
+      );
       return;
     }
     case 'npc.create': {
@@ -2636,15 +2643,22 @@ function runAction(
       placeCharacter(character(id), spot.id, { x, y }, place.hidden);
       return;
     }
-    case 'character.build': {
+    case 'character.build':
+    case 'character.build2024': {
       // Geführte Erstellung: Server prüft die Wahl und baut den Bogen (Sinne inklusive).
+      const byBackground = msg.type === 'character.build2024';
+      if (byBackground !== (rulesOf(adv.edition).creation === 'background'))
+        throw new ActionError('chargenEdition');
       const rollId =
         msg.choice.method === 'roll'
           ? requireAbilityRoll(isGm ? 'gm' : playerId, Object.values(msg.choice.scores))
           : null;
       let built;
       try {
-        built = buildCharacter(msg.choice, msg.lang ?? 'de', adv.edition);
+        built =
+          msg.type === 'character.build2024'
+            ? buildCharacter2024(msg.choice, msg.lang ?? 'de')
+            : buildCharacter(msg.choice, msg.lang ?? 'de', adv.edition);
       } catch (err) {
         if (err instanceof ChargenError) throw new ActionError(err.code);
         throw err;

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Character, SheetItem } from './types';
 import { abilityModifier, fieldNumber } from './sheets';
-import { parseClasses, subclassOf } from './levelup';
+import { parseClasses, subclassData, subclassOf, type ClassPart } from './levelup';
 import { slotKey, spellSlots } from './uses';
 import { isReady } from './prep-flags';
 import { DEFENSE_STYLE_AC, hasStyle } from './fighting-styles';
@@ -244,6 +244,15 @@ function dexPart(category: ArmorCategory, dex: number, templateId?: string): num
   return category === 'medium' && !isSd(templateId) ? Math.min(dex, MEDIUM_DEX_MAX) : dex;
 }
 
+/** Drakonische Widerstandskraft: 13 + GE, „Drakonische Zauberei“ (2024) 10 + GE + CH. */
+function draconicAc(values: Values, part: ClassPart): { kind: UnarmoredKind; ac: number }[] {
+  const sub = subclassOf(part);
+  if (sub.kind !== 'srd') return [];
+  const charisma = subclassData('2024', 'sorcerer').match.test(sub.name);
+  const base = charisma ? UNARMORED_BASE + mod(values, 'cha') : DRACONIC_BASE;
+  return [{ kind: 'draconic', ac: base + mod(values, 'dex') }];
+}
+
 /** Ungerüstete Verteidigung: beste Formel der Klassen (Mönch nur ohne Schild). */
 function unarmored(
   values: Values,
@@ -265,8 +274,7 @@ function unarmored(
       options.push({ kind: 'barbarian', ac: UNARMORED_BASE + dex + mod(values, 'con') });
     if (part.key === 'monk' && !withShield)
       options.push({ kind: 'monk', ac: UNARMORED_BASE + dex + mod(values, 'wis') });
-    if (part.key === 'sorcerer' && subclassOf(part).kind === 'srd')
-      options.push({ kind: 'draconic', ac: DRACONIC_BASE + dex });
+    if (part.key === 'sorcerer') options.push(...draconicAc(values, part));
   }
   return options.reduce((x, y) => (y.ac > x.ac ? y : x));
 }

@@ -97,16 +97,17 @@ export type UseCost =
   | { kind: 'slot'; min: number };
 
 /**
- * Kosten eines Wurfs: Ladungen/Nutzungen zuerst, dann Zauberplatz (Zauber ab Grad 1, wenn der
+ * Kosten eines Wurfs: Ladungen/Nutzungen zuerst (immer vorbereitete Zauber ohne freien Einsatz nehmen
+ * einen Zauberplatz, falls der Bogen Plätze führt), dann Zauberplatz (Zauber ab Grad 1, wenn der
  * Bogen Plätze führt), Munition (Fernkampfwaffe mit Munition im Inventar), Anzahl (Verbrauchsgut).
  */
 export function useCost(c: Sheet, it: SheetItem): UseCost | null {
-  if (it.uses !== null && !it.weapon) return { kind: 'uses', n: it.usesCost ?? 1 };
+  const hasSlots = SLOT_TEMPLATES.has(c.templateId) && spellSlots(c.values).length > 0;
+  const spent = hasSlots && it.alwaysPrepared === true && (it.level ?? 0) >= 1 && it.uses === 0;
+  if (it.uses !== null && !it.weapon && !spent) return { kind: 'uses', n: it.usesCost ?? 1 };
   if (it.kind === 'ability') {
     const level = it.level ?? 0;
-    return level >= 1 && SLOT_TEMPLATES.has(c.templateId) && spellSlots(c.values).length
-      ? { kind: 'slot', min: level }
-      : null;
+    return level >= 1 && hasSlots ? { kind: 'slot', min: level } : null;
   }
   if (it.weapon) {
     const index = ammoIndex(c.items, it);

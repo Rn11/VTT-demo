@@ -6,7 +6,8 @@ import { creatureKind } from './creature-kind';
 import { parseClasses } from './levelup';
 import type { DndClassKey } from './levelup-data';
 import { CUNNING_STRIKES, type CunningStrike } from './cunning-keys';
-import { rulesOf, type Edition } from './edition';
+import { HUNTERS_MARK_USES } from './domain-spells';
+import { rulesOf, sheetEdition, stepValue, type Edition, type Steps } from './edition';
 import { RAGE_FED_KEY, rageMode, ragingValues } from './rage';
 import type { Character, SheetItem } from './types';
 import type { HitEffect, Mastery } from './weapon-mastery';
@@ -284,7 +285,9 @@ function scaled(it: SheetItem, before: Sheet, after: Sheet): SheetItem {
   }
   if (NAMES.secondWind.test(it.name)) {
     const [now, was] = level('fighter');
-    return it.roll === `1d10+${was}` ? { ...it, roll: `1d10+${now}` } : it;
+    const { secondWind } = rulesOf(sheetEdition(after)).uses;
+    const next = grow(stepValue(secondWind, now), stepValue(secondWind, was));
+    return it.roll === `1d10+${was}` ? { ...next, roll: `1d10+${now}` } : next;
   }
   if (NAMES.sneak.test(it.name)) {
     const [now, was] = level('rogue');
@@ -292,8 +295,85 @@ function scaled(it: SheetItem, before: Sheet, after: Sheet): SheetItem {
     const name = it.name.replace(/\d+([wd])6/i, `${sneakDice(now)}$16`);
     return { ...it, name, roll: `${sneakDice(now)}d6` };
   }
-  return it;
+  const row = COUNTED_MORE[sheetEdition(after)].find((f) => f.match.test(it.name));
+  if (!row) return it;
+  const [now, was] = level(row.key);
+  return grow(stepValue(row.uses, now), stepValue(row.uses, was));
 }
+
+export interface CountedFeature {
+  key: DndClassKey;
+  match: RegExp;
+  name: readonly [string, string];
+  uses: Steps;
+}
+const HUNTERS_MARK = /^(zeichen des jägers|hunter.s mark)$/i;
+
+/**
+ * Weitere gezählte Merkmale (SRD 5.2.1). Ohne Namen kommt der Eintrag anderswoher (Zauber) und
+ * wächst hier nur mit.
+ */
+export const COUNTED_MORE: Readonly<Record<Edition, readonly CountedFeature[]>> = {
+  '2014': [],
+  '2024': [
+    {
+      key: 'druid',
+      match: /^(tiergestalt|wild shape)\b/i,
+      name: ['Tiergestalt', 'Wild Shape'],
+      uses: [
+        [17, 4],
+        [6, 3],
+        [2, 2],
+      ],
+    },
+    {
+      key: 'sorcerer',
+      match: /^(intuitive zauberei|innate sorcery)\b/i,
+      name: [
+        'Intuitive Zauberei (Bonusaktion, 1 Minute)',
+        'Innate Sorcery (Bonus Action, 1 minute)',
+      ],
+      uses: [[1, 2]],
+    },
+    {
+      key: 'warlock',
+      match: /^(magische raffinesse|magical cunning)\b/i,
+      name: [
+        'Magische Raffinesse (1 Minute: halbe Paktplätze zurück)',
+        'Magical Cunning (1 minute: regain half your Pact slots)',
+      ],
+      uses: [[2, 1]],
+    },
+    {
+      key: 'monk',
+      match: /^(unglaublicher stoffwechsel|uncanny metabolism)\b/i,
+      name: [
+        'Unglaublicher Stoffwechsel (bei Initiative: alle Fokuspunkte und TP zurück)',
+        'Uncanny Metabolism (on Initiative: regain all Focus Points and HP)',
+      ],
+      uses: [[2, 1]],
+    },
+    {
+      key: 'fighter',
+      match: /^(unbeugsamkeit|indomitable)\b/i,
+      name: [
+        'Unbeugsamkeit (Rettungswurf neu, + Kämpferstufe)',
+        'Indomitable (reroll a save, + Fighter level)',
+      ],
+      uses: [
+        [17, 3],
+        [13, 2],
+        [9, 1],
+      ],
+    },
+    {
+      key: 'ranger',
+      match: HUNTERS_MARK,
+      name: ['', ''],
+      uses: HUNTERS_MARK_USES,
+    },
+  ],
+};
 
 /** Zählbare Merkmale, die mit einer Stufe neu dazukommen. */
 const NEW_FEATURES: readonly {
@@ -301,7 +381,7 @@ const NEW_FEATURES: readonly {
   level: number;
   feature: Counted;
   name: readonly [string, string];
-  uses: (level: number) => number;
+  uses: (level: number, edition: Edition) => number;
 }[] = [
   {
     key: 'barbarian',
@@ -315,7 +395,7 @@ const NEW_FEATURES: readonly {
     level: 1,
     feature: 'secondWind',
     name: ['Durchatmen (Bonusaktion)', 'Second Wind'],
-    uses: () => 1,
+    uses: (level, edition) => stepValue(rulesOf(edition).uses.secondWind, level),
   },
   {
     key: 'fighter',
@@ -333,13 +413,29 @@ const NEW_FEATURES: readonly {
   },
 ];
 
-/** Bogeneinträge der Klassenmerkmale nach einem Stufenaufstieg. */
+export const countedItem = (
+  name: readonly [string, string],
+  uses: number,
+  lang: 'de' | 'en',
+  roll = '',
+): SheetItem => ({
+  kind: 'ability',
+  name: name[lang === 'en' ? 1 : 0],
+  qty: 1,
+  note: '',
+  roll,
+  uses,
+  usesMax: uses,
+});
+
+/** Bogeneinträge der Klassenmerkmale nach einem Stufenaufstieg (Regelstand der Bögen). */
 export function levelFeatureItems(
   items: readonly SheetItem[],
   before: Sheet,
   after: Sheet,
   lang: 'de' | 'en',
 ): SheetItem[] {
+  const edition = sheetEdition(after);
   const kept = items.map((it) => (it.kind === 'ability' ? scaled(it, before, after) : it));
   const added = NEW_FEATURES.filter(
     (f) =>
@@ -347,18 +443,19 @@ export function levelFeatureItems(
       classLevel(after, f.key) >= f.level &&
       !items.some((it) => NAMES[f.feature].test(it.name)),
   ).map((f): SheetItem => {
-    const uses = f.uses(classLevel(after, f.key));
-    return {
-      kind: 'ability',
-      name: f.name[lang === 'en' ? 1 : 0],
-      qty: 1,
-      note: '',
-      roll: f.feature === 'secondWind' ? '1d10+1' : '',
-      uses,
-      usesMax: uses,
-    };
+    const uses = f.uses(classLevel(after, f.key), edition);
+    return countedItem(f.name, uses, lang, f.feature === 'secondWind' ? '1d10+1' : '');
   });
-  return [...kept, ...added];
+  const more = COUNTED_MORE[edition]
+    .filter(
+      (f) =>
+        f.name[0] &&
+        !stepValue(f.uses, classLevel(before, f.key)) &&
+        stepValue(f.uses, classLevel(after, f.key)) > 0 &&
+        !items.some((it) => f.match.test(it.name)),
+    )
+    .map((f) => countedItem(f.name, stepValue(f.uses, classLevel(after, f.key)), lang));
+  return [...kept, ...added, ...more];
 }
 
 const id = z.string().min(1).max(64);

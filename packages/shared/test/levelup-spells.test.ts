@@ -26,27 +26,27 @@ const zero = () => 0;
 
 describe('Neue Zauber beim Stufenaufstieg', () => {
   it('Anzahl nach SRD-Tabellen', () => {
-    expect(spellPicks('bard', 4, 2, zero)).toMatchObject({
+    expect(spellPicks('2014', 'bard', 4, 2, zero)).toMatchObject({
       cantrips: 1,
       spells: 1,
       prepared: null,
     });
-    expect(spellPicks('bard', 10, 5, zero)).toMatchObject({ cantrips: 1, spells: 2 });
-    expect(spellPicks('wizard', 5, 3, () => 3)).toMatchObject({
+    expect(spellPicks('2014', 'bard', 10, 5, zero)).toMatchObject({ cantrips: 1, spells: 2 });
+    expect(spellPicks('2014', 'wizard', 5, 3, () => 3)).toMatchObject({
       cantrips: 0,
       spells: 2,
       prepared: 8,
     });
-    expect(spellPicks('wizard', 1, 1, zero).spells).toBe(6);
-    expect(spellPicks('cleric', 4, 2, () => 2)).toMatchObject({
+    expect(spellPicks('2014', 'wizard', 1, 1, zero).spells).toBe(6);
+    expect(spellPicks('2014', 'cleric', 4, 2, () => 2)).toMatchObject({
       cantrips: 1,
       spells: 0,
       prepared: 6,
     });
-    expect(spellPicks('paladin', 5, 2, () => 3).prepared).toBe(5);
-    expect(spellPicks('paladin', 1, 0, () => 3).prepared).toBeNull();
-    expect(spellPicks('ranger', 2, 1, zero).spells).toBe(2);
-    expect(spellPicks('ranger', 1, 0, zero).spells).toBe(0);
+    expect(spellPicks('2014', 'paladin', 5, 2, () => 3).prepared).toBe(5);
+    expect(spellPicks('2014', 'paladin', 1, 0, () => 3).prepared).toBeNull();
+    expect(spellPicks('2014', 'ranger', 2, 1, zero).spells).toBe(2);
+    expect(spellPicks('2014', 'ranger', 1, 0, zero).spells).toBe(0);
   });
 
   it('Auswahl: Klassenliste bis zum höchsten Grad, ohne vorhandene Zauber', () => {
@@ -131,6 +131,6 @@ describe('Neue Zauber beim Stufenaufstieg', () => {
     expect(
       planLevelUp(p, { cls: 'paladin', sub: 'Rache' }).items.some((i) => i.alwaysPrepared),
     ).toBe(false);
-    expect(alwaysPreparedKeys('cleric', 9)).toHaveLength(10);
+    expect(alwaysPreparedKeys('2014', 'cleric', 9)).toHaveLength(10);
   });
 });

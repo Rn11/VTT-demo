@@ -29,21 +29,25 @@ import {
  * Reihenfolge der Attribute). `toChoice` macht daraus die Nachricht an den Server.
  */
 
-export interface Draft {
-  species: SpeciesKey;
-  ancestry: AncestryKey | null;
-  speciesBonus: AsiAbility[];
-  speciesCantrip: string | null;
+/** Attributswahl, für beide Regelstände gleich. */
+export interface AbilityDraft {
   cls: DndClassKey;
-  background: BackgroundKey;
-  backgroundName: string;
-  alignment: string;
   method: AbilityMethod;
   /** Standardreihe/Wurf: order[i] erhält den i-größten Wert. */
   order: AsiAbility[];
   /** Gewürfelte Werte (null = noch nicht gewürfelt). */
   pool: number[] | null;
   pointBuy: Scores;
+}
+
+export interface Draft extends AbilityDraft {
+  species: SpeciesKey;
+  ancestry: AncestryKey | null;
+  speciesBonus: AsiAbility[];
+  speciesCantrip: string | null;
+  background: BackgroundKey;
+  backgroundName: string;
+  alignment: string;
   /** Fertigkeiten aus der Klassenliste. */
   skills: SkillKey[];
   /** Frei wählbare Fertigkeiten von Volk (Halbelf) und Hintergrund (eigener). */
@@ -76,20 +80,28 @@ export function suggestOrder(cls: DndClassKey): AsiAbility[] {
 const flatPointBuy = (): Scores =>
   Object.fromEntries(ASI_ABILITIES.map((k) => [k, POINT_BUY_MIN])) as Scores;
 
+export const initialAbilities = (cls: DndClassKey): AbilityDraft => ({
+  cls,
+  method: 'standard',
+  order: suggestOrder(cls),
+  pool: null,
+  pointBuy: flatPointBuy(),
+});
+
+/** Sind die Attribute verteilt? */
+export const abilitiesDone = (d: AbilityDraft): boolean =>
+  (d.method !== 'roll' || d.pool !== null) && scoresValid(d.method, baseScores(d));
+
 export function initialDraft(): Draft {
   return {
     species: 'human',
     ancestry: null,
     speciesBonus: [],
     speciesCantrip: null,
-    cls: 'fighter',
+    ...initialAbilities('fighter'),
     background: 'acolyte',
     backgroundName: '',
     alignment: '',
-    method: 'standard',
-    order: suggestOrder('fighter'),
-    pool: null,
-    pointBuy: flatPointBuy(),
     skills: [],
     freeSkills: [],
     expertise: [],
@@ -107,7 +119,7 @@ export function poolOf(d: Pick<Draft, 'method' | 'pool'>): readonly number[] | n
 }
 
 /** Grundwerte vor Volksboni. */
-export function baseScores(d: Draft): Scores {
+export function baseScores(d: AbilityDraft): Scores {
   if (d.method === 'pointBuy') return d.pointBuy;
   const pool = poolOf(d) ?? STANDARD_ARRAY;
   return Object.fromEntries(d.order.map((k, i) => [k, pool[i] ?? POINT_BUY_MIN])) as Scores;
@@ -202,7 +214,7 @@ export function stepDone(step: Step, d: Draft, edition: Edition): boolean {
           elfCantripOptions(edition).some((e) => spellKey(e.id) === d.speciesCantrip))
       );
     case 'abilities':
-      return (d.method !== 'roll' || d.pool !== null) && scoresValid(d.method, baseScores(d));
+      return abilitiesDone(d);
     case 'skills':
       return (
         d.skills.length === CHARGEN_CLASSES[d.cls].skillCount &&

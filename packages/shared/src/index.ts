@@ -132,6 +132,7 @@ export * from './armor';
 export * from './gear-slots';
 export * from './magic';
 export * from './chargen';
+export * from './chargen-2024';
 export * from './chargen-sd';
 export * from './chargen-inv';
 export * from './mb-compendium-data';

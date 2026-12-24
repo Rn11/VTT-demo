@@ -18,12 +18,14 @@ describe('Stufenaufstieg', () => {
   });
 
   it('Zauberplätze: Voll-, Halb-, Mehrfach- und Paktmagie', () => {
-    expect(expectedSlots(parseClasses('Magier 5')).slice(0, 3)).toEqual([4, 3, 2]);
-    expect(expectedSlots(parseClasses('Paladin 1'))[0]).toBe(0);
-    expect(expectedSlots(parseClasses('Paladin 3'))[0]).toBe(3);
+    expect(expectedSlots('2014', parseClasses('Magier 5')).slice(0, 3)).toEqual([4, 3, 2]);
+    expect(expectedSlots('2014', parseClasses('Paladin 1'))[0]).toBe(0);
+    expect(expectedSlots('2014', parseClasses('Paladin 3'))[0]).toBe(3);
     // Mehrfachklasse: Kleriker 3 + Paladin 3 → Zauberstufe 4.
-    expect(expectedSlots(parseClasses('Kleriker 3 / Paladin 3')).slice(0, 2)).toEqual([4, 3]);
-    expect(expectedSlots(parseClasses('Hexenmeister 5')).slice(0, 3)).toEqual([0, 0, 2]);
+    expect(expectedSlots('2014', parseClasses('Kleriker 3 / Paladin 3')).slice(0, 2)).toEqual([
+      4, 3,
+    ]);
+    expect(expectedSlots('2014', parseClasses('Hexenmeister 5')).slice(0, 3)).toEqual([0, 0, 2]);
   });
 
   it('Kämpfer 4 → 5: Zusätzlicher Angriff, Übungsbonus 3, geübte Würfe wachsen', () => {
@@ -72,12 +74,12 @@ describe('Stufenaufstieg', () => {
   });
 
   it('Unterklasse und Attributswerterhöhung', () => {
-    expect(classFeatures('paladin', 3, 'de')).toEqual([
+    expect(classFeatures('2014', 'paladin', 3, 'de')).toEqual([
       'Göttliche Gesundheit',
       'Heiliger Eid wählen',
     ]);
-    expect(classFeatures('paladin', 7, 'en')).toEqual(['Sacred Oath feature']);
-    expect(classFeatures('rogue', 10, 'de')).toEqual(['Attributswerterhöhung']);
+    expect(classFeatures('2014', 'paladin', 7, 'en')).toEqual(['Sacred Oath feature']);
+    expect(classFeatures('2014', 'rogue', 10, 'de')).toEqual(['Attributswerterhöhung']);
   });
 
   it('Unterklasse wählen: SRD-Merkmale, später erkannt, eigene als Platzhalter', () => {

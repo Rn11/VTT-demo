@@ -33,7 +33,7 @@ import {
 } from './draft';
 import { spellName, tr, type StepProps } from './StepsBasics';
 
-function SkillChecks({
+export function SkillChecks({
   legend,
   keys,
   picked,
@@ -120,8 +120,8 @@ export function StepSkills({ d, set }: StepProps) {
   );
 }
 
-const itemList = (rows: Parameters<typeof gearItems>[0]) =>
-  gearItems(rows, lang)
+export const itemList = (rows: Parameters<typeof gearItems>[0], edition?: Edition) =>
+  gearItems(rows, lang, edition)
     .map((it) => (it.qty > 1 ? `${it.qty}× ${it.name}` : it.name))
     .join(', ');
 

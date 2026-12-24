@@ -8,19 +8,23 @@ import {
   preparationActive,
   type Character,
 } from '@vtt/shared';
+import { editionOf } from '../lib/edition';
 import { send } from '../lib/socket';
+import { useGame } from '../lib/store';
 import { t } from '../i18n';
 
 type Props = { c: Character; editable: boolean; isGm: boolean };
 
 /**
- * Zauber vorbereiten (D&D 5e: Kleriker, Druide, Paladin, Magier): Auswahl bis Modifikator + Stufe.
+ * Zauber vorbereiten (D&D 5e: Kleriker, Druide, Paladin, Magier, 2024 auch Waldläufer): Auswahl
+ * bis zur Grenze des Regelstands.
  * Spieler wählen beim ersten Mal und nach jeder langen Rast neu, die SL jederzeit.
  */
 export function SheetPrepare({ c, editable, isGm }: Props) {
   // null = Stand aus dem Bogen (nach dem Speichern oder bei Änderungen von außen).
   const [draft, setDraft] = useState<readonly string[] | null>(null);
-  const limit = preparedLimit(c);
+  const edition = useGame(editionOf);
+  const limit = preparedLimit(edition, c);
   if (limit === null) return null;
   const spells = [...c.items.filter(isPreparable)].sort(
     (a, b) => (a.level ?? 0) - (b.level ?? 0) || a.name.localeCompare(b.name),
