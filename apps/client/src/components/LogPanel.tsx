@@ -669,9 +669,9 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
                       />{' '}
                       {t('hiddenRoll')}
                     </label>
-                    <GmDiceToggle />
                     <Dice3DToggle />
                   </div>
+                  <GmDiceToggle />
                 </>
               )}
             </>
