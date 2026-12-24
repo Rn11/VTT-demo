@@ -282,8 +282,9 @@ oder liefert das vorhandene. Eingebaute Einträge (`srd.ts`) liegen im Code und 
 Konten, Abenteuer anlegen/umbenennen/löschen, Einladungslink erneuern, Beitritt, Datei-Upload, Bibliothek,
 Export/Import, das eigene Porträt (`POST`/`DELETE /api/adventures/:id/characters/:characterId/portrait`, Besitzer und
 SL, `portrait.ts`) und die Charakterdatei (`GET …/characters/:characterId/export` für Besitzer und SL, `POST …/characters/import`
-nur SL, `characterFile.ts`) und das Einlesen von Texten (`POST …/texts`, nur SL, `textImport.ts`; der Client liest und wandelt um,
-der Server entpackt nichts und legt alles verdeckt an) laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
+nur SL, `characterFile.ts`), dazu eigenes Material (`GET`/`POST …/library-compendium` nur Besitzer, `GET …/compendium/export` und
+`POST …/compendium/import` nur SL, `material.ts`) und das Einlesen von Texten (`POST …/texts`, nur SL, `textImport.ts`; der Client liest und
+wandelt um, der Server legt alles verdeckt an) laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
 `upsert`/`remove`/`snapshot` (z. B. neues `asset`, umbenanntes `adventure`).
 
 ## Neue Nachricht ergänzen

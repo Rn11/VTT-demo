@@ -832,6 +832,10 @@ const TEXTS = {
     'Das ist keine gültige Charakterdatei (oder sie stammt aus einer neueren Version).',
     'This is not a valid character file (or it comes from a newer version).',
   ],
+  materialFileInvalid: [
+    'Das ist keine gültige Kompendium-Datei (oder sie stammt aus einer neueren Version).',
+    'This is not a valid compendium file (or it comes from a newer version).',
+  ],
   importNotZip: ['Die Datei ist kein gültiges ZIP-Archiv.', 'The file is not a valid ZIP archive.'],
   importTooLarge: ['Das Archiv ist entpackt zu groß.', 'The archive is too large once unpacked.'],
   importMissingJson: [

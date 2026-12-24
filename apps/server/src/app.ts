@@ -42,6 +42,8 @@ import {
   EDITIONS,
   TEXT_IMPORT_BYTES,
   textImportSchema,
+  libraryCompendiumSchema,
+  sameNameSchema,
 } from '@vtt/shared';
 
 /** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
@@ -102,6 +104,7 @@ import { belowImage } from './below';
 import { foggedMap, resizedImage } from './fogmap';
 import { Rooms, viewerKey, type Conn } from './rooms';
 import { ActionError, handleAction, serverCtx } from './actions';
+import { exportMaterial, importMaterial, listLibraryEntries, takeLibraryEntries } from './material';
 import { listLibraryPrefabs, takePrefab } from './prefabLibrary';
 import { clearHistory, sendHistory } from './history';
 import {
@@ -290,6 +293,8 @@ export async function buildApp(config: Config) {
     /** Einziger Upload der Spieler, je Teilnehmer. */
     portrait: new RateLimiter(10, 60_000),
     characterFile: new RateLimiter(30, 60_000),
+    /** Ganzes Kompendium packen bzw. einlesen: viele Bilder. */
+    materialFile: new RateLimiter(10, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
@@ -1103,6 +1108,48 @@ export async function buildApp(config: Config) {
     return {
       id: await takePrefab({ db, rooms, advId: id }, source, () => void ownAdventure(req, id)),
     };
+  });
+
+  /* ---------- Eigenes Material: Kompendium-Einträge übernehmen ---------- */
+
+  app.get('/api/adventures/:id/library-compendium', async (req) => {
+    const { id } = parse(idParam, req.params);
+    const adv = ownAdventure(req, id);
+    return { entries: listLibraryEntries(db, adv.gmId, id) };
+  });
+
+  /** Aus eigenen anderen Abenteuern (nur Besitzer: die zweite Spielleitung kennt sie nicht). */
+  app.post('/api/adventures/:id/library-compendium', async (req) => {
+    const { id } = parse(idParam, req.params);
+    const adv = ownAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
+    const body = parse(libraryCompendiumSchema, req.body);
+    const recheck = () => void ownAdventure(req, id);
+    const result = await takeLibraryEntries({ db, rooms, advId: id }, adv.gmId, body, recheck);
+    return result ?? fail(404, 'notFound', { what: 'compendium' });
+  });
+
+  /** Alle eigenen Einträge als Datei; die zweite Spielleitung sieht sie ohnehin. */
+  app.get('/api/adventures/:id/compendium/export', async (req, reply) => {
+    const { id } = parse(idParam, req.params);
+    const adv = ledAdventure(req, id);
+    enforce(limits.materialFile, clientKey(req));
+    reply.header('Cache-Control', 'private, no-store');
+    reply.header('Content-Type', 'application/zip');
+    attachment(reply, `${adv.name} Kompendium`, 'kompendium', 'zip');
+    return reply.send(Buffer.from(exportMaterial(db, id)));
+  });
+
+  app.post('/api/adventures/:id/compendium/import', async (req) => {
+    const { id } = parse(idParam, req.params);
+    ledAdventure(req, id);
+    enforce(limits.materialFile, clientKey(req));
+    const { onSame } = parse(z.object({ onSame: sameNameSchema.optional() }), req.query);
+    const file = await req.file();
+    if (!file) fail(400, 'noFile');
+    const buffer = await file.toBuffer();
+    const recheck = () => void ledAdventure(req, id);
+    return importMaterial({ db, rooms, advId: id }, buffer, onSame, recheck);
   });
 
   /* ---------- Kompendium: Porträts für Monster ---------- */
