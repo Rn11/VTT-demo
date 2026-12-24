@@ -726,6 +726,7 @@ const TEXTS = {
   tooManyRemarks: ['Dieser Eintrag hat zu viele Anmerkungen.', 'This entry has too many comments.'],
   tooManyJournal: ['Zu viele Tagebucheinträge.', 'Too many journal entries.'],
   deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],
+  tooManyEffectTemplates: ['Zu viele Vorlagen für Effekte.', 'Too many effect templates.'],
   tooManyEffects: ['Zu viele Effekte.', 'Too many effects.'],
   healDone: ['{name} hat die Heilung schon.', '{name} has already received the healing.'],
   healPool: ['Nur noch {left} Punkte zu verteilen.', 'Only {left} points left to distribute.'],

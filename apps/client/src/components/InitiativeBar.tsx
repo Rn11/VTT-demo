@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { BUFFS, SUMMONS, turnUnits, type Combatant } from '@vtt/shared';
+import { BUFFS, SUMMONS, turnUnits, type Combatant, type TokenEffect } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useNarrow } from '../lib/narrow';
 import { usePanelHeight } from '../lib/panelHeight';
 import { useTurnBarFolded } from '../lib/combatView';
+import { durationLeft, effectSummary } from '../lib/effects';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { Icon } from './Icon';
@@ -17,11 +18,17 @@ import { TurnTimer } from './TurnTimer';
 import { DelayButton } from './DelayTurn';
 import { HealthMark } from './TokenKnowledge';
 
+const effectTitle = (e: TokenEffect): string => {
+  const summary = effectSummary(e.mods);
+  return `${e.name}${summary ? `: ${summary}` : ''} (${durationLeft(e.rounds)})`;
+};
+
 /** Dauerwirkungen an der Figur des Teilnehmers mit verbleibenden Runden (Segnen ✨7). */
 function BuffChips({ c }: { c: Combatant }) {
   const buffs = useGame((s) => (c.tokenId ? s.tokens[c.tokenId]?.buffs : undefined));
   const summon = useGame((s) => (c.tokenId ? s.tokens[c.tokenId]?.summon : undefined));
-  if (!buffs?.length && !summon) return null;
+  const effects = useGame((s) => (c.tokenId ? s.tokens[c.tokenId]?.effects : undefined));
+  if (!buffs?.length && !summon && !effects?.length) return null;
   return (
     <>
       {summon && (
@@ -40,6 +47,13 @@ function BuffChips({ c }: { c: Combatant }) {
           {' '}
           {BUFFS[b.key].icon}
           {b.rounds}
+        </span>
+      ))}
+      {(effects ?? []).map((e) => (
+        <span key={e.id} className="fx buff" title={effectTitle(e)}>
+          {' '}
+          {e.icon}
+          {e.rounds !== null && e.rounds < 100 ? e.rounds : ''}
         </span>
       ))}
     </>

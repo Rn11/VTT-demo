@@ -680,13 +680,32 @@ Nur D&D 5e, nur im laufenden Kampf. Der Server bietet den Zauber direkt am Proto
 
 ## Effekte mit Rundendauer
 
-Nur Spielleitung legt sie an: am Eintrag Name unter **Effekt** (bis 40 Zeichen), Zahl unter **Runden** (1 bis 100), dann **+ Effekt** (bis zu 20 Effekte je Eintrag).
+Nur Spielleitung legt sie an: am Eintrag **+ Effekt**, Name (bis 40 Zeichen) und Dauer eingeben, dann **Hinzufügen** (bis zu 20 Effekte je Eintrag). Ohne Folgen ist der Effekt eine Marke, die spätestens mit dem Kampf endet:
 
 - Alle sehen den Effekt als Marke „{Name} · {n} Rd.“.
 - Die Dauer zählt **zu Beginn des Zugs** des Betroffenen um 1 herunter. Beispiel: „Segen“ mit 3 Runden zeigt nach dem nächsten Beginn seines Zugs „2 Rd.“, nach dem dritten Zugbeginn endet er.
 - Erreicht die Dauer 0, fällt der Effekt weg und das Protokoll meldet: „Effekt „{Name}“ auf {Eintrag} endet.“
 - **Effekt entfernen** (✕ an der Marke): vorzeitig löschen.
 - Beim Kampfbeginn zählen die Effekte des ersten Eintrags ebenfalls herunter.
+
+### Eigene Effekte, die mitrechnen
+
+Unter **Folgen, die mitrechnen** bekommt ein Effekt Wirkung, ganz ohne Programmieren. Anlegen kann ihn die Spielleitung am Kampfeintrag oder jederzeit im Reiter **Szene** an der ausgewählten Figur (dort für alle ausgewählten zugleich). Er hängt an der Figur und gilt auch außerhalb des Kampfs.
+
+| Folge                                   | Eingabe                | D&D 5e | Shadowdark | Mörk Borg       | Call of Cthulhu | Delta Green |
+| --------------------------------------- | ---------------------- | ------ | ---------- | --------------- | --------------- | ----------- |
+| Angriff, Schaden, Proben                | `+1W4`, `−2`, `1W6+1`  | ja     | ja         | ja              | nur Schaden     | nur Schaden |
+| Rettung                                 | wie oben               | ja     | –          | –               | –               | –           |
+| RK                                      | −20 bis +20            | ja     | ja         | Abwehrwurf / DR | –               | –           |
+| Bewegung                                | Meter, z. B. `+3`      | ja     | –          | –               | –               | –           |
+| Angriffe / Proben mit Vorteil, Nachteil | Auswahl                | ja     | ja         | –               | Bonus-/Strafw.  | ±20 %       |
+| Schaden oder Heilung zu Beginn des Zugs | `1W6`, bei D&D mit Art | ja     | ja         | ja              | ja              | ja          |
+
+- **Dauer** in Runden, Minuten, Stunden oder ohne Ende. Runden zählen am **Ende des eigenen Zugs** herunter (der laufende Zug zählt mit), außerhalb des Kampfs mit der Spielzeit. Schaden je Runde gibt es nur im Kampf; Resistenzen, Konzentration und Bewusstlosigkeit laufen wie bei jedem Schaden.
+- **Symbol** an der Figur und in der Initiative-Leiste. Spieler sehen die Zahlen nur an Figuren der Gruppe, bei Gegnern nur Name, Symbol und Dauer.
+- **Verdeckt:** Spieler sehen weder Effekt noch Symbol noch den Grund für Vorteil oder Nachteil. Gewürfelte Boni stehen aber im Ausdruck des Wurfs.
+- **Als Vorlage speichern** legt ihn für dieses Abenteuer ab; gleicher Name ersetzt. Vorlagen und Effekte sind im Export enthalten.
+- Nicht erfasst: Initiative, Schaden von Zaubern mit Rettungswurf, Ausweichen in Prozentsystemen. Figuren ohne Bogen haben keine RK und keine Bewegungsrate, auf die etwas zählen könnte.
 
 ---
 

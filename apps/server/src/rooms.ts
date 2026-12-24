@@ -23,6 +23,7 @@ import type {
   Token,
   SoundLoop,
   SoundTile,
+  EffectTemplate,
 } from '@vtt/shared';
 import {
   playerAudio,
@@ -955,6 +956,12 @@ export class Rooms {
   sendPlan(adventureId: string, plan: PlanStep[]): void {
     for (const c of this.connections(adventureId))
       if (c.viewer.role === 'gm') this.send(c, { type: 'plan', state: plan });
+  }
+
+  /** Vorlagen für eigene Effekte: nur an die Spielleitung. */
+  sendEffectTemplates(adventureId: string, list: EffectTemplate[]): void {
+    for (const c of this.connections(adventureId))
+      if (c.viewer.role === 'gm') this.send(c, { type: 'effectTemplates', state: list });
   }
 
   /** Linien und Schleier: alle am Tisch sehen dasselbe. */
