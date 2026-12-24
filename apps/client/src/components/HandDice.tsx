@@ -40,11 +40,17 @@ const WHAT: Partial<Record<DiceAsk['msg']['type'], TextKey>> = {
   'door.try': 'handAttempt',
   'chest.try': 'handAttempt',
   'trap.disarm': 'handDisarm',
+  'feature.mastery': 'handCleave',
 };
 
 /** Worum es geht: Beschriftung des Wurfs, sonst seine Art; dazu die Figur. */
 function askTitle({ msg, name }: DiceAsk, actor: string | undefined): string {
-  const what = WHAT[msg.type];
+  const what =
+    msg.type === 'feature.strike'
+      ? msg.feature === 'sneak'
+        ? 'handSneak'
+        : 'handSmite'
+      : WHAT[msg.type];
   const label = what
     ? t(what)
     : 'label' in msg && msg.label

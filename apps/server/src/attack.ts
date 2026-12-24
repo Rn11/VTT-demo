@@ -817,13 +817,18 @@ function attackSituation(
 }
 
 /** Schaden würfeln; Krit mit doppelten Würfeln (zu viele Würfel → normaler Schaden). */
-export function rollDamage(expression: string, crit: boolean, rng: Rng): RollResult {
-  if (crit) {
-    try {
-      return rollDice(critExpression(expression), rng);
-    } catch (err) {
-      if (!(err instanceof DiceError)) throw err;
-    }
+/** Schadensausdruck, bei „kritisch“ mit doppelten Würfeln (zu viele Würfel = gewöhnlich). */
+export function damageExpression(expression: string, crit: boolean): string {
+  if (!crit) return expression;
+  try {
+    const doubled = critExpression(expression);
+    parseDice(doubled);
+    return doubled;
+  } catch (err) {
+    if (!(err instanceof DiceError)) throw err;
+    return expression;
   }
-  return rollDice(expression, rng);
 }
+
+export const rollDamage = (expression: string, crit: boolean, rng: Rng): RollResult =>
+  rollDice(damageExpression(expression, crit), rng);

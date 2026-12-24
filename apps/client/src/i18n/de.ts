@@ -2480,6 +2480,9 @@ export const de = {
   handSearch: 'Suchen',
   handAttempt: 'Versuch',
   handDisarm: 'Entschärfen',
+  handCleave: 'Spalten',
+  handSneak: 'Hinterhältiger Angriff',
+  handSmite: 'Göttliches Niederstrecken',
   handServerAll: 'Alle {n} vom Server',
   gmDice: 'Eigene Würfe eintragen',
   gmDiceHint:
