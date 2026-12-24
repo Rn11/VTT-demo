@@ -27,5 +27,12 @@ export function standUp(base: CombatCtx, combat: Combat, cur: Combatant): Combat
     characterName: null,
     target: null,
   });
-  return (plan && countMove(combat, plan)) ?? combat;
+  const counted = (plan && countMove(combat, plan)) ?? combat;
+  // Gekrochenes ist jetzt abgerechnet.
+  return {
+    ...counted,
+    combatants: counted.combatants.map(({ crawled, ...c }) =>
+      c.id === cur.id || crawled === undefined ? c : { ...c, crawled },
+    ),
+  };
 }

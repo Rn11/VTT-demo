@@ -14,7 +14,6 @@ import {
   heightOf,
   grapplerOf,
   pushTarget,
-  releaseGrapple,
   sizeAllows,
   type Character,
   type ClientMessage,
@@ -356,8 +355,9 @@ export function maneuver(
   if (msg.maneuver === 'grapple') {
     log(ctx, won ? 'grappleOk' : 'grappleFail', params, secret, who);
     if (!won) return spent;
+    const freed = letGo(conditionCtx(ctx), spent, target.id);
     setTokenCondition(conditionCtx(ctx), target.id, 'grappled', true);
-    return addGrapple(releaseGrapple(spent, target.id), cur.id, target.id);
+    return addGrapple(freed, cur.id, target.id);
   }
   if (!won) {
     log(ctx, 'shoveFail', params, secret, who);
@@ -505,9 +505,7 @@ export function dragGrappled(
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.adv.id);
     // Von Hand gelöst oder woanders: Griff vergessen.
     if (!t || t.sceneId !== scene.id || !t.conditions.includes('grappled')) {
-      // Auf einem anderen Stockwerk: niemand hält die Figur mehr.
-      const away = t && t.sceneId !== scene.id && t.conditions.includes('grappled');
-      next = away ? letGo(quiet, next, id) : releaseGrapple(next, id);
+      next = letGo(quiet, next, id);
       continue;
     }
     // Sitzt der Gepackte auf dem Packenden (Schulter), zieht er schon als Getragener mit.

@@ -180,7 +180,7 @@ import {
 import { planSpend, speakerCombatant, type EconomyCtx } from './economy';
 import { spokenLanguage } from './languages';
 import { planRelease } from './standard';
-import { applyHitEffect, dropGrips } from './hitEffect';
+import { applyHitEffect, dropGrips, knownEffects, sheetEffect, undoHitEffect } from './hitEffect';
 import { heldBy, dragAlong, liftGrappled, type Push } from './maneuver';
 import {
   carrierFor,
@@ -2882,7 +2882,11 @@ function runAction(
         name: msg.name,
         data,
         custom: msg.custom ? sheetJson(msg.custom) : undefined,
-        quick_rolls: msg.quickRolls ? JSON.stringify(checkQuickRolls(msg.quickRolls)) : undefined,
+        quick_rolls: msg.quickRolls
+          ? JSON.stringify(
+              checkQuickRolls(isGm ? msg.quickRolls : knownEffects(msg.quickRolls, c.quickRolls)),
+            )
+          : undefined,
         items: items ? sheetJson(items) : undefined,
         conditions: msg.conditions && JSON.stringify([...new Set(msg.conditions)]),
         owner_player_id: msg.ownerPlayerId,
@@ -3313,7 +3317,11 @@ function runAction(
         });
         const marked = settleMarks({ db, rooms, advId }, sent);
         if (marked) ctx.adv = { ...ctx.adv, combat: marked };
-        if (msg.attack?.hitEffect) strikeEffect(ctx, sent, msg.as, msg.attack.hitEffect);
+        // Spieler: Folge nur aus dem eigenen Bogen (Gestalt, Begleiter), nie aus der Nachricht.
+        const hitEffect = isGm
+          ? msg.attack?.hitEffect
+          : msg.attack && sheetEffect(sheetOfSpeaker(msg.as), msg.label);
+        if (hitEffect) strikeEffect(ctx, sent, msg.as, hitEffect);
         if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);
         // Auch ohne gewähltes Ziel: ein Waffenwurf vom Bogen ist ein Angriff.
         const armed = weaponByLabel(sheetOfSpeaker(msg.as)?.items ?? [], msg.label);
@@ -3327,7 +3335,7 @@ function runAction(
         }
         const holder = msg.target === undefined ? luckHolder({ db, advId }, msg.as) : null;
         if (holder && msg.as && attackD20(roll) !== null && ownerSees(db, advId, holder, sent)) {
-          const { onHit, hitEffect } = msg.attack ?? {};
+          const { onHit } = msg.attack ?? {};
           const reroll = noteReroll(ctx, advId, sent.id, holder.id, {
             as: msg.as,
             ...(damage ? { damage } : {}),
@@ -3930,6 +3938,11 @@ function runAction(
             const fresh = getAdventure(db, advId);
             if (fresh) ctx.adv = { ...ctx.adv, combat: fresh.combat };
             finishSaves(ctx, updated);
+          },
+          unstrike: (id, tokenIds) => {
+            const combat = getAdventure(db, advId)?.combat ?? ctx.adv.combat;
+            const next = undoHitEffect(conditionCtxOf(ctx), combat, id, tokenIds);
+            if (next !== combat) commitCombat(next);
           },
           rider: (message, note) => {
             // Marken des Treffers stehen schon im Kampf.

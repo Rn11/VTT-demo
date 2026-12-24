@@ -67,6 +67,8 @@ export interface MovePlan {
   limit: number | null;
   /** Reittier oder Fahrzeug im Zug des Reiters: zählt gegen dessen eigene Bewegungsrate. */
   ride?: boolean;
+  /** Im Liegen gekrochen. */
+  crawl?: boolean;
 }
 
 /** Startpunkt laufender Zieh-Vorgänge (je Figur und Zug). */
@@ -154,7 +156,8 @@ export function planMove(
   // Wer über dem Boden ist, bleibt von Bodenregionen unberührt.
   const rough = [...(isAirborne(t) ? [] : (scene.regions ?? [])), ...areaRegions(ctx, scene, t)];
   const dist = round1(base + difficultExtra(rough, path, scene.gridSize, base));
-  return { combatant, start, drag, dist, limit: moveLimit(ctx, t, combatant, ride), ride };
+  const crawl = !ride && t.conditions.includes('prone');
+  return { combatant, start, drag, dist, limit: moveLimit(ctx, t, combatant, ride), ride, crawl };
 }
 
 /** Höhenwechsel im Kampf: kostet Bewegung wie eine waagerechte Strecke; undefined = nicht am Zug. */
@@ -194,7 +197,7 @@ export function planStand(ctx: MoveCtx, t: Token): MovePlan | undefined {
     combatant,
     start: { x: t.x, y: t.y },
     drag: false,
-    dist: round1((combatant.moved ?? 0) + base / 2),
+    dist: round1((combatant.crawled ?? 0) + base / 2),
     limit: moveLimit(ctx, upright, combatant),
   };
 }
@@ -218,7 +221,8 @@ export function cancelDrag(advId: string, tokenId: string): void {
 export function countMove(combat: Combat, plan: MovePlan): Combat | undefined {
   if (plan.drag || plan.dist === 0) return undefined;
   const total = round1(movedOf(plan) + plan.dist);
-  const spent = plan.ride ? { rode: total } : { moved: total };
+  const crawled = round1((plan.combatant.crawled ?? 0) + plan.dist);
+  const spent = plan.ride ? { rode: total } : { moved: total, ...(plan.crawl ? { crawled } : {}) };
   return {
     ...combat,
     combatants: combat.combatants.map((c) =>

@@ -202,6 +202,23 @@ describe('Bewegung im Kampf', () => {
     expect((await stand(g)).type).toBe('upsert');
   });
 
+  it('vor dem Sturz Gelaufenes zählt beim Aufstehen nur einmal', async () => {
+    const { g, a, adaTok, move, movedOf } = await setup();
+    await move(a, adaTok, 0);
+    await g.act(
+      { type: 'token.update', id: adaTok.id, conditions: ['prone'] },
+      (m) => tokOf(m)?.id === adaTok.id && tokOf(m)!.conditions.includes('prone'),
+    );
+    await a.settle(a.messages.length);
+    const up = await a.act(
+      { type: 'combat.stand' },
+      (m) => m.type === 'error' || (tokOf(m)?.id === adaTok.id && !tokOf(m)!.conditions.length),
+    );
+    expect(up.type).toBe('upsert');
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBe(7.5);
+  });
+
   it('gepackt: keine Bewegung; Spieler dürfen keinen fremden Spurt setzen', async () => {
     const { g, a, adaTok, move } = await setup();
     await g.act(

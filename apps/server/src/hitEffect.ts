@@ -3,11 +3,14 @@ import {
   grapplerOf,
   releaseGrapple,
   sizeRank,
+  type AttackResult,
   type AttackTarget,
+  type Character,
   type Combat,
   type Combatant,
   type HitCondition,
   type OnHitEffect,
+  type QuickRoll,
   type Message,
   type Token,
 } from '@vtt/shared';
@@ -61,6 +64,73 @@ function grip(combat: Combat, self: Combatant | undefined, t: Token, e: OnHitEff
   );
 }
 
+/** Folge, die der Bogen selbst für diesen Wurf nennt. */
+export const sheetEffect = (
+  c: Pick<Character, 'quickRolls'> | null | undefined,
+  label: string | undefined,
+): OnHitEffect | undefined => c?.quickRolls.find((q) => q.label === label)?.hitEffect;
+
+/** Spieler ändern ihre Schnellwürfe, erfinden aber keine Folgen: Nur schon Vorhandenes bleibt. */
+export function knownEffects(next: QuickRoll[], before: readonly QuickRoll[]): QuickRoll[] {
+  return next.map(({ hitEffect, ...q }) => {
+    const known = hitEffect && sheetEffect({ quickRolls: [...before] }, q.label);
+    return known ? { ...q, hitEffect: known } : q;
+  });
+}
+
+/** Was ein Treffer an wem bewirkt hat; nur im Speicher, für „doch daneben“ (Schild, Schutz). */
+interface Struck {
+  conditions: HitCondition[];
+  /** Dabei entstandene befristete Effekte. */
+  effects: string[];
+}
+const struck = new Map<string, Struck>();
+const STRUCK_MAX = 500;
+const struckKey = (messageId: string, tokenId: string) => `${messageId}:${tokenId}`;
+
+function remember(messageId: string, tokenId: string, done: Struck): void {
+  struck.set(struckKey(messageId, tokenId), done);
+  const oldest = struck.keys().next().value;
+  if (struck.size > STRUCK_MAX && oldest) struck.delete(oldest);
+}
+
+const entryOf = (combat: Combat, t: Token): Combatant | undefined =>
+  combat.combatants.find((c) =>
+    c.tokenId ? c.tokenId === t.id : !!c.characterId && c.characterId === t.characterId,
+  );
+
+/** Ziele, die der alte Stand traf und der neue nicht mehr. */
+export const turnedMiss = (before: AttackResult, after: AttackResult | null): string[] =>
+  before.targets
+    .filter((x) => x.outcome === 'hit' || x.outcome === 'crit')
+    .filter((x) => after?.targets.some((y) => y.tokenId === x.tokenId && y.outcome === 'miss'))
+    .map((x) => x.tokenId);
+
+/** Treffer wurde zum Fehlschlag: Folgen an diesen Zielen zurücknehmen. */
+export function undoHitEffect(
+  ctx: ConditionCtx,
+  combat: Combat,
+  messageId: string,
+  tokenIds: readonly string[],
+): Combat {
+  return tokenIds.reduce((state, id) => {
+    const key = struckKey(messageId, id);
+    const done = struck.get(key);
+    const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
+    if (!done || !t) return state;
+    struck.delete(key);
+    const freed = done.conditions.includes('grappled') ? letGo(ctx, state, id) : state;
+    for (const c of done.conditions) setTokenCondition(ctx, id, c, false);
+    const own = entryOf(freed, t)?.id;
+    return {
+      ...freed,
+      combatants: freed.combatants.map((c) =>
+        c.id === own ? { ...c, effects: c.effects.filter((e) => !done.effects.includes(e.id)) } : c,
+      ),
+    };
+  }, combat);
+}
+
 /** Getroffene Ziele bekommen die Folge; liefert den neuen Kampfstand (Aufrufer speichert). */
 export function applyHitEffect(
   ctx: ConditionCtx,
@@ -78,30 +148,32 @@ export function applyHitEffect(
     const t = getOne(ctx.db, 'tokens', toToken, x.tokenId, ctx.advId);
     if (!t || (effect.maxSize && sizeRank(t.size) > sizeRank(effect.maxSize))) return state;
     const fresh = effect.conditions.filter((c) => !t.conditions.includes(c));
+    // Wen schon jemand hält, den hält er weiter.
+    if (effect.conditions.includes('grappled') && grapplerOf(state, t.id)) return state;
     for (const c of fresh) log(ctx, msg, x, c);
-    if (effect.conditions.includes('grappled')) {
-      // Wen schon jemand hält, den hält er weiter.
-      if (grapplerOf(state, t.id)) return state;
+    if (!effect.until || effect.conditions.includes('grappled')) {
       for (const c of fresh) setTokenCondition(ctx, t.id, c, true);
-      return grip(state, self, t, effect);
-    }
-    if (!effect.until) {
-      for (const c of fresh) setTokenCondition(ctx, t.id, c, true);
-      return state;
+      remember(msg.id, t.id, { conditions: fresh, effects: [] });
+      return effect.conditions.includes('grappled') ? grip(state, self, t, effect) : state;
     }
     const lasting = {
       rounds: TIMED_ROUNDS,
       ...(effect.until === 'source' && self ? { until: self.id } : {}),
     };
-    return effect.conditions.reduce(
+    const before = entryOf(state, t)?.effects ?? [];
+    // Schon ohne Frist da (Krankheit, von der SL gesetzt): Das Ende der Folge nähme es sonst weg.
+    const timed = effect.conditions.flatMap((c) =>
+      c !== 'grappled' && (fresh.includes(c) || before.some((e) => e.condition === c)) ? [c] : [],
+    );
+    const next = timed.reduce(
       (s, condition) =>
-        condition === 'grappled'
-          ? s
-          : applyFailedSaves(ctx, s, { condition, ...lasting }, msg.hidden ? '?' : msg.text, [
-              t.id,
-            ]),
+        applyFailedSaves(ctx, s, { condition, ...lasting }, msg.hidden ? '?' : msg.text, [t.id]),
       state,
     );
+    const old = new Set(before.map((e) => e.id));
+    const effects = (entryOf(next, t)?.effects ?? []).map((e) => e.id).filter((e) => !old.has(e));
+    remember(msg.id, t.id, { conditions: fresh, effects });
+    return next;
   }, combat);
 }
 

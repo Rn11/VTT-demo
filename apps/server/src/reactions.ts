@@ -42,9 +42,10 @@ import {
   withGraze,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
+import { getAdventure, getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { ActionError, type NewMessage } from './actions';
 import { settleMarks } from './weaponMastery';
+import { turnedMiss, undoHitEffect } from './hitEffect';
 import { attacker, playerSide, rerolledExtras, rollDamage } from './attack';
 import { appliedDamage } from './reroll';
 import { spendFor, speakerCombatant, unsneaked, type EconomyCtx } from './economy';
@@ -382,6 +383,11 @@ function storeAttack(ctx: CastCtx, msg: Message, before: AttackResult): void {
   store(ctx, next);
   const combat = settleMarks(ctx.cond, next, before);
   if (combat) ctx.commitCombat(combat);
+  const missed = turnedMiss(before, next.attack);
+  const current = missed.length ? getAdventure(ctx.db, ctx.advId)?.combat : undefined;
+  if (!current) return;
+  const undone = undoHitEffect(ctx.cond, current, next.id, missed);
+  if (undone !== current) ctx.commitCombat(undone);
 }
 
 const notice = (

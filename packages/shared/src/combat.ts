@@ -88,6 +88,8 @@ export interface Combatant {
   offhand?: boolean;
   /** Raffinierter Schlag „Zurückziehen“: halbe Bewegungsrate zusätzlich in diesem Zug. */
   slip?: boolean;
+  /** Davon im Liegen gekrochen (m): zählt nach dem Aufstehen doppelt. */
+  crawled?: number;
   /** Folgen von Treffern (Auslaugen, Plagen …), siehe combat-marks.ts. */
   marks?: CombatMark[];
   /** Verbrauchte Fähigkeiten mit Aufladung (Name); W6 zu Beginn des eigenen Zugs. Nur SL. */
