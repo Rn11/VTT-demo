@@ -56,8 +56,10 @@ import {
   GM_COOKIE,
   createGm,
   purgeSessions,
+  changePassword,
   createSession,
   deleteSession,
+  endSessions,
   gmCount,
   gmFromSession,
   loginGm,
@@ -171,6 +173,10 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
 
 const nameSchema = z.string().trim().min(1).max(40);
 const credentials = z.object({ name: nameSchema, password: z.string().min(8).max(200) });
+const passwordChange = z.object({
+  current: z.string().min(1).max(200),
+  next: credentials.shape.password,
+});
 const loginSchema = z.object({ name: nameSchema, password: z.string().min(1).max(200) });
 const idParam = z.object({ id: z.string().min(1).max(64) });
 /** `?max=` für verkleinerte Karten: nur Zweierpotenzen (übliche Texturgrenzen), begrenzt Cache-Varianten. */
@@ -196,6 +202,10 @@ const COOKIE_OPTS = {
   path: '/',
   secure: 'auto' as const,
 };
+const GM_COOKIE_OPTS = { ...COOKIE_OPTS, maxAge: 60 * 86400 };
+
+/** So oft prüft der Server, ob offene Tische der SL noch angemeldet sind (Passwort per Server-Befehl neu gesetzt). */
+const SESSION_CHECK_MS = 5000;
 
 export async function buildApp(config: Config) {
   const db: Db = openDb(config.dataDir, config.backup?.dir);
@@ -218,6 +228,17 @@ export async function buildApp(config: Config) {
   purgeSessions(db);
   const sessionSweep = setInterval(() => purgeSessions(db), 60 * 60_000);
   sessionSweep.unref();
+
+  /** Schließt Tische (auch Spieleransichten), deren SL-Sitzung beendet oder abgelaufen ist. */
+  const closeStaleTables = () => {
+    try {
+      rooms.closeAll((c) => c.session !== undefined && !gmFromSession(db, c.session));
+    } catch (err) {
+      app.log.error({ err }, 'Sitzungen prüfen fehlgeschlagen');
+    }
+  };
+  const sessionCheck = setInterval(closeStaleTables, SESSION_CHECK_MS);
+  sessionCheck.unref();
 
   // Fackeln mit echter Zeit (Shadowdark) brennen ab; nach Standby zählt höchstens ein doppelter Takt.
   let lastSweep = Date.now();
@@ -367,10 +388,11 @@ export async function buildApp(config: Config) {
     enforce(limits.login, `setup:${clientKey(req)}`);
     if (gmCount(db) > 0) fail(403, 'setupDone');
     const { name, password } = parse(credentials, req.body);
-    const gm = await createGm(db, name, password, true);
-    if (!gm) fail(403, 'setupDone');
-    reply.setCookie(GM_COOKIE, createSession(db, gm.id), { ...COOKIE_OPTS, maxAge: 60 * 86400 });
-    return { gm };
+    const created = await createGm(db, name, password, true);
+    const token = created && createSession(db, created.gm.id, created.hash);
+    if (!token) fail(403, 'setupDone');
+    reply.setCookie(GM_COOKIE, token, GM_COOKIE_OPTS);
+    return { gm: created.gm };
   });
 
   app.post('/api/login', async (req, reply) => {
@@ -383,12 +405,12 @@ export async function buildApp(config: Config) {
     enforce(limits.loginIp, ipKey);
     enforce(limits.login, nameKey);
     enforce(limits.loginName, nameOnly);
-    const gm = await loginGm(db, name, password);
-    if (!gm) fail(401, 'wrongLogin');
+    const login = await loginGm(db, name, password);
+    if (!login) fail(401, 'wrongLogin');
     limits.loginName.clear(nameOnly);
     limits.login.clear(nameKey);
-    reply.setCookie(GM_COOKIE, createSession(db, gm.id), { ...COOKIE_OPTS, maxAge: 60 * 86400 });
-    return { gm };
+    reply.setCookie(GM_COOKIE, login.token, GM_COOKIE_OPTS);
+    return { gm: login.gm };
   });
 
   app.post('/api/logout', async (req, reply) => {
@@ -403,8 +425,35 @@ export async function buildApp(config: Config) {
     const { name, password } = parse(credentials, req.body);
     const exists = db.prepare('SELECT 1 FROM gm_users WHERE name = ?').get(name);
     if (exists) fail(409, 'nameTaken');
-    const gm = await createGm(db, name, password);
-    return { gm };
+    const created = await createGm(db, name, password);
+    return { gm: created?.gm };
+  });
+
+  // Offene Tische beendeter Sitzungen erst nach der Antwort schließen: Eigene Fenster verbinden sich
+  // dann mit dem neuen Cookie wieder, fremde Geräte bekommen keinen Zugang mehr.
+  const CLOSE_STALE = { onResponse: async () => closeStaleTables() };
+
+  app.post('/api/password', CLOSE_STALE, async (req, reply) => {
+    const gm = requireGm(req);
+    const { current, next } = parse(passwordChange, req.body);
+    // Je Konto: Wer an ein offenes Gerät kommt, soll das Passwort nicht durchprobieren können.
+    const key = `password|${gm.id}`;
+    enforce(limits.login, key);
+    const token = await changePassword(db, gm.id, current, next);
+    if (!token) fail(403, 'wrongPassword');
+    limits.login.clear(key);
+    reply.setCookie(GM_COOKIE, token, GM_COOKIE_OPTS);
+    return { ok: true };
+  });
+
+  /** Alle anderen Geräte dieses Kontos abmelden, ohne das Passwort zu ändern. */
+  app.post('/api/logout-others', CLOSE_STALE, async (req) => {
+    const gm = requireGm(req);
+    const ended = endSessions(db, gm.id, req.cookies[GM_COOKIE]);
+    // Hat ein fremdes Gerät die Versuche verbraucht, soll der Besitzer jetzt ändern können. Nur dann:
+    // Sonst höbe der Aufruf die Bremse beim Durchprobieren auf.
+    if (ended > 0) limits.login.clear(`password|${gm.id}`);
+    return { ended };
   });
 
   /* ---------- Abenteuer ---------- */
@@ -1428,15 +1477,15 @@ export async function buildApp(config: Config) {
       if (originHost !== host) return socket.destroy();
     }
     const adventureId = url.searchParams.get('adventure') ?? '';
-    const viewer = viewerFor(
-      parseCookies(req.headers.cookie),
-      adventureId,
-      url.searchParams.get('as'),
-    );
+    const cookies = parseCookies(req.headers.cookie);
+    const viewer = viewerFor(cookies, adventureId, url.searchParams.get('as'));
+    // Zugang über die Anmeldung der SL: endet mit deren Sitzung.
+    const byLogin = viewer && (viewer.role === 'gm' || viewer.preview) && !viewer.coGmId;
+    const session = byLogin ? cookies[GM_COOKIE] : undefined;
     wss.handleUpgrade(req, socket, head, (ws) => {
       if (!viewer) return ws.close(4401, 'Kein Zugang');
       if (rooms.isFull(adventureId, viewer)) return ws.close(4429, 'Zu viele Verbindungen');
-      attach(ws, { ws, viewer, adventureId });
+      attach(ws, { ws, viewer, adventureId, session });
     });
   });
 
@@ -1517,6 +1566,7 @@ export async function buildApp(config: Config) {
   });
   app.addHook('onClose', async () => {
     clearInterval(sessionSweep);
+    clearInterval(sessionCheck);
     clearInterval(torchSweep);
     clearInterval(returnSweep);
     clearInterval(absenceSweep);

@@ -14,6 +14,8 @@ Gegenstücke: [Spieler](Spieler.md) · [Charakterbögen](Charakterboegen.md)
 
 Weitere SL-Konten: Auf der Übersicht unten **+ Weiteres Spielleiter-Konto anlegen**, Name und Passwort eintragen, **Anlegen**.
 
+Eigenes Passwort: auf der Übersicht unten **Passwort ändern**; alle anderen Geräte sind danach abgemeldet. **Andere Geräte abmelden** geht auch einzeln. Vergessen: siehe [Fehlersuche](Fehlersuche.md#passwort-vergessen).
+
 Hinweis: Auf einem frisch ins Netz gestellten Server wird die erste Person, die das Konto anlegt, Spielleitung. Lege es sofort an.
 
 ## Abenteuer

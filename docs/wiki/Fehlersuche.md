@@ -52,9 +52,21 @@ Nur Probleme, die sich aus Code und Vorlagen des Projekts ableiten lassen.
 
 ## Anmeldung klappt nicht
 
-- „Name oder Passwort stimmt nicht.“: Passwörter sind mindestens 8 Zeichen lang (bei der Einrichtung). Ein vergessenes Passwort lässt sich mit den vorhandenen Funktionen nicht zurücksetzen; im Projekt ist dafür nichts vorgesehen.
+- „Name oder Passwort stimmt nicht.“: Passwörter sind mindestens 8 Zeichen lang. Passwort vergessen: siehe [unten](#passwort-vergessen).
 - „Die Einrichtung ist bereits abgeschlossen.“: Es gibt schon ein Konto; melde dich damit an.
 - „Dieser Einladungslink ist ungültig oder wurde erneuert.“: Die Spielleitung hat den Link erneuert; neuen Link anfordern.
+
+## Passwort vergessen
+
+Ein Befehl auf dem Server setzt ein neues, zufälliges Passwort und zeigt es einmal an. Über das Netz geht das nicht. Der Spieltisch darf dabei weiterlaufen.
+
+- Ohne Docker, im Projektordner: `npm run passwort`
+- Docker, im Projektordner: `docker compose exec vtt npm run passwort`
+- Mit den Vorlagen, im Ordner `deploy/`: `docker compose -f docker-compose.caddy.yml --env-file .env exec vtt npm run passwort` (bzw. `docker-compose.nginx.yml`)
+
+Gibt es mehrere Konten, listet der Befehl sie auf; dann den Namen anhängen: `npm run passwort -- "Name"`. Benutzt der Server einen eigenen `DATA_DIR`, den Befehl mit demselben Wert starten.
+
+Danach sind alle Geräte dieses Kontos abgemeldet, offene Tische schließen nach wenigen Sekunden. Melde dich mit dem angezeigten Passwort an und vergib auf der Übersicht unter **Passwort ändern** ein eigenes. Kommt „Zu viele Versuche“, 15 Minuten warten oder den Server neu starten. Spieler merken nichts davon.
 
 ## Kein Ton
 

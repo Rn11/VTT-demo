@@ -67,6 +67,17 @@ export const en: Dict = {
   import: 'Import adventure (ZIP)',
   importHint: 'Players and the log are not exported. Player characters become NPCs on import.',
   noAdventures: 'No adventures yet. Create one above.',
+  changePassword: 'Change password',
+  currentPassword: 'Current password',
+  newPassword: 'New password',
+  repeatPassword: 'Repeat new password',
+  passwordMismatch: 'The two new passwords are different.',
+  passwordChanged: 'Password changed. All other devices are signed out.',
+  passwordChangeHint: 'This signs out all other devices.',
+  logoutOthers: 'Sign out other devices',
+  logoutOthersDone: 'All other devices are signed out.',
+  forgotPassword:
+    'Forgot your password? On the server, “{command}” sets a new one (Docker: “{docker}”).',
   addGm: 'Create another game master account',
   gmCreated: 'Account “{name}” created.',
 

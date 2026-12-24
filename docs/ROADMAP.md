@@ -1111,9 +1111,12 @@ Herkunft, am Ende die Bereiche (Kürzel).
      und Einträge gleich. Gleichnamig heißt gleiche Art, gleiches System, gleicher Name; Gleiches wird übersprungen. Ersetzen behält die ID.
      Text: `shared/src/entrytext/` für Zauber (D&D 5e, Shadowdark) und magische Gegenstände (D&D 5e).
      Offen: Zauber eines Stabs aus dem Text, Gegenstände für Shadowdark, einzelne Einträge als Datei.
-229. **[+] Passwort ändern und zurücksetzen:** Auf der Übersicht das eigene Passwort ändern (altes nötig) und alle anderen Geräte abmelden.
+229. ✓ **[+] Passwort ändern und zurücksetzen:** Auf der Übersicht das eigene Passwort ändern (altes nötig) und alle anderen Geräte abmelden.
      Vergessen: ein Befehl auf dem Server setzt es neu, auch in Docker; nichts davon über das Netz. Anleitung in Wiki „Fehlersuche“, wo
      bisher steht, dass es nicht geht. Mit `security-reviewer`. (Durchsicht Wiki) `OB`
+     Umgesetzt: Ändern beendet alle Sitzungen und gibt dem eigenen Gerät eine neue, offene Tische fremder Geräte schließen gleich;
+     „Andere Geräte abmelden“ geht auch einzeln. `npm run passwort` setzt ein zufälliges Passwort und zeigt es einmal
+     (`apps/server/src/passwort.ts`).
 230. **[+] Personen und Orte:** Verzeichnis für alle: Bild, Name, ein Satz, optional Ort und Kalendertag. Die SL deckt Einträge auf, auch
      direkt aus Figur, Gespräch (#210) oder Handout; bis dahin erfahren Spieler nichts, auch nicht über Suche, Verweise oder Vorschläge. Spieler
      ergänzen gemeinsame Anmerkungen. Eigener SL-Teil je Eintrag. Mit Export. Mit `security-reviewer`. (Foundry-Journal, Wunschlisten:
