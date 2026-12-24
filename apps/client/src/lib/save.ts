@@ -89,6 +89,7 @@ export interface BuffOptions {
   as: string;
   buff: BuffKey;
   targetIds: string[];
+  hidden?: boolean;
   use?: ItemUse;
   cost?: ActionCost;
 }

@@ -363,6 +363,7 @@ import {
   prepareCharacter,
   restCharacter,
   planUse,
+  isSheetSpell,
   spendForRoll,
 } from './uses';
 import { handleLevelUp } from './levelup';
@@ -3371,8 +3372,9 @@ function runAction(
       return;
     }
     case 'spell.use': {
-      // Nur für Zauber aus Gegenständen: Alles andere hat seinen eigenen Weg.
-      if (msg.use.spell === undefined) throw new ActionError('forbidden');
+      // Nur Zauber (aus dem Gegenstand oder vom Bogen): Alles andere hat seinen eigenen Weg.
+      if (msg.use.spell === undefined && !isSheetSpell(usesCtx, msg.as, msg.use))
+        throw new ActionError('forbidden');
       const characterName = speakerName(ctx, msg.as);
       const spent = planSpend(econ, msg.as, potionCost(msg) ?? msg.cost ?? 'action');
       const slot = spendForRoll(usesCtx, msg.as, msg.use);

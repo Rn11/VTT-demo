@@ -6309,6 +6309,15 @@ button.cond-chip {
   max-height: 85vh;
 }
 
+/* Zauber des Monsters am Zug: lange Listen scrollen in der Box. */
+.monster-spells[open] {
+  max-height: min(40vh, 320px);
+  overflow-y: auto;
+}
+.monster-spells .item-spell .row {
+  flex-wrap: wrap;
+}
+
 /* Zauber in Stäben und Schriftrollen */
 .item-spells,
 .item-spell-editor {
