@@ -207,6 +207,27 @@ describe('Steigerungsphase', () => {
 describe('Weitere Fertigkeiten (Textzeilen)', () => {
   const text = 'Notiz\nReiten 40 %\nTanzen: 30%';
 
+  it('Probe auf eine Textzeile: Wert vom Bogen, Haken, nur für Bögen mit der Zeile', async () => {
+    const { g, a, b, ivy, npc, run, sheet } = await setup({ otherSkills: text });
+    const ask = (field: string, characterIds: string[]) =>
+      run(g, { type: 'check.request', field, characterIds });
+    const asked = messages(await ask('line:Reiten', [ivy])).at(-1)!;
+    expect(asked).toMatchObject({ text: 'Reiten', check: { field: 'line:Reiten' } });
+    dice.push(35);
+    const done = await run(a, { type: 'check.roll', messageId: asked.id, characterIds: [ivy] });
+    expect(messages(done).at(-1)!.check!.targets[0]).toMatchObject({
+      outcome: 'success',
+      target: 40,
+    });
+    expect(sheet()['otherSkills']).toContain('Reiten 40 % ✓');
+    expect(errors(await ask('line:Latein', [ivy]))).toEqual(['checkField']);
+    // Wer nur NSC fragt, verrät den Spielern nicht einmal die Fertigkeit.
+    const since = b.messages.length;
+    const secret = messages(await ask('line:Tanzen', [npc])).at(-1)!;
+    expect(secret.check!.targets).toHaveLength(1);
+    expect(messages(await b.settle(since, 0))).toEqual([]);
+  });
+
   it('Server liest den Wert aus der Zeile; Forcieren setzt den Haken in den Text', async () => {
     const { roll, push, sheet } = await setup({ otherSkills: text, luck: 60 });
     const m = await roll('line:Reiten', [70], { label: 'Reiten' });

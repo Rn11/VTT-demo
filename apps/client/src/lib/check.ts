@@ -1,6 +1,7 @@
 import {
   CHECK_MAX_TARGETS,
   checkFields,
+  hasCheck,
   type Advantage,
   type Character,
   type CheckTarget,
@@ -27,6 +28,10 @@ export function checkSheets(s: GameState): Character[] {
       (a, b) => Number(!a.ownerPlayerId) - Number(!b.ownerPlayerId) || a.name.localeCompare(b.name),
     );
 }
+
+/** Vorauswahl einer Anforderung: alle Spielercharaktere, die sie würfeln können (Begleiter nicht). */
+export const usualTargets = (sheets: readonly Character[], field: string): Character[] =>
+  sheets.filter((c) => c.ownerPlayerId && !c.companionOf && hasCheck(c, field));
 
 export interface CheckRequestOptions {
   field: string;

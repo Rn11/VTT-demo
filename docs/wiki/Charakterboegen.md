@@ -90,7 +90,7 @@ Die **Werte** entstehen auf drei Wegen: **Würfeln** (Server würfelt öffentlic
 
 Trefferpunkte, Magie- bzw. Willenskraftpunkte, Stabilität, Bewegungsweite und Bruchpunkt rechnet der Server aus, der Schadensbonus steckt schon im Wurf der Nahkampfwaffen. Berufe, Pakete und Texte sind **selbst geschrieben** (inoffiziell); nicht mit Chaosium Inc., Arc Dream Publishing oder der Delta Green Partnership verbunden.
 
-**Weitere Fertigkeiten würfeln:** Jede Zeile der Form `Name 40 %` im Feld **Weitere Fertigkeiten** bekommt darunter einen Würfelknopf, auch von Hand eingetragene. Bonus- und Strafwürfel, Forcieren, Glück und [Steigerungshaken](Wuerfeln.md#steigerung-call-of-cthulhu-delta-green) gelten wie bei den festen Fertigkeiten. Der Haken neben dem Knopf steht im Text als `✓` am Zeilenende. Finanzkraft, Cthulhu-Mythos und Unnatürliches bekommen keinen.
+**Weitere Fertigkeiten würfeln:** Jede Zeile der Form `Name 40 %` im Feld **Weitere Fertigkeiten** bekommt darunter einen Würfelknopf, auch von Hand eingetragene. Bonus- und Strafwürfel, Forcieren, Glück und [Steigerungshaken](Wuerfeln.md#steigerung-call-of-cthulhu-delta-green) gelten wie bei den festen Fertigkeiten. Der Haken neben dem Knopf steht im Text als `✓` am Zeilenende. Der Würfelknopf lässt sich auf die [Makroleiste](Wuerfeln.md#makroleiste) ziehen, die SL kann die Zeile als [Probe anfordern](Wuerfeln.md#proben-anfordern-spielleitung). Finanzkraft, Cthulhu-Mythos und Unnatürliches bekommen keinen.
 
 ## Wer darf was
 
@@ -212,6 +212,7 @@ Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er ang
 - **Natürliche 1:** Bei Magiern (und allen außer Priestern) kommt ein **Missgeschick** aus einer eigenen Tabelle (W8, Stufe 1–2 harmloser, ab Stufe 3 heftiger) ins Protokoll; was es am Tisch bedeutet, setzt die SL um. Priester müssen stattdessen **Buße** leisten: Der Zauber kommt nicht durch Rast zurück, sondern über **Freigeben** im Bogen.
 - **Glücksmarke:** lässt sich auf die misslungene Probe einsetzen; gelingt der neue Wurf, ist der Zauber wieder da und wirkt.
 - **Konzentration:** Schaden verlangt eine neue Zauberprobe, sonst endet der Zauber.
+- **📜 Schriftrollen** aus dem Kompendium wirken mit derselben Zauberprobe. Die Rolle zerfällt danach immer; eigene Zauber sperrt sie nicht, und Priester müssen keine Buße leisten. Rollen, die schon länger im Bogen liegen, bitte neu aus dem Kompendium holen.
 
 ### Mörk Borg
 
@@ -384,7 +385,7 @@ Gegenstände aus dem [Kompendium](Kompendium.md) bringen ihre Magie mit; eigene 
 - **Rettungswurf mit eigenem SG** (Zauberstab der Feuerbälle: SG 15): Zeile mit **Wirken** wie bei Zaubern. Leeres SG-Feld = Zauber-SG des Trägers.
 - **🪄 Stäbe mit mehreren Zaubern** (Stab des Feuers, Stab der Macht, Zauberstab der Bindung …): Unter dem Gegenstand steht jeder Zauber mit eigenem Knopf und eigenen Kosten in Ladungen, erst nach der Einstimmung. Wirken kostet nie einen Zauberplatz. Ist der Grad wählbar (Stab der Heilung: Wunden heilen Grad 1 bis 4), kostet jeder Grad mehr eine Ladung mehr. Rettungswurf, Angriff, Fläche, Licht und Dauerwirkung laufen wie beim eigenen Zauber; Zauber ohne eigene Regel (Schwache Genesung) sagt **Wirken** im Protokoll an und zieht die Ladungen ab. Zauber mit Wurf stehen auch in den Schnellwürfen („Feuerball (Stab des Feuers)“).
 - **Zauber bearbeiten:** ergänzt an jedem Gegenstand mit Ladungen Zauber aus dem Kompendium, ändert die Kosten (0 = kostenlos) und entfernt sie. Stäbe, die schon vorher im Bogen lagen, holen ihre Zauber dort mit **Übernehmen**.
-- **📜 Schriftrollen:** „Schriftrolle: Feuerball“ trägt ihren Zauber mit festem SG und Zauberangriff nach Grad; Wirken verbraucht die Rolle. Ob der Träger den Zauber lesen kann (Klassenliste, Probe bei zu hohem Grad), entscheidet der Tisch.
+- **📜 Schriftrollen:** „Schriftrolle: Feuerball“ trägt ihren Zauber mit festem SG und Zauberangriff nach Grad; Wirken verbraucht die Rolle. Ist der Zauber höher als alles, was der Bogen selbst wirken kann (Zauberplätze bzw. Klasse und Stufe), steht dort erst **Lesen**: eine Probe auf das Zauberattribut gegen **SG 10 + Grad**. Gelungen ist die Rolle entziffert und lässt sich wirken, spätestens bis zur nächsten Rast; misslungen ist sie verloren und die Aktion weg. Inspiration holt sie zurück. Bögen der SL lesen ohne Probe. Ob der Zauber auf der eigenen Klassenliste steht, entscheidet der Tisch.
 
 ### Unerkannte Gegenstände
 

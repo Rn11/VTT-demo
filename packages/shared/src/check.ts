@@ -6,7 +6,13 @@ import { rageMode } from './rage';
 import { exhaustionLevel, exhaustionMode, sheetRollKind } from './exhaustion';
 import { magicValues } from './magic';
 import { allowsTens, hasImprovement, withTens } from './percent';
-import { findSkillLine, isSkillLineKey } from './skill-lines';
+import {
+  OTHER_SKILLS,
+  findSkillLine,
+  isSkillLineKey,
+  parseSkillLines,
+  skillLineName,
+} from './skill-lines';
 import { fieldRollExpression, fieldRollTarget, getTemplate, type SheetField } from './sheets';
 import type { DoorDeed } from './doors';
 import type { AidKind } from './aid';
@@ -65,6 +71,8 @@ export interface CheckResult {
   deed?: DoorDeed;
   /** Zauberprobe (Shadowdark): Zauber und Folgen. */
   spell?: SpellCheck;
+  /** Schriftrolle zu hohen Grades (D&D 5e): Zauber, der gelesen wird. */
+  scroll?: { name: string; level: number };
   /** Kraft aus einer Schriftrolle (Mörk Borg). */
   power?: MbPowerResult;
   /** Stabilisieren, Erste Hilfe, Medizin: Name des Verletzten. */
@@ -86,9 +94,36 @@ export function checkField(templateId: string, key: string): SheetField | null {
   return checkFields(templateId).find((f) => f.key === key) ?? null;
 }
 
+/** Name und Art einer Probe, auch für Zeilen aus „Weitere Fertigkeiten“; null = unbekannt. */
+export function checkInfo(
+  templateId: string,
+  key: string,
+): { label: string; percent: boolean } | null {
+  if (isSkillLineKey(key))
+    return hasImprovement(templateId) ? { label: skillLineName(key), percent: true } : null;
+  const field = checkField(templateId, key);
+  return field && { label: field.label, percent: !!field.under };
+}
+
 /** Ist die Probe ein Prozentwurf (Ergebnis ≤ Wert)? */
-export function isPercentCheck(templateId: string, key: string): boolean {
-  return !!checkField(templateId, key)?.under;
+export const isPercentCheck = (templateId: string, key: string): boolean =>
+  !!checkInfo(templateId, key)?.percent;
+
+/** Kann dieser Bogen die Probe würfeln? Textzeilen hat nicht jeder. */
+export const hasCheck = (c: Pick<Character, 'templateId' | 'values'>, key: string): boolean =>
+  isSkillLineKey(key)
+    ? hasImprovement(c.templateId) && !!findSkillLine(c, key)
+    : !!checkField(c.templateId, key);
+
+/** Zeilen aus „Weitere Fertigkeiten“ dieser Bögen, jede Fertigkeit einmal, nach Namen sortiert. */
+export function sharedSkillLines(
+  sheets: readonly Pick<Character, 'templateId' | 'values'>[],
+): { key: string; name: string }[] {
+  const all = sheets
+    .filter((c) => hasImprovement(c.templateId))
+    .flatMap((c) => parseSkillLines(c.values[OTHER_SKILLS]));
+  const byKey = new Map(all.map(({ key, name }) => [key, { key, name }]));
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export interface CheckRoll {

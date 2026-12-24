@@ -6,6 +6,9 @@ import {
   SANITY_LOSS_MAX_LENGTH,
   allowsTens,
   checkField,
+  checkInfo,
+  hasCheck,
+  sharedSkillLines,
   getTemplate,
   isSanityCheck,
   macroLabel,
@@ -15,7 +18,7 @@ import {
   type StressKind,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
-import { checkSheets, requestCheck } from '../lib/check';
+import { checkSheets, requestCheck, usualTargets } from '../lib/check';
 import { macroDragProps } from '../lib/macroDrag';
 import { sheetText, t } from '../i18n';
 import { TensSelect } from './PercentRoll';
@@ -36,11 +39,15 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
   const firstField = DEFAULT_FIELD[templateId] ?? sections[0]?.fields[0]?.key ?? '';
   const [chosenField, setField] = useState(firstField);
   // Feld einer eigenen Vorlage inzwischen gelöscht oder ohne Wurf: erstes nehmen.
-  const field = checkField(templateId, chosenField) ? chosenField : firstField;
-  const candidates = sheets.filter((c) => c.templateId === templateId);
+  const ofTemplate = sheets.filter((c) => c.templateId === templateId);
+  const lines = sharedSkillLines(ofTemplate);
+  const known = checkField(templateId, chosenField) || lines.some((x) => x.key === chosenField);
+  const field = known ? chosenField : firstField;
+  // Textzeilen („Latein 40 %“) hat nicht jeder Bogen.
+  const candidates = ofTemplate.filter((c) => hasCheck(c, field));
   // Standard: alle Spielercharaktere (Begleiter nicht).
   const [picked, setPicked] = useState<string[]>(() =>
-    candidates.filter((c) => c.ownerPlayerId && !c.companionOf).map((c) => c.id),
+    usualTargets(ofTemplate, field).map((c) => c.id),
   );
   const [dc, setDc] = useState('');
   const [dcHidden, setDcHidden] = useState(false);
@@ -53,7 +60,7 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
 
   if (templates.length === 0) return <p className="small muted">{t('checkNoSheets')}</p>;
 
-  const percent = !!checkField(templateId, field)?.under;
+  const percent = !!checkInfo(templateId, field)?.percent;
   const sanity = isSanityCheck(templateId, field);
   const lossValid = validSanityLoss(lossOk) && validSanityLoss(lossFail);
   const chosen = picked.filter((id) => candidates.some((c) => c.id === id));
@@ -99,9 +106,9 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
   const asMacro = (): Macro | null => {
     if (!ready) return null;
     const { characterIds, ...rest } = request;
-    const usual = candidates.filter((c) => c.ownerPlayerId && !c.companionOf);
+    const usual = usualTargets(ofTemplate, field);
     const everyone = usual.length === chosen.length && usual.every((c) => chosen.includes(c.id));
-    const name = sheetText(checkField(templateId, field)?.label ?? field);
+    const name = sheetText(checkInfo(templateId, field)?.label ?? field);
     return {
       kind: 'request',
       label: macroLabel(dcValue === undefined ? name : `${name} ${dcValue}`),
@@ -142,6 +149,15 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
               ))}
             </optgroup>
           ))}
+          {lines.length > 0 && (
+            <optgroup label={t('checkSkillLines')}>
+              {lines.map((x) => (
+                <option key={x.key} value={x.key}>
+                  {x.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
         {!percent && (
           <input

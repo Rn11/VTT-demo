@@ -25,6 +25,7 @@ import type {
   AttackResult,
 } from '@vtt/shared';
 import {
+  isSkillLineKey,
   EMPTY_MOOD,
   GROUP_EYES,
   seesThrough,
@@ -664,6 +665,9 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     return { ...m, save: { ...save, ...(own ? { empower: offer } : {}), targets } };
   }
   if (m.heal) return { ...m, heal: visibleHeal(viewer, m.heal, mine) };
+  // Textzeile nur bei NSC gefragt: Schon ihr Name ist Wissen der SL.
+  if (m.check && isSkillLineKey(m.check.field) && m.check.targets.every((x) => x.secret))
+    return null;
   if (m.check) return { ...m, check: visibleCheck(m.check) };
   if (m.hp) {
     const hp = visibleHp(viewer, m.hp, mine);

@@ -118,7 +118,8 @@ Wichtige Folgen:
 - Gelöschte feste Lichter: nur freigegebene, und im Dunkeln nur in Griffweite einer eigenen Figur
 - Druckplatten: Ziele (`lever`) und `once` nie; verborgene fehlen ganz, bis sie jemand auslöst
 - Beute: SG und eingebaute Falle (`trap`, `found`) nie; an verschlossener steht nur, was man versuchen kann (`ways`), und bei entdeckter, scharfer Falle `trapped` bzw. `disarm`
-- Angeforderte Proben (`check`): NSC-Bögen fallen weg, geheimer SG fehlt, bei verdeckter Probe kein Wurf/Ergebnis
+- Angeforderte Proben (`check`): NSC-Bögen fallen weg, geheimer SG fehlt, bei verdeckter Probe kein Wurf/Ergebnis; fragt sie eine Zeile aus
+  „Weitere Fertigkeiten“ nur bei NSC ab, fehlt der ganze Eintrag
   (nur `rolled`), auch nicht für den Werfenden; dort fehlt auch der Stabilitätsverlust (`sanity`).
   Auch Steigerungshaken und Angebote (Forcieren, Glück) bleiben dabei aus, sonst verrieten sie das Ergebnis.
 - Wahnsinn: Folgen einer verdeckten Probe und alles zu NSC-Bögen meldet das Protokoll nur der SL. Der Bogen eines

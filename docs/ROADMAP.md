@@ -938,9 +938,14 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      kritischer Treffer, Verbessertes Göttliches Niederstrecken, keine Zauber und keine Konzentration im Kampfrausch, Geheiligte Waffe,
      Natürliche Erholung der Druiden, Kampfkunst mit Mönchswaffen. Bisher stehen sie nur als Text im Bogen. (offen aus #187, #195) `AN` `BO`
      Offen: Zusatzwürfel beim Schadenswurf ohne Ziel und mit echten Würfeln, Tollkühn für Monster, geheiligte Waffe gilt nicht als magisch.
-213. **[+] Proben und Schriftrollen, letzte Lücken:** Proben auf Zeilen aus „Weitere Fertigkeiten“ (z. B. Latein 40 %) anfordern und in die
+213. ✓ **[+] Proben und Schriftrollen, letzte Lücken:** Proben auf Zeilen aus „Weitere Fertigkeiten“ (z. B. Latein 40 %) anfordern und in die
      Makroleiste legen; Schriftrolle zu hohen Grades braucht in D&D 5e eine Probe, in Shadowdark jede Rolle die Zauberprobe. Nach #206 und
      #212. (offen aus #191, #196) `WÜ` `BO` `MA`
+     Umgesetzt: Probe auf eine Textzeile fragt nur Bögen mit dieser Zeile. Schriftrolle in D&D 5e: Knopf „Lesen“ (Zauberattribut gegen
+     SG 10 + Grad), gelungen bleibt sie bis zum Wirken oder zur Rast entziffert, misslungen ist sie verloren; NSC lesen ohne Probe.
+     Shadowdark-Rollen zerfallen nach jeder Zauberprobe und sperren nichts.
+     Offen: Rollen fremder Klassenlisten; Rollen für Shadowdark, die schon vorher im Bogen lagen, würfeln weiter ohne Probe; Zauberstäbe
+     in Shadowdark.
 214. **[+] Mehreres auf einmal bearbeiten:** Rahmen wählt auch Objekte und Lichter; gemeinsam ziehen, kopieren, sperren, zeigen, löschen, ein
      Schritt im Rückgängig. Kontextmenü auch für Objekte, Lichter und Türen. In der Dateiübersicht Schlagworte für mehrere Dateien zugleich.
      Nach #207 und #210. (Foundry v14 Palette, Roll20 Mehrfachauswahl, offen aus #135, #154, #160) `KA` `BI`

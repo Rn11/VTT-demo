@@ -1,7 +1,9 @@
 import {
   germanExpression,
+  isSdScroll,
   isSdSpell,
   sdCastExpression,
+  scrollSpell,
   sdSpellDc,
   type Character,
   type SheetItem,
@@ -19,14 +21,16 @@ interface Props {
   onRestore: () => void;
 }
 
-/** Shadowdark-Zauber: Zauberprobe gegen SG 10 + Stufe, Sperre nach Misserfolg. */
+/** Shadowdark-Zauber (auch aus einer Schriftrolle): Zauberprobe gegen SG 10 + Stufe, Sperre nach Misserfolg. */
 export function SheetCast({ c, it, editable, onRestore }: Props) {
   const mayRoll = useAllowed('dice');
-  if (!isSdSpell(c, it)) return null;
+  const scroll = isSdScroll(c, it) ? scrollSpell(it) : null;
+  if (!scroll && !isSdSpell(c, it)) return null;
+  const tier = scroll?.level ?? it.level!;
   return (
     <div className="row sheet-weapon sheet-spell" data-testid={`cast-${it.name}`}>
       <span className="small weapon-stats">
-        🔮 {germanExpression(sdCastExpression(c))} · {t('checkDc', { dc: sdSpellDc(it.level!) })}
+        🔮 {germanExpression(sdCastExpression(c))} · {t('checkDc', { dc: sdSpellDc(tier) })}
       </span>
       {it.lost ? (
         <>
@@ -46,7 +50,8 @@ export function SheetCast({ c, it, editable, onRestore }: Props) {
         </>
       ) : (
         editable &&
-        mayRoll && (
+        mayRoll &&
+        it.qty > 0 && (
           <RollButtons
             label={t('spellCast')}
             testId="spell-check"

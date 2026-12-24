@@ -21,6 +21,7 @@ export const HAND_TYPES = [
   'dice.roll',
   'spell.cast',
   'spell.check',
+  'scroll.read',
   'save.roll',
   'check.roll',
   'combat.roll',

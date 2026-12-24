@@ -7,6 +7,8 @@ import {
   type Character,
   type SkillLine,
 } from '@vtt/shared';
+import { macroDragProps } from '../lib/macroDrag';
+import { checkMacro } from '../lib/macros';
 import { send } from '../lib/socket';
 import { t } from '../i18n';
 import { Icon } from './Icon';
@@ -51,6 +53,7 @@ export function SkillLines({
               className="secondary small"
               aria-label={`${t('rollField')}: ${line.name}`}
               onClick={() => roll(line)}
+              {...macroDragProps(() => checkMacro(c.id, line.key, line.name))}
             >
               <Icon name="dice" /> {line.name} {line.value}
             </button>

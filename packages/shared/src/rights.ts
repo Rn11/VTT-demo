@@ -111,6 +111,7 @@ export function requiredRight(msg: {
     case 'spell.cast':
     case 'spell.use':
     case 'spell.check':
+    case 'scroll.read':
     case 'caster.boost':
       return 'dice';
     case 'caster.use':

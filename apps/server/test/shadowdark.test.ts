@@ -200,6 +200,50 @@ describe('Shadowdark: Zauberprobe', () => {
     expect(t.sheet(t.ada.id).values['luck']).toBe(false);
   });
 
+  it('Schriftrolle: Zauberprobe, zerfällt immer und sperrt nichts', async () => {
+    const t = await setup();
+    const scroll = (name: string, qty: number, extra = {}) => ({
+      ...spell(`Schriftrolle: ${name}`, 0),
+      kind: 'item' as const,
+      qty,
+      spells: [{ name, note: '', level: 2, cost: 1, roll: '', ...extra }],
+    });
+    const items = [
+      ...SPELLS,
+      scroll('Glutball', 3, { roll: '1d6' }),
+      scroll('Schleier', 1, { concentration: true }),
+    ];
+    await t.run(t.g, { type: 'character.update', id: t.ada.id, items, values: { luck: true } });
+    const qty = (name: string) => t.sheet(t.ada.id).items.find((x) => x.name === name)!.qty;
+    dice.push(9, 4);
+    const [check, effect] = messages((await t.cast(t.a, t.ada.id, 'Schriftrolle: Glutball')).alex);
+    expect(check!.check).toMatchObject({ dc: 12, spell: { scroll: true, tier: 2 } });
+    expect(effect!.roll!.total).toBe(4);
+    expect(qty('Schriftrolle: Glutball')).toBe(2);
+
+    // Natürliche 1: Missgeschick, aber keine Sperre. Die Glücksmarke holt die Wirkung nach.
+    dice.push(1, 6);
+    const failed = messages((await t.cast(t.a, t.ada.id, 'Schriftrolle: Glutball')).alex)[0]!;
+    expect(failed.check!.spell).toMatchObject({ mishap: { n: 6 }, scroll: true });
+    expect(failed.check!.spell!.lost).toBeUndefined();
+    dice.push(16, 5);
+    const again = messages(
+      (await t.run(t.a, { type: 'luck.spend', messageId: failed.id, characterId: t.ada.id })).alex,
+    );
+    expect(again.at(-1)!.roll!.total).toBe(5);
+    expect(qty('Schriftrolle: Glutball')).toBe(1);
+
+    // Konzentration aus der zerfallenen Rolle: Schaden verlangt die Zauberprobe gegen SG 12.
+    dice.push(15);
+    await t.cast(t.a, t.ada.id, 'Schriftrolle: Schleier');
+    expect(t.sheet(t.ada.id).conditions).toContain('concentrating');
+    expect(errors((await t.cast(t.a, t.ada.id, 'Schriftrolle: Schleier')).alex)).toEqual([
+      'notFound',
+    ]);
+    dice.push(8);
+    expect(keys((await t.hit(t.ada.token, -1)).alex)).toContain('logFocusFail');
+  });
+
   it('NSC: Bogen und Name stehen nicht in der Probe, verdeckt liest nur die SL', async () => {
     const t = await setup();
     dice.push(5);

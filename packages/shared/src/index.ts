@@ -63,6 +63,7 @@ export * from './uses';
 export * from './item-spell-schema';
 export * from './item-spells';
 export * from './item-spell-of';
+export * from './scrolls';
 export * from './recharge';
 export * from './upcast';
 export * from './concentration';

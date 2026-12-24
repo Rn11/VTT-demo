@@ -147,6 +147,8 @@ export interface SpellCheck {
   crit?: true;
   lost?: LostSpell;
   mishap?: Mishap;
+  /** Aus einer Schriftrolle gewirkt: Sie ist zerfallen, der Zauber selbst bleibt unberührt. */
+  scroll?: true;
 }
 
 /** Wurf auswerten; natürliche 1 misslingt immer, natürliche 20 gelingt immer. */
