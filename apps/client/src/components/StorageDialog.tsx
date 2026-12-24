@@ -7,6 +7,7 @@ import {
   tagsOf,
   type Asset,
   type CleanupResult,
+  type RetagResult,
   type StorageReport,
 } from '@vtt/shared';
 import { api, assetUrl } from '../lib/api';
@@ -98,6 +99,64 @@ function EditFile({
   );
 }
 
+/** Schlagworte aller ausgewählten Dateien: neue dazu, vorhandene weg. */
+function TagPicked({
+  files,
+  allTags,
+  busy,
+  onChange,
+}: {
+  files: FileEntry[];
+  allTags: string[];
+  busy: boolean;
+  onChange: (change: { add?: string[]; remove?: string[] }) => Promise<boolean>;
+}) {
+  const [text, setText] = useState('');
+  const add = parseTags(text);
+  const title = t('storageRetag', { n: files.length });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (add.length) void onChange({ add }).then((ok) => ok && setText(''));
+  };
+  return (
+    <form className="stack storage-edit" aria-label={title} onSubmit={submit}>
+      <label>
+        {title}
+        <input
+          value={text}
+          maxLength={TAGS_INPUT_MAX}
+          placeholder={t('assetTagsHint')}
+          list="storage-tags"
+          onChange={(e) => setText(e.target.value)}
+        />
+      </label>
+      <datalist id="storage-tags">
+        {allTags.map((x) => (
+          <option key={x} value={x} />
+        ))}
+      </datalist>
+      <div className="row tag-list">
+        <button type="submit" className="small" disabled={busy || !add.length}>
+          {t('storageTagAdd')}
+        </button>
+        {tagsOf(files).map((x) => (
+          <button
+            key={x}
+            type="button"
+            className="small secondary"
+            disabled={busy}
+            aria-label={`${t('storageTagRemove')}: ${x}`}
+            title={t('storageTagRemove')}
+            onClick={() => void onChange({ remove: [x] })}
+          >
+            {x} ×
+          </button>
+        ))}
+      </div>
+    </form>
+  );
+}
+
 /** Dateien des Abenteuers: Größe, Verwendung, Name und Schlagworte; Unbenutztes löschen (nur SL). */
 export function StorageDialog({
   adventureId,
@@ -147,9 +206,40 @@ export function StorageDialog({
   const bytes = (list: FileEntry[]) => fileSize(list.reduce((n, f) => n + f.size, 0));
   const selectable = shown.filter((f) => !f.used);
   // Nur Sichtbares: Was Suche oder Schlagwort ausblendet, wird nie mitgelöscht.
-  const selected = selectable.filter((f) => picked.includes(f.id));
-  const allPicked = selectable.length > 0 && selectable.every((f) => picked.includes(f.id));
+  const chosen = shown.filter((f) => picked.includes(f.id));
+  const selected = chosen.filter((f) => !f.used);
+  const allPicked = selectable.length > 0 && selected.length === selectable.length;
+  const allShown = shown.length > 0 && chosen.length === shown.length;
   const allTags = tagsOf(files);
+
+  /** Sichtbares zur Auswahl nehmen oder, wenn schon alles gewählt ist, herausnehmen. */
+  const togglePicked = (list: FileEntry[], all: boolean) => {
+    const visible = list.map((f) => f.id);
+    setPicked((p) =>
+      all ? p.filter((id) => !visible.includes(id)) : [...new Set([...p, ...visible])],
+    );
+  };
+
+  const retag = async (change: { add?: string[]; remove?: string[] }) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api.post<RetagResult>(`/api/adventures/${adventureId}/assets/tags`, {
+        ids: chosen.map((f) => f.id),
+        ...change,
+      });
+      setDone(
+        t('storageRetagged', { n: r.changed }) +
+          (r.full > 0 ? ` ${t('storageTagsFull', { n: r.full })}` : ''),
+      );
+      return true;
+    } catch (e) {
+      setError((e as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const remove = async () => {
     if (!window.confirm(t('storageDeleteConfirm', { n: selected.length, size: bytes(selected) })))
@@ -204,17 +294,20 @@ export function StorageDialog({
                 type="button"
                 className="secondary small"
                 disabled={selectable.length === 0}
-                onClick={() => {
-                  const visible = selectable.map((f) => f.id);
-                  setPicked((p) =>
-                    allPicked
-                      ? p.filter((id) => !visible.includes(id))
-                      : [...new Set([...p, ...visible])],
-                  );
-                }}
+                onClick={() => togglePicked(selectable, allPicked)}
               >
                 {t(allPicked ? 'storagePickNone' : 'storagePickAll')}
               </button>
+              {!onlyUnused && unused.length < files.length && (
+                <button
+                  type="button"
+                  className="secondary small"
+                  disabled={shown.length === 0}
+                  onClick={() => togglePicked(shown, allShown)}
+                >
+                  {t(allShown ? 'storagePickNone' : 'storagePickShown')}
+                </button>
+              )}
               <button
                 type="button"
                 className="danger small"
@@ -224,6 +317,9 @@ export function StorageDialog({
                 {t('storageDelete', { n: selected.length })}
               </button>
             </div>
+            {chosen.length > 0 && (
+              <TagPicked files={chosen} allTags={allTags} busy={busy} onChange={retag} />
+            )}
             {done && (
               <p className="muted" role="status">
                 {done}
@@ -235,9 +331,8 @@ export function StorageDialog({
                   <input
                     type="checkbox"
                     aria-label={`${t('storagePick')}: ${f.name}`}
-                    disabled={f.used}
                     title={f.used ? t('storageUsedHint') : undefined}
-                    checked={!f.used && picked.includes(f.id)}
+                    checked={picked.includes(f.id)}
                     onChange={() =>
                       setPicked((p) =>
                         p.includes(f.id) ? p.filter((x) => x !== f.id) : [...p, f.id],

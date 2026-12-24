@@ -24,6 +24,7 @@ Knopf **Dateien und Speicher** in den Reitern **Szene** (Bilder) und **Musik**, 
 
 - Alle Dateien des Abenteuers, größte zuerst, mit Größe (samt Vorschau und bewegter Fassung).
 - Stift: **Name** und **Schlagworte** ändern (bis zu 10 je Datei, mit Komma getrennt).
+- **Mehrere zugleich:** Dateien ankreuzen (oder suchen und **Alle auswählen**), dann Schlagworte **Hinzufügen** oder ein vorhandenes mit × entfernen. **Löschen** betrifft davon nur Unbenutztes.
 - **unbenutzt** heißt: nirgends eingesetzt, weder auf Karte, Figur, Bogen, Handout, Baustein, Tabelle, Begegnung oder
   Klangbrett noch im Protokoll. Im Zweifel gilt eine Datei als benutzt.
 - **Unbenutzte auswählen**, dann **Löschen**. Der Server prüft vorher noch einmal; inzwischen Benutztes bleibt. Das Löschen

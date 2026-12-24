@@ -7,6 +7,14 @@ const MIN_FRAME_PX = 5;
 
 type Item = Point & { id: string };
 
+interface ClosedFrame {
+  hits(items: readonly Item[]): string[];
+  add: boolean;
+  /** Nur geklickt, und zwar hier. */
+  tap: boolean;
+  at: Point;
+}
+
 /** Auswahlrahmen über der Karte (Umschalt+Ziehen oder Werkzeug „Figuren auswählen“). */
 export class LassoLayer {
   readonly root = new Container();
@@ -46,20 +54,15 @@ export class LassoLayer {
   }
 
   /** Rahmen schließen: `hits` liefert, was mit der Mitte darin liegt (null = kein Rahmen offen). */
-  close(zoom: number): { hits: (items: readonly Item[]) => string[]; add: boolean } | null {
+  close(zoom: number): ClosedFrame | null {
     const f = this.frame;
     this.cancel();
     if (!f) return null;
     const long = Math.max(Math.abs(f.to.x - f.from.x), Math.abs(f.to.y - f.from.y)) * zoom;
+    const tap = long < MIN_FRAME_PX;
     const hits = (items: readonly Item[]) =>
-      long < MIN_FRAME_PX ? [] : insideFrame(items, f.from, f.to).map((x) => x.id);
-    return { hits, add: f.add };
-  }
-
-  /** Rahmen schließen: getroffene Figuren (null = kein Rahmen offen). */
-  up(zoom: number, tokens: readonly Item[]): { ids: string[]; add: boolean } | null {
-    const closed = this.close(zoom);
-    return closed && { ids: closed.hits(tokens), add: closed.add };
+      tap ? [] : insideFrame(items, f.from, f.to).map((x) => x.id);
+    return { hits, add: f.add, tap, at: f.to };
   }
 
   cancel(): void {

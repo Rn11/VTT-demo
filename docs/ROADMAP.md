@@ -954,9 +954,12 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      Shadowdark-Rollen zerfallen nach jeder Zauberprobe und sperren nichts.
      Offen: Rollen fremder Klassenlisten; Rollen für Shadowdark, die schon vorher im Bogen lagen, würfeln weiter ohne Probe; Zauberstäbe
      in Shadowdark.
-214. **[+] Mehreres auf einmal bearbeiten:** Rahmen wählt auch Objekte und Lichter; gemeinsam ziehen, kopieren, sperren, zeigen, löschen, ein
+214. ✓ **[+] Mehreres auf einmal bearbeiten:** Rahmen wählt auch Objekte und Lichter; gemeinsam ziehen, kopieren, sperren, zeigen, löschen, ein
      Schritt im Rückgängig. Kontextmenü auch für Objekte, Lichter und Türen. In der Dateiübersicht Schlagworte für mehrere Dateien zugleich.
      Nach #207 und #210. (Foundry v14 Palette, Roll20 Mehrfachauswahl, offen aus #135, #154, #160) `KA` `BI`
+     Umgesetzt: Führt eine Figur, rastet sie ein, sonst das gegriffene Objekt. Lichter gehen im Menü an und aus, Verstecken und Sperren lassen
+     sie unberührt. Türen reagieren auf den Finger erst beim Loslassen, damit langes Drücken das Menü öffnet.
+     Offen: Türen, Wände, Regionen und Kartennotizen in der Auswahl; gemeinsames Drehen und Skalieren.
 215. **[+] Version 1.3:** Probeabend im selben Raum: Tisch-Bildschirm, echte Würfel, ein fehlender Spieler, eingefügtes Monster; dazu
      kurzer Durchgang der übrigen Systeme. Funde beheben, Änderungsliste, Wiki, Vorschau neu veröffentlichen. Als Letztes. `OB`
 

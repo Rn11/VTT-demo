@@ -48,7 +48,16 @@ test('Dateien umbenennen, verschlagworten und Unbenutztes löschen', async ({
   const dialog = page.getByRole('dialog', { name: 'Dateien und Speicher' });
   const files = dialog.getByTestId('storage-file');
   await expect(files).toHaveCount(2);
-  await expect(files.filter({ hasText: 'IMG_1' }).getByRole('checkbox')).toBeDisabled();
+
+  // Schlagworte für alle zugleich; Benutztes bleibt beim Löschen außen vor.
+  await dialog.getByRole('button', { name: 'Alle auswählen' }).click();
+  await expect(dialog.getByRole('button', { name: 'Löschen (1)' })).toBeEnabled();
+  await dialog.getByLabel('Schlagworte der Auswahl (2)').first().getByRole('combobox').fill('Alt');
+  await dialog.getByRole('button', { name: 'Hinzufügen' }).click();
+  await expect(files.filter({ hasText: 'Alt' })).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Entfernen: Alt' }).click();
+  await expect(files.filter({ hasText: 'Alt' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Auswahl aufheben' }).last().click();
 
   await dialog.getByRole('button', { name: 'Name und Schlagworte: IMG_1' }).click();
   await dialog.getByLabel('Name', { exact: true }).fill('Brief des Barons');

@@ -12,6 +12,10 @@ const WINDOW_COLOR = '#8fd0ea';
 const LOCKED_COLOR = '#c8553d';
 const SELECTED_COLOR = '#ffdd88';
 const HANDLE_RADIUS = 9;
+/** So viel größer als gezeichnet wird der Griff getroffen. */
+export const DOOR_HIT = 1.3;
+/** Radius des Griffs auf der Karte (am Bildschirm nie kleiner als `HANDLE_RADIUS`). */
+export const doorRadius = (scale: number): number => Math.max(HANDLE_RADIUS, HANDLE_RADIUS / scale);
 /** Ein offener Türflügel steht so weit (Bogenmaß) vom Rahmen ab. */
 const SWING = (Math.PI * 75) / 180;
 /** Dauer des Auf- oder Zuschwingens (ms). */
@@ -76,14 +80,17 @@ export class DoorLayer {
   private reduced = false;
   private taken: DoorMode['taken'] = () => false;
 
-  constructor() {
+  /** `tap`: wann ein Druck auf den Griff gilt (Finger erst beim Loslassen, sonst ginge kein langes Drücken). */
+  constructor(
+    private tap: (e: FederatedPointerEvent, click: () => void) => void = (_e, click) => click(),
+  ) {
     this.root.eventMode = 'passive';
   }
 
   sync(scene: Scene, { scale, reduced, editing, selectedId, taken }: DoorMode): void {
     this.taken = taken;
     this.reduced = reduced;
-    const r = Math.max(HANDLE_RADIUS, HANDLE_RADIUS / scale);
+    const r = doorRadius(scale);
     const key = `${scene.id}|${editing}|${selectedId}|${r.toFixed(1)}`;
     if (key === this.key && scene.doors === this.shownDoors) return;
     const sameLayout = key === this.key;
@@ -193,14 +200,14 @@ export class DoorLayer {
     handle.cursor = 'pointer';
     handle.hitArea = {
       contains: (x: number, y: number) =>
-        Math.hypot(x - mx, y - my) <= r * 1.3 && !this.taken(mx, my),
+        Math.hypot(x - mx, y - my) <= r * DOOR_HIT && !this.taken(mx, my),
     };
     handle.on('pointerdown', (e: FederatedPointerEvent) => {
       if (e.button !== 0) return;
       e.stopPropagation();
       if (watching(useGame.getState().me)) return;
       if (editing) useDoorTool.getState().set({ selectedId: selected ? null : d.id });
-      else clickDoor(sceneId, d);
+      else this.tap(e, () => clickDoor(sceneId, d));
     });
     root.addChild(handle);
     return view;

@@ -41,6 +41,7 @@ export * from './tableScreen';
 export * from './pins';
 export * from './loot';
 export * from './tokenGroup';
+export * from './mapGroup';
 export * from './prefabs';
 export * from './props';
 export * from './lights';

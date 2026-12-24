@@ -75,6 +75,7 @@ import { knowledgeMessages } from './knowledge';
 import { pauseMessages } from './pause';
 import { tableScreenMessages } from './tableScreen';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
+import { mapGroupMessages } from './mapGroup';
 import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
 import { ROLL_FIELD_MAX } from './skill-lines';
@@ -269,6 +270,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('token.undoMove'), id }),
   z.object({ type: z.literal('token.delete'), id }),
   ...tokenGroupMessages,
+  ...mapGroupMessages,
   // Reiten, Tragen, Fahrzeuge (siehe carry.ts)
   ...carryMessages,
   /** Schaden (< 0) oder Heilung (> 0) auf mehrere Figuren (Spieler: nur eigene); siehe `applyHpDelta`. */

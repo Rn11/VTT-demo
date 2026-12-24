@@ -30,6 +30,33 @@ export const assetUpdateSchema = z.object({
 });
 export type AssetUpdate = z.input<typeof assetUpdateSchema>;
 
+/** Schlagworte mehrerer Dateien zugleich: hinzufügen und entfernen. */
+export const retagSchema = z.object({
+  ids: z.array(z.string().min(1).max(64)).min(1).max(CLEANUP_MAX),
+  add: z.array(z.string().max(TAG_MAX)).max(TAGS_MAX).default([]).transform(cleanTags),
+  remove: z.array(z.string().max(TAG_MAX)).max(TAGS_MAX).default([]).transform(cleanTags),
+});
+
+export interface RetagResult {
+  changed: number;
+  /** Dateien, bei denen nicht alle neuen Schlagworte Platz fanden. */
+  full: number;
+}
+
+/** Erst entfernen, dann anhängen, was noch passt; vorhandene Schreibweisen bleiben. */
+export function retag(
+  tags: readonly string[],
+  { add, remove }: { add: readonly string[]; remove: readonly string[] },
+): { tags: string[]; full: boolean } {
+  const without = (list: readonly string[], drop: readonly string[]) => {
+    const keys = new Set(drop.map((x) => x.toLowerCase()));
+    return list.filter((x) => !keys.has(x.toLowerCase()));
+  };
+  const kept = without(tags, remove);
+  const wanted = [...kept, ...without(add, kept)];
+  return { tags: cleanTags(wanted), full: wanted.length > TAGS_MAX };
+}
+
 export const cleanupSchema = z.object({
   ids: z.array(z.string().min(1).max(64)).min(1).max(CLEANUP_MAX),
 });

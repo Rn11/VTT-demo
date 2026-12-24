@@ -5,7 +5,7 @@
 <img src="bilder/handy.webp" width="300" alt="Spieltisch am Handy (Spielersicht)">
 
 - Ein Finger: Karte verschieben. Zwei Finger: zoomen (Hinweis „Ein Finger: Karte verschieben · Zwei Finger: zoomen“).
-- **Lange drücken** (halbe Sekunde, Finger still) öffnet auf Karte oder Figur das Menü: **Bearbeiten**, **Vor Spielern verstecken**, **Löschen**, **Kopieren** und **Hier einfügen** (nur Spielleitung), **Zur Auswahl hinzufügen** bzw. **Aus der Auswahl nehmen**, **Signal setzen**. Finger liegen lassen und weiterziehen: Das Menü schließt, der Finger wird zum **Zeigestock**. Mehrere Figuren wählen: erste antippen, jede weitere lange drücken und hinzufügen. Mit der Maus öffnet ein Rechtsklick dasselbe Menü.
+- **Lange drücken** (halbe Sekunde, Finger still) öffnet auf Karte oder Figur das Menü: **Bearbeiten**, **Vor Spielern verstecken**, **Löschen**, **Kopieren** und **Hier einfügen** (nur Spielleitung), **Zur Auswahl hinzufügen** bzw. **Aus der Auswahl nehmen**, **Signal setzen**. Finger liegen lassen und weiterziehen: Das Menü schließt, der Finger wird zum **Zeigestock**. Mehrere Figuren wählen: erste antippen, jede weitere lange drücken und hinzufügen. Mit der Maus öffnet ein Rechtsklick dasselbe Menü. Für die Spielleitung gibt es das Menü auch an Objekten, Lichtern und Türen; kurzes Antippen öffnet eine Tür wie bisher.
 - Zoom (`apps/client/src/lib/pinch.ts`): Der Punkt unter der Fingermitte bleibt stehen. Maßstab zwischen 0,05 und 5.
 - Ton: Knopf **Ton an** per Tipp.
 - Würfel-Anzeige **3D** gilt nur auf diesem Gerät.

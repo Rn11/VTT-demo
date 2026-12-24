@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LONG_PRESS_MS, LongPress, type MapPress } from '../src/components/map/LongPress';
-import { menuActions, menuSelection } from '../src/lib/mapMenu';
+import type { Door } from '@vtt/shared';
+import { menuActions, menuSelection, menuTargets } from '../src/lib/mapMenu';
 
 const at = (pointerType: string, button = 0, x = 100, y = 50) => ({
   pointerType,
@@ -24,7 +25,9 @@ describe('Langes Drücken', () => {
     vi.advanceTimersByTime(LONG_PRESS_MS - 1);
     expect(opened).toEqual([]);
     vi.advanceTimersByTime(1);
-    expect(opened).toEqual([{ x: 100, y: 50, touch: true, tokenId: 'ork', selected: ['wolf'] }]);
+    expect(opened).toEqual([
+      { x: 100, y: 50, touch: true, tokenId: 'ork', selected: ['wolf'], picks: null },
+    ]);
     press.up(0);
     expect(opened).toHaveLength(1);
   });
@@ -75,6 +78,7 @@ describe('Einträge des Kartenmenüs', () => {
     expect(menuActions({ ...base, tokenId: 'a' })).toEqual([
       'edit',
       'hide',
+      'lock',
       'copy',
       'ping',
       'delete',
@@ -112,5 +116,42 @@ describe('Einträge des Kartenmenüs', () => {
     expect(menuSelection(null, ['a', 'b'])).toEqual(['a', 'b']);
     expect(menuSelection('a', ['a', 'b'])).toEqual(['b', 'a']);
     expect(menuSelection('c', ['a', 'b'])).toEqual(['c']);
+  });
+
+  const chest = { kind: 'props', id: 'truhe' } as const;
+  const torch = { kind: 'lights', id: 'fackel' } as const;
+
+  it('Objekt: ändern, kopieren, auswählen; Licht allein kennt kein Verstecken', () => {
+    const acts = menuActions({ ...base, thing: chest, allLocked: true });
+    expect(acts).toEqual(['edit', 'hide', 'unlock', 'copy', 'add', 'ping', 'delete']);
+    const light = menuActions({ ...base, thing: torch, lit: true });
+    expect(light).toEqual(['edit', 'lightOff', 'copy', 'add', 'ping', 'delete']);
+    // In einer gemischten Auswahl gilt beides.
+    const mixed = { props: ['truhe'], lights: ['fackel'] };
+    const group = menuActions({ ...base, thing: torch, picked: mixed, lit: false });
+    expect(group).toEqual(expect.arrayContaining(['hide', 'lock', 'lightOn', 'remove', 'delete']));
+  });
+
+  it('Tür: auf, zu, verschließen; ein festes Fenster nur bearbeiten', () => {
+    const door = { id: 'd', open: false } as Door;
+    const acts = (d: Partial<Door>) => menuActions({ ...base, door: { ...door, ...d } });
+    expect(acts({})).toEqual(['edit', 'doorOpen', 'lock', 'ping', 'delete']);
+    expect(acts({ locked: true })).toContain('unlock');
+    expect(acts({ kind: 'secret' })).toContain('doorReveal');
+    expect(acts({ kind: 'window' })).toEqual(['edit', 'ping', 'delete']);
+    expect(menuActions({ ...base, isGm: false, door })).toEqual(['ping']);
+  });
+
+  it('Gedrücktes in der Auswahl steht für alles darin, sonst nur für sich', () => {
+    const picked = { props: ['truhe'], lights: ['fackel'] };
+    const all = { tokens: ['a'], ...picked };
+    expect(menuTargets(null, chest, ['a'], picked)).toEqual(all);
+    expect(menuTargets('a', null, ['a'], picked)).toEqual(all);
+    expect(menuTargets('b', null, ['a'], picked)).toEqual({ tokens: ['b'], props: [], lights: [] });
+    expect(menuTargets(null, { kind: 'props', id: 'fass' }, ['a'], picked)).toEqual({
+      tokens: [],
+      props: ['fass'],
+      lights: [],
+    });
   });
 });
