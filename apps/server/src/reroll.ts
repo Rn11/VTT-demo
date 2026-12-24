@@ -5,6 +5,7 @@ import {
   checkOutcome,
   clearedBardic,
   clearedRage,
+  clearedSacred,
   damagedTargets,
   fieldNumber,
   holdsLuck,
@@ -239,6 +240,7 @@ export function withoutNewLuck(c: Character, sent: Character['values']): Charact
     ...Object.keys(clearedBardic),
     // Kampfrausch beginnt nur über `feature.use` (Bonusaktion, Nutzung).
     ...Object.keys(clearedRage),
+    ...Object.keys(clearedSacred),
   ];
   return Object.fromEntries(Object.entries(sent).filter(([k, v]) => !v || !own.includes(k)));
 }

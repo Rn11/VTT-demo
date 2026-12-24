@@ -5,7 +5,7 @@ import {
   type ClientMessage,
   type Message,
   type ServerMessage,
-  type SpellLight,
+  type CastLight,
   type Token,
 } from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
@@ -277,7 +277,7 @@ describe('Licht-Zauber', () => {
     c: Client,
     as: string,
     targetId: string,
-    light: SpellLight = 'light',
+    light: CastLight = 'light',
   ): Promise<ServerMessage[]> => {
     const since = c.messages.length;
     c.send({ type: 'spell.light', label: 'Licht', as, light, targetId });

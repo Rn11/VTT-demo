@@ -8,6 +8,7 @@ import {
   localizeEntry,
   mayTakeForm,
   polymorphSpell,
+  raging,
   takeForm,
   wildShapeItem,
   wildShapeSeconds,
@@ -237,6 +238,7 @@ function formCaster(
   const sheet = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
   if (!sheet && !getOne(ctx.db, 'tokens', toToken, id, ctx.advId))
     throw new ActionError('notFound', { what: 'character' });
+  if (raging(sheet)) throw new ActionError('rageSpell', { name: sheet!.name });
   return { id, spell: sheet ? polymorphSpell(sheet.items) : undefined };
 }
 

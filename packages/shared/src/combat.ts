@@ -72,6 +72,8 @@ export interface Combatant {
   surge?: 'ready' | 'used';
   /** Hinterhältiger Angriff in diesem Zug (egal wessen) schon eingesetzt. */
   sneaked?: boolean;
+  /** Tollkühner Angriff (Barbar) bis zum nächsten eigenen Zug. */
+  reckless?: boolean;
   /** Verbrauchte Fähigkeiten mit Aufladung (Name); W6 zu Beginn des eigenen Zugs. Nur SL. */
   recharge?: string[];
   /** Diese Runde genutzte legendäre Aktionen (Kosten). Nur SL. */

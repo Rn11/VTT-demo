@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import {
   CURE_COST,
+  RECKLESS_LEVEL,
+  RECOVERY_POOLS,
   STYLE_KEYS,
   SURGE_LEVEL,
   classLevel,
@@ -19,7 +21,7 @@ import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import {
-  ArcaneRecovery,
+  SlotRecovery,
   CasterFeatures,
   MetamagicSelects,
   canRecoverNow,
@@ -124,12 +126,16 @@ export const hasClassFeatures = (c: Character): boolean =>
   (!c.form && (['barbarian', 'fighter', 'paladin'] as const).some((key) => classLevel(c, key) > 0));
 
 /**
- * Klassenmerkmale im Kampf (D&D 5e): Kampfrausch, Durchatmen, Tatendrang, Handauflegen.
+ * Klassenmerkmale im Kampf (D&D 5e): Kampfrausch, Tollkühner Angriff, Durchatmen, Tatendrang, Handauflegen.
  * Hinterhältiger Angriff und Niederstrecken stehen am Treffer im Protokoll (AttackLog).
  */
 export function ClassFeatures({ c }: { c: Character }) {
   const surged = useGame((s) =>
     s.combat.combatants.some((x) => x.characterId === c.id && !!x.surge),
+  );
+  const fighting = useGame((s) => s.combat.active);
+  const reckless = useGame((s) =>
+    s.combat.combatants.some((x) => x.characterId === c.id && !!x.reckless),
   );
   if (!hasClassFeatures(c)) return null;
   const onUse: Use = (feature, extra) => send({ type: 'feature.use', as: c.id, feature, ...extra });
@@ -156,6 +162,16 @@ export function ClassFeatures({ c }: { c: Character }) {
             onUse={onUse}
           />
         )
+      )}
+      {fighting && !c.form && classLevel(c, 'barbarian') >= RECKLESS_LEVEL && (
+        <FeatureButton
+          feature="reckless"
+          label={`💢 ${t('featureReckless')}`}
+          hint="featureRecklessHint"
+          left={null}
+          used={reckless}
+          onUse={onUse}
+        />
       )}
       {fighter > 0 && (
         <FeatureButton
@@ -220,13 +236,15 @@ function StyleSelect(props: {
 export function SheetClassFeatures({ c, editable }: { c: Character; editable: boolean }) {
   const slots = styleSlots(c);
   const buttons = editable && hasClassFeatures(c);
-  const recovery = editable && canRecoverNow(c);
-  if (!buttons && !slots.length && !recovery && !metaSlots(c)) return null;
+  const recoveries = editable ? RECOVERY_POOLS.filter((pool) => canRecoverNow(c, pool)) : [];
+  if (!buttons && !slots.length && !recoveries.length && !metaSlots(c)) return null;
   return (
     <fieldset data-testid="sheet-class-features">
       <legend>{t('classFeatures')}</legend>
       {buttons && <ClassFeatures c={c} />}
-      {recovery && <ArcaneRecovery key={c.id} c={c} />}
+      {recoveries.map((pool) => (
+        <SlotRecovery key={`${c.id}-${pool}`} c={c} pool={pool} />
+      ))}
       {slots.map((styles, i) => (
         <StyleSelect key={STYLE_KEYS[i]} c={c} slot={i} styles={styles} editable={editable} />
       ))}

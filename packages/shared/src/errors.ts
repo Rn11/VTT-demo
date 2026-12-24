@@ -145,6 +145,18 @@ const TEXTS = {
     'In schwerer Rüstung wirkt der Kampfrausch nicht.',
     'Rage has no effect in heavy armor.',
   ],
+  rageSpell: [
+    'Im Kampfrausch kann {name} nicht zaubern.',
+    "{name} can't cast spells while raging.",
+  ],
+  recklessLate: [
+    'Tollkühn nur vor dem ersten Angriff im Zug.',
+    'Reckless only before your first attack this turn.',
+  ],
+  sacredWeapon: [
+    'Dafür braucht es eine Waffe im Inventar.',
+    'This needs a weapon in the inventory.',
+  ],
   layTarget: ['Handauflegen wirkt hier nicht.', 'Lay on Hands has no effect here.'],
   layPool: ['Im Vorrat sind nur noch {left} TP.', 'Only {left} HP left in the pool.'],
   layTooFar: [

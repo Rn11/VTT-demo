@@ -30,6 +30,7 @@ import {
   type Combat,
   type Combatant,
   type KiAction,
+  type RecoveryPool,
   type Message,
   type SaveCondition,
   type SaveResult,
@@ -47,6 +48,7 @@ import { empower, ownSheet, requirePool } from './metamagic';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { metersBetween } from './reactions';
 import { appliedDamage } from './reroll';
+import { sanctify } from './sacredWeapon';
 import { GM_SERVER, castSpell, npcTargets, rollSaves, type RolledSaves } from './save';
 import { sceneTokens, visibilityContext, visibleEntity, visibleMessage } from './visibility';
 import { owns } from './standIn';
@@ -324,22 +326,29 @@ function convert(ctx: CasterCtx, c: Character, msg: UseMessage): void {
   say(ctx, c, text, toPoints ? 'logSlotToPoints' : 'logPointsToSlot', params);
 }
 
-function recover(ctx: CasterCtx, c: Character, msg: UseMessage): void {
-  if (poolMax(c, 'recovery') <= 0) throw new ActionError('featureMissing');
+const RECOVERY_LOG: Readonly<Record<RecoveryPool, { name: string; key: string }>> = {
+  recovery: { name: 'Arkane Erholung', key: 'logRecovery' },
+  natural: { name: 'Natürliche Erholung', key: 'logRecoveryNatural' },
+};
+
+function recover(ctx: CasterCtx, c: Character, pool: RecoveryPool, msg: UseMessage): void {
+  if (poolMax(c, pool) <= 0) throw new ActionError('featureMissing');
   if (ctx.combat.active && speakerCombatant({ ...ctx, isGm: true }, c.id))
     throw new ActionError('recoveryCombat');
-  if (poolLeft(c, 'recovery') <= 0) throw new ActionError('noUses');
+  if (poolLeft(c, pool) <= 0) throw new ActionError('noUses');
   const levels = msg.slots ?? [];
-  if (!canRecover(c, levels)) throw new ActionError('recoverySlots', { n: recoveryBudget(c) });
+  if (!canRecover(c, levels, pool))
+    throw new ActionError('recoverySlots', { n: recoveryBudget(c, pool) });
   const back = (level: number) => levels.filter((l) => l === level).length;
   const slots = spellSlots(c.values).map((s) => [slotKey(s.level), s.left + back(s.level)]);
   writeSheet(ctx, c, {
-    items: changePool(c, 'recovery', -1, msg.lang),
+    items: changePool(c, pool, -1, msg.lang),
     values: { ...c.values, ...Object.fromEntries(slots) },
   });
   const list = [...levels].sort((a, b) => a - b).join(', ');
-  const text = `${c.name}: Arkane Erholung, Zauberplätze zurück (Grad ${list}).`;
-  say(ctx, c, text, 'logRecovery', { name: c.name, list });
+  const { name, key } = RECOVERY_LOG[pool];
+  const text = `${c.name}: ${name}, Zauberplätze zurück (Grad ${list}).`;
+  say(ctx, c, text, key, { name: c.name, list });
 }
 
 // ---- Einstieg ----
@@ -348,13 +357,16 @@ export function useCaster(ctx: CasterCtx, msg: UseMessage): void {
   const c = ownSheet(ctx, msg.as);
   if (c.form) throw new ActionError('formActive');
   if (c.conditions.some((x) => UNABLE.includes(x))) throw new ActionError('forbidden');
-  if (msg.action === 'recovery') return recover(ctx, c, msg);
+  if (msg.action === 'recovery' || msg.action === 'natural')
+    return recover(ctx, c, msg.action, msg);
   if (ctx.viewer.role !== 'gm' && ctx.combat.active && !onTurn(ctx, ctx.combat, c.id))
     throw new ActionError('featureTurn');
   switch (msg.action) {
     case 'turnUndead':
     case 'turnUnholy':
       return turnAway(ctx, c, msg.action, msg);
+    case 'sacredWeapon':
+      return sanctify(ctx, c, msg.weapon, msg.lang);
     case 'slotToPoints':
     case 'pointsToSlot':
       return convert(ctx, c, msg);

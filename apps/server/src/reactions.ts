@@ -31,6 +31,7 @@ import {
   computeAc,
   hasStyle,
   imposeDisadvantage,
+  raging,
   uncritExpression,
   type Scene,
   type RollResult,
@@ -89,6 +90,8 @@ function reactor(ctx: ReactionCtx, t: Token, spell: ReactionSpell): Character | 
   const sheet = getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId);
   if (!sheet || sheet.templateId !== TEMPLATE) return null;
   if (!prepared(sheet, spell)) return null;
+  // Im Kampfrausch zaubert niemand.
+  if (spell !== 'protection' && raging(sheet)) return null;
   const c = combatantOf(ctx.combat, t);
   if (!c || c.reaction || c.surprised) return null;
   const conditions = [...t.conditions, ...sheet.conditions];

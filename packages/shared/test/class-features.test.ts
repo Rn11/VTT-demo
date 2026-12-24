@@ -7,7 +7,6 @@ import {
   layPool,
   levelFeatureItems,
   rageStarves,
-  rageTerm,
   ragedExpression,
   smiteDice,
   sneakDice,
@@ -16,6 +15,7 @@ import {
   type AttackExtra,
 } from '../src/class-features';
 import { damageDefense } from '../src/damage';
+import { brutalTerm, rageTerm, strengthMelee } from '../src/melee';
 import { rollDice } from '../src/dice';
 import { setSlot, spend } from '../src/economy';
 import { fightingStyles, greatWeaponDice, styleSlots } from '../src/fighting-styles';
@@ -233,5 +233,51 @@ describe('Schutz: nachträglicher Nachteil', () => {
   it('kritischen Schaden zurückrechnen', () => {
     for (const x of ['1d8+3', '2d6r2+3+1d4', '1d6-1'])
       expect(uncritExpression(critExpression(x))).toBe(x);
+  });
+});
+
+describe('Nahkampf der Barbaren und Mönche', () => {
+  it('Brutaler kritischer Treffer: Stufe und Würfel der Waffe', () => {
+    const of = (level: number, damage: string) =>
+      brutalTerm(sheet({ class: `Barbar ${level}` }), damage);
+    expect(of(8, '1d12+4')).toBeNull();
+    expect(of(9, '1d12+4')).toBe('1d12');
+    expect(of(13, '2d6r2+4')).toBe('2d6r2');
+    expect(of(17, '1d8+3+1d4')).toBe('3d8');
+    expect(of(17, '5')).toBeNull();
+  });
+
+  const STAFF = item({ name: 'Kampfstab', roll: '1d6', weapon: 'str' });
+  const monk = (level: number, items: SheetItem[]) =>
+    sheet({ class: `Mönch ${level}`, str: 10, dex: 16, prof: 2 }, items);
+
+  it('Kampfkunst mit Mönchswaffen: Geschick und größerer Würfel', () => {
+    expect(weaponAttack(monk(1, [STAFF]), STAFF)).toMatchObject({
+      attack: 'd20+5',
+      damage: '1d6+3',
+    });
+    expect(weaponAttack(monk(11, [STAFF]), STAFF)!.damage).toBe('1d8+3');
+    const mace = item({ name: 'Morgenkeule', roll: '1d6', weapon: 'str' });
+    const noted = { ...mace, note: 'Einfache Nahkampfwaffe' };
+    expect(weaponAttack(monk(1, [mace]), mace)!.damage).toBe('1d6');
+    expect(weaponAttack(monk(1, [noted]), noted)!.damage).toBe('1d6+3');
+    const big = { ...noted, note: 'Einfache Nahkampfwaffe · zweihändig' };
+    expect(weaponAttack(monk(1, [big]), big)!.damage).toBe('1d6');
+  });
+
+  it('nicht in Rüstung, nicht mit Schild, nicht für andere', () => {
+    for (const name of ['Lederrüstung', 'Schild']) {
+      const c = monk(11, [STAFF, item({ name, equipped: true })]);
+      expect(weaponAttack(c, STAFF)!.damage).toBe('1d6');
+    }
+    const rogue = sheet({ class: 'Schurke 11', str: 10, dex: 16 }, [STAFF]);
+    expect(weaponAttack(rogue, STAFF)!.damage).toBe('1d6');
+  });
+
+  it('Mönchswaffe mit Geschick zählt nicht als Angriff mit Stärke', () => {
+    expect(strengthMelee(monk(1, [STAFF]), STAFF, false)).toBe(false);
+    expect(strengthMelee(sheet({ str: 10, dex: 16 }), STAFF, false)).toBe(true);
+    expect(strengthMelee(sheet({}), STAFF, true)).toBe(false);
+    expect(strengthMelee(sheet({}), null, false)).toBe(false);
   });
 });

@@ -51,6 +51,7 @@ const SPELL_TEXT: Readonly<Record<SpellLight, string>> = {
   continualFlame: 'Dauerhafte Flamme',
   produceFlame: 'Flamme erzeugen',
   fireShield: 'Feuerschild',
+  sacredWeapon: 'Geheiligte Waffe',
 };
 
 /** Protokolltext: Rest `n` Minuten, null = zu Ende. */
@@ -78,6 +79,11 @@ function commitBurn(ctx: StoreCtx, t: Token, burn: TokenBurn | null, light: numb
   writeBurn(ctx, t, burn, light);
   const { burn: _old, ...rest } = t;
   ctx.rooms.broadcastEntity(ctx.advId, 'token', { ...rest, light, ...(burn ? { burn } : {}) });
+}
+
+/** Licht dieser Quelle ohne Meldung löschen. */
+export function dimBurn(ctx: StoreCtx, t: Token, source: BurnSource): void {
+  if (t.burn?.source === source) commitBurn(ctx, t, null, 0);
 }
 
 /** Bogen, aus dem die Figur ihr Licht nimmt: der verknüpfte, sonst der einzige ihres Spielers. */
@@ -226,6 +232,8 @@ export function burnDown(
     // Jede Figur nur bei neuer Minute verteilen; gespeichert wird immer.
     if (burn && burnMinutes(burn) === burnMinutes(t.burn)) writeBurn(ctx, t, burn, t.light);
     else commitBurn(ctx, t, burn, burn ? t.light : 0);
+    // Ihr Ende meldet die Geheiligte Waffe selbst.
+    if (t.burn.source === 'sacredWeapon') continue;
     if (!burn || warn) announce(ctx, t, burn, t.burn.source);
   }
 }

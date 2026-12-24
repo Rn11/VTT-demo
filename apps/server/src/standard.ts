@@ -25,6 +25,8 @@ import {
   type Combatant,
   type Token,
   ragedExpression,
+  raging,
+  spellByLabel,
 } from '@vtt/shared';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError } from './actions';
@@ -233,6 +235,8 @@ function readyUp(
   // Verbrauch und Konzentration aus dem Schnellwurf (nicht vom Client); Grad nur nach oben wählbar.
   const min = q.use?.slot;
   const use = q.use && { ...q.use, ...(min ? { slot: Math.max(min, r.use?.slot ?? min) } : {}) };
+  if (raging(sheet) && (use?.slot || use?.spell || spellByLabel(sheet, r.label)))
+    throw new ActionError('rageSpell', { name: sheet.name });
   const spell = !!use?.slot;
   if (spell)
     spendForRoll(
