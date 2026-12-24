@@ -8,6 +8,7 @@ import { useGame } from './store';
 /**
  * Chat-Eingabe ausführen: Nachricht, Wurf (`/r`), Flüstern … oder Hinweis bei falschem Befehl.
  * `useMode`: Würfe nehmen das gewählte Vorteil/Nachteil mit (Makros).
+ * `big`: Gesprochenes groß mit Porträt zeigen (nur SL, nur mit Sprecher).
  * `whisper` = im Chatfeld gewählter Empfänger, `language` = dort gewählte Sprache. Rückgabe: erledigt (Eingabefeld darf leer werden).
  */
 export function sendChatInput(
@@ -16,6 +17,7 @@ export function sendChatInput(
   whisper = '',
   useMode = false,
   language = '',
+  big = false,
 ): boolean {
   const { players, me, adventure, characters, pushError } = useGame.getState();
   const cmd = parseChatCommand(
@@ -44,5 +46,6 @@ export function sendChatInput(
     to: cmd.to ?? (whisper ? [whisper] : undefined),
     // Wie der Empfänger gilt auch die gewählte Sprache nur für gewöhnlichen Text.
     language: cmd.language ?? (cmd.to ? undefined : language || undefined),
+    ...(big && speaker && me?.role === 'gm' ? { big } : {}),
   });
 }

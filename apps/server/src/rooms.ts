@@ -67,6 +67,7 @@ import {
   type RefFilter,
 } from './refs';
 import { SeatReturns } from './seatReturns';
+import { loadSpeaker, speechFor } from './speech';
 import { stageFor } from './stage';
 import { tableViewFor } from './tableScreen';
 import {
@@ -757,6 +758,17 @@ export class Rooms {
     for (const c of this.connections(adventureId)) {
       const v = visibleMessage(c.viewer, message, refs);
       if (v) this.send(c, { type: 'message', item: v });
+    }
+  }
+
+  /** Sprechblase bzw. Gesprächsbild zu einer Chatzeile, die der Empfänger bekommen hat. */
+  broadcastSpeech(adventureId: string, message: Message, speakerId: string, big: boolean): void {
+    const speaker = loadSpeaker(this.db, adventureId, speakerId);
+    const ctx = this.visibilityContext(adventureId);
+    for (const c of this.connections(adventureId)) {
+      if (!visibleMessage(c.viewer, message)) continue;
+      const speech = speechFor(c.viewer, speaker, ctx, message.id, big);
+      if (speech) this.send(c, { type: 'speech', speech });
     }
   }
 

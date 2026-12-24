@@ -1718,7 +1718,8 @@ function runAction(
     ownerPlayerId: string | null,
     data = '{}',
     items = '[]',
-  ) => {
+    custom = '[]',
+  ): string => {
     const owner = isGm ? ownerPlayerId : playerId;
     requirePlayer(ctx, owner);
     if (!isGm) {
@@ -1731,9 +1732,42 @@ function runAction(
     }
     const id = newId();
     db.prepare(
-      'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, items) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    ).run(id, advId, name, templateId, owner, data, items);
+      'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, items, custom) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run(id, advId, name, templateId, owner, data, items, custom);
     rooms.broadcastEntity(advId, 'character', character(id));
+    return id;
+  };
+  /** Figur zu einem Bogen setzen (Bild, Werte und Licht kommen vom Bogen). */
+  const placeCharacter = (
+    c: Character,
+    sceneId: string,
+    at: { x: number; y: number },
+    hidden = false,
+  ) => {
+    const owner = c.ownerPlayerId
+      ? (db.prepare('SELECT color FROM players WHERE id = ?').get(c.ownerPlayerId) as
+          { color: string } | undefined)
+      : undefined;
+    const id = newId();
+    db.prepare(
+      'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id, knowledge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)',
+    ).run(
+      id,
+      advId,
+      sceneId,
+      c.name,
+      c.portrait ?? null,
+      owner?.color ?? PLACED_TOKEN_COLOR,
+      at.x,
+      at.y,
+      hidden ? 1 : 0,
+      c.ownerPlayerId,
+      c.id,
+      newTokenKnowledge(db, advId, c),
+    );
+    dressToken(db, token(id));
+    carryTorch(conditionCtxOf(ctx), c.id, id);
+    syncTokensFromSheet(c.id, id);
   };
   /** Eingebaute Falle einer Truhe trifft die Figur, die sich daran zu schaffen macht. */
   const springChest: ChestTrapCtx['springChest'] = (sc, pile, t) =>
@@ -1969,29 +2003,7 @@ function runAction(
       }
       if (linkedTokens(db, advId, c.id).some((t) => t.sceneId === s.id))
         throw new ActionError('alreadyPlaced');
-      const owner = c.ownerPlayerId
-        ? (db.prepare('SELECT color FROM players WHERE id = ?').get(c.ownerPlayerId) as
-            { color: string } | undefined)
-        : undefined;
-      const id = newId();
-      db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id, knowledge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?)',
-      ).run(
-        id,
-        advId,
-        s.id,
-        c.name,
-        c.portrait ?? null,
-        owner?.color ?? PLACED_TOKEN_COLOR,
-        x,
-        y,
-        c.ownerPlayerId,
-        c.id,
-        newTokenKnowledge(db, advId, c),
-      );
-      dressToken(db, token(id));
-      carryTorch(conditionCtxOf(ctx), c.id, id);
-      syncTokensFromSheet(c.id, id);
+      placeCharacter(c, s.id, { x, y });
       return;
     }
     case 'token.update': {
@@ -2517,6 +2529,18 @@ function runAction(
       insertCharacter(msg.name, msg.templateId, msg.ownerPlayerId);
       return;
     }
+    case 'npc.create': {
+      if (!knownTemplate(advId, msg.templateId)) throw new ActionError('unknownTemplate');
+      const { place, note } = msg;
+      const spot = place && scene(place.sceneId);
+      const custom = note.value.trim() ? sheetJson([note]) : '[]';
+      const id = insertCharacter(msg.name, msg.templateId, null, '{}', '[]', custom);
+      if (!place || !spot) return;
+      const x = Math.min(Math.max(place.x, 0), spot.mapWidth);
+      const y = Math.min(Math.max(place.y, 0), spot.mapHeight);
+      placeCharacter(character(id), spot.id, { x, y }, place.hidden);
+      return;
+    }
     case 'character.build': {
       // Geführte Erstellung: Server prüft die Wahl und baut den Bogen (Sinne inklusive).
       const rollId =
@@ -2959,7 +2983,8 @@ function runAction(
     case 'chat.send': {
       const text = msg.text.trim();
       if (!text) return;
-      addMessage(ctx, {
+      if (msg.big && !isGm) deny();
+      const said = addMessage(ctx, {
         kind: 'chat',
         text,
         roll: null,
@@ -2974,6 +2999,7 @@ function runAction(
         // Reden dürfen alle am Tisch miteinander; nur NSC der SL sprechen auf ihrer Szene.
         about: isGm ? msg.as : null,
       });
+      if (msg.as) rooms.broadcastSpeech(advId, said, msg.as, msg.big ?? false);
       return;
     }
     case 'dice.roll': {

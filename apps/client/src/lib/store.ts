@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { NO_SPEECH, useSpeechShown, withSpeech, type SpeechState } from './speech';
 import type {
   HistoryState,
   Adventure,
@@ -336,6 +337,8 @@ export interface GameState {
   tableView: TableView;
   /** Verbundene Tisch-Bildschirme (nur SL). */
   tableFrames: TableFrame[];
+  /** Sprechblasen und großes Gesprächsbild (flüchtig). */
+  speech: SpeechState;
   /** Lokal weggeklickte Bühne (deren `n`). */
   stageDismissed: number;
   /** Geteilte Lineale anderer Teilnehmer, nach Absender. */
@@ -356,6 +359,8 @@ export interface GameState {
   pushError(text: string): void;
   markHandoutsSeen(): void;
   /** Bühne nur bei mir schließen. */
+  /** Gesprächsbild schließen (nur dieses, nicht ein inzwischen neues). */
+  endTalk(messageId: string): void;
   dismissStage(): void;
   setTableResult(r: GameState['tableResult']): void;
   setViewScene(id: string | null): void;
@@ -513,6 +518,7 @@ const empty = {
   ping: null as GameState['ping'],
   stage: null as Stage | null,
   stageDismissed: 0,
+  speech: NO_SPEECH,
   tableView: DEFAULT_TABLE_VIEW,
   tableFrames: [] as TableFrame[],
   rulers: {} as Rec<{ sceneId: string; line: RulerLine }>,
@@ -626,6 +632,7 @@ export const useGame = create<GameState>((set, get) => ({
           rulers: {},
           // Bühne ist flüchtig: Server schickt sie nach dem Snapshot erneut, falls offen.
           stage: null,
+          speech: NO_SPEECH,
           unseenHandouts: [...new Set([...prev.unseenHandouts, ...unseen])],
           ...keptSelection(prev, s.tokens),
         });
@@ -763,6 +770,10 @@ export const useGame = create<GameState>((set, get) => ({
       case 'stage':
         set({ stage: msg.stage });
         return;
+      case 'speech':
+        if (useSpeechShown.getState().on)
+          set({ speech: withSpeech(get().speech, msg.speech, get().messages, Date.now()) });
+        return;
       case 'tableView':
         set({ tableView: msg.state });
         return;
@@ -857,6 +868,10 @@ export const useGame = create<GameState>((set, get) => ({
   dismissError: (id) => set({ errors: get().errors.filter((e) => e.id !== id) }),
   pushError: (text) => set({ errors: [...get().errors.slice(-4), { id: ++errorSeq, text }] }),
   markHandoutsSeen: () => set({ unseenHandouts: [] }),
+  endTalk: (messageId) =>
+    set((s) =>
+      s.speech.talk?.messageId === messageId ? { speech: { ...s.speech, talk: null } } : s,
+    ),
   dismissStage: () => set((s) => ({ stageDismissed: s.stage?.n ?? s.stageDismissed })),
   setTableResult: (tableResult) => set({ tableResult }),
   setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null, selectedTokenIds: [] }),

@@ -447,6 +447,14 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('party.rest'), kind: z.enum(['short', 'long']) }),
   /** Figur zum Bogen auf die aktive Szene setzen (Spieler: nur eigene, nicht in den Nebel). */
   z.object({ type: z.literal('character.place'), id, x: coord, y: coord }),
+  /** Ausgewürfelten NSC als Bogen anlegen, auf Wunsch gleich mit Figur (nur Spielleitung). */
+  z.object({
+    type: z.literal('npc.create'),
+    name: shortText.min(1),
+    templateId: z.string().max(40),
+    note: z.object({ label: shortText, value: z.string().max(5000) }),
+    place: z.object({ sceneId: id, x: coord, y: coord, hidden: z.boolean() }).nullable(),
+  }),
 
   // Teilnehmer (nur Spielleiter)
   z.object({
@@ -470,6 +478,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     to: z.array(z.string().min(1).max(64)).max(20).optional(),
     /** Gesprochene Sprache: Nur wer sie laut Bogen kann, bekommt den Text. */
     language: z.string().trim().min(1).max(LANGUAGE_MAX).optional(),
+    /** Groß mit Porträt zeigen statt als Sprechblase (nur Spielleitung). */
+    big: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('dice.roll'),
