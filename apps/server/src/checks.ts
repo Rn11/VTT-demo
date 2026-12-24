@@ -11,7 +11,8 @@ import {
   isAdapted,
   allowsTens,
   applySanity,
-  checkField,
+  checkInfo,
+  hasCheck,
   checkOutcome,
   checkRoll,
   isSanityCheck,
@@ -55,7 +56,7 @@ const notFound = (what: 'character' | 'message'): never => {
 };
 
 /**
- * Anforderung bauen: alle Bögen müssen dieselbe Vorlage mit diesem würfelbaren Feld haben.
+ * Anforderung bauen: alle Bögen müssen dieselbe Vorlage mit diesem würfelbaren Feld (oder dieser Textzeile) haben.
  * Liefert Ergebnis und Feldname (deutsch) für den Protokolltext.
  */
 export function requestCheck(
@@ -66,20 +67,21 @@ export function requestCheck(
     (id) => getOne(ctx.db, 'characters', toCharacter, id, ctx.advId) ?? notFound('character'),
   );
   const templateId = sheets[0]!.templateId;
-  const field = checkField(templateId, req.field);
-  if (!field || sheets.some((c) => c.templateId !== templateId))
+  const field = checkInfo(templateId, req.field);
+  // Zeilen aus „Weitere Fertigkeiten“ muss jeder gewählte Bogen haben.
+  if (!field || sheets.some((c) => c.templateId !== templateId || !hasCheck(c, req.field)))
     throw new ActionError('checkField');
   // Spieler sähen NSC-Ergebnisse nicht: Gruppenergebnis wäre für sie ein anderes.
   if (req.group && sheets.some((c) => !c.ownerPlayerId)) throw new ActionError('checkGroupNpc');
   const sanity = req.sanity;
   if (
     sanity &&
-    (!isSanityCheck(templateId, field.key) ||
+    (!isSanityCheck(templateId, req.field) ||
       !validSanityLoss(sanity.success) ||
       !validSanityLoss(sanity.fail))
   )
     throw new ActionError('sanityLoss');
-  const percent = !!field.under;
+  const { percent } = field;
   const targets = sheets.map((c): CheckTarget => ({
     characterId: c.id,
     name: c.name,
@@ -89,13 +91,13 @@ export function requestCheck(
   }));
   const check: CheckResult = {
     templateId,
-    field: field.key,
+    field: req.field,
     // Prozentwürfe haben keinen SG (Ziel = Wert des Bogens).
     ...(req.dc !== undefined && !percent ? { dc: req.dc } : {}),
     ...(req.dcHidden && req.dc !== undefined && !percent ? { dcHidden: true } : {}),
     ...(req.blind ? { blind: true } : {}),
     ...(req.group ? { group: true } : {}),
-    ...(req.tens && allowsTens(templateId, field.key) ? { tens: req.tens } : {}),
+    ...(req.tens && allowsTens(templateId, req.field) ? { tens: req.tens } : {}),
     ...(sanity ? { sanity: { success: sanity.success, fail: sanity.fail } } : {}),
     ...(sanity && req.stress && templateId === 'deltagreen' ? { stress: req.stress } : {}),
     targets,

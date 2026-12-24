@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import {
-  checkField,
+  checkInfo,
   groupOutcome,
   type AidKind,
   type CheckOutcome,
@@ -53,6 +53,7 @@ function SpellResult({ spell }: { spell: SpellCheck }) {
   return (
     <div className="small" data-testid="spell-result">
       {spell.crit && <div>✨ {t('sdCrit')}</div>}
+      {spell.scroll && <div>📜 {t('scrollGone')}</div>}
       {spell.lost && <div>🔒 {t(spell.lost === 'penance' ? 'sdLostPenance' : 'sdLostRest')}</div>}
       {spell.mishap && (
         <div data-testid="spell-mishap">
@@ -111,8 +112,8 @@ export function CheckLog({ messageId, check, label }: Props) {
   const mayRoll = useGame(
     useShallow((s) => check.targets.filter((x) => canRollCheck(s, x)).map((x) => x.characterId)),
   );
-  const field = checkField(check.templateId, check.field);
-  const percent = !!field?.under;
+  const field = checkInfo(check.templateId, check.field);
+  const percent = !!field?.percent;
   const name = sheetText(field?.label ?? label);
   const group = check.group ? groupOutcome(check.targets) : null;
   const open = check.targets.filter((x) => x.outcome === 'pending').map((x) => x.characterId);
@@ -123,6 +124,8 @@ export function CheckLog({ messageId, check, label }: Props) {
         <strong>
           {check.spell ? (
             <>🔮 {t('sdCastTitle', { name: check.spell.name, tier: check.spell.tier })}</>
+          ) : check.scroll ? (
+            <>📜 {t('scrollReadTitle', check.scroll)}</>
           ) : check.power ? (
             <>🔮 {t('mbPowerTitle', { name: check.power.name })}</>
           ) : check.treat ? (
@@ -184,6 +187,11 @@ export function CheckLog({ messageId, check, label }: Props) {
         ))}
       </ul>
       {check.spell && <SpellResult spell={check.spell} />}
+      {check.scroll && (
+        <div className="small" data-testid="scroll-result">
+          {t(check.targets[0]?.outcome === 'success' ? 'scrollReady' : 'scrollGone')}
+        </div>
+      )}
       {check.power && <PowerResult power={check.power} />}
       {group && (
         <div className="small" data-testid="check-group">

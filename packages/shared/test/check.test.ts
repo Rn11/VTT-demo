@@ -5,7 +5,10 @@ import {
   checkOutcome,
   checkRoll,
   groupOutcome,
+  checkInfo,
+  hasCheck,
   isPercentCheck,
+  sharedSkillLines,
   type CheckTarget,
 } from '../src';
 
@@ -78,5 +81,21 @@ describe('Proben anfordern', () => {
     });
     expect(groupOutcome([t('success'), t('fail'), t('fail')]).success).toBe(false);
     expect(groupOutcome([t('success'), t('pending')]).success).toBeNull();
+  });
+
+  it('Zeilen aus „Weitere Fertigkeiten“ sind Prozentproben, nur wo es sie gibt', () => {
+    const c = (otherSkills: string, templateId = 'coc7') => ({
+      templateId,
+      values: { otherSkills },
+    });
+    expect(checkInfo('coc7', 'line:Latein')).toEqual({ label: 'Latein', percent: true });
+    expect(checkInfo('dnd5e', 'line:Latein')).toBeNull();
+    expect(hasCheck(c('Latein 40 %'), 'line:Latein')).toBe(true);
+    expect(hasCheck(c('Reiten 40 %'), 'line:Latein')).toBe(false);
+    expect(hasCheck(c('Latein 40 %', 'dnd5e'), 'line:Latein')).toBe(false);
+    expect(sharedSkillLines([c('Reiten 5 %\nLatein 40 %'), c('Latein 10 %')])).toEqual([
+      { key: 'line:Latein', name: 'Latein' },
+      { key: 'line:Reiten', name: 'Reiten' },
+    ]);
   });
 });

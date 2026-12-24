@@ -15,6 +15,7 @@ import {
   lightForSpell,
   localizeEntry,
   needsAttunement,
+  scrollCheck,
   summonForSpell,
   type Character,
   type ItemSpell,
@@ -22,8 +23,10 @@ import {
 } from '@vtt/shared';
 import { useAllowed } from '../lib/rights';
 import { send } from '../lib/socket';
+import { readScroll } from '../lib/spellCheck';
 import { chargeText, slotLabel } from '../lib/uses';
 import { lang, t } from '../i18n';
+import { RollButtons } from './RollButtons';
 import { QuickRollButtons } from './QuickRollButtons';
 import { SheetArea } from './SheetArea';
 import { SheetBuff } from './SheetBuff';
@@ -80,11 +83,33 @@ function SpellRow({ c, it, s, editable }: Props & { s: ItemSpell }) {
     lightForSpell(entry.name, c.templateId) ||
     areaForSpell(entry.name) ||
     summonForSpell(entry.name);
+  const pending = scrollCheck(c, it);
+  if (pending)
+    return (
+      <div className="item-spell" data-testid={`item-spell-${s.name}`}>
+        <div className="row wrap small">
+          <b title={spellText(s)}>{s.name}</b>
+          <span className="weapon-stats" title={t('scrollReadHint', { dc: pending.dc })}>
+            📜 {germanExpression(pending.expression)} · {t('checkDc', { dc: pending.dc })}
+          </span>
+          {editable && mayRoll && it.qty > 0 && (
+            <RollButtons
+              label={t('scrollReadButton')}
+              testId="scroll-read"
+              onRoll={(advantage) =>
+                readScroll(c.id, { item: it.name, spell: s.name }, { advantage })
+              }
+            />
+          )}
+        </div>
+      </div>
+    );
   const plain = !s.save && !rolls.length && !special;
   return (
     <div className="item-spell" data-testid={`item-spell-${s.name}`}>
       <div className="row wrap small">
         <b title={spellText(s)}>{s.name}</b>
+        {it.read && <span className="outcome success">{t('scrollReady')}</span>}
         {casts.length > 1 ? (
           <select
             className="slot-pick small"

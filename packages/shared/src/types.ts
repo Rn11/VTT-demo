@@ -397,6 +397,8 @@ export interface SheetItem {
   alwaysPrepared?: boolean;
   /** Shadowdark: Zauberprobe misslungen, Zauber weg bis zur langen Rast bzw. Buße. */
   lost?: LostSpell;
+  /** Schriftrolle zu hohen Grades: Probe gelungen, ein Stück lässt sich wirken (scrolls.ts). */
+  read?: boolean;
   /** Unerkannt: Was hier steht, ist der Deckname (unidentified.ts). */
   secret?: ItemSecret;
   /** Zauber im Gegenstand (Stab, Schriftrolle), jeder mit eigenem Knopf (item-spells.ts). */
@@ -475,6 +477,8 @@ export interface QuickRoll {
   power?: true;
   /** Shadowdark: Der Knopf wirkt den Zauber per Zauberprobe gegen diesen SG. */
   spellDc?: number;
+  /** Schriftrolle zu hohen Grades (Gegenstand): Der Knopf würfelt erst die Probe zum Lesen. */
+  scroll?: { item: string; spell: string };
   /** Aktionsökonomie im Kampf (D&D 5e): Angriff, Aktion, Bonusaktion, Reaktion. */
   cost?: ActionCost;
 }

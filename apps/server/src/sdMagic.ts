@@ -5,6 +5,10 @@ import {
   critExpression,
   findSdSpell,
   isHealing,
+  isSdScroll,
+  sdScrollEntry,
+  spellBaseName,
+  spendScroll,
   lightForSpell,
   mageArmorSpell,
   markSpell,
@@ -59,6 +63,8 @@ export interface CastCtx extends Omit<ConditionCtx, 'post'> {
 /** Was ein Wiederwurf der Zauberprobe braucht (nur Server, siehe reroll.ts). */
 export interface CastNote {
   item: string;
+  /** Aus einer Schriftrolle, die schon zerfallen ist. */
+  scroll?: true;
   as: string;
   targetId?: string;
   /** Heilender Zauber: wen er bei Erfolg heilt. */
@@ -69,7 +75,7 @@ export interface CastNote {
 
 type CheckMessage = Extract<ClientMessage, { type: 'spell.check' }>;
 
-function sheetOf(ctx: CastCtx, as: string): Character {
+export function sheetOf(ctx: Pick<CastCtx, 'db' | 'advId'>, as: string): Character {
   const id = getOne(ctx.db, 'tokens', toToken, as, ctx.advId)?.characterId ?? as;
   const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
   if (!c) throw new ActionError('notFound', { what: 'character' });
@@ -97,6 +103,14 @@ interface Settled {
   apply: (messageId: string) => void;
 }
 
+/** Eine Rolle zerfällt, sperrt aber nichts am Bogen; auch Buße verlangt sie nicht. */
+function scrollResult({ lost: _lost, ...result }: SpellCheck): SpellCheck {
+  return { ...result, scroll: true };
+}
+
+const isArcaneSkin = (c: Character, it: SheetItem): boolean =>
+  mageArmorSpell({ ...c, items: [{ ...it, name: spellBaseName(it.name) }] }) !== null;
+
 /** Wurf auswerten und den Zauber am Bogen sperren bzw. freigeben. */
 function settle(
   ctx: CastCtx,
@@ -107,9 +121,17 @@ function settle(
   hidden: boolean,
 ): Settled {
   const shine = planShine(ctx, c, it, note);
-  const { ok, result } = resolveSpellCheck(c, { name: it.name, tier: it.level! }, roll, ctx.rng);
-  const items = c.items.map((x) => (x === it ? markSpell(x, result.lost) : x));
-  const skin = ok && mageArmorSpell(c)?.name === it.name;
+  const { ok, result: judged } = resolveSpellCheck(
+    c,
+    { name: it.name, tier: it.level! },
+    roll,
+    ctx.rng,
+  );
+  const result = note.scroll ? scrollResult(judged) : judged;
+  const items = note.scroll
+    ? c.items
+    : c.items.map((x) => (x === it ? markSpell(x, result.lost) : x));
+  const skin = ok && isArcaneSkin(c, it);
   const marked = skin ? { ...c.values, [MAGE_ARMOR_KEY]: true } : c.values;
   const auto = skin && marked['acAuto'] !== false;
   const values = auto
@@ -165,12 +187,17 @@ export function healNote(
 export function castSpellCheck(ctx: CastCtx, msg: CheckMessage): void {
   const characterName = ctx.speaker(msg.as);
   const c = sheetOf(ctx, msg.as);
-  const it = findSdSpell(c, msg.item);
+  const own = findSdSpell(c, msg.item);
+  const scroll = own
+    ? null
+    : c.items.find((x) => x.name === msg.item && x.qty > 0 && isSdScroll(c, x));
+  const it = own ?? (scroll && sdScrollEntry(scroll));
   if (!it) throw new ActionError('notFound', { what: 'spell' });
   if (it.lost) throw new ActionError('spellLost', { name: it.name });
   const payAction = ctx.planAction(msg.as);
   const note: CastNote = {
-    item: it.name,
+    item: msg.item,
+    ...(scroll ? { scroll: true } : {}),
     as: msg.as,
     ...(msg.targetId ? { targetId: msg.targetId } : {}),
     ...healNote(ctx, msg, it),
@@ -179,7 +206,11 @@ export function castSpellCheck(ctx: CastCtx, msg: CheckMessage): void {
   const mode: Advantage = msg.advantage ?? 'normal';
   const roll = throwDice(ctx.hand, sdCastExpression(c, mode), ctx.rng);
   const hidden = Boolean(msg.hidden);
-  const { outcome, spell, apply } = settle(ctx, c, it, note, roll, hidden);
+  // Die Rolle zerfällt so oder so.
+  const reader = scroll
+    ? { ...c, items: c.items.map((x) => (x === scroll ? spendScroll(x) : x)) }
+    : c;
+  const { outcome, spell, apply } = settle(ctx, reader, it, note, roll, hidden);
   const check: CheckResult = {
     templateId: c.templateId,
     field: CAST_BONUS_KEY,
@@ -220,7 +251,9 @@ export function recast(
   roll: RollResult,
 ): Settled {
   const c = getOne(ctx.db, 'characters', toCharacter, characterId, ctx.advId);
-  const it = c?.items.find((x) => x.name === note.item && x.lost && (x.level ?? 0) >= 1);
+  const it = note.scroll
+    ? c?.items.filter((x) => x.name === note.item && isSdScroll(c, x)).map(sdScrollEntry)[0]
+    : c?.items.find((x) => x.name === note.item && x.lost && (x.level ?? 0) >= 1);
   // Seither gerastet, von Hand freigegeben oder gelöscht: nichts mehr zu retten.
   if (!c || !it) throw new ActionError('rerollGone');
   return settle(ctx, c, it, note, roll, note.hidden === true);

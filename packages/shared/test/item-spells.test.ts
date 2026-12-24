@@ -188,10 +188,11 @@ describe('Schriftrollen', () => {
     expect(areaForSpell(itemSpellLabel(it_, it_.spells![0]!))).not.toBeNull();
   });
 
-  it('sind in Shadowdark einfache Verbrauchsgüter', () => {
+  it('tragen in Shadowdark den Zauber für die Zauberprobe', () => {
     const e = BUILTIN_ENTRIES.find((x) => x.kind === 'spell' && x.system === 'shadowdark')!;
     const s = spellScroll(e)!;
     expect(s).toMatchObject({ kind: 'item', name: `Schriftrolle: ${e.name}` });
-    expect(s.spells).toBeUndefined();
+    expect(s.roll).toBe('');
+    expect(s.spells).toMatchObject([{ name: e.name, level: e.level }]);
   });
 });

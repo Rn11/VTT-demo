@@ -6,17 +6,19 @@ import {
   SANITY_LOSS_MAX_LENGTH,
   allowsTens,
   checkField,
+  checkInfo,
+  hasCheck,
+  sharedSkillLines,
   getTemplate,
   isSanityCheck,
   macroLabel,
   validSanityLoss,
   STRESS_KINDS,
-  type Character,
   type Macro,
   type StressKind,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
-import { checkSheets, requestCheck } from '../lib/check';
+import { checkSheets, requestCheck, usualTargets } from '../lib/check';
 import { macroDragProps } from '../lib/macroDrag';
 import { sheetText, t } from '../i18n';
 import { TensSelect } from './PercentRoll';
@@ -38,13 +40,17 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
   const firstField = DEFAULT_FIELD[templateId] ?? sections[0]?.fields[0]?.key ?? '';
   const [chosenField, setField] = useState(firstField);
   // Feld einer eigenen Vorlage inzwischen gelöscht oder ohne Wurf: erstes nehmen.
-  const field = checkField(templateId, chosenField) ? chosenField : firstField;
-  const candidates = sheets.filter((c) => c.templateId === templateId);
+  const ofTemplate = sheets.filter((c) => c.templateId === templateId);
+  const lines = sharedSkillLines(ofTemplate);
+  const known = checkField(templateId, chosenField) || lines.some((x) => x.key === chosenField);
+  const field = known ? chosenField : firstField;
+  // Textzeilen („Latein 40 %“) hat nicht jeder Bogen.
+  const candidates = ofTemplate.filter((c) => hasCheck(c, field));
   // Standard: alle Spielercharaktere (Begleiter und heute Abwesende nicht).
   const players = useGame((s) => s.players);
-  const isUsual = (c: Character) =>
-    !!c.ownerPlayerId && !c.companionOf && !sheetSitsOut({ players }, c);
-  const [picked, setPicked] = useState<string[]>(() => candidates.filter(isUsual).map((c) => c.id));
+  const [picked, setPicked] = useState<string[]>(() =>
+    usualTargets({ players }, ofTemplate, field).map((c) => c.id),
+  );
   const [dc, setDc] = useState('');
   const [dcHidden, setDcHidden] = useState(false);
   const [blind, setBlind] = useState(false);
@@ -56,7 +62,7 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
 
   if (templates.length === 0) return <p className="small muted">{t('checkNoSheets')}</p>;
 
-  const percent = !!checkField(templateId, field)?.under;
+  const percent = !!checkInfo(templateId, field)?.percent;
   const sanity = isSanityCheck(templateId, field);
   const lossValid = validSanityLoss(lossOk) && validSanityLoss(lossFail);
   const chosen = picked.filter((id) => candidates.some((c) => c.id === id));
@@ -70,14 +76,14 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
   const switchTemplate = (id: string) => {
     setTemplateId(id);
     const next = sheets.filter((c) => c.templateId === id);
-    setField(
+    const start =
       DEFAULT_FIELD[id] ??
-        getTemplate(id)
-          .sections.flatMap((s) => s.fields)
-          .find((f) => f.roll)?.key ??
-        '',
-    );
-    setPicked(next.filter(isUsual).map((c) => c.id));
+      getTemplate(id)
+        .sections.flatMap((s) => s.fields)
+        .find((f) => f.roll)?.key ??
+      '';
+    setField(start);
+    setPicked(usualTargets({ players }, next, start).map((c) => c.id));
   };
   const toggle = (id: string) =>
     setPicked((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
@@ -102,9 +108,9 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
   const asMacro = (): Macro | null => {
     if (!ready) return null;
     const { characterIds, ...rest } = request;
-    const usual = candidates.filter(isUsual);
+    const usual = usualTargets({ players }, ofTemplate, field);
     const everyone = usual.length === chosen.length && usual.every((c) => chosen.includes(c.id));
-    const name = sheetText(checkField(templateId, field)?.label ?? field);
+    const name = sheetText(checkInfo(templateId, field)?.label ?? field);
     return {
       kind: 'request',
       label: macroLabel(dcValue === undefined ? name : `${name} ${dcValue}`),
@@ -145,6 +151,15 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
               ))}
             </optgroup>
           ))}
+          {lines.length > 0 && (
+            <optgroup label={t('checkSkillLines')}>
+              {lines.map((x) => (
+                <option key={x.key} value={x.key}>
+                  {x.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
         {!percent && (
           <input

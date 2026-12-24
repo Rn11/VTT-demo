@@ -3,6 +3,7 @@ import { STRESS_KINDS } from './adapt';
 import { CHECK_MAX_DC, CHECK_MAX_TARGETS } from './check';
 import { tensSchema } from './percent';
 import { SANITY_LOSS_MAX_LENGTH } from './sanity';
+import { ROLL_FIELD_MAX } from './skill-lines';
 
 /**
  * Makroleiste (Foundry Hotbar, Roll20 Macro Bar): zehn Plätze je Person und Abenteuer
@@ -20,7 +21,8 @@ const QUICK_LABEL_MAX = 120;
 
 const id = z.string().min(1).max(64);
 const label = z.string().trim().min(1).max(MACRO_LABEL_MAX);
-const fieldKey = z.string().trim().min(1).max(40);
+/** Bogenfeld oder Zeile aus „Weitere Fertigkeiten“. */
+const fieldKey = z.string().trim().min(1).max(ROLL_FIELD_MAX);
 const loss = z.string().trim().min(1).max(SANITY_LOSS_MAX_LENGTH);
 
 export const macroSchema = z.discriminatedUnion('kind', [

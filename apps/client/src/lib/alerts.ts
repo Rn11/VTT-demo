@@ -1,4 +1,4 @@
-import { checkField, combatTurnKey } from '@vtt/shared';
+import { checkInfo, combatTurnKey } from '@vtt/shared';
 import { sheetText, t } from '../i18n';
 import { canRollCheck } from './check';
 import { defending } from './percentAttack';
@@ -48,7 +48,7 @@ const rollAlert = (messageId: string, text: string): Alert => ({
 function rollAlerts(s: GameState): Alert[] {
   return s.messages.flatMap((m): Alert[] => {
     if (m.check?.targets.some((x) => canRollCheck(s, x))) {
-      const label = checkField(m.check.templateId, m.check.field)?.label ?? m.text;
+      const label = checkInfo(m.check.templateId, m.check.field)?.label ?? m.text;
       return [rollAlert(m.id, t('alertCheck', { name: sheetText(label) }))];
     }
     if (defending(s, m)) return [rollAlert(m.id, t('alertDefend', { name: m.text }))];

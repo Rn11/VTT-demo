@@ -127,6 +127,8 @@ Die SL fordert über **🎯 Probe anfordern** (über dem Würfelbereich im Proto
 
 - **Probe** = jedes Feld des Bogens mit Würfelknopf (Fertigkeit, Attribut, Rettungswurf; CoC/Delta Green: Prozentwert).
   Alle gewählten Bögen brauchen dieselbe Vorlage; bei mehreren Vorlagen erscheint eine Auswahl.
+- **Weitere Fertigkeiten** (CoC/Delta Green): Zeilen wie `Latein 40 %` stehen am Ende der Auswahl. Gefragt werden nur
+  Charaktere mit dieser Zeile.
 - **SG** (nur W20-Systeme, optional). **SG geheim**: Spieler sehen Erfolg/Misserfolg, aber nicht den SG.
 - **Verdeckt**: Spieler würfeln, sehen aber weder Wurf noch Ergebnis (nur „gewürfelt“). Die SL sieht alles.
 - **Gruppenprobe**: bestanden, wenn mindestens die Hälfte Erfolg hat (D&D 5e).

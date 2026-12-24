@@ -84,6 +84,7 @@ import { bondMessages } from './bonds';
 import { aidMessages } from './aid';
 import { STRESS_KINDS } from './adapt';
 import { sdMessages } from './sd-magic';
+import { scrollMessages } from './scrolls';
 import { bardicMessages } from './bardic';
 import { classFeatureMessages } from './class-features';
 import { casterMessages } from './caster-features';
@@ -648,7 +649,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   /** SL fordert eine Probe von Charakteren an (Feld des Bogens, optional SG). */
   z.object({
     type: z.literal('check.request'),
-    field: z.string().trim().min(1).max(40),
+    /** Bogenfeld oder Zeile aus „Weitere Fertigkeiten“ (`line:<Name>`). */
+    field: z.string().trim().min(1).max(ROLL_FIELD_MAX),
     characterIds: z.array(id).min(1).max(CHECK_MAX_TARGETS),
     dc: z.number().int().min(1).max(CHECK_MAX_DC).optional(),
     dcHidden: z.boolean().optional(),
@@ -714,6 +716,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   /** Todesrettungswurf eines Charakters bei 0 TP (Spieler: nur eigener Bogen). */
   z.object({ type: z.literal('death.save'), as: id, ...handShape }),
   ...sdMessages,
+  ...scrollMessages,
   ...mbMessages,
 
   // Musik und Geräusche (nur Spielleiter). `sceneId`: nur die abgetrennte Teilgruppe dort
@@ -884,6 +887,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'spell.light',
   'spell.use',
   'spell.check',
+  'scroll.read',
   'area.cast',
   'area.remove',
   'area.move',

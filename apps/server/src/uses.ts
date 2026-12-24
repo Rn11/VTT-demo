@@ -1,5 +1,7 @@
 import {
   ABSENT,
+  findScroll,
+  scrollCheck,
   PrepareError,
   canPrepare,
   isReady,
@@ -81,6 +83,9 @@ export function planUse(
   const named = c.items.filter((it) => it.name === use.item);
   if (named.length > 0 && !named.some((it) => isReady(c, it)))
     throw new ActionError('spellNotPrepared');
+  // Zu hoher Grad: erst die Probe (scroll.ts), dann wirkt die Rolle.
+  const scroll = use.spell === undefined ? null : findScroll(c, use.item, use.spell);
+  if (scroll && scrollCheck(c, scroll)) throw new ActionError('scrollCheck');
   try {
     const spent = spendUse(c, use);
     return () => {

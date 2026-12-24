@@ -10,6 +10,7 @@ import { openPreparation } from './prepare';
 import { MAGE_ARMOR_KEY, computeAc } from './armor';
 import { DEATH_TIMER_KEY } from './sd-dying';
 import { restSpell } from './sd-magic';
+import { forgetRead } from './scrolls';
 import { RAGE_KEY, clearedRage } from './rage';
 import { SACRED_KEY, clearedSacred } from './sacred-weapon';
 import { hungerDays, restsHungry } from './hunger';
@@ -174,15 +175,17 @@ function pactRefill(values: Values): Values {
 export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; values: Values } {
   if (kind === 'long' && c.templateId === 'shadowdark' && restsHungry(c))
     return { items: c.items, values: c.values };
-  const items = c.items.map((it) =>
-    it.usesMax !== null &&
-    it.uses !== it.usesMax &&
-    !dawnRecharge(it) &&
-    !mbGiftRule(c, it).consumable &&
-    (kind === 'long' || refreshesOnShortRest(it) || bardicOnShortRest(c, it))
-      ? { ...it, uses: it.usesMax }
-      : it,
-  );
+  const items = c.items
+    .map(forgetRead)
+    .map((it) =>
+      it.usesMax !== null &&
+      it.uses !== it.usesMax &&
+      !dawnRecharge(it) &&
+      !mbGiftRule(c, it).consumable &&
+      (kind === 'long' || refreshesOnShortRest(it) || bardicOnShortRest(c, it))
+        ? { ...it, uses: it.usesMax }
+        : it,
+    );
   const dnd = HIT_DICE_TEMPLATES.has(c.templateId);
   // Ein gehaltener Inspirationswürfel hält nur 10 Minuten, Kampfrausch und Geheiligte Waffe eine.
   const faded = {

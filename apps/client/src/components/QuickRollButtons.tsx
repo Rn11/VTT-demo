@@ -17,7 +17,7 @@ import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { rollPercentAttack } from '../lib/percentAttack';
 import { mbAttackHint, rollMbAttack } from '../lib/mbAttack';
 import { healHint, rollHeal } from '../lib/heal';
-import { castSpellCheck } from '../lib/spellCheck';
+import { castSpellCheck, readScroll } from '../lib/spellCheck';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
 import { chargeText, slotLabel } from '../lib/uses';
 import { damageOf, followsAttack } from '../lib/quickPairs';
@@ -186,11 +186,18 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
           title={
             q.usable === false
               ? t(q.power ? 'mbPowerBlocked' : 'sdLostHint')
-              : t(q.power ? 'mbPowerCast' : 'sdCastHint', { dc: q.spellDc })
+              : t(q.power ? 'mbPowerCast' : q.scroll ? 'scrollReadHint' : 'sdCastHint', {
+                  dc: q.spellDc,
+                })
           }
-          onClick={() => castSpellCheck(speaker, q.label, { hidden })}
+          onClick={() =>
+            q.scroll
+              ? readScroll(speaker, q.scroll, { hidden })
+              : castSpellCheck(speaker, q.label, { hidden })
+          }
         >
-          <Icon name="dice" /> {q.label} 🔮{q.concentration && ' ◎'}
+          <Icon name="dice" /> {q.label} {q.scroll ? '📜' : '🔮'}
+          {q.concentration && ' ◎'}
         </button>
       );
     if (q.mb && speaker)

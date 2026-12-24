@@ -86,9 +86,9 @@ export function itemRollList(stats: ItemStats | undefined): string[] {
 
 /**
  * Bogen zum Auslösen eines bereitgehaltenen Zaubers: Die letzte Schriftrolle ist schon bezahlt und
- * fehlte sonst in den Schnellwürfen.
+ * fehlte sonst in den Schnellwürfen, eine zu hohen Grades verlangte noch einmal die Probe.
  */
 export const withSpentScrolls = <C extends { items: SheetItem[] }>(c: C): C => ({
   ...c,
-  items: c.items.map((it) => (it.spells && it.qty <= 0 ? { ...it, qty: 1 } : it)),
+  items: c.items.map((it) => (it.spells ? { ...it, qty: Math.max(1, it.qty), read: true } : it)),
 });

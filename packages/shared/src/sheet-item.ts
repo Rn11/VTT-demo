@@ -25,6 +25,7 @@ const CARRIER_FIELDS = {
   prepared: true,
   alwaysPrepared: true,
   lost: true,
+  read: true,
 } as const;
 
 const openItemSchema = z.object({
@@ -58,6 +59,7 @@ const openItemSchema = z.object({
   prepared: z.boolean().optional(),
   alwaysPrepared: z.boolean().optional(),
   lost: lostSpellSchema.optional(),
+  read: z.boolean().optional(),
   spells: itemSpellsSchema.optional(),
 });
 
@@ -101,6 +103,7 @@ export function itemStats(it: SheetItem): ItemStats {
     prepared: _prepared,
     alwaysPrepared: _always,
     lost: _lost,
+    read: _read,
     ...stats
   } = it;
   return Object.fromEntries(

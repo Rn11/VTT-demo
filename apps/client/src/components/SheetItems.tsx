@@ -16,6 +16,7 @@ import {
   SPELL_LEVEL_MAX,
   canUse,
   catalogItem,
+  isSdScroll,
   isSdSpell,
   markSpell,
   germanExpression,
@@ -389,7 +390,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               onChange={(spells) => patchSpells(index, spells)}
             />
           )}
-          {isSdSpell(c, it) ? (
+          {isSdSpell(c, it) || isSdScroll(c, it) ? (
             <SheetCast
               c={c}
               it={it}

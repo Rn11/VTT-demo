@@ -58,7 +58,7 @@ async function setup(items: SheetItem[]) {
     { type: 'token.update', id: token, characterId: ada.id },
     (m) => m.type === 'upsert' && m.kind === 'token' && m.item.characterId === ada.id,
   );
-  const values = { int: 16, prof: 3, hp: 20, hpMax: 20 };
+  const values = { class: 'Magier 5', int: 16, prof: 3, hp: 20, hpMax: 20 };
   await a.act({ type: 'character.update', id: ada.id, items }, (m) => !!charOf(m)?.items.length);
   await g.act(
     { type: 'character.update', id: ada.id, values },
