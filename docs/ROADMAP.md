@@ -1103,10 +1103,14 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Bewegung, Vorteil oder Nachteil, Schaden oder Heilung je Runde, dazu ein Symbol an der Figur. Als Vorlage je Abenteuer speicherbar, auch
      außerhalb des Kampfs. Läuft über dieselbe Rechnung wie „Segnen“; in den anderen Systemen gelten nur Felder, die es dort gibt. Verdeckte
      Effekte bleiben bei der SL. Bisher: Name und Runden. (Foundry Active Effects, Wunschlisten: Hausregeln ohne Programmieren) `KF` `AN` `BO`
-228. **[+] Eigenes Material in jedem Abenteuer:** Eigene Kompendium-Einträge aus den anderen Abenteuern derselben SL übernehmen (wie bei
+228. ✓ **[+] Eigenes Material in jedem Abenteuer:** Eigene Kompendium-Einträge aus den anderen Abenteuern derselben SL übernehmen (wie bei
      den Bausteinen), einzeln oder alle, samt Bild; als Datei sichern und einlesen. Gleichnamige fragen: behalten, ersetzen, beide. Dazu
      Zauber und Gegenstände aus Text einfügen, wie seit #208 bei Monstern. Keine geschützten Texte in Code oder Tests. Mit
      `security-reviewer`. (Foundry-Kompendien, Roll20) `KO` `BI`
+     Umgesetzt: „Eigenes Material“ im Kompendium (`server/material.ts`, `CompendiumMaterial.tsx`), Dateien holt `bringFiles.ts` für Bausteine
+     und Einträge gleich. Gleichnamig heißt gleiche Art, gleiches System, gleicher Name; Gleiches wird übersprungen. Ersetzen behält die ID.
+     Text: `shared/src/entrytext/` für Zauber (D&D 5e, Shadowdark) und magische Gegenstände (D&D 5e).
+     Offen: Zauber eines Stabs aus dem Text, Gegenstände für Shadowdark, einzelne Einträge als Datei.
 229. ✓ **[+] Passwort ändern und zurücksetzen:** Auf der Übersicht das eigene Passwort ändern (altes nötig) und alle anderen Geräte abmelden.
      Vergessen: ein Befehl auf dem Server setzt es neu, auch in Docker; nichts davon über das Netz. Anleitung in Wiki „Fehlersuche“, wo
      bisher steht, dass es nicht geht. Mit `security-reviewer`. (Durchsicht Wiki) `OB`

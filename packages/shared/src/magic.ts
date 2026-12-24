@@ -218,7 +218,7 @@ const SPELL_DC = /zauber-sg|spell save dc/i;
 export function magicFromText(meta: string, text: string): MagicProps | null {
   const m: MagicProps = {};
   if (/einstimmung|attunement/i.test(meta)) m.attune = true;
-  for (const plus of text.matchAll(/\+([1-3])\s+(?:auf|to)\s+([^.;]+)/gi)) {
+  for (const plus of text.matchAll(/\+([1-3])\s+(?:bonus\s+)?(?:auf|to)\s+([^.;]+)/gi)) {
     const n = Number(plus[1]);
     const what = plus[2]!.replace(SPELL_ATTACK, '');
     if (what !== plus[2]) m.spell = n;
@@ -229,10 +229,10 @@ export function magicFromText(meta: string, text: string): MagicProps | null {
     if (m.ac && /ohne rüstung|no armor|not wearing armor/i.test(what)) m.noArmor = true;
   }
   const set =
-    /\b(stärke|geschicklichkeit|konstitution|intelligenz|weisheit|charisma)\s+wird\s+(\d{1,2})\b/i.exec(
+    /\b(stärke|geschicklichkeit|konstitution|intelligenz|weisheit|charisma)(?:wert)?\s+(?:wird|beträgt|ist)\s+(\d{1,2})\b(?!\s+oder)/i.exec(
       text,
     ) ??
-    /\b(strength|dexterity|constitution|intelligence|wisdom|charisma)\s+(?:score\s+)?becomes\s+(\d{1,2})\b/i.exec(
+    /\b(strength|dexterity|constitution|intelligence|wisdom|charisma)\s+(?:score\s+)?(?:becomes|is|changes to)\s+(\d{1,2})\b(?!\s+or)/i.exec(
       text,
     );
   const add =
