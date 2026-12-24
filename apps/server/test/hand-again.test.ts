@@ -147,6 +147,8 @@ describe('Echte Würfel: Wiederwurf', { timeout: 30_000 }, () => {
   it('„Server würfelt“ gilt auch hier und ist nicht von Hand', async () => {
     const x = await fight({ inspiration: true });
     const miss = await x.strike([4, 5]);
+    // Fest, weil 2014 der bessere W20 gilt: Bei weniger als 4 zählte weiter der von Hand.
+    dice.push(16, 6);
     expect((await x.spend(miss, { hand: 'server' })).error).toBeNull();
     expect(x.now(miss).roll!.hand).toBeUndefined();
   });
