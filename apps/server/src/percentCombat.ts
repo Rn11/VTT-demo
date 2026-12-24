@@ -50,7 +50,11 @@ import {
   type RollResult,
   type Scene,
   type Token,
+  effectSources,
+  effectStep,
+  effectTerm,
 } from '@vtt/shared';
+import { effectsOf } from './effects';
 import { partRng, partThrows, type Hand } from './handDice';
 import { ActionError, type NewMessage } from './actions';
 import { HELPLESS, attacker, distance, targetCovers } from './attack';
@@ -117,6 +121,13 @@ export interface Weapon {
 const expired = (): never => {
   throw new ActionError('reactionExpired');
 };
+
+/** Waffe samt Schaden aus eigenen Effekten der Figur. */
+function boosted(ctx: DuelCtx, id: string, w: Weapon): Weapon {
+  const term = effectTerm(effectsOf(ctx, id), 'damage');
+  const { damage } = w.source;
+  return term && damage ? { ...w, source: { ...w.source, damage: damage + term } } : w;
+}
 
 /** Prozentangriffe eines Bogens mit Schaden. */
 export const weaponsOf = (c: Character): Weapon[] => {
@@ -240,12 +251,15 @@ export function ownSteps(
   const aimed = ready && (!melee || a.system === 'deltagreen');
   const held = a.system === 'coc7' && a.sheet.conditions.includes('grappled');
   const { penalty } = firePlan(a.fire, value);
+  const fx = effectsOf(ctx, a.from.length === 1 ? a.from[0]!.id : a.sheet.id);
+  const shownFx = effectSources(fx, 'attack').some((x) => !x.secret);
   return {
-    steps: (aimed ? 1 : 0) - (held ? 1 : 0) - penalty,
+    steps: (aimed ? 1 : 0) - (held ? 1 : 0) - penalty + effectStep(fx, 'attack'),
     reasons: [
       ...(aimed ? ['aimed' as const] : []),
       ...(held ? ['held' as const] : []),
       ...(penalty ? ['shots' as const] : []),
+      ...(shownFx ? ['effect' as const] : []),
     ],
   };
 }
@@ -343,8 +357,9 @@ function planAttack(
   scene: Scene | null,
 ): Omit<Attack, 'author' | 'name' | 'hidden'> {
   const who = fighter(ctx, req.as);
-  const weapon = who && weaponsOf(who.sheet).find((w) => w.label === req.label);
-  if (!who || !weapon) throw new ActionError('percentNoAttack');
+  const plain = who && weaponsOf(who.sheet).find((w) => w.label === req.label);
+  if (!who || !plain) throw new ActionError('percentNoAttack');
+  const weapon = boosted(ctx, req.as, plain);
   const vis = visibilityContext(scene?.id ?? null, scene, () =>
     sceneTokens(ctx.db, ctx.advId, scene),
   );
@@ -552,7 +567,7 @@ export function defendAttack(ctx: DuelCtx, msg: Msg<'percent.defend'>): void {
     hidden: m.hidden,
     ...(maneuver ? { maneuver } : {}),
     ...(fire ? { fire } : {}),
-    weapon,
+    weapon: maneuver ? weapon : boosted(ctx, as, weapon),
     ...who,
     from: attacker(ctx, scene, as).tokens,
     target,

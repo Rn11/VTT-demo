@@ -19,6 +19,7 @@ import {
 import { isUnknown } from './knowledge';
 import { getOne, parseJson, toCharacter, toScene, toToken, editionOf } from './repo';
 import { linkedTokens } from './hplink';
+import { withEffects } from './effects';
 import { buffsOf, clearBuffs } from './buffs';
 import { clearConcentrationSummons } from './summons';
 import { clearForms, holdsForm } from './forms';
@@ -379,10 +380,15 @@ function rollFocus(
   const veiled = !!spell && !!rec?.hidden && !ch?.ownerPlayerId;
   const roll = rollDice(
     ch && spell
-      ? sdCastExpression(ch)
-      : saveExpression(editionOf(ctx), ch, 'con') +
-          buffSaveTerm(buffs, 'con') +
-          auraSaveTerm(ctx, caster.key),
+      ? withEffects(ctx, figureId, 'check', sdCastExpression(ch))
+      : withEffects(
+          ctx,
+          figureId,
+          'save',
+          saveExpression(editionOf(ctx), ch, 'con') +
+            buffSaveTerm(buffs, 'con') +
+            auraSaveTerm(ctx, caster.key),
+        ),
     rng,
   );
   const ok = roll.total >= dc;

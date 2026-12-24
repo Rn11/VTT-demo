@@ -1099,10 +1099,12 @@ hängen an einem Abenteuer, eigene Klassen zählen nur die Stufe hoch, und ein v
 Bau-Wellen, darin nach Nutzen. Funktion vor Leistung, Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw.
 Herkunft, am Ende die Bereiche (Kürzel).
 
-227. **[+] Effekte, die rechnen:** Ein eigener Effekt trägt auf Wunsch Folgen: Bonus oder Würfel auf Angriff, Schaden, Rettung und Proben, RK,
+227. ✓ **[+] Effekte, die rechnen:** Ein eigener Effekt trägt auf Wunsch Folgen: Bonus oder Würfel auf Angriff, Schaden, Rettung und Proben, RK,
      Bewegung, Vorteil oder Nachteil, Schaden oder Heilung je Runde, dazu ein Symbol an der Figur. Als Vorlage je Abenteuer speicherbar, auch
      außerhalb des Kampfs. Läuft über dieselbe Rechnung wie „Segnen“; in den anderen Systemen gelten nur Felder, die es dort gibt. Verdeckte
      Effekte bleiben bei der SL. Bisher: Name und Runden. (Foundry Active Effects, Wunschlisten: Hausregeln ohne Programmieren) `KF` `AN` `BO`
+     Umgesetzt: `shared/src/effects.ts`, `server/src/effects.ts`, Spalten `tokens.effects` und `adventures.effect_templates`; Runden zählen am
+     Ende des eigenen Zugs. Offen: Initiative, Schaden von Zaubern mit Rettungswurf, Ausweichen in Prozentsystemen.
 228. ✓ **[+] Eigenes Material in jedem Abenteuer:** Eigene Kompendium-Einträge aus den anderen Abenteuern derselben SL übernehmen (wie bei
      den Bausteinen), einzeln oder alle, samt Bild; als Datei sichern und einlesen. Gleichnamige fragen: behalten, ersetzen, beide. Dazu
      Zauber und Gegenstände aus Text einfügen, wie seit #208 bei Monstern. Keine geschützten Texte in Code oder Tests. Mit
@@ -1143,9 +1145,11 @@ Herkunft, am Ende die Bereiche (Kürzel).
      eigenes Material am Namen, darum darf eine eigene Klasse nicht wie eine des SRD heißen. Material, Datei und Export nehmen es mit.
      Offen: Kampfautomatik der kopierten Merkmale (Kampfrausch, Hinterhältiger Angriff …), Waffenbeherrschung und Kampfstil für eigene Klassen,
      eigene Zauber in den Auswahllisten (bisher nur über Merkmale), Umbenennen zieht Bögen und Unterklassen nicht nach.
-234. **[+] Texte einlesen:** Markdown-Dateien (auch mehrere oder ein ZIP, etwa aus Obsidian) werden Notizen, Handouts oder Personen und Orte;
+234. ✓ **[+] Texte einlesen:** Markdown-Dateien (auch mehrere oder ein ZIP, etwa aus Obsidian) werden Notizen, Handouts oder Personen und Orte;
      Ordner bleiben Ordner, `[[Name]]` wird zum Verweis, unbekannte Verweise bleiben Text. Alles landet zuerst verdeckt. Rückweg: Notizen als
      Markdown sichern. Grenzen für Größe und Zahl, mit `security-reviewer`. Nach #230. (Foundry-Module für Obsidian) `LI`
+     Umgesetzt: im Reiter Notizen oder auf den Tisch ziehen, Ziel je Ordner oder Datei wählbar. ZIP und Umwandeln laufen im Browser
+     (`textFiles.ts`, `textConvert.ts`), der Server bekommt nur fertige Einträge. Offen: Bilder aus dem ZIP, Ordner für Personen und Orte.
 235. **[+] Berechnete Felder in eigenen Vorlagen:** Eine Zahl ergibt sich aus anderen Feldern (`@{Stärke}/2 + 3`, abrunden, kleinster und größter
      Wert), Würfe nehmen mehrere Felder (`W20 + @{Kampf} + @{Stärke}`), dazu Auswahlfelder. Eigener kleiner Rechner in
      `packages/shared`, kein `eval`; Kreisbezüge meldet der Editor. Bisher kennt ein Wurf nur sein eigenes Feld. (Roll20-Bögen,

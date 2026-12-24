@@ -101,6 +101,7 @@ import { offerMessages } from './offers';
 import { unidentifiedMessages } from './unidentified';
 import { shopMessages } from './shops';
 import { planMessages } from './sessionPlan';
+import { effectMessages } from './effects';
 import { safetyMessages } from './safety';
 import { sheetTemplateMessages } from './sheet-templates';
 import { carryMessages } from './carry';
@@ -854,6 +855,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...shopMessages,
   // Ablaufplan und Aufgaben (nur SL, siehe sessionPlan.ts)
   ...planMessages,
+  // Eigene Effekte und ihre Vorlagen (nur SL, siehe effects.ts)
+  ...effectMessages,
   // X-Karte, Linien und Schleier (siehe safety.ts)
   ...safetyMessages,
   // Eigene Bogen-Vorlagen (nur Spielleitung, siehe sheet-templates.ts)

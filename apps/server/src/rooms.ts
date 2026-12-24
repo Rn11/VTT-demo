@@ -23,6 +23,7 @@ import type {
   Token,
   SoundLoop,
   SoundTile,
+  EffectTemplate,
 } from '@vtt/shared';
 import {
   playerAudio,
@@ -739,6 +740,15 @@ export class Rooms {
     this.afterChange(adventureId, 'lore');
   }
 
+  /**
+   * Viele neue Einträge, die Spieler nicht sehen (eingelesene Texte): Die SL bekommt den Stand in
+   * einem Stück, Spieler nur Texte, deren Verweise sich dadurch ändern.
+   */
+  broadcastHiddenBatch(adventureId: string): void {
+    for (const c of this.connections(adventureId)) if (c.viewer.role === 'gm') this.sendSnapshot(c);
+    this.refreshRefs(adventureId);
+  }
+
   /** Aktuelle (gefilterte) Fassung an eine Verbindung, z. B. nach abgelehnter Bewegung. */
   sendEntity<K extends EntityKind>(conn: Conn, kind: K, item: EntityMap[K]): void {
     const v = visibleEntity(conn.viewer, kind, item, this.visibilityContext(conn.adventureId));
@@ -955,6 +965,12 @@ export class Rooms {
   sendPlan(adventureId: string, plan: PlanStep[]): void {
     for (const c of this.connections(adventureId))
       if (c.viewer.role === 'gm') this.send(c, { type: 'plan', state: plan });
+  }
+
+  /** Vorlagen für eigene Effekte: nur an die Spielleitung. */
+  sendEffectTemplates(adventureId: string, list: EffectTemplate[]): void {
+    for (const c of this.connections(adventureId))
+      if (c.viewer.role === 'gm') this.send(c, { type: 'effectTemplates', state: list });
   }
 
   /** Linien und Schleier: alle am Tisch sehen dasselbe. */

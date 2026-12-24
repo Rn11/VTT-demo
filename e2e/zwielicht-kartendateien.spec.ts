@@ -82,7 +82,7 @@ test('Kartendateien auf den Tisch ziehen, einrichten; Bild wird Figur oder Hando
   await drop(page, [
     { name: 'Raum_2.png', type: 'image/png', data: await mapPng(true) },
     { name: 'Alte_Gruft_28x20.png', type: 'image/png', data: await mapPng(false) },
-    { name: 'liste.txt', type: 'text/plain', data: Buffer.from('x') },
+    { name: 'liste.csv', type: 'text/csv', data: Buffer.from('x') },
   ]);
   await expect(page.getByText('Diese Dateiart kennt der Spieltisch nicht.')).toBeVisible({
     timeout: 30_000,

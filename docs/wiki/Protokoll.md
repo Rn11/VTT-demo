@@ -152,6 +152,9 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `safety.card`                              | C→S      | Spieler | X-Karte zeigen (`pause` = Spiel dabei anhalten); Antwort `safety.sent`                                                                                        |
 | `safety.add`                               | C→S      | alle    | Linie oder Schleier ergänzen (`kind` = `line`/`veil`, `text`), ohne Verfasser                                                                                 |
 | `safety.set` / `.remove` / `.clear`        | C→S      | SL      | Eintrag ändern, löschen; X-Karte wegräumen                                                                                                                    |
+| `effect.add` / `.remove`                   | C→S      | SL      | eigener Effekt mit Folgen (`mods`) an Figuren (`tokenIds`), einzeln entfernen                                                                                 |
+| `effect.template.save` / `.remove`         | C→S      | SL      | Vorlage anlegen (gleicher Name ersetzt), löschen                                                                                                              |
+| `effectTemplates`                          | S→C      | –       | Vorlagen für Effekte, nur an die SL                                                                                                                           |
 | `plan`                                     | S→C      | –       | Ablaufplan, nur an die SL                                                                                                                                     |
 | `quests`                                   | S→C      | –       | alle Aufgaben (SL) bzw. nur freigegebene (Spieler, nur bei Änderung)                                                                                          |
 | `boundaries`                               | S→C      | –       | alle Linien und Schleier                                                                                                                                      |
@@ -283,7 +286,8 @@ Konten, Abenteuer anlegen/umbenennen/löschen, Einladungslink erneuern, Beitritt
 Export/Import, das eigene Porträt (`POST`/`DELETE /api/adventures/:id/characters/:characterId/portrait`, Besitzer und
 SL, `portrait.ts`) und die Charakterdatei (`GET …/characters/:characterId/export` für Besitzer und SL, `POST …/characters/import`
 nur SL, `characterFile.ts`), dazu eigenes Material (`GET`/`POST …/library-compendium` nur Besitzer, `GET …/compendium/export` und
-`POST …/compendium/import` nur SL, `material.ts`) laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
+`POST …/compendium/import` nur SL, `material.ts`) und das Einlesen von Texten (`POST …/texts`, nur SL, `textImport.ts`; der Client liest und
+wandelt um, der Server legt alles verdeckt an) laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
 `upsert`/`remove`/`snapshot` (z. B. neues `asset`, umbenanntes `adventure`).
 
 ## Neue Nachricht ergänzen

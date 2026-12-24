@@ -2913,6 +2913,36 @@ input.init-badge:focus {
   flex: 1;
   min-width: 8rem;
 }
+/* Folgen eigener Effekte */
+.effect-form input.short:not([type='checkbox']):not([type='range']) {
+  width: 7rem;
+}
+.effect-form input[aria-invalid='true'] {
+  outline: 2px solid var(--crimson);
+}
+.effect-mods {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.effect-mods .dmg-type {
+  align-self: flex-end;
+}
+.effect-templates,
+.token-effects .effects,
+.selected-token-chip .effects {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.token-effects .effect-form {
+  margin-left: 0;
+}
 .with-unit {
   display: inline-flex;
   align-items: center;
@@ -6660,6 +6690,14 @@ button.cond-chip {
   font-size: 1.1rem;
   text-align: center;
   pointer-events: none;
+}
+.text-files {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
 }
 .drop-names {
   margin: 0;

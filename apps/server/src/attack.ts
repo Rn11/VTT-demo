@@ -86,10 +86,14 @@ import {
   fieldNumber,
   rulesOf,
   grapplerOf,
+  effectAc,
+  effectSources,
+  effectTerm,
 } from '@vtt/shared';
 import { handSources, type Hand } from './handDice';
 import { nameFor } from './knowledge';
 import { buffsOf, casterKeyOf } from './buffs';
+import { effectsOf } from './effects';
 import type { Db } from './db';
 import { defenseField } from './damage';
 import { combatantFor, isMovable } from './weaponMastery';
@@ -174,6 +178,7 @@ export function resolveAttack(
   const seen = (t: Token) => visibleEntity(ctx.viewer, 'token', t, vis) !== null;
   const sheet = sheetOf(ctx, as);
   const edition = editionOf(ctx);
+  const fx = effectsOf(ctx, as);
   const weapon = weaponByLabel(sheet?.items ?? [], req.label);
   const situation = attackSituation(ctx, scene, as, tokens, req, seen, (ranged) =>
     Boolean(
@@ -198,10 +203,17 @@ export function resolveAttack(
       : undefined;
   // Segnen/Verderben des Angreifers: ±1W4 auf den Angriffswurf; Geheiligte Waffe: + Charisma.
   const buffed =
-    expression + situation.tired + buffRollTerm(buffsOf(ctx, as)) + sacredTerm(sheet, weapon);
+    expression +
+    situation.tired +
+    buffRollTerm(buffsOf(ctx, as)) +
+    sacredTerm(sheet, weapon) +
+    effectTerm(fx, 'attack');
   const attackExpr = advantage ? withAdvantage(buffed, advantage.mode) : buffed;
   const base =
-    req.damage && req.damage + rageTerm(edition, sheet, weapon, situation.kind === 'ranged');
+    req.damage &&
+    req.damage +
+      rageTerm(edition, sheet, weapon, situation.kind === 'ranged') +
+      effectTerm(fx, 'damage');
   const dice = handSources(
     hand,
     [
@@ -221,7 +233,8 @@ export function resolveAttack(
     const cover = situation.covers.get(t.id) ?? 'none';
     const sheetAc = c ? acFromValues(c.values) : null;
     // Hast/Schild des Glaubens +2, Verlangsamen −2.
-    const base = sheetAc === null ? null : sheetAc + buffAc(t.buffs);
+    const base =
+      sheetAc === null ? null : sheetAc + buffAc(t.buffs) + effectAc(effectsOf(ctx, t.id));
     // Schild (Reaktionszauber) bis zum Zugbeginn des Ziels: +5 RK.
     const shield = base !== null && shielded(ctx.combat, t);
     const ac =
@@ -798,6 +811,7 @@ function attackSituation(
     if (aim && isShaken(aim)) sources.push({ reason: 'shaken', effect: 'advantage' });
   }
   if (helpers.length) sources.push({ reason: 'help', effect: 'advantage' });
+  sources.push(...effectSources(effectsOf(ctx, as), 'attack'));
   if (grappledByOther(ctx, self, target)) sources.push(GRAPPLED);
   if (exhaustionDisadvantage(edition, self.exhaustion, 'attack'))
     sources.push({ reason: 'exhaustion', effect: 'disadvantage' });

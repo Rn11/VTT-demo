@@ -1,4 +1,10 @@
-import { DEFAULT_EDITION, type Edition } from '@vtt/shared';
+import {
+  DEFAULT_EDITION,
+  type Edition,
+  boostedSpeed,
+  publicEffects,
+  type AttackAdvantage,
+} from '@vtt/shared';
 import type {
   PlayingLoop,
   Character,
@@ -66,7 +72,6 @@ import {
   UNKNOWN_NAME,
   templatesOf,
   armorSpeedPenalty,
-  buffSpeedFactor,
   ridersOf,
   speedFromValues,
   turnSpeed,
@@ -303,8 +308,20 @@ function rideSpeed(
   );
   if (base === null) return {};
   return {
-    rideSpeed: turnSpeed(ctx.edition(), base * buffSpeedFactor(t.buffs), t.conditions, false),
+    rideSpeed: turnSpeed(
+      ctx.edition(),
+      boostedSpeed(base, { ...t, effects: t.effects?.filter((e) => !e.hidden) ?? [] }),
+      t.conditions,
+      false,
+    ),
   };
+}
+
+/** Verdeckte Effekte als Grund für Vorteil oder Nachteil bleiben SL-Wissen. */
+function withoutSecret(adv: AttackAdvantage | undefined): AttackAdvantage | undefined {
+  if (!adv) return undefined;
+  const sources = adv.sources.filter((x) => 'side' in x || !x.secret);
+  return sources.length ? { ...adv, sources } : undefined;
 }
 
 /** Eigene Notiz: der Verfasser selbst, geteilt auch die Spielleitung. */
@@ -448,7 +465,11 @@ export function visibleEntity<K extends EntityKind>(
           ? t.characterId
           : null;
       const shown = {
-        ...publicCarrier(viewer, publicBurn(publicAuras(publicSummon(publicBuffs(t)))), ctx),
+        ...publicCarrier(
+          viewer,
+          shownEffects(publicBurn(publicAuras(publicSummon(publicBuffs(t))))),
+          ctx,
+        ),
         characterId: sheetId,
         ...rideSpeed(viewer, t, ctx),
         ...looksFor(viewer, t),
@@ -681,7 +702,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     // Schaden nur zeigen, wenn ein sichtbares Ziel getroffen wurde (verrät sonst verdeckte Treffer).
     const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
     // Zustände eines verdeckten Ziels bleiben SL-Wissen.
-    const adv = m.attack.advantage;
+    const adv = withoutSecret(m.attack.advantage);
     const hideTarget = !chosen && !attacked && m.attack.targets.some((x) => x.secret);
     const shown =
       adv && hideTarget
@@ -1009,7 +1030,9 @@ export function buildSnapshot(
       viewer.role === 'gm'
         ? data.adventure.quests
         : questRefs(playerQuests(data.adventure.quests), viewer, ctx.refs),
-    ...(viewer.role === 'gm' ? { plan: data.adventure.plan } : {}),
+    ...(viewer.role === 'gm'
+      ? { plan: data.adventure.plan, effectTemplates: data.adventure.effectTemplates }
+      : {}),
     // Ohne Verfasser gespeichert: alle sehen dieselbe Liste. Die X-Karte kommt nur an die SL (rooms.ts).
     boundaries: data.adventure.boundaries,
     // Nur der Aufbau: Spieler brauchen ihn für ihre Bögen und zum Anlegen.
@@ -1075,6 +1098,13 @@ export function publicBuffs(t: Token): Token {
     .filter((b) => !b.hidden)
     .map((b) => ({ key: b.key, rounds: b.rounds, caster: null }));
   return open.length ? { ...rest, buffs: open } : rest;
+}
+
+/** Eigene Effekte für Spieler: verdeckte fallen weg, an NSC auch die Zahlen. */
+function shownEffects(t: Token): Token {
+  const { effects, ...rest } = t;
+  const open = publicEffects(effects ?? [], t.ownerPlayerId !== null);
+  return open.length ? { ...rest, effects: open } : rest;
 }
 
 /**
