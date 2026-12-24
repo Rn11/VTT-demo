@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import { damageTypeSchema, type DamageType } from './damage';
 import { pointInPolygon } from './fog';
 import { HEIGHT_MAX } from './height';
@@ -180,6 +181,7 @@ export const regionMessages = [
     id,
     tokenId: id,
     advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
+    ...handShape,
   }),
 ] as const;
 

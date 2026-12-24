@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import { HEIGHT_MAX } from './height';
 
 /**
@@ -138,12 +139,14 @@ export const wallMessages = [
     way: z.enum(DOOR_WAYS),
     tokenId: id.optional(),
     advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
+    ...handShape,
   }),
   /** Mit einer eigenen Figur nach Geheimtüren in der Nähe suchen (nur Spieler). */
   z.object({
     type: z.literal('door.search'),
     tokenId: id,
     advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
+    ...handShape,
   }),
   /** Art, Schloss oder Höhe einer Tür ändern (nur SL); `kind: 'door'` deckt eine Geheimtür auf. */
   z.object({

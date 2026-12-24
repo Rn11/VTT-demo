@@ -318,3 +318,34 @@ describe('Suchen', () => {
     expect(errors(await run(a, { type: 'door.search', tokenId: orc }))).toEqual(['notFound']);
   });
 });
+
+describe('Echte Würfel an Schlössern und beim Suchen', () => {
+  const asks = (list: ServerMessage[]) => list.flatMap((m) => (m.type === 'dice.ask' ? [m] : []));
+
+  it('fragt ohne SG, öffnet erst mit den Augen', async () => {
+    const { a, g, run, addDoor, toggle, attempt, doors, sceneId } = await setup();
+    await run(g, { type: 'rights.update', rights: { ownDice: true } });
+    const id = await addDoor(locked(17, null));
+    // Vor dem Rütteln verrät auch die Frage nichts.
+    expect(asks(await attempt(id, 'pick'))).toEqual([]);
+    await toggle(id);
+    const [ask] = asks(await attempt(id, 'pick'));
+    expect(ask).toMatchObject({ name: 'Alrik', parts: [{ part: 'roll' }] });
+    expect(JSON.stringify(ask)).not.toContain('17');
+    expect(doors()[0]!.open).toBe(false);
+    const pick: ClientMessage = { type: 'door.try', sceneId, id, way: 'pick' };
+    const done = messages(await run(a, { ...pick, hand: [20] })).at(-1)!;
+    expect(done.check!.targets[0]).toMatchObject({ outcome: 'success', roll: { hand: true } });
+    expect(doors()[0]!.open).toBe(true);
+  });
+
+  it('Suchen fragt gleich, ob es etwas zu finden gibt oder nicht', async () => {
+    const { g, run, addDoor, search } = await setup();
+    await run(g, { type: 'rights.update', rights: { ownDice: true } });
+    const [before] = asks(await search());
+    await addDoor({ doorKind: 'secret', doorSettings: { findDc: 5 } });
+    const [after] = asks(await search());
+    expect(before).toBeDefined();
+    expect(after).toEqual(before);
+  });
+});

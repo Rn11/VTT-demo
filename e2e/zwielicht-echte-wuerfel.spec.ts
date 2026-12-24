@@ -67,4 +67,15 @@ test('Augen echter Würfel eintragen', async ({ browser, baseURL }) => {
   await (await throwIt('/r d20')).getByRole('button', { name: 'Abbrechen' }).click();
   await expect(form).toHaveCount(0);
   await expect(gm.getByTestId('roll-total')).toHaveCount(2);
+
+  // Die SL trägt ihre Würfe auf Wunsch ebenfalls ein.
+  await gm.getByRole('checkbox', { name: 'Eigene Würfe eintragen' }).check();
+  await gm.screenshot({ path: test.info().outputPath('sl.png') });
+  await gm.locator('#chat-input').fill('/r 1d6');
+  await gm.locator('#chat-input').press('Enter');
+  const mine = gm.getByTestId('hand-dice');
+  await mine.getByLabel('Wurf: Würfel 1, W6').fill('5');
+  await mine.getByRole('button', { name: 'Eintragen' }).click();
+  await expect(gm.getByTestId('roll-total').last()).toHaveText('5');
+  await expect(gm.getByTestId('hand-tag')).toHaveCount(2);
 });

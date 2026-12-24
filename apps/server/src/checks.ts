@@ -8,6 +8,9 @@ import {
   type SanityApplied,
   type SanityLoss,
   type StressKind,
+  type HandPart,
+  byHand,
+  rollDice,
   isAdapted,
   allowsTens,
   applySanity,
@@ -18,7 +21,7 @@ import {
   isSanityCheck,
   validSanityLoss,
 } from '@vtt/shared';
-import { throwDice, type Hand } from './handDice';
+import { partRng, type Hand } from './handDice';
 import type { Db } from './db';
 import { ActionError } from './actions';
 import { getOne, toCharacter, toMessage, editionOf } from './repo';
@@ -147,12 +150,22 @@ export function rollChecks(
         ? checkRoll(editionOf(ctx), c, check.field, mode, check.tens)
         : null;
     if (!plan) return x;
-    // Verdeckte Probe: Niemand soll wissen, was gefallen ist.
-    const thrown = throwDice(check.blind ? undefined : hand, plan.expression, rng, x.name);
+    const adapted = !!check.sanity && isAdapted(c!, check.stress);
+    // Verdeckte Probe: Kein Spieler soll wissen, was gefallen ist.
+    const own =
+      check.blind && ctx.viewer.role !== 'gm'
+        ? null
+        : (hand?.take(checkParts(plan, check, adapted), x.name) ?? null);
+    const fallen = rollDice(plan.expression, partRng(own, 0, rng));
+    const thrown = own ? byHand(fallen) : fallen;
     const roll = plan.target === null ? thrown : { ...thrown, percent: { field: check.field } };
     const sanity =
       check.sanity && plan.target !== null
-        ? loseSanity(ctx, c!, check, roll.total, plan.target, rng)
+        ? loseSanity(ctx, c!, check, roll.total, plan.target, {
+            adapted,
+            pass: partRng(own, 1, rng),
+            fail: partRng(own, 2, rng),
+          })
         : undefined;
     const done: CheckTarget = {
       ...x,
@@ -172,23 +185,35 @@ export function rollChecks(
   return { message: { ...msg, check: next }, rolled };
 }
 
+/**
+ * Welche Würfel die Probe braucht. Stabilität: Beide Verluste werden gleich mitgewürfelt, sonst
+ * verriete die zweite Frage den Ausgang, bevor der Wurf gilt.
+ */
+function checkParts(
+  plan: { expression: string; target: number | null },
+  { sanity }: Pick<CheckResult, 'sanity'>,
+  adapted: boolean,
+): HandPart[] {
+  const roll: HandPart = { part: 'roll', expression: plan.expression };
+  if (!sanity || plan.target === null) return [roll];
+  return [
+    roll,
+    { part: 'lossPass', expression: sanity.success },
+    ...(adapted ? [] : [{ part: 'lossFail' as const, expression: sanity.fail }]),
+  ];
+}
+
 /** Stabilitätsverlust würfeln, in den Bogen schreiben und an alle verteilen. */
 function loseSanity(
   ctx: CheckRollCtx,
   c: Character,
-  check: Pick<CheckResult, 'sanity' | 'stress'>,
+  check: Pick<CheckResult, 'sanity'>,
   total: number,
   target: number,
-  rng: Rng,
+  /** Abgestumpft? Würfelquellen für den Verlust bei Erfolg und Misserfolg. */
+  { adapted, pass, fail }: { adapted: boolean; pass: Rng; fail: Rng },
 ): SanityApplied {
-  const { values, result } = applySanity(
-    c,
-    check.sanity!,
-    total,
-    target,
-    rng,
-    isAdapted(c, check.stress),
-  );
+  const { values, result } = applySanity(c, check.sanity!, total, target, pass, adapted, fail);
   ctx.db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(values), c.id);
   ctx.rooms.broadcastChanged(ctx.advId, 'character', c, { ...c, values });
   return result;
