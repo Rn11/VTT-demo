@@ -50,6 +50,8 @@ export interface CheckTarget {
   sanity?: SanityApplied;
 }
 
+export type WoundCheck = 'awake' | 'dying';
+
 export interface CheckResult {
   /** Vorlage der Bögen und Feldschlüssel der Probe. */
   templateId: string;
@@ -66,6 +68,8 @@ export interface CheckResult {
   tens?: number;
   /** Stabilitätswurf (CoC, Delta Green): Verlust bei Erfolg/Misserfolg. */
   sanity?: SanityLoss;
+  /** Konstitution nach einer Wunde (CoC): bei Bewusstsein bleiben bzw. im Sterben durchhalten. */
+  wound?: WoundCheck;
   /** Was die Stabilität erschüttert (Delta Green, adapt.ts); fehlt = Unnatürliches. */
   stress?: StressKind;
   /** Probe an Tür, Truhe oder Falle (doors.ts); beim Suchen heißt Erfolg „etwas gefunden“. */

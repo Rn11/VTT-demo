@@ -24,6 +24,8 @@ import {
   mbVerdict,
   metersPerCell,
   rerollD20,
+  rerollExpression,
+  type HandPart,
   rollDice,
   type AttackResult,
   type AttackTarget,
@@ -480,7 +482,20 @@ export function mbOmen(ctx: DuelCtx, msg: Msg<'mb.omen'>): void {
   if (mbNumber(me, MB_FIELDS.omens) <= 0) throw new ActionError('luckNone');
   if (!m.roll || !mbOmenUses(me, m).includes(msg.use) || !isLatest(ctx, m.id, me.id))
     throw new ActionError('mbOmenGone');
-  const roll = msg.use === 'reroll' ? rerollD20(editionOf(ctx), m.roll, 'omens', ctx.rng) : m.roll;
+  const edition = editionOf(ctx);
+  const dice = msg.use === 'reroll' ? rerollExpression(edition, m.roll, 'omens') : null;
+  const parts: HandPart[] = dice
+    ? [
+        { part: 'roll', expression: dice },
+        // Trifft erst der neue Wurf, wird Schaden fällig: gleich mitfragen, sonst verriete es den Treffer.
+        ...(mb.side === 'attack' && !attack.damage
+          ? [{ part: 'damage' as const, expression: source.damage }]
+          : []),
+      ]
+    : [];
+  const thrown = handSources(ctx.hand, parts, ctx.rng, me.name);
+  const roll =
+    msg.use === 'reroll' ? rerollD20(edition, m.roll, 'omens', thrown.first, thrown.own) : m.roll;
   if (!roll) throw new ActionError('mbOmenGone');
   const { calmed: _c, ...fresh } = mb;
   const next: Record<typeof msg.use, () => MbAttack> = {
@@ -491,7 +506,7 @@ export function mbOmen(ctx: DuelCtx, msg: Msg<'mb.omen'>): void {
     // Ein neuer Wurf kann wieder ein Krit oder Patzer sein.
     reroll: () => fresh,
   };
-  const result = settle(ctx, next[msg.use](), source, roll, target, attack);
+  const result = settle(ctx, next[msg.use](), source, roll, target, attack, thrown.damage);
   writeValues(ctx, me.id, { [MB_FIELDS.omens]: mbNumber(me, MB_FIELDS.omens) - 1 });
   save(ctx, m, { ...attack, ...result, mb: wearWeapon(ctx, result.mb!, source, m.hidden) }, roll);
 }

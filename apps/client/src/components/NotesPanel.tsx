@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Note } from '@vtt/shared';
+import { useFileDrop } from '../lib/fileDrop';
+import { downloadBlob, safeFileName } from '../lib/logExport';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
@@ -7,6 +9,7 @@ import { FormattedField } from './FormattedField';
 import { TextRefContext } from './TextRef';
 import { FolderField, FolderList } from './Folders';
 import { useReveal, scrollToItem } from '../lib/reveal';
+import { TEXT_ACCEPT } from '../lib/tableFiles';
 import { SharedPlayerNotes } from './PlayerNotes';
 import { SessionPlan } from './SessionPlan';
 import { Section, confirmDelete } from './ui';
@@ -77,6 +80,65 @@ function NoteEditor({ note, onMove }: { note: Note; onMove: (folder: string) => 
   );
 }
 
+/** Texte einlesen und Notizen als Markdown sichern; das Fenster dazu öffnet `FileDrop`. */
+function TextFiles({ notes }: { notes: Note[] }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [failed, setFailed] = useState(false);
+  const save = async () => {
+    setFailed(false);
+    try {
+      const { notesZip } = await import('../lib/textFiles');
+      const name = safeFileName(useGame.getState().adventure?.name ?? '', t('tabNotes'));
+      const zip = new Blob([notesZip(notes)], { type: 'application/zip' });
+      downloadBlob(`${name} - ${t('tabNotes')}.zip`, zip);
+    } catch (e) {
+      console.error('saving notes failed', e);
+      setFailed(true);
+    }
+  };
+  return (
+    <div className="row wrap">
+      <button
+        type="button"
+        className="link"
+        title={t('textsOpenHint')}
+        onClick={() => input.current?.click()}
+      >
+        {t('textsTitle')}
+      </button>
+      {notes.length > 0 && (
+        <button
+          type="button"
+          className="link"
+          title={t('notesSaveHint')}
+          onClick={() => void save()}
+        >
+          {t('notesSave')}
+        </button>
+      )}
+      {failed && (
+        <span className="error" role="alert">
+          {t('fileDropFailed')}
+        </span>
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept={TEXT_ACCEPT}
+        multiple
+        hidden
+        data-testid="text-files"
+        onChange={(e) => {
+          // Kopie: Beim Leeren des Felds verschwindet die Liste.
+          const texts = [...(e.target.files ?? [])];
+          e.target.value = '';
+          useFileDrop.setState({ texts });
+        }}
+      />
+    </div>
+  );
+}
+
 export function NotesPanel() {
   const notes = Object.values(useGame((s) => s.notes));
   const viewSceneId = useGame((s) => s.viewSceneId);
@@ -115,6 +177,7 @@ export function NotesPanel() {
           </button>
         }
       >
+        <TextFiles notes={notes} />
         {notes.length === 0 && <p className="empty">{t('noNotes')}</p>}
         <TextRefContext value={SECRET}>
           <FolderList kind="note" items={sorted}>

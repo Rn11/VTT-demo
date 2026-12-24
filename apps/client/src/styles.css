@@ -6705,6 +6705,14 @@ button.cond-chip {
   text-align: center;
   pointer-events: none;
 }
+.text-files {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
 .drop-names {
   margin: 0;
   overflow-wrap: anywhere;

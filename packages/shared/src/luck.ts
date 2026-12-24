@@ -40,20 +40,37 @@ export function holdsLuck(c: Pick<Character, 'templateId' | 'values'>): boolean 
   return kind !== null && c.values[kind] === true;
 }
 
+const d20Term = (roll: RollResult): RolledDiceTerm | undefined =>
+  roll.terms.find((t): t is RolledDiceTerm => t.type === 'dice' && t.sides === 20);
+
+/** Welche Würfel der Wiederwurf braucht; null = kein wiederholbarer W20-Wurf. */
+export function rerollExpression(
+  edition: Edition,
+  roll: RollResult,
+  kind: LuckKind,
+): string | null {
+  const old = attackD20(roll) === null ? undefined : d20Term(roll);
+  if (!old) return null;
+  return kind === 'inspiration' && rulesOf(edition).inspiration === 'replace'
+    ? '1d20'
+    : formatTerm({ ...old, sign: 1 }, true);
+}
+
 /** W20 eines Wurfs neu würfeln (übrige Würfel bleiben); null = kein wiederholbarer W20-Wurf. */
 export function rerollD20(
   edition: Edition,
   roll: RollResult,
   kind: LuckKind,
   rng: Rng,
+  /** Augen des neuen Wurfs vom Tisch (echte Würfel). */
+  own = false,
 ): RollResult | null {
-  if (attackD20(roll) === null) return null;
+  const expression = rerollExpression(edition, roll, kind);
+  if (expression === null) return null;
   if (kind === 'inspiration' && rulesOf(edition).inspiration === 'replace')
-    return replaceLowest(roll, rng);
-  const isD20 = (t: RollResult['terms'][number]): t is RolledDiceTerm =>
-    t.type === 'dice' && t.sides === 20;
-  const old = roll.terms.find(isD20)!;
-  const fresh = rollDice(formatTerm({ ...old, sign: 1 }, true), rng).terms.find(isD20)!;
+    return replaceLowest(roll, rng, own);
+  const old = d20Term(roll)!;
+  const fresh = d20Term(rollDice(expression, rng))!;
   const useFresh = kind !== 'inspiration' || old.sign * fresh.subtotal > old.sign * old.subtotal;
   const rolls = useFresh
     ? [
@@ -63,9 +80,9 @@ export function rerollD20(
     : [...old.rolls, ...fresh.rolls.map((d) => ({ value: d.value, kept: false }))];
   const next: RolledDiceTerm = { ...old, rolls, subtotal: (useFresh ? fresh : old).subtotal };
   const terms = roll.terms.map((t) => (t === old ? next : t));
-  // Den geltenden W20 warf jetzt der Server.
+  // „Von Hand“ gilt nach dem W20, der jetzt zählt.
   const { hand, ...rest } = roll;
-  const kept = hand && !useFresh ? { hand } : {};
+  const kept = (useFresh ? own : hand) ? { hand: true as const } : {};
   return { ...rest, ...kept, terms, total: sumTerms(terms), luck: kind };
 }
 
@@ -73,7 +90,7 @@ export function rerollD20(
  * Einen W20 des Wurfs neu würfeln (den niedrigsten: das schadet bei Vorteil wie Nachteil nie mehr
  * als nötig); danach zählt wieder der höhere bzw. niedrigere.
  */
-function replaceLowest(roll: RollResult, rng: Rng): RollResult {
+function replaceLowest(roll: RollResult, rng: Rng, thrown: boolean): RollResult {
   const old = roll.terms.find((t): t is RolledDiceTerm => t.type === 'dice' && t.sides === 20)!;
   const valid = old.rolls.map((d, i) => ({ ...d, i })).filter((d) => !d.rerolled);
   const lowest = valid.reduce((a, b) => (b.value < a.value ? b : a));
@@ -92,7 +109,7 @@ function replaceLowest(roll: RollResult, rng: Rng): RollResult {
   const next: RolledDiceTerm = { ...old, rolls, subtotal: chosen.value };
   const terms = roll.terms.map((t) => (t === old ? next : t));
   const { hand, ...rest } = roll;
-  const own = hand && chosen.i !== fresh.i ? { hand } : {};
+  const own = (chosen.i === fresh.i ? thrown : hand) ? { hand: true as const } : {};
   return { ...rest, ...own, terms, total: sumTerms(terms), luck: 'inspiration' };
 }
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import type { Character, SheetItem } from './types';
 import { abilityModifier, fieldNumber, getTemplate } from './sheets';
 import { CHARACTER_LEVEL_MAX, characterLevel } from './upcast';
@@ -68,6 +69,7 @@ export const levelUpMessages = [
   /** Eigener Bogen (SL: alle) steigt eine Stufe auf. `cls` nur D&D 5e, `die` ohne SRD-Klasse. */
   z.object({
     type: z.literal('character.levelUp'),
+    ...handShape,
     id: z.string().min(1).max(64),
     cls: z.enum(DND_CLASS_KEYS).optional(),
     die: z

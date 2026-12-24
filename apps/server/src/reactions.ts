@@ -25,6 +25,7 @@ import {
   type Advantage,
   adjacent,
   attackD20,
+  byHand,
   attackOutcome,
   bestView,
   combineAdvantage,
@@ -54,6 +55,7 @@ import { spendForRoll, type UsesCtx } from './uses';
 import { endConcentrationFor } from './concentration';
 import { dropAreas } from './areas';
 import type { ConditionCtx } from './conditions';
+import { handSources, type Hand } from './handDice';
 import {
   sceneTokens,
   visibilityContext,
@@ -245,6 +247,8 @@ export function reactionsFor(
 }
 
 export interface CastCtx extends ReactionCtx {
+  /** Echte Würfel für die Probe des Gegenzaubers. */
+  hand?: Hand | undefined;
   viewer: Viewer;
   econ: EconomyCtx;
   uses: UsesCtx;
@@ -300,10 +304,23 @@ export function castReaction(ctx: CastCtx, req: CastRequest, rng: Rng): void {
   const check = req.spell === 'shield' ? shieldTarget(msg, tok.id) : counterTarget(msg, r);
   // Reaktion erst prüfen, dann Platz abbuchen, dann Kampfstand speichern.
   const spent = spendFor(ctx.econ, c, 'reaction', sheet) ?? ctx.combat;
+  // Immer fragen, auch wenn der Platz reicht: Sonst verriete die Frage den Grad des Zaubers.
+  if (
+    req.spell === 'counterspell' &&
+    ctx.hand &&
+    !innate(sheet, reactionSpellItem(sheet.items, req.spell)!)
+  )
+    markSlotTurn(ctx.uses, sheet, {});
+  const probe = handSources(
+    check.kind === 'counter' ? ctx.hand : undefined,
+    [{ part: 'roll', expression: counterRoll(sheet) }],
+    rng,
+    sheet.name,
+  );
   const slot = payReaction(ctx, sheet, req.spell, req.slot);
   const base = { msg, reactions: r, tok, sheet, spent };
   if (check.kind === 'shield') applyShield(ctx, base, check.ac);
-  else applyCounter(ctx, base, slot, check.level, rng);
+  else applyCounter(ctx, base, slot, check.level, probe);
 }
 
 /** Reaktionszauber bezahlen: Nutzung des Monsters („3/Tag“), sonst Zauberplatz. Gibt den Grad zurück. */
@@ -581,12 +598,21 @@ function afterProtection(
   return { ...base, damage, ...rerolledExtras(base, false, rng) };
 }
 
+const counterRoll = (c: Character): string => `1d20${signed(spellcastingModifier(c.values))}`;
+
 /** Gegenzauber: Platz ≥ Grad gelingt sofort, sonst Probe gegen SG 10 + Grad. */
-function applyCounter(ctx: CastCtx, a: Applied, slot: number, level: number, rng: Rng): void {
+function applyCounter(
+  ctx: CastCtx,
+  a: Applied,
+  slot: number,
+  level: number,
+  { first, own }: { first: Rng; own: boolean },
+): void {
   ctx.commitCombat(a.spent);
   const auto = counterAuto(slot, level);
   const dc = counterDc(level);
-  const roll = auto ? null : rollDice(`1d20${signed(spellcastingModifier(a.sheet.values))}`, rng);
+  const fallen = auto ? null : rollDice(counterRoll(a.sheet), first);
+  const roll = fallen && own ? byHand(fallen) : fallen;
   const ok = auto || (roll?.total ?? 0) >= dc;
   const name = reactorName(a.tok);
   if (roll)

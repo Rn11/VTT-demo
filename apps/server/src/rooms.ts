@@ -740,6 +740,15 @@ export class Rooms {
     this.afterChange(adventureId, 'lore');
   }
 
+  /**
+   * Viele neue Einträge, die Spieler nicht sehen (eingelesene Texte): Die SL bekommt den Stand in
+   * einem Stück, Spieler nur Texte, deren Verweise sich dadurch ändern.
+   */
+  broadcastHiddenBatch(adventureId: string): void {
+    for (const c of this.connections(adventureId)) if (c.viewer.role === 'gm') this.sendSnapshot(c);
+    this.refreshRefs(adventureId);
+  }
+
   /** Aktuelle (gefilterte) Fassung an eine Verbindung, z. B. nach abgelehnter Bewegung. */
   sendEntity<K extends EntityKind>(conn: Conn, kind: K, item: EntityMap[K]): void {
     const v = visibleEntity(conn.viewer, kind, item, this.visibilityContext(conn.adventureId));
