@@ -274,6 +274,19 @@ describe('Auren und Zauberflächen', () => {
     expect((await latest(orc.id)).hp).toBe(20);
   });
 
+  it('Figur samt Objekten gezogen löst Flächen aus', async () => {
+    const { g, orc, sceneId, cast, latest } = await setup();
+    await g.act(
+      cast({ label: 'Wolke des Todes', as: orc.id, at: { x: 500, y: 100 }, affects: 'all' }),
+      (m) => !!sceneOf(m)?.areas?.length,
+    );
+    const hit = g.next(areaMsg);
+    const tokens = [{ id: orc.id, x: 500, y: 100 }];
+    g.send({ type: 'mapGroup.move', sceneId, tokens, props: [], lights: [] });
+    await hit;
+    expect((await latest(orc.id)).hp).toBe(25);
+  });
+
   it('Gruppenbewegung löst Flächen aus; kopierte Figur nimmt die Aura nicht mit', async () => {
     const { g, a, ada, adaTok, orc, sceneId, cast, latest } = await setup();
     await g.act(

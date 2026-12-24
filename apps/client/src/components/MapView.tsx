@@ -1228,6 +1228,8 @@ class MapRenderer {
   /** Ausgewähltes Objekt oder Licht gegriffen: Die ganze Auswahl zieht mit, eine Figur darin führt. */
   private grabThings(e: FederatedPointerEvent, tool: MapTool): boolean {
     if (e.button !== 0 || e.shiftKey || (tool !== 'pan' && tool !== 'select')) return false;
+    // Zweiter Finger beim Ziehen: nichts Neues greifen.
+    if (this.drag || this.picks.dragging) return false;
     const [p, zoom] = [this.world.toLocal(e.global), this.world.scale.x];
     const thing = this.picks.hit(p, zoom);
     if (!thing) return false;
@@ -1976,6 +1978,11 @@ class MapRenderer {
       if (!e.repeat && !document.querySelector('[aria-modal="true"]')) this.stick.hold('key', true);
       return;
     }
+    if (this.picks.dragging && e.key === 'Escape') {
+      this.picks.release();
+      e.preventDefault();
+      return;
+    }
     if (this.lasso.active && e.key === 'Escape') {
       this.lasso.cancel();
       e.preventDefault();
@@ -2108,6 +2115,7 @@ class MapRenderer {
     if (e.type === 'pointercancel') {
       this.longPress.cancel();
       this.doorTap = null;
+      this.cancelDrag();
       this.picks.release();
       this.plateLink.cancel();
       this.menuHold = null;

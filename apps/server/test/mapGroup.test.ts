@@ -189,7 +189,7 @@ describe('Mehreres auf einmal', () => {
       .run(JSON.stringify([{ ...row.lights[0]!, built: { x: 1, y: 1 } }]), sceneId);
     const cellar = await makeScene('Keller');
     const spot = (id: string) => [{ id, x: 10, y: 10 }];
-    const base = { type: 'mapGroup.paste', sceneId: cellar, from: sceneId, tokens: [] } as const;
+    const base = { type: 'mapGroup.paste' as const, sceneId: cellar, from: sceneId, tokens: [] };
     await run({ ...base, props: spot(prop.id), lights: [] });
     expect(scene(cellar).props[0]!.lever).toEqual([]);
     await run({ ...base, props: [], lights: spot(light.id) });

@@ -147,6 +147,24 @@ test('Mehreres auf einmal: Rahmen, ziehen, kopieren, sperren, löschen, Menü an
   await gm.keyboard.press('Control+z');
   await expect.poll(places).toEqual(start);
 
+  // Ohne Figur gezogen: Esc bricht ab, Loslassen verschiebt nichts; danach zieht die Kiste allein.
+  await gm.keyboard.down('Shift');
+  await drag([5.3 * g, 3 * g], [8 * g, 5.4 * g]);
+  await gm.keyboard.up('Shift');
+  await expect.poll(async () => (await state(gm)).picks?.props.length).toBe(1);
+  const [from, to] = [await toPage(gm, at(6, 4)), await toPage(gm, at(9, 4))];
+  await gm.mouse.move(from.x, from.y);
+  await gm.mouse.down();
+  await gm.mouse.move(to.x, to.y, { steps: 4 });
+  await gm.keyboard.press('Escape');
+  await gm.mouse.up();
+  await drag(at(6, 4), at(9, 4));
+  await expect.poll(async () => (await places())[1]).toEqual([[...at(9, 4)]]);
+  await gm.keyboard.press('Control+z');
+  await expect.poll(places).toEqual(start);
+  const free = await toPage(gm, at(10, 10));
+  await gm.mouse.click(free.x, free.y);
+
   // Einzeln: nichts ausgewählt, Menü gilt nur für die Kiste.
   await rightClick(at(6, 4));
   await item('Vor Spielern verstecken').click();

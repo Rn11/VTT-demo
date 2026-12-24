@@ -62,6 +62,11 @@ export class PickTool {
     if (this.scene && zoom !== this.zoom) this.redraw(zoom);
   }
 
+  /** Zieht gerade etwas ohne führende Figur? */
+  get dragging(): boolean {
+    return this.grab !== null;
+  }
+
   /** Ausgewählte Objekte und Lichter dieser Szene. */
   get things(): Things {
     return liveThings(useGame.getState().picks, this.scene);
