@@ -181,6 +181,24 @@ export function planMount(ctx: MoveCtx, t: Token): MovePlan | undefined {
   return { combatant, start: { x: t.x, y: t.y }, drag: false, dist: round1(base / 2), limit };
 }
 
+/**
+ * Aufstehen im eigenen Zug: halbe Bewegungsrate. Gekrochene Meter zählen danach doppelt, weil das
+ * Limit im Liegen halbiert war. undefined = nicht am Zug oder Bewegungsrate unbekannt.
+ */
+export function planStand(ctx: MoveCtx, t: Token): MovePlan | undefined {
+  const combatant = moverOf(ctx.combat, t);
+  const base = combatant && baseSpeed(ctx, t, combatant);
+  if (!combatant || !base) return undefined;
+  const upright = { ...t, conditions: t.conditions.filter((c) => c !== 'prone') };
+  return {
+    combatant,
+    start: { x: t.x, y: t.y },
+    drag: false,
+    dist: round1((combatant.moved ?? 0) + base / 2),
+    limit: moveLimit(ctx, upright, combatant),
+  };
+}
+
 const movedOf = (plan: MovePlan): number =>
   (plan.ride ? plan.combatant.rode : plan.combatant.moved) ?? 0;
 

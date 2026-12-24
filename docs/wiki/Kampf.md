@@ -326,7 +326,7 @@ Wer was kann, steht in „Klasse & Stufe“ (auch mehrere Klassen: `Barbar 3 / S
 - **✨ Göttliches Niederstrecken:** Knopf am eigenen Nahkampftreffer, je Treffer einmal. Verbraucht den gewählten Zauberplatz: 2W8 gleißend, +1W8 je Grad über 1 (höchstens 5W8), +1W8 gegen Untote und Unholde (Feld „Volk“ bzw. Art im Bogen des Ziels).
 - **Zusammen anwenden:** Beides steht mit eigenen Würfeln am Angriff. Der Schadensknopf der SL zeigt die Summe, Resistenzen zählen je Schadensart. Ist der Schaden schon angewendet, erst im Protokoll zurücknehmen. Spieler verstärken nur im Zug des Angriffs, die SL darf nachtragen.
 - **✋ Handauflegen** (Aktion): Betrag eintippen, **Heilen**; Ziel ist die ausgewählte Spielerfigur oder verbündete Figur direkt daneben, sonst man selbst. **Gift heilen** kostet 5 aus dem Vorrat (5 je Paladinstufe). Wirkt nicht an Untoten und Konstrukten.
-- **💨 Durchatmen** (Bonusaktion): heilt 1W10 + Kämpferstufe. **⚡ Tatendrang** (ab Stufe 2): im eigenen Zug noch eine volle Aktion.
+- **💨 Durchatmen** (Bonusaktion): heilt 1W10 + Kämpferstufe; im Kampf auch direkt im Reiter Protokoll. **⚡ Tatendrang** (ab Stufe 2): im eigenen Zug noch eine volle Aktion.
 
 **Kampfstile** wählt man im selben Abschnitt des Bogens, sobald die Klasse einen hat:
 
@@ -567,6 +567,8 @@ Beschwörungszauber setzen beim Wirken Figuren neben die Figur des Wirkers (akti
 Liest der Server aus dem Bogentext (Merkmale/Angriffe); SRD-Monster bringen alles mit, z. B. der **Ausgewachsene Rote Drache**. Eigene Monster: gleiche Schreibweise im Merkmal bzw. Aktionsnamen (Deutsch oder Englisch).
 
 - **Mehrfachangriff** („Mehrfachangriff: Ein Biss und zwei Klauenangriffe“): In der Monster-Zug-Box würfelt **Mehrfachangriff ×3** alle Angriffe nacheinander gegen die gewählten Ziele (jeder mit Treffer, Schaden und Zusatzwirkung wie einzeln). Die Aktionsökonomie zählt die Angriffe mit.
+- **Folgen eines Treffers ✦** („Das Ziel ist gepackt (SG 15 zum Befreien) und festgesetzt“, „liegend“): Trifft der Angriff, setzt der Server den Zustand selbst, auch mit Größengrenze. Befreien geht gegen den genannten SG und löst alles, was mit dem Griff kam. Folgen nach Anlauf oder bei 0 TP trägt die SL ein. Gilt für neu gesetzte Monster.
+- **Aktionen nur mit Rettungswurf** (z. B. Furchterregende Präsenz) haben einen Knopf ohne Schadenswurf.
 - **Aufladung** („Feuerodem (Aufladung 5–6)“, „Recharge 6“): Nach dem Einsatz ist der Knopf gesperrt (⏳). Zu Beginn jedes eigenen Zugs würfelt der Server W6; ab dem Mindestwert ist die Fähigkeit wieder bereit. Den Wurf sieht nur die SL.
 - **Flächenangriffe** (Odem, Flügelangriff): Rettungswurf, SG und Schaden kommen aus dem Text. Ohne gewählte Ziele schaltet der Knopf auf die passende Schablone (**Kegel** bzw. **Explosion**, aus „Kegel 9 m“/„Kugel 3 m Radius“); aufziehen wählt alle Figuren darin, dann erneut klicken. Weiter wie bei [Zaubern mit Rettungswurf](#zauber-mit-rettungswurf).
 - **Legendäre Aktionen** (Merkmal „Legendäre Aktionen (3): Entdecken; Schwanzangriff; Flügelangriff (kostet 2 Aktionen).“): Im Kampf erscheint für die SL unten links die Leiste **Legendäre Aktionen** mit Vorrat (◆ übrig, ◇ verbraucht) und einem Knopf je Option. Nur außerhalb des eigenen Zugs (gedacht: am Ende eines fremden Zugs); zu Beginn des eigenen Zugs frischt der Vorrat auf. Passt die Option zu einem Angriff oder einer Fähigkeit des Bogens („Schwanzangriff“ → „Schwanz“), wird sie gleich gewürfelt; Spieler sehen die Ankündigung im Protokoll.
@@ -609,6 +611,7 @@ Der Server zählt die Strecke der Figur am Zug mit (Felder, Diagonale wie gerade
 - **Bewegungsrate** aus dem Bogen (Feld „Bewegungsrate“, Monster aus dem Kompendium bringen sie mit). Ohne Wert: nur „x m bewegt“, keine Grenze.
 - **🏃 Spurt**: doppelte Bewegung in diesem Zug (SL oder Besitzer der Figur schalten um).
 - **liegend**: halbe Bewegung (Kriechen kostet doppelt). **gepackt**, festgesetzt, gelähmt, betäubt, bewusstlos: keine Bewegung.
+- **🧍 Aufstehen** (nur liegend, am Zug): kostet die halbe Bewegungsrate, vorher Gekrochenes zählt doppelt. Reicht die Bewegung nicht, bleibt die Figur liegen (SL darf immer).
 - Neuer Zug: Zähler und Spurt beginnen von vorn.
 - **Spieler** können nicht weiter ziehen; die Figur springt zurück und es erscheint „Zu weit: … noch x m“. **SL darf überschreiten** (Anzeige wird rot).
 - Ziehen zählt einmal vom Startpunkt bis zum Loslassen, Hin-und-her-Wackeln zählt nicht.

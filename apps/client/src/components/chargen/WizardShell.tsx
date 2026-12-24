@@ -87,7 +87,7 @@ export function WizardShell({
       )}
       {step.view}
       <p className="muted small chargen-srd">{note}</p>
-      <div className="row end">
+      <div className="row end modal-foot">
         <button
           type="button"
           className="secondary"

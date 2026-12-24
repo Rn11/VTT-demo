@@ -218,6 +218,8 @@ export const combatMessages = [
   }),
   /** Spurt für den Zug am Zug an/aus; Spieler nur für den eigenen Zug. */
   z.object({ type: z.literal('combat.dash'), on: z.boolean() }),
+  /** Aufstehen (Zustand „liegend“): kostet die halbe Bewegungsrate. */
+  z.object({ type: z.literal('combat.stand') }),
   /** Aktion/Bonusaktion/Reaktion von Hand setzen; Spieler nur eigene und nur verbrauchen. */
   z.object({
     type: z.literal('combat.economy'),

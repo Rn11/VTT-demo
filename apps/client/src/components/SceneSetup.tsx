@@ -210,7 +210,7 @@ export function SceneSetup({ sceneIds, onClose }: { sceneIds: string[]; onClose:
     <Modal title={title} onClose={close}>
       <div className="stack" data-testid="scene-setup">
         {scene ? <SetupBody key={scene.id} scene={scene} /> : <p>{t('loading')}</p>}
-        <div className="row end">
+        <div className="row end modal-foot">
           {scene && hidden && <span className="muted small grow">{t('setupHidden')}</span>}
           {index > 0 && (
             <button type="button" className="secondary" onClick={() => go(index - 1)}>

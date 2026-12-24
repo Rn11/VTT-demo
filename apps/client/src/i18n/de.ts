@@ -126,7 +126,7 @@ export const de = {
   showToPlayers: 'Den Spielern zeigen',
   playersSee: 'Spieler sehen gerade: {name}',
   viewing: 'Du bearbeitest: {name}',
-  noScene: 'Noch keine Szene. Lege im Reiter „Szene“ eine an.',
+  noScene: 'Noch keine Szene. Zieh eine Kartendatei hierher oder lege im Reiter „Szene“ eine an.',
   waitingForScene: 'Die Spielleitung hat noch keine Szene freigegeben.',
 
   // Reiter
@@ -648,6 +648,9 @@ export const de = {
   econAttacksLeft: 'noch {n} Angriff(e)',
   dash: 'Spurt',
   dashHint: 'Spurt: doppelte Bewegung in diesem Zug',
+  standUp: 'Aufstehen',
+  standUpHint: 'Aufstehen: kostet die halbe Bewegungsrate',
+  logStand: '{name} steht auf.',
   stdDisengage: 'Rückzug',
   stdDodge: 'Ausweichen',
   stdHelp: 'Helfen',
@@ -1047,6 +1050,8 @@ export const de = {
   rulesGmOnly: 'Nur auf dem SL-Schirm',
   rulesSrd: 'Nach dem SRD 5.1 von Wizards of the Coast LLC, gekürzt und umformuliert. Lizenz:',
   edition: 'Regelstand',
+  newEdition: 'D&D-Regeln',
+  newEditionHint: 'Später änderbar im SL-Schirm; für andere Systeme ohne Bedeutung.',
   editionName: 'D&D 5e ({edition})',
   logEdition: 'Ab jetzt gelten die Regeln von D&D 5e ({edition}).',
   editionConfirm: 'Umstellen auf {edition}: Das ändert sich für alle',

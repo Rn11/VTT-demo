@@ -22,7 +22,7 @@ import { fightingStyles, greatWeaponDice, styleSlots } from '../src/fighting-sty
 import { imposeDisadvantage } from '../src/luck';
 import type { Combatant } from '../src/combat';
 import type { Character, SheetItem } from '../src/types';
-import { weaponAttack, weaponQuickRolls } from '../src/weapons';
+import { itemQuickRolls, weaponAttack, weaponQuickRolls } from '../src/weapons';
 
 const item = (it: Partial<SheetItem> & { name: string }): SheetItem => ({
   kind: 'item',
@@ -283,5 +283,15 @@ describe('Nahkampf der Barbaren und Mönche', () => {
     expect(strengthAttack('2014', sheet({ str: 10, dex: 16 }), STAFF, false)).toBe(true);
     expect(strengthAttack('2014', sheet({}), STAFF, true)).toBe(false);
     expect(strengthAttack('2014', sheet({}), null, false)).toBe(false);
+  });
+});
+
+describe('Durchatmen als Schnellwurf', () => {
+  it('Kämpfer nutzen den eigenen Knopf, andere behalten den Wurf', () => {
+    const items = [item({ name: 'Durchatmen (Bonusaktion)', kind: 'ability', roll: '1d10+1' })];
+    const labels = (cls: string) =>
+      itemQuickRolls({ templateId: 'dnd5e', values: { class: cls }, items }).map((q) => q.label);
+    expect(labels('Kämpfer 1')).toEqual([]);
+    expect(labels('Schurke 1')).toEqual(['Durchatmen (Bonusaktion)']);
   });
 });

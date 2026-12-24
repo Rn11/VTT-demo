@@ -22,7 +22,6 @@ import {
   rageRounds,
   rageEnds,
   raging,
-  rollDice,
   slotKey,
   smiteDice,
   SMITE_FREE_KEY,
@@ -47,7 +46,7 @@ import {
 } from '@vtt/shared';
 import { ActionError } from './actions';
 import { damageExpression, onTurn } from './attack';
-import { throwExtra, type Hand } from './handDice';
+import { throwDice, throwExtra, type Hand } from './handDice';
 import { endConcentration } from './concentration';
 import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
 import { defenseField } from './damage';
@@ -279,9 +278,10 @@ function secondWind(ctx: FeatureCtx, c: Character): void {
   if (max !== null && max > 0 && (fieldNumber(c.values['hp']) ?? 0) >= max)
     throw new ActionError('hpFull');
   const pay = ctx.plan(c.id, 'bonus');
+  // Nach den Augen fragen, bevor etwas gebucht ist.
+  const roll = throwDice(ctx.hand, `1d10+${level}`, ctx.rng, c.name);
   const next = write(ctx, c, { items: spendFeature(c.items, 'secondWind') });
   pay();
-  const roll = rollDice(`1d10+${level}`, ctx.rng);
   ctx.post({
     kind: 'roll',
     text: 'Durchatmen',

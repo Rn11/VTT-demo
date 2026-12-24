@@ -24,7 +24,7 @@ import {
   isLightMelee,
   twoHanded,
 } from './fighting-styles';
-import { OFFHAND_SUFFIX } from './class-features';
+import { OFFHAND_SUFFIX, isSecondWind } from './class-features';
 import { martialDice, unarmedRolls, usesMartialArts } from './monk';
 import { isReady } from './prep-flags';
 import { magicValues, spellMagic, weaponMagicBonus } from './magic';
@@ -199,7 +199,7 @@ export function itemQuickRolls(
 ): QuickRoll[] {
   return only.flatMap((it): QuickRoll[] => {
     if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it) || !isReady(c, it)) return [];
-    if (percentWeaponAttack(c, it) || mbWeaponOf(c, it)) return [];
+    if (percentWeaponAttack(c, it) || mbWeaponOf(c, it) || isSecondWind(c, it)) return [];
     if (isMbPower(c, it))
       return [
         {

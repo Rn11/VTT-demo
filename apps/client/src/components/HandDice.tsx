@@ -41,6 +41,7 @@ const WHAT: Partial<Record<DiceAsk['msg']['type'], TextKey>> = {
   'chest.try': 'handAttempt',
   'trap.disarm': 'handDisarm',
   'feature.mastery': 'handCleave',
+  'feature.use': 'secondWindRoll',
 };
 
 /** Worum es geht: Beschriftung des Wurfs, sonst seine Art; dazu die Figur. */

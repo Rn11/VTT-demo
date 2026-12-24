@@ -220,6 +220,9 @@ describe('Vorschlag bearbeiten', () => {
       gridOffsetX: 10.2,
       gridOffsetY: 20,
     });
+    // Bild geht in 80er-Feldern auf: 79,9 ist ein Messfehler, sonst nicht.
+    expect(placementOf({ size: 79.9, x: 0, y: 0 }, 1600, 1120)?.gridSize).toBe(80);
+    expect(placementOf({ size: 79.9, x: 0, y: 0 }, 1610, 1120)?.gridSize).toBe(79.9);
     expect(placementOf({ size: 900, x: 0, y: 0 }, 5000)).toBeNull();
   });
 });

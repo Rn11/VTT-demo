@@ -431,6 +431,19 @@ describe('Echte Würfel: Verstecken und Packen', () => {
     expect(combats(done.gm).at(-1)!.combatants[0]!.action).toBe('hide');
   });
 
+  it('Durchatmen fragt, bevor die Bonusaktion verbraucht ist', async () => {
+    const t = await fight();
+    const values = { class: 'Kämpfer 3', hp: 5, hpMax: 30 };
+    await t.run(t.g, { type: 'character.update', id: t.ada.id, values });
+    const wind: ClientMessage = { type: 'feature.use', as: t.ada.id, feature: 'secondWind' };
+    const asked = await t.run(t.a, wind);
+    expect(asks(asked.alex)[0]).toMatchObject({ name: 'Ada', parts: [{ expression: '1d10+3' }] });
+    expect([messages(asked.gm), combats(asked.gm)]).toEqual([[], []]);
+    const done = await t.run(t.a, { ...wind, hand: [6] });
+    expect(messages(done.gm).find((m) => m.roll)!.roll).toMatchObject({ total: 9, hand: true });
+    expect(combats(done.gm).at(-1)!.combatants[0]!.bonus).toBeTruthy();
+  });
+
   it('andere Standardaktionen fragen nicht', async () => {
     const t = await fight();
     const r = await t.run(t.a, { type: 'combat.standard', action: 'dodge' });

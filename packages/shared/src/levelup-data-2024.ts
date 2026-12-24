@@ -112,7 +112,7 @@ const CLASSES_2024: Readonly<Record<DndClassKey, ClassRows>> = {
     sub: ['Kämpfer-Unterklasse', 'Fighter Subclass'],
     features: [
       [1, STYLE],
-      [1, ['Durchschnaufen', 'Second Wind']],
+      [1, ['Durchatmen', 'Second Wind']],
       [1, MASTERY],
       [2, ['Tatendrang (1×)', 'Action Surge (one use)']],
       [2, ['Taktisches Verständnis', 'Tactical Mind']],

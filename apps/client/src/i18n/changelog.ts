@@ -12,6 +12,75 @@ export interface Release {
 /** Änderungsliste, neueste Ausgabe zuerst. Die deutsche Fassung steht auch in `CHANGELOG.md` (Test). */
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.4.0',
+    date: '2026-12-24',
+    intro: [
+      'Die Regeln von D&D 2024 als Wahl, zaubernde Monster, eigene Notizen für Spieler und Karten, die beim Hineinziehen zur Szene werden.',
+      'The D&D 2024 rules as an option, spellcasting monsters, private notes for players and maps that turn into scenes when you drop them in.',
+    ],
+    sections: [
+      {
+        title: ['D&D 5e mit den Regeln von 2024', 'D&D 5e with the 2024 rules'],
+        items: [
+          [
+            'Je Abenteuer wählbar: Regeln von 2014 oder 2024 (SRD 5.2.1), gleich beim Anlegen oder später im SL-Schirm. Bestehende Abenteuer bleiben auf 2014.',
+            'Choose per adventure: 2014 or 2024 rules (SRD 5.2.1), right when you create it or later on the GM screen. Existing adventures stay on 2014.',
+          ],
+          [
+            'Geführte Erstellung und Aufstieg mit Hintergründen, Talenten, Spezies und zwölf Klassen.',
+            'Guided creation and level up with backgrounds, feats, species and twelve classes.',
+          ],
+          [
+            'Waffenbeherrschung und die neuen Klassenmerkmale wirken im Kampf von selbst mit.',
+            'Weapon mastery and the new class features take effect in combat.',
+          ],
+          [
+            'Kompendium 2024: 330 Monster, Zauber und Ausrüstung; Begegnungen rechnen mit dem neuen EP-Budget.',
+            '2024 compendium: 330 monsters, spells and equipment; encounters use the new XP budget.',
+          ],
+        ],
+      },
+      {
+        title: ['Kampf', 'Combat'],
+        items: [
+          [
+            'Monster zaubern: Jeder Zauber aus dem Werteblock hat einen Knopf mit SG, Plätzen und Tagesvorrat.',
+            'Monsters cast spells: every spell in the stat block has a button with DC, slots and daily uses.',
+          ],
+          [
+            'Monsterangriffe stoßen um, packen und setzen fest, ohne dass jemand den Zustand einträgt. Aktionen, die nur einen Rettungswurf verlangen, haben einen Knopf.',
+            'Monster attacks knock prone, grapple and restrain without anyone entering the condition. Actions that only call for a saving throw have a button.',
+          ],
+          [
+            'Liegt die Figur am Zug, steht sie per Knopf auf; das kostet die halbe Bewegungsrate.',
+            'If the active creature is prone, a button makes it stand up for half its speed.',
+          ],
+          [
+            'Waffen mit Reichweite treffen auch 3 m weit; beim Ziehen zeigt ein Rahmen, wer erreichbar ist.',
+            'Reach weapons hit 10 ft away; while dragging, an outline shows who is in reach.',
+          ],
+          [
+            'Echte Würfel gelten jetzt überall, auch für die Spielleitung.',
+            'Real dice now work everywhere, for the game master too.',
+          ],
+        ],
+      },
+      {
+        title: ['Vorbereiten und mitschreiben', 'Preparing and taking notes'],
+        items: [
+          [
+            'Kartendateien auf den Tisch ziehen: Jede wird zur Szene, Raster und Wände schlägt der Spieltisch vor.',
+            'Drag map files onto the table: each becomes a scene, with grid and walls suggested.',
+          ],
+          [
+            'Eigene Notizen für Spieler: privat, auf Wunsch mit der Spielleitung geteilt.',
+            'Private notes for players, shared with the game master if they like.',
+          ],
+        ],
+      },
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-24',
     intro: [

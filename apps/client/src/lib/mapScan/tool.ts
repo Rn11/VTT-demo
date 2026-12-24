@@ -128,9 +128,10 @@ function gridsIn(
   // Gesucht werden nur Quadrate.
   if (scene.gridType === 'hex') return [];
   const long = Math.max(scene.mapWidth, scene.mapHeight);
+  const short = Math.min(scene.mapWidth, scene.mapHeight);
   const scale = Math.min(1, GRID_EDGE / long);
   return findGrid(sample(image, scene, scale), 10 * scale, scene.gridSize * scale)
-    .map((g) => placementOf({ size: g.size / scale, x: g.x / scale, y: g.y / scale }, long))
+    .map((g) => placementOf({ size: g.size / scale, x: g.x / scale, y: g.y / scale }, long, short))
     .filter((g) => g !== null);
 }
 

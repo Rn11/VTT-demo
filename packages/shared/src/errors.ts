@@ -273,6 +273,11 @@ const TEXTS = {
     'Zu weit: in diesem Zug bleiben noch {left} m Bewegung.',
     'Too far: {left} m of movement left this turn.',
   ],
+  notProne: ['{name} liegt nicht am Boden.', '{name} is not prone.'],
+  standNoMove: [
+    'Zum Aufstehen fehlt {name} die Bewegung (halbe Bewegungsrate).',
+    '{name} lacks the movement to stand up (half your speed).',
+  ],
   actionSpent: [
     '{name} hat die Aktion in diesem Zug schon verbraucht.',
     '{name} has already used the action this turn.',

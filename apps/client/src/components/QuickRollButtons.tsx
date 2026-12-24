@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   addDice,
   macroLabel,
@@ -47,6 +47,17 @@ interface Props {
     concentration?: boolean,
     cost?: ActionCost,
   ) => void;
+}
+
+/** Knopf und Gradwahl umbrechen gemeinsam: Allein in der nächsten Zeile gehörte die Wahl scheinbar zum nächsten Zauber. */
+function SlotRow({ select, children }: { select: ReactNode; children: ReactNode }) {
+  if (!select) return children;
+  return (
+    <span className="quick-pair">
+      {children}
+      {select}
+    </span>
+  );
 }
 
 /** Zeigt die Ziel-Zeile (🎯 …) nur, wenn es Angriffe oder Zauber gibt. */
@@ -128,7 +139,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
     const area = save?.dc && !spellIds.length ? actionArea(values, q.label) : null;
     if (save?.dc)
       return (
-        <Fragment key={key}>
+        <SlotRow key={key} select={select}>
           <button
             type="button"
             className={`small ${spellIds.length && !empty ? '' : 'secondary'}`}
@@ -171,8 +182,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
             {recharging && ' ⏳'}
             {spellIds.length > 0 && ` 🎯 ${t('quickOnTarget')}`}
           </button>
-          {select}
-        </Fragment>
+        </SlotRow>
       );
     if (q.spellDc && speaker)
       return (
@@ -238,7 +248,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
       );
     if (q.heal && speaker)
       return (
-        <Fragment key={key}>
+        <SlotRow key={key} select={select}>
           <button
             type="button"
             className="small secondary"
@@ -261,13 +271,12 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
             <Icon name="dice" /> {q.label} 💚{q.concentration && ' ◎'}
             {recharging && ' ⏳'}
           </button>
-          {select}
-        </Fragment>
+        </SlotRow>
       );
     const damage = damageOf(q.label);
     const attack = upcastAttack(quickAttack(rolls, i, targets, cover), rolls[i + 1], slot, q);
     return (
-      <Fragment key={key}>
+      <SlotRow key={key} select={select}>
         <button
           type="button"
           className={`small ${attack && !empty ? '' : 'secondary'}`}
@@ -296,8 +305,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
           {attack && ` 🎯 ${t('quickAttack')}`}
           {recharging && ' ⏳'}
         </button>
-        {select}
-      </Fragment>
+      </SlotRow>
     );
   };
 

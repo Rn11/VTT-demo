@@ -45,6 +45,7 @@ import { AttackLog } from './AttackLog';
 import { HealLog } from './HealLog';
 import { DuelLevel, DuelOpen } from './DuelLog';
 import { AidButtons } from './AidButtons';
+import { ClassFeatures } from './ClassFeatures';
 import { DeathSaveButton } from './DeathSaveButton';
 import { StabilizeButtons } from './DeathClock';
 import { logEntryId } from '../lib/alerts';
@@ -490,6 +491,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
   // Prozentsysteme kennen Bonus- und Strafwürfel am Wurf selbst, keinen Vorteil auf den W20.
   const percent = sheet !== undefined && percentSystem(sheet.templateId) !== null;
   const edition = useGame(editionOf);
+  const fighting = useGame((s) => s.combat.active);
   const quickRolls = sheet ? characterQuickRolls(sheet, edition) : undefined;
   const [chat, setChat] = useState('');
   const [whisper, setWhisper] = useState('');
@@ -589,6 +591,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
           {sheet && <AidButtons sheet={sheet} />}
           {mayRoll ? (
             <>
+              {sheet && fighting && <ClassFeatures c={sheet} />}
               {quickRolls && quickRolls.length > 0 && (
                 <div className="quick-rolls" data-testid="quick-rolls">
                   <QuickRollButtons

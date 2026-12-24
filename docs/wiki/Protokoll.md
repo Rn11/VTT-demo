@@ -244,6 +244,7 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `combat.roll`          | C→S      | SL+S   | Initiative würfeln (Ausdruck aus Feld `init` des Bogens, sonst `d20`); Spieler nur eigene, nicht verdeckte, noch ohne Wert |
 | `combat.next`          | C→S      | SL+S   | Zug weitergeben; Effekte des neuen Zugs zählen herunter; Spieler nur wenn ihr Eintrag dran ist                             |
 | `combat.prev`          | C→S      | SL     | ein Zug zurück                                                                                                             |
+| `combat.stand`         | C→S      | SL+S   | „liegend“ der Figur am Zug aufheben, zählt die halbe Bewegungsrate; Fehler `notProne`, `standNoMove`                       |
 | `combat.effect.add`    | C→S      | SL     | Effekt mit Rundenzahl (max. 20 je Teilnehmer)                                                                              |
 | `combat.effect.remove` | C→S      | SL     | Effekt entfernen                                                                                                           |
 

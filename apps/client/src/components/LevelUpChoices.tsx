@@ -2,6 +2,8 @@ import {
   ABILITY_SHORT,
   ASI_ABILITIES,
   ASI_SCORE_MAX,
+  CHARGEN_CLASSES,
+  parseClasses,
   FEAT_MAX_CHARS,
   SUBCLASS_MAX_CHARS,
   featOptions,
@@ -129,9 +131,15 @@ function AbilitySelect({
   );
 }
 
-/** Erstes Attribut, das noch `need` Punkte verträgt. */
+/** Wichtigste Attribute der ersten Klasse, z. B. Weisheit beim Kleriker. */
+const favored = (c: Character): readonly AsiAbility[] => {
+  const cls = parseClasses(String(c.values['class'] ?? ''))[0]?.key;
+  return cls ? CHARGEN_CLASSES[cls].primary : [];
+};
+
+/** Erstes Attribut (wichtige zuerst), das noch `need` Punkte verträgt. */
 const firstOpen = (c: Character, need: number, not?: AsiAbility): AsiAbility =>
-  ASI_ABILITIES.find(
+  [...favored(c), ...ASI_ABILITIES].find(
     (k) => k !== not && (fieldNumber(c.values[k]) ?? 10) + need <= ASI_SCORE_MAX,
   ) ?? 'str';
 

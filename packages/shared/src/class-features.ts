@@ -66,6 +66,10 @@ const NAMES: Record<Counted | 'sneak', RegExp> = {
 const isCounted = (it: SheetItem, f: Counted): boolean =>
   NAMES[f].test(it.name) && it.usesMax !== null;
 
+/** Durchatmen eines Kämpfers: heilt über den eigenen Knopf (`feature.use`), nicht als loser Wurf. */
+export const isSecondWind = (c: Sheet, it: Pick<SheetItem, 'name'>): boolean =>
+  NAMES.secondWind.test(it.name) && classLevel(c, 'fighter') > 0;
+
 /** Übrige Nutzungen (Handauflegen: Vorrat); null = Bogen zählt keine. */
 export function featureUses(c: Pick<Character, 'items'>, f: Counted): number | null {
   const it = c.items.find((x) => isCounted(x, f));
@@ -469,6 +473,7 @@ export const classFeatureMessages = [
     feature: z.enum(TURN_FEATURES),
     targetId: id.optional(),
     amount: z.number().int().min(1).max(999).optional(),
+    ...handShape,
   }),
   /** Treffer im Protokoll verstärken. `slot`: Zauberplatz fürs Niederstrecken. */
   z.object({
