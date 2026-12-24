@@ -36,7 +36,7 @@ export function PlainCast({ c, it, use, usable, hidden, hint }: PlainProps) {
   return (
     <button
       type="button"
-      className="small"
+      className="small secondary"
       data-testid="plain-cast"
       disabled={!usable}
       title={usable ? hint : emptyHint(use)}
