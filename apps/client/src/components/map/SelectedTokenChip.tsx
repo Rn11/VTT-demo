@@ -10,6 +10,7 @@ import { groupSummary } from '../../lib/mapGroup';
 import { countThings, liveThings } from '../../lib/mapThings';
 import { mapSelection } from '../../lib/tokenClipboard';
 import { undoMove } from '../../lib/undoMove';
+import { EffectChips } from '../Effects';
 import { HpQuick, hpTargets } from '../HpQuick';
 import { HeightControl } from '../HeightControl';
 import { TorchControl } from '../TorchControl';
@@ -70,7 +71,7 @@ export function SelectedTokenChip() {
   const name = tok.name || '?';
   const own = myId !== null && tok.ownerPlayerId === myId;
   const mayAct = gm || (own && !paused && !readOnly);
-  const expandable = narrow && (mayAct || hasHpTargets);
+  const expandable = narrow && (mayAct || hasHpTargets || !!tok.effects?.length);
   const showTools = !expandable || open;
   const undo = mayAct && moves > 0 && !tok.locked && (
     <button
@@ -130,6 +131,11 @@ export function SelectedTokenChip() {
         )}
       </div>
       <KnownFacts token={tok} />
+      {showTools && !!tok.effects?.length && (
+        <ul className="effects">
+          <EffectChips token={tok} />
+        </ul>
+      )}
       {(!narrow || showTools) && mounted}
       {showTools && (
         <div className="token-tools">

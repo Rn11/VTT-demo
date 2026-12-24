@@ -61,6 +61,7 @@ import {
   type PartyStash,
   type ItemOffer,
   type Shop,
+  type EffectTemplate,
   type PlanStep,
   type Quest,
   type Boundary,
@@ -239,6 +240,8 @@ export interface GameState {
   safetySent: boolean;
   /** Ablaufplan (nur SL, sonst leer). */
   plan: PlanStep[];
+  /** Vorlagen für eigene Effekte (nur SL, sonst leer). */
+  effectTemplates: EffectTemplate[];
   /** Nächste Sitzung mit Zu-/Absagen. */
   schedule: Session | null;
   sessionPoll: SessionPoll | null;
@@ -477,6 +480,7 @@ const empty = {
   seatReturns: [],
   safetySent: false,
   plan: [],
+  effectTemplates: [],
   schedule: null,
   sessionPoll: null,
   macros: EMPTY_MACROS,
@@ -631,6 +635,7 @@ export const useGame = create<GameState>((set, get) => ({
           boundaries: s.boundaries ?? [],
           sheetTemplates: s.sheetTemplates ?? [],
           plan: s.plan ?? [],
+          effectTemplates: s.effectTemplates ?? [],
           schedule: s.schedule ?? null,
           sessionPoll: s.sessionPoll ?? null,
           macros: s.macros ?? EMPTY_MACROS,
@@ -763,6 +768,9 @@ export const useGame = create<GameState>((set, get) => ({
         break;
       case 'safety.sent':
         set({ safetySent: true });
+        break;
+      case 'effectTemplates':
+        set({ effectTemplates: msg.state });
         break;
       case 'plan':
         set({ plan: msg.state });

@@ -19,7 +19,9 @@ import {
   type Message,
   type RollResult,
   type SheetItem,
+  effectTerm,
 } from '@vtt/shared';
+import { effectsOf } from './effects';
 import { throwDice } from './handDice';
 import { ActionError } from './actions';
 import { loadTime } from './gametime';
@@ -117,7 +119,8 @@ export function castPower(
   const block = mbPowerBlock(c);
   if (block) throw new ActionError(BLOCKED[block]);
   const payAction = ctx.planAction(msg.as);
-  const expression = applyAdvantage(mbTest(c, 'presence'), msg.advantage ?? 'normal');
+  const test = applyAdvantage(mbTest(c, 'presence'), msg.advantage ?? 'normal');
+  const expression = test + effectTerm(effectsOf(ctx, msg.as), 'check');
   const roll = throwDice(ctx.hand, expression, ctx.rng);
   const hidden = Boolean(msg.hidden);
   const hp = sheetNumber(c.values['hp']);

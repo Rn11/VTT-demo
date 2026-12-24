@@ -427,6 +427,9 @@ function migrate(db: Db): void {
   ensureColumn(db, 'adventures', 'item_offers', "item_offers TEXT NOT NULL DEFAULT '[]'");
   // Händler samt Sortiment (shops.ts).
   ensureColumn(db, 'adventures', 'shops', "shops TEXT NOT NULL DEFAULT '[]'");
+  // Eigene Effekte an Figuren und ihre Vorlagen (effects.ts).
+  ensureColumn(db, 'tokens', 'effects', "effects TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'adventures', 'effect_templates', "effect_templates TEXT NOT NULL DEFAULT '[]'");
   // Ablaufplan der SL und Aufgaben der Gruppe (plan.ts).
   ensureColumn(db, 'adventures', 'plan', "plan TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'quests', "quests TEXT NOT NULL DEFAULT '[]'");

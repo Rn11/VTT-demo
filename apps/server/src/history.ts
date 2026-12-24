@@ -342,7 +342,15 @@ function push(list: HistoryEntry[], entry: HistoryEntry): void {
  * Laufender Stand einer Figur (Kampf, Zauber): beim Zurückschreiben unverändert lassen, sonst
  * kämen z. B. beendete Auren oder Schaden einer Zauberfläche mit der alten Stelle zurück.
  */
-const LIVE_COLUMNS: readonly string[] = ['hp', 'hp_temp', 'conditions', 'buffs', 'areas', 'summon'];
+const LIVE_COLUMNS: readonly string[] = [
+  'hp',
+  'hp_temp',
+  'conditions',
+  'buffs',
+  'effects',
+  'areas',
+  'summon',
+];
 
 /** Licht läuft mit, solange vorher oder jetzt eine Lichtquelle abbrennt (torches.ts). */
 const liveColumns = (now: Row, old: Row): readonly string[] =>

@@ -3,7 +3,7 @@ import {
   dragFactor,
   loadFactor,
   ridersOf,
-  buffSpeedFactor,
+  boostedSpeed,
   speedFromValues,
   markedSpeed,
   turnSpeed,
@@ -71,7 +71,7 @@ function limitOf(
   if (raw === null) return null;
   // Marken (Verlangsamen u. a.) treffen die Figur selbst, nicht ihr Reittier.
   const marks = tok && tok.id !== combatantToken(s, c)?.id ? undefined : c.marks;
-  const base = markedSpeed(raw * buffSpeedFactor(tok?.buffs), marks);
+  const base = markedSpeed(boostedSpeed(raw, tok), marks);
   const speed = turnSpeed(edition, base, conditions, c.dash ?? false);
   const slip = c.slip ? turnSpeed(edition, base, conditions, false) / 2 : 0;
   return (speed + slip) * load;

@@ -94,6 +94,9 @@ import {
   TAGS_MAX,
   EDITIONS,
   normalizeEdition,
+  EFFECTS_PER_TOKEN,
+  EFFECT_TEMPLATES_MAX,
+  tokenEffectSchema,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -180,6 +183,7 @@ export const exportSchema = z.object({
     /** Händler (ältere Exporte ohne); beim Import geschlossen. */
     shops: z.array(shopSchema).max(SHOPS_MAX).optional(),
     /** Ablaufplan und Aufgaben (ältere Exporte ohne). */
+    effectTemplates: z.array(tokenEffectSchema).max(EFFECT_TEMPLATES_MAX).optional(),
     plan: z.array(planStepSchema).max(PLAN_STEPS_MAX).optional(),
     quests: z.array(questSchema).max(QUESTS_MAX).optional(),
     /** Linien und Schleier (ältere Exporte ohne). */
@@ -292,6 +296,7 @@ export const exportSchema = z.object({
         characterId: idS.nullable().optional(),
         /** Auren der Figur. */
         areas: areasExport,
+        effects: z.array(tokenEffectSchema).max(EFFECTS_PER_TOKEN).optional(),
         carrier: idS.optional(),
       }),
     )
@@ -534,6 +539,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       party: data.adventure.party,
       shops: data.adventure.shops,
       plan: data.adventure.plan,
+      effectTemplates: data.adventure.effectTemplates,
       quests: data.adventure.quests,
       boundaries: data.adventure.boundaries,
       sheetTemplates: [...templatesOf(adventureId)],
@@ -903,7 +909,7 @@ export function insertAdventure(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance, knowledge, rideable) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance, knowledge, rideable, effects) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -931,6 +937,7 @@ export function insertAdventure(
         t.stance ?? 'none',
         importedKnowledge(t.knowledge),
         t.rideable ? 1 : 0,
+        JSON.stringify(t.effects ?? []),
       );
     }
     linkCarriers(db, new Map(parsed.tokens.map((t) => [remap(t.id), remap(t.carrier ?? null)])));
@@ -1037,9 +1044,12 @@ export function insertAdventure(
     importLive(db, advId, parsed, remap, templateOf);
     importPrefabs(db, advId, parsed.prefabs, { remap, templateOf, handoutOf });
     // Ziele der Schritte haben erst jetzt alle ihre neuen IDs.
-    db.prepare('UPDATE adventures SET active_scene_id = ?, plan = ? WHERE id = ?').run(
+    db.prepare(
+      'UPDATE adventures SET active_scene_id = ?, plan = ?, effect_templates = ? WHERE id = ?',
+    ).run(
       remap(parsed.adventure.activeSceneId),
       JSON.stringify(remapPlan(parsed.adventure.plan ?? [], remap)),
+      JSON.stringify(parsed.adventure.effectTemplates ?? []),
       advId,
     );
   });
