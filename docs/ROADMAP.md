@@ -1008,10 +1008,13 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      Umgesetzt: Zauber werden beim Setzen zu Bogenzeilen (`packages/shared/src/monster-spells.ts`), Knöpfe in der Zugbox und im Bogen;
      ältere Bögen übernehmen sie auf Klick. Auch Spieler wirken Zauber ohne Wurf jetzt per Knopf vom Bogen. Offen: zweites Zaubermerkmal mit
      eigenem Angriffsbonus, Komponenten, Monster-Reaktionen außer Schild und Gegenzauber.
-218. **[+] Von der Karte zur Szene:** Eine oder mehrere Kartendateien auf den Tisch ziehen (am Handy auswählen), jede wird eine Szene: Name aus dem
+218. ✓ **[+] Von der Karte zur Szene:** Eine oder mehrere Kartendateien auf den Tisch ziehen (am Handy auswählen), jede wird eine Szene: Name aus dem
      Dateinamen, Rastergröße aus Angaben wie „30x20“, sonst aus dem Bild vorgeschlagen; UVTT-Dateien bringen Wände mit. Danach ein
      Fenster mit Raster, Wandvorschlag, Nebel und Dunkelheit statt vier verstreuter Stellen. Neue Szenen bleiben für Spieler verborgen.
      Bild auf eine offene Szene ziehen: Figur, Objekt oder Handout wählen. (Roll20, Owlbear Map Alignment) `SZ` `BI`
+     Umgesetzt: Name und Raster aus dem Dateinamen (`30x20`, auch gedreht, oder `[70ppi]`), sonst aus dem Bild. „Szene einrichten“ mit Vorschau,
+     auch später aufrufbar. Auch die erste Szene bleibt verborgen, bis die SL sie zeigt. PDFs werden Handouts. Der Knopf „Karten als Szenen
+     hinzufügen“ ersetzt den Dungeondraft-Import. Offen: Sechseckraster erkennen, Türen vorschlagen, Ordner ziehen.
 219. ✓ **[+] Regelstand 2024, Grundlage:** Auswahl je Abenteuer, Vorgabe 2014. Mit 2024 rechnen anders: Erschöpfung, Überraschung (Nachteil auf
      Initiative statt verlorener Zug), Packen und Stoßen mit Rettungswurf, Heiltrank als Bonusaktion, ein Zauberplatz je Zug, geänderte
      Zustände, Heldenhafte Inspiration. Regelhilfe und SL-Schirm zeigen den passenden Stand; Umstellen nennt vorher die Folgen. Alle
@@ -1036,9 +1039,12 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
 224. **[+] Echte Würfel überall:** Eintragen gilt auch für Kampfvergleiche in Call of Cthulhu und Delta Green, Stabilitätswurf samt Verlust,
      Packen, Verstecken, Schlösser und Fallen. Nachfragen verraten weder SG noch Ergebnis der Gegenseite. Die SL trägt auf Wunsch ihre
      eigenen Würfe ein, je Wurf abwählbar. Mit `security-reviewer`. (offen aus #206) `WÜ` `AN`
-225. **[+] Reichweite im Nahkampf:** Gelegenheitsangriffe erkennen 3 m und mehr (Peitsche, Stangenwaffen, große Monster), gemessen ab der
+225. ✓ **[+] Reichweite im Nahkampf:** Gelegenheitsangriffe erkennen 3 m und mehr (Peitsche, Stangenwaffen, große Monster), gemessen ab der
      verlassenen Reichweite des einzelnen Angriffs; die Reichweite zeigt sich dezent beim Ziehen der Figur, für Spieler nur die eigene.
-     Bisher zählt nur direkt daneben. (offen im Wiki, Kampf) `KF`
+     Bisher zählt nur direkt daneben. `KF`
+     Umgesetzt: jede Reichweite eines Bogens zählt für sich (`shared/src/reach.ts`), der Knopf nimmt den passenden Angriff, nichts durch
+     Wände; Rahmen beim Ziehen im Kampf, für die SL dazu die Gegner in Reichweite. Neu im Kompendium: Peitsche, Glefe, Hellebarde, Pike,
+     Lanze. Offen: Nachteil der Lanze gegen Ziele direkt daneben.
 226. **[+] Version 1.4:** Probeabend mit den Regeln von 2024 am echten Server: die SL bereitet ihn nur aus eigenen Karten vor, Spieler erstellen
      ihre Charaktere geführt, ein zaubernder Gegner, private Notizen; dazu ein Kampf in Call of Cthulhu mit echten Würfeln und ein bestehendes
      Abenteuer mit 2014 als Gegenprobe. Funde beheben, Änderungsliste, Wiki, Vorschau neu veröffentlichen. Als Letztes. `OB`

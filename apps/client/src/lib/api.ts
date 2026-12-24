@@ -1,4 +1,4 @@
-import { localizeError, PDF_MIME, type Asset } from '@vtt/shared';
+import { localizeError, PDF_MIME, type Asset, type GridPlacement } from '@vtt/shared';
 import { lang, t } from '../i18n';
 import { useGame } from './store';
 import { parseServer } from './unknownName';
@@ -153,6 +153,15 @@ export async function importUvtt(adventureId: string, file: File): Promise<UvttI
   const form = new FormData();
   form.append('file', file, file.name);
   return api.post<UvttImportResult>(`/api/adventures/${adventureId}/uvtt`, form);
+}
+
+/** Hochgeladenes Kartenbild als neue Szene (nur SL); Spieler sehen sie erst nach „Den Spielern zeigen“. */
+export async function createMapScene(
+  adventureId: string,
+  body: { name: string; mapAssetId: string } & Partial<GridPlacement>,
+): Promise<string> {
+  const r = await api.post<{ sceneId: string }>(`/api/adventures/${adventureId}/scenes`, body);
+  return r.sceneId;
 }
 
 export async function copyText(text: string): Promise<void> {
