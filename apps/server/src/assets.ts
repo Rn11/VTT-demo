@@ -13,6 +13,7 @@ import {
   type AssetKind,
 } from '@vtt/shared';
 import { removeSoundTiles } from './audio';
+import { forgetLookImage } from './looks';
 import type { Db } from './db';
 import { newId } from './db';
 import { cleanSceneMood } from './sceneMood';
@@ -363,6 +364,7 @@ export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
     row.id,
   );
   removeTableImage(db, row.adventureId, row.id);
+  forgetLookImage(db, row.adventureId, row.id);
   db.prepare('DELETE FROM assets WHERE id = ?').run(row.id);
   if (row.kind === 'image') unlinkPropImage(db, row.adventureId, row.id);
   if (row.kind === 'audio') {

@@ -432,6 +432,8 @@ function migrate(db: Db): void {
   // Angenommene Gestalt samt eigenem Bogen, eigenes Aussehen der Figur (forms.ts).
   ensureColumn(db, 'characters', 'form', 'form TEXT');
   ensureColumn(db, 'tokens', 'own_look', 'own_look TEXT');
+  // Weitere Bilder einer Figur (looks.ts).
+  ensureColumn(db, 'tokens', 'looks', 'looks TEXT');
   // Spielzeit (gametime.ts).
   ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
   // Kalender der Spielwelt samt Einträgen (calendar.ts).

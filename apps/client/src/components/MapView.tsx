@@ -1354,6 +1354,8 @@ class MapRenderer {
       isGm,
       hasCopied: hasCopied(),
       mayPing: allowed(s, 'ping'),
+      // Spieler bekommen weitere Bilder nur bei eigenen Figuren mitgeschickt.
+      hasLooks: !!tokenId && !!s.tokens[tokenId]!.looks,
       hasConditions: !!tokenId && s.tokens[tokenId]!.conditions.length > 0,
       mayIntroduce:
         !!tokenId && !s.tokens[tokenId]!.ownerPlayerId && s.tokens[tokenId]!.name.trim() !== '',

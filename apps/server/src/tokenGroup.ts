@@ -9,6 +9,7 @@ import {
   type Token,
 } from '@vtt/shared';
 import { newId, tx, type Db } from './db';
+import { looksColumn, renameLooks } from './looks';
 import { getOne, toCharacter, toScene, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { linkedTokens } from './hplink';
@@ -121,7 +122,12 @@ export function takenNames(db: Db, advId: string): Set<string> {
       'SELECT name FROM tokens WHERE adventure_id = ? UNION SELECT name FROM characters WHERE adventure_id = ?',
     )
     .all(advId, advId) as { name: string }[];
-  return new Set(rows.map((r) => String(r.name)));
+  // Grundbilder, die gerade nicht gezeigt werden, behalten ihren Namen.
+  const bases = db
+    .prepare('SELECT * FROM tokens WHERE adventure_id = ? AND looks IS NOT NULL')
+    .all(advId)
+    .flatMap((r) => toToken(r).looks?.base?.name ?? []);
+  return new Set([...rows.map((r) => String(r.name)), ...bases]);
 }
 
 /**
@@ -154,8 +160,22 @@ export function pasteTokens(
       // Dauerwirkungen, Auren und Beschwörung hängen an Konzentration bzw. Zauber des Originals.
       const own: Row = { locked: 0, buffs: '[]', areas: '[]', summon: null, carrier: null };
       const base: Row = { ...row, ...own, scene_id: scene.id, x, y };
+      const { looks } = toToken(row);
       const paste = (change: Row, characterId: string | null) => {
-        const tokenId = insertCopy(db, 'tokens', { ...base, ...change, character_id: characterId });
+        const named = typeof change.name === 'string' ? change.name : null;
+        const copied = named === null ? looks : looks && renameLooks(looks, named, freshName);
+        // Ohne Bogen fehlte das Porträt, das zum Grundbild gehört.
+        const portrait = characterId === null ? sheet?.portrait : null;
+        const ownBase = copied?.base && {
+          ...copied.base,
+          assetId: copied.base.assetId ?? portrait ?? null,
+        };
+        const tokenId = insertCopy(db, 'tokens', {
+          ...base,
+          ...change,
+          looks: looksColumn(copied && { ...copied, base: ownBase ?? null }),
+          character_id: characterId,
+        });
         const carrier = row.carrier ? String(row.carrier) : null;
         seats.push({ from: id, carrier, to: tokenId });
         return [{ tokenId, characterId }];

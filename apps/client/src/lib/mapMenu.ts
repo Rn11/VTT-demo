@@ -21,6 +21,7 @@ export type MapMenuAction =
   | 'lightOff'
   | 'lock'
   | 'unlock'
+  | 'look'
   | 'mount'
   | 'putOn'
   | 'carry'
@@ -102,6 +103,8 @@ export function menuActions(c: {
   /** Brennt eines der Lichter, für die das Menü gilt? null = keine Lichter dabei. */
   lit?: boolean | null;
   ride?: RideOptions;
+  /** Hat die gedrückte Figur mehrere Bilder, die der Betrachter umschalten darf? */
+  hasLooks?: boolean;
   /** Liegen Wolken auf der Szene, die Wind auflösen kann? */
   hasClouds?: boolean;
   thing?: ThingRef | null;
@@ -123,6 +126,7 @@ export function menuActions(c: {
       actions.push(c.allHidden ? 'show' : 'hide', c.allLocked ? 'unlock' : 'lock');
     if (lit !== null) actions.push(lit ? 'lightOff' : 'lightOn');
   }
+  if (tokenId && c.hasLooks) actions.push('look');
   if (ride?.mount.length) actions.push(c.isGm ? 'putOn' : 'mount');
   if (ride?.carryOn) actions.push('carry');
   if (ride?.dismount.length) actions.push('dismount');

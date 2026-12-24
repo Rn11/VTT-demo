@@ -64,6 +64,8 @@ Fliegt oder klettert deine Figur, klicke sie an und stelle unten rechts die **H�
 
 **Reiten und Tragen:** Steht deine Figur neben einem freigegebenen Reittier, Boot oder Mitspieler, rechts anklicken (Touch: lange drücken) und **Aufsteigen**. Danach ziehst du das Reittier, deine Figur kommt mit. **Absteigen** steht im selben Menü und unten rechts bei der gewählten Figur; in der Luft heißt das Sturz. Bewusstlose Mitspieler kannst du **aufheben und tragen**.
 
+**Bild wechseln:** Hat die SL deiner Figur mehrere Bilder gegeben (Maske auf, Maske ab), stehen sie im selben Menü unter **Bild wechseln**. Die anderen sehen nur das gezeigte.
+
 Mehrere eigene Figuren (z. B. mit Begleiter): **Umschalt+Ziehen** auf freier Fläche zieht einen Rahmen, dann eine davon ziehen; alle bewegen sich gemeinsam.
 
 ### Lineal
