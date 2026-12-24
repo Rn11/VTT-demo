@@ -24,11 +24,13 @@ const tokenAt = async (page: Page, x: number, y: number) => {
     p,
   );
 };
-/** Länge eines Feldes (50 Kartenpixel) auf dem Bildschirm. */
-const fieldPx = async (page: Page) => {
-  const [a, b] = [await onPage(page, 0, 0), await onPage(page, 50, 0)];
-  return Math.hypot(b.x - a.x, b.y - a.y);
-};
+/** Länge eines Feldes (50 Kartenpixel) auf dem Bildschirm; beide Punkte im selben Augenblick gemessen. */
+const fieldPx = (page: Page) =>
+  page.evaluate(() => {
+    const map = (window as unknown as { __vttMap: MapApi }).__vttMap;
+    const [a, b] = [map.worldToPage(0, 0), map.worldToPage(50, 0)];
+    return Math.hypot(b.x - a.x, b.y - a.y);
+  });
 
 const LOOK = { assetId: null, color: '#7a5cff', size: 1, hidden: false };
 
@@ -88,7 +90,10 @@ test('Tisch-Bildschirm: Ausschnitt, Drehung, echte Größe, Miniaturen', async (
   await gm.getByRole('button', { name: 'Tisch-Bildschirm' }).click();
   const tools = gm.getByRole('group', { name: 'Tisch-Bildschirm' });
   await expect(tools).toContainText('Rahmen ziehen');
+  const whole = await fieldPx(tv);
   await tools.getByRole('button', { name: 'Tisch-Bildschirm: näher' }).click();
+  // Erst messen, wenn der Zoom am Tisch angekommen ist.
+  await expect.poll(() => fieldPx(tv)).toBeGreaterThan(whole + 1);
   const before = await fieldPx(tv);
   const mid = await gm.evaluate(() => {
     const s = (
