@@ -5,7 +5,10 @@ import { sendMount } from '../../lib/carry';
 import { usePanelHeight } from '../../lib/panelHeight';
 import { useNarrow } from '../../lib/narrow';
 import { useSpectator } from '../../lib/rights';
-import { useGame } from '../../lib/store';
+import { shownSceneId, useGame } from '../../lib/store';
+import { groupSummary } from '../../lib/mapGroup';
+import { countThings, liveThings } from '../../lib/mapThings';
+import { mapSelection } from '../../lib/tokenClipboard';
 import { undoMove } from '../../lib/undoMove';
 import { HpQuick, hpTargets } from '../HpQuick';
 import { HeightControl } from '../HeightControl';
@@ -14,6 +17,19 @@ import { TokenFloor } from '../Floors';
 import { Icon } from '../Icon';
 import { DisarmControl, SearchControl } from './DoorPanel';
 import { KnownFacts } from '../TokenKnowledge';
+
+/** Ohne angezeigte Figur: was die SL an Objekten und Lichtern ausgewählt hat. */
+function ThingsChip() {
+  // Die Zusammenfassung ist Text: neu gezeichnet wird nur, wenn sie sich ändert.
+  const summary = useGame(() => groupSummary(mapSelection()));
+  return (
+    <div className="selected-token-chip" data-testid="things-chip" title={t('pickedHint')}>
+      <div className="row">
+        <span className="grow">{summary}</span>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Zeigt die angeklickte Figur. SL: Knopf zum Bearbeiten (solange der Reiter „Szene“ nicht offen ist),
@@ -25,7 +41,8 @@ export function SelectedTokenChip() {
   const gm = useGame((s) => s.me?.role === 'gm');
   const tok = useGame((s) => (s.selectedTokenId ? s.tokens[s.selectedTokenId] : undefined));
   const myId = useGame((s) => s.me?.playerId ?? null);
-  const more = useGame((s) => s.selectedTokenIds.length - 1);
+  const things = useGame((s) => countThings(liveThings(s.picks, s.scenes[shownSceneId(s) ?? ''])));
+  const more = useGame((s) => s.selectedTokenIds.length - 1) + things;
   // Spieler: Namen aller ausgewählten fremden Figuren (Mehrfachziele).
   const targets = useGame((s) =>
     s.selectedTokenIds
@@ -49,7 +66,7 @@ export function SelectedTokenChip() {
   const shown = !!tok && !(gm && tab === 'scene');
   const ref = useRef<HTMLDivElement>(null);
   usePanelHeight(ref, '--chip-height', '.map', shown);
-  if (!shown) return null;
+  if (!shown) return things > 0 ? <ThingsChip /> : null;
   const name = tok.name || '?';
   const own = myId !== null && tok.ownerPlayerId === myId;
   const mayAct = gm || (own && !paused && !readOnly);

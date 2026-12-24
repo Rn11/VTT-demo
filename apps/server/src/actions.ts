@@ -237,6 +237,7 @@ import { handleSheetTemplate, knownTemplate, type SheetTemplateMessage } from '.
 import { handlePlan, handleQuest, runStep, type PlanMessage, type QuestMessage } from './plan';
 import { handleProp, type PropMessage } from './props';
 import { handleLight, type LightMessage } from './lights';
+import { handleMapGroup, type MapGroupMessage } from './mapGroup';
 import { handleCalendar, type CalendarMessage } from './calendar';
 import { handlePin, type PinMessage } from './pins';
 import { unlinkHandout } from './pinHandouts';
@@ -959,8 +960,16 @@ function movesOf(
         path: [{ x: t.x, y: t.y }],
       }));
     });
-  const all =
-    msg.type === 'token.moveMany' ? msg.moves : msg.type === 'token.move' && !msg.drag ? [msg] : [];
+  const named = () => {
+    if (msg.type === 'token.moveMany') return msg.moves;
+    if (msg.type === 'token.move') return msg.drag ? [] : [msg];
+    if (msg.type !== 'mapGroup.move') return [];
+    // Figuren anderer Szenen zieht mapGroup.ts nicht mit.
+    return msg.tokens.filter(
+      ({ id }) => getOne(db, 'tokens', toToken, id, advId)?.sceneId === msg.sceneId,
+    );
+  };
+  const all = named();
   // Getragene ziehen mit ihrem Träger, auch wenn sie selbst genannt sind (moveMany übergeht sie).
   const aboard = new Set(
     all.flatMap(({ id }) => {
@@ -1491,6 +1500,12 @@ function runAction(
 
   if (msg.type.startsWith('prop.') && msg.type !== 'prop.use') {
     handleProp({ db, rooms, advId, viewer: conn.viewer }, msg as PropMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('mapGroup.')) {
+    const run = (m: ClientMessage) => runAction(db, rooms, conn, m);
+    handleMapGroup({ db, rooms, advId, viewer: conn.viewer, run }, msg as MapGroupMessage);
     return;
   }
 

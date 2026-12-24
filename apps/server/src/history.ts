@@ -281,6 +281,10 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'light.update':
     case 'light.remove':
     case 'token.paste':
+    case 'mapGroup.move':
+    case 'mapGroup.update':
+    case 'mapGroup.delete':
+    case 'mapGroup.paste':
     case 'prefab.place':
     case 'travel.update':
     case 'travel.paint':

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { CleanupResult, StorageReport } from '@vtt/shared';
+import { retag, type CleanupResult, type RetagResult, type StorageReport } from '@vtt/shared';
 import { deleteAsset, publicAsset, uploadsDir } from './assets';
-import { dataDirOf, type Db } from './db';
+import { dataDirOf, tx, type Db } from './db';
 import { assetRowsOf } from './exporter';
 import type { Rooms } from './rooms';
 
@@ -108,4 +108,26 @@ export async function cleanupAssets(ctx: StorageCtx, ids: string[]): Promise<Cle
     deleted: free.length,
     freed: free.reduce((n, r) => n + (sizes.get(r.id) ?? 0), 0),
   };
+}
+
+/** Schlagworte mehrerer Dateien ändern; fremde und verschwundene Dateien zählen nicht. */
+export function retagAssets(
+  { db, rooms, advId }: StorageCtx,
+  { ids, add, remove }: { ids: readonly string[]; add: string[]; remove: string[] },
+): RetagResult {
+  const result = { changed: 0, full: 0 };
+  const chosen = new Set(ids);
+  const changed = assetRowsOf(db, advId).flatMap((row) => {
+    if (!chosen.has(row.id)) return [];
+    const { tags, full } = retag(row.tags, { add, remove });
+    if (full) result.full += 1;
+    return JSON.stringify(tags) === JSON.stringify(row.tags) ? [] : [{ ...row, tags }];
+  });
+  tx(db, () => {
+    const save = db.prepare('UPDATE assets SET tags = ? WHERE id = ?');
+    for (const row of changed) save.run(JSON.stringify(row.tags), row.id);
+  });
+  // Nur an Empfänger, die Dateien sehen (wie beim Umbenennen).
+  for (const row of changed) rooms.broadcastCreated(advId, 'asset', publicAsset(row));
+  return { ...result, changed: changed.length };
 }

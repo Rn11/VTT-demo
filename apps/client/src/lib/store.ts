@@ -1,3 +1,4 @@
+import type { Picks } from './mapThings';
 import { create } from 'zustand';
 import { NO_SPEECH, useSpeechShown, withSpeech, type SpeechState } from './speech';
 import type {
@@ -182,6 +183,7 @@ export type Status =
   'idle' | 'connecting' | 'online' | 'offline' | 'denied' | 'gone' | 'kicked' | 'full';
 
 type Rec<T> = Record<string, T>;
+type PlacedThing = { id: string; x: number; y: number };
 
 export interface GameState {
   status: Status;
@@ -272,6 +274,8 @@ export interface GameState {
   selectedTokenId: string | null;
   /** Lokal: alle ausgewählten Figuren (Umschalt+Klick, Rahmen), enthält `selectedTokenId`. */
   selectedTokenIds: string[];
+  /** Dazu ausgewählte Objekte und Lichter (nur SL). */
+  picks: Picks | null;
   /** Lokal: Deckung der Angriffsziele (`auto` = aus Wänden). */
   attackCover: CoverChoice;
   /** Lokal: Bonus-/Strafwürfel bzw. Schritte zu 20 % für den nächsten Prozentangriff. */
@@ -366,8 +370,8 @@ export interface GameState {
   setViewScene(id: string | null): void;
   /** `additive`: Figur zur Auswahl hinzufügen bzw. wieder herausnehmen (Umschalt+Klick). */
   selectToken(id: string | null, additive?: boolean): void;
-  /** Mehrere Figuren auswählen (z. B. alle in einer Zauberfläche). */
-  selectTokens(ids: string[]): void;
+  /** Mehrere Figuren auswählen (z. B. alle in einer Zauberfläche), dazu Objekte und Lichter. */
+  selectTokens(ids: string[], picks?: Picks | null): void;
   setSidebarTab(tab: SidebarTab): void;
   /** Reiter öffnen und dort den Eintrag aufschlagen. */
   revealItem(target: Reveal): void;
@@ -386,6 +390,8 @@ export interface GameState {
   setLightLook(patch: Partial<LightLook>): void;
   /** Neuen Ort sofort zeigen, bis der Server ihn bestätigt. */
   moveLightLocal(sceneId: string, id: string, at: { x: number; y: number }): void;
+  /** Gemeinsam Gezogenes sofort zeigen, bis der Server es bestätigt. */
+  moveThingsLocal(sceneId: string, spots: { props: PlacedThing[]; lights: PlacedThing[] }): void;
   /** Lage sofort zeigen, bis der Server sie bestätigt. */
   placePropLocal(sceneId: string, id: string, box: PropBox): void;
   placePrefab(id: string): void;
@@ -487,6 +493,7 @@ const empty = {
   floorGhost: false,
   selectedTokenId: null,
   selectedTokenIds: [],
+  picks: null as Picks | null,
   attackCover: 'auto' as CoverChoice,
   attackSteps: 0,
   attackFire: null as FireMode | null,
@@ -533,6 +540,7 @@ const FORGET_ON_SWITCH = {
   handAsks: [],
   selectedTokenId: null,
   selectedTokenIds: [],
+  picks: null,
   selectedRegionId: null,
   mapTool: 'pan',
   areaDraft: null,
@@ -874,16 +882,18 @@ export const useGame = create<GameState>((set, get) => ({
     ),
   dismissStage: () => set((s) => ({ stageDismissed: s.stage?.n ?? s.stageDismissed })),
   setTableResult: (tableResult) => set({ tableResult }),
-  setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null, selectedTokenIds: [] }),
+  setViewScene: (viewSceneId) =>
+    set({ viewSceneId, selectedTokenId: null, selectedTokenIds: [], picks: null }),
   selectToken: (id, additive = false) => {
-    if (id === null) return set({ selectedTokenId: null, selectedTokenIds: [] });
-    if (!additive) return set({ selectedTokenId: id, selectedTokenIds: [id] });
+    if (id === null) return set({ selectedTokenId: null, selectedTokenIds: [], picks: null });
+    if (!additive) return set({ selectedTokenId: id, selectedTokenIds: [id], picks: null });
     const ids = get().selectedTokenIds;
     if (!ids.includes(id)) return set({ selectedTokenId: id, selectedTokenIds: [...ids, id] });
     const rest = ids.filter((x) => x !== id);
     set({ selectedTokenId: rest.at(-1) ?? null, selectedTokenIds: rest });
   },
-  selectTokens: (ids) => set({ selectedTokenId: ids.at(-1) ?? null, selectedTokenIds: ids }),
+  selectTokens: (ids, picks = null) =>
+    set({ selectedTokenId: ids.at(-1) ?? null, selectedTokenIds: ids, picks }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab, reveal: null }),
   revealItem: (reveal) => set({ sidebarTab: reveal.tab, reveal }),
   clearReveal: () => set({ reveal: null }),
@@ -917,6 +927,16 @@ export const useGame = create<GameState>((set, get) => ({
       if (!scene) return s;
       const lights = scene.lights.map((l) => (l.id === id ? { ...l, ...at } : l));
       return { scenes: { ...s.scenes, [sceneId]: { ...scene, lights } } };
+    }),
+  moveThingsLocal: (sceneId, spots) =>
+    set((s) => {
+      const scene = s.scenes[sceneId];
+      if (!scene) return s;
+      const place = <T extends PlacedThing>(list: T[], to: PlacedThing[]): T[] =>
+        list.map((o) => ({ ...o, ...to.find((p) => p.id === o.id) }));
+      const props = place(scene.props, spots.props);
+      const lights = place(scene.lights, spots.lights);
+      return { scenes: { ...s.scenes, [sceneId]: { ...scene, props, lights } } };
     }),
   placePropLocal: (sceneId, id, box) =>
     set((s) => {

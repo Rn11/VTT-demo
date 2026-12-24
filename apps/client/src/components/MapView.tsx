@@ -47,6 +47,7 @@ import {
   newLootInput,
   lightNear,
   usablePropAt,
+  snapProp,
   liveProps,
   type ClientMessage,
   burnLabel,
@@ -88,7 +89,7 @@ import { PinLayer } from './map/PinLayer';
 import { PinBulkBar } from './map/PinBulkBar';
 import { PinPanel } from './map/PinPanel';
 import { openPin } from '../lib/pins';
-import { DoorLayer } from './map/DoorLayer';
+import { DOOR_HIT, DoorLayer, doorRadius } from './map/DoorLayer';
 import { fitMap, toolbarBox } from './map/fitMap';
 import { DoorPanel } from './map/DoorPanel';
 import { AreaLayer } from './map/AreaLayer';
@@ -133,10 +134,22 @@ import {
 } from '../lib/tableScreen';
 import { PrefabTool, isPrefabTool } from './map/PrefabTool';
 import { PrefabTurnBar } from './map/PrefabTurnBar';
-import { LongPress, type MapPress } from './map/LongPress';
+import { LongPress, PRESS_SLOP_PX, type MapPress } from './map/LongPress';
+import { PickTool, THING_HIT_PX } from './map/PickTool';
 import { MapMenu, type MapMenuHandlers } from './map/MapMenu';
-import { menuActions, menuSelection, useMapMenu, type MapMenu as Menu } from '../lib/mapMenu';
-import { copyTokens, hasCopied, pasteTokens } from '../lib/tokenClipboard';
+import { menuActions, menuTargets, useMapMenu, type MapMenu as Menu } from '../lib/mapMenu';
+import { copyToClipboard, hasCopied, mapSelection, pasteCopied } from '../lib/tokenClipboard';
+import {
+  NO_THINGS,
+  countThings,
+  doorNear,
+  liveThings,
+  mergeThings,
+  onlyThing,
+  thingAt,
+  toggleThing,
+  type ThingRef,
+} from '../lib/mapThings';
 import { carriedPath, carriedWith, rideOptions, topCarrier } from '../lib/carry';
 import { dragGroup, groupCrossesWall, type GroupMember } from '../lib/tokenGroup';
 import { PauseBanner } from './Pause';
@@ -181,6 +194,8 @@ const DRAG_MIN_PX = 4;
 const DOUBLE_CLICK_MS = 280;
 /** So nah (Bildschirmpixel) muss ein Klick an einem freigegebenen Licht sein. */
 const USE_HIT_PX = 20;
+/** Weder Tür noch Objekt gedrückt. */
+const NOTHING_PRESSED = { door: null, thing: null };
 type UseMessage = Extract<ClientMessage, { type: 'prop.use' | 'light.use' }>;
 /** Vorschau einer Fläche, die sich dorthin nicht versetzen lässt. */
 const AREA_BLOCKED_COLOR = '#d64545';
@@ -242,7 +257,9 @@ class MapRenderer {
   private motes = new ParticleLayer();
   private preview = new Graphics();
   private walls = new WallEditor(() => this.sceneId);
-  private doors = new DoorLayer();
+  private doors = new DoorLayer((e, click) => this.pressDoor(e, click));
+  /** Tür unter dem Finger: gilt erst beim Loslassen, langes Drücken öffnet das Kartenmenü. */
+  private doorTap: { click: () => void; x: number; y: number } | null = null;
   private darkZones = new DarkZoneLayer();
   /** Zauberflächen und Auren. */
   private areas = new AreaLayer();
@@ -273,6 +290,8 @@ class MapRenderer {
   /** Objekte unter den Figuren und ihr Werkzeug (SL). */
   private props = new PropLayer();
   private propTool = new PropTool(this.props);
+  /** Ausgewählte Objekte und Lichter (SL). */
+  private picks = new PickTool(this.props);
   private uses = new UseLayer();
   /** Druckplatte mit Türen, Lichtern und Regionen verbinden (SL). */
   private plateLink = new PlateLink();
@@ -313,6 +332,8 @@ class MapRenderer {
     ok: { x: number; y: number };
     /** Wegpunkte (Leertaste/Rechtsklick; bei Spielern auch automatisch an Wandecken). */
     waypoints: { x: number; y: number }[];
+    /** Nicht an einer Figur gegriffen, sondern an diesem Objekt oder Licht der Auswahl. */
+    thing: ThingRef | null;
     /** Mit Umschalt gegriffen (Auswahl nach einem Klick nicht zurücksetzen). */
     additive: boolean;
     /** Alle mitgezogenen Figuren (auch die gegriffene) mit Abstand zu ihr. */
@@ -406,6 +427,7 @@ class MapRenderer {
       this.doors.root,
       this.uses.root,
       this.measureLayer.root,
+      this.picks.root,
       this.propTool.root,
       this.lightTool.root,
       this.loot.root,
@@ -454,6 +476,7 @@ class MapRenderer {
     let busy = false;
     const zoom = this.world.scale.x;
     this.propTool.rescale(zoom);
+    this.picks.rescale(zoom);
     this.uses.rescale(zoom);
     this.lightTool.rescale(zoom);
     this.tableFrame.rescale(zoom);
@@ -598,7 +621,8 @@ class MapRenderer {
         shown.set(id, step.shown);
         fading ||= step.busy;
         if (step.shown > 0) {
-          const { x, y } = this.lightTool.placeOf(l);
+          const own = this.lightTool.placeOf(l);
+          const { x, y } = own === l ? this.picks.placeOf(l) : own;
           lights.push({ id, x, y, bright: step.shown, color: l.color, steady: !l.flicker });
         }
       }
@@ -672,6 +696,7 @@ class MapRenderer {
     this.syncBelow(s, scene);
     this.props.sync(scene.props ?? []);
     this.propTool.sync(s, scene, this.world.scale.x);
+    this.picks.sync(s, scene, this.world.scale.x);
     this.lightTool.sync(s, scene, this.world.scale.x);
     // Die Werkzeuge „Objekte“ und „Lichter“ zeichnen eigene Griffe.
     const editsThings = s.mapTool === 'prop' || s.mapTool === 'light';
@@ -819,6 +844,7 @@ class MapRenderer {
     this.loot.clear();
     this.props.clear();
     this.propTool.sync(null, null, 1);
+    this.picks.sync(null, null, 1);
     this.uses.sync(null, false, 1);
     this.lightTool.sync(null, null, 1);
     this.travel.sync(null, null);
@@ -1053,9 +1079,15 @@ class MapRenderer {
     // der Server prüft jedes Ziel auf Sicht).
     const st = useGame.getState();
     // Teil einer Auswahl gegriffen: Auswahl behalten und die ganze Gruppe ziehen.
-    const inGroup = st.selectedTokenIds.length > 1 && st.selectedTokenIds.includes(id);
+    const inGroup =
+      st.selectedTokenIds.includes(id) &&
+      st.selectedTokenIds.length + countThings(this.picks.things) > 1;
     if (e.shiftKey || !inGroup || !this.canDrag(id)) st.selectToken(id, e.shiftKey);
-    if (!this.canDrag(id)) return;
+    if (this.canDrag(id)) this.grabToken(e, id);
+  }
+
+  /** Figur greifen, samt Auswahl; `thing`: gegriffen ist eigentlich dieses Objekt oder Licht. */
+  private grabToken(e: FederatedPointerEvent, id: string, thing: ThingRef | null = null): void {
     const view = this.tokens.get(id)!;
     const p = this.world.toLocal(e.global);
     // Wie der Server: ab der gespeicherten Stelle prüfen (nicht ab der gezeichneten).
@@ -1079,9 +1111,11 @@ class MapRenderer {
       ok: start,
       waypoints: [],
       additive: e.shiftKey,
+      thing,
       group,
       carried: tok ? carriedWith(this.state?.tokens ?? {}, tok, ids) : [],
     };
+    if (useGame.getState().selectedTokenIds.includes(id)) this.picks.hold();
     for (const m of [...this.drag.group, ...this.drag.carried]) {
       const v = this.tokens.get(m.id);
       if (!v) continue;
@@ -1177,26 +1211,55 @@ class MapRenderer {
       return;
     }
     this.startPress(e, null);
+    if (this.grabThings(e, tool)) return;
     this.pressProp(e, tool);
     // Rahmen ziehen wählt Figuren: mit dem Werkzeug oder Umschalt+Ziehen.
     if (e.button === 0 && (tool === 'select' || (tool === 'pan' && e.shiftKey))) {
       this.lasso.down(this.world.toLocal(e.global), e.shiftKey);
       return;
     }
-    if (useGame.getState().selectedTokenIds.length && e.button === 0 && !e.shiftKey)
-      useGame.getState().selectToken(null);
+    if (this.hasSelection() && e.button === 0 && !e.shiftKey) useGame.getState().selectToken(null);
     this.startPan(e);
   }
 
-  /** Klick auf etwas Bedienbares mit freier Hand; die SL nur, wenn keine Figur gewählt ist. */
+  private hasSelection(): boolean {
+    return useGame.getState().selectedTokenIds.length + countThings(this.picks.things) > 0;
+  }
+
+  /** Ausgewähltes Objekt oder Licht gegriffen: Die ganze Auswahl zieht mit, eine Figur darin führt. */
+  private grabThings(e: FederatedPointerEvent, tool: MapTool): boolean {
+    if (e.button !== 0 || e.shiftKey || (tool !== 'pan' && tool !== 'select')) return false;
+    // Zweiter Finger beim Ziehen: nichts Neues greifen.
+    if (this.drag || this.picks.dragging) return false;
+    const [p, zoom] = [this.world.toLocal(e.global), this.world.scale.x];
+    const thing = this.picks.hit(p, zoom);
+    if (!thing) return false;
+    const { selectedTokenId, selectedTokenIds } = useGame.getState();
+    const lead = [selectedTokenId, ...selectedTokenIds].find(
+      (id) => id !== null && this.tokens.has(id) && this.canDrag(id),
+    );
+    if (!lead) return this.picks.down(p, zoom);
+    this.grabToken(e, lead, thing);
+    return true;
+  }
+
+  /** Türgriff gedrückt: Maus schaltet sofort, der Finger erst beim Loslassen ohne Ziehen. */
+  private pressDoor(e: FederatedPointerEvent, click: () => void): void {
+    const { mapTool } = useGame.getState();
+    if (e.pointerType === 'mouse' || (mapTool !== 'pan' && mapTool !== 'select')) return click();
+    this.doorTap = { click, x: e.global.x, y: e.global.y };
+    this.startPress(e, null);
+  }
+
+  /** Klick auf etwas Bedienbares mit freier Hand; die SL nur, wenn nichts gewählt ist. */
   private pressProp(e: FederatedPointerEvent, tool: MapTool): void {
-    const { me, selectedTokenIds } = useGame.getState();
+    const { me } = useGame.getState();
     this.propTap = null;
     const second = this.propTimer !== undefined;
     this.dropPropSwap();
     if (second || !me || watching(me)) return;
     if (tool !== 'pan' || e.button !== 0 || e.shiftKey) return;
-    if (me.role === 'gm' && selectedTokenIds.length) return;
+    if (me.role === 'gm' && this.hasSelection()) return;
     const msg = this.useAt(this.world.toLocal(e.global), me.role === 'gm');
     if (msg) this.propTap = { msg, x: e.global.x, y: e.global.y };
   }
@@ -1234,49 +1297,79 @@ class MapRenderer {
   /* --- Kontextmenü: langes Drücken oder Rechtsklick --- */
 
   private startPress(e: FederatedPointerEvent, tokenId: string | null): void {
-    const { mapTool, selectedTokenIds } = useGame.getState();
+    const { mapTool, selectedTokenIds, picks } = useGame.getState();
     if (mapTool !== 'pan' && mapTool !== 'select') return;
-    this.longPress.down(e, tokenId, selectedTokenIds);
+    this.longPress.down(e, tokenId, selectedTokenIds, picks);
   }
 
   private openMenu(press: MapPress): void {
     const s = useGame.getState();
-    const sceneId = this.sceneId;
-    if (!sceneId || watching(s.me)) return;
+    const scene = this.shownScene();
+    if (!scene || watching(s.me)) return;
+    const isGm = s.me?.role === 'gm';
+    const at = this.world.toLocal({ x: press.x, y: press.y });
     // Während des Drückens gelöschte Figuren fallen weg.
     const tokenId = press.tokenId && s.tokens[press.tokenId] ? press.tokenId : null;
     const before = press.selected.filter((id) => s.tokens[id]);
-    const selection = menuSelection(tokenId, before);
+    const { door, thing } = isGm && !tokenId ? this.underPress(scene, at) : NOTHING_PRESSED;
+    const picked = liveThings(press.picks, scene);
+    const targets = menuTargets(tokenId, thing, before, picked);
+    const props = scene.props.filter((p) => targets.props.includes(p.id));
+    const lights = scene.lights.filter((l) => targets.lights.includes(l.id));
     const ride = rideOptions(s, tokenId, before);
     const actions = menuActions({
       tokenId,
       before,
-      isGm: s.me?.role === 'gm',
+      thing,
+      door,
+      picked,
+      isGm,
       hasCopied: hasCopied(),
       mayPing: allowed(s, 'ping'),
       hasConditions: !!tokenId && s.tokens[tokenId]!.conditions.length > 0,
-      allHidden: selection.every((id) => s.tokens[id]!.hidden),
+      allHidden:
+        targets.tokens.every((id) => s.tokens[id]!.hidden) && props.every((p) => !p.visible),
+      allLocked: targets.tokens.every((id) => s.tokens[id]!.locked) && props.every((p) => p.locked),
+      lit: lights.length ? lights.some((l) => l.on) : null,
       ride,
-      hasClouds: !!s.scenes[sceneId]?.areas?.some((a) => a.air === 'cloud'),
+      hasClouds: !!scene.areas?.some((a) => a.air === 'cloud'),
     });
     if (!actions.length) return;
     // Was das Aufsetzen des Fingers begonnen hat, zurücknehmen.
     if (this.pan) this.world.position.set(this.pan.wx, this.pan.wy);
     this.pan = null;
     this.propTap = null;
+    this.doorTap = null;
     this.lasso.cancel();
     this.cancelDrag();
-    s.selectTokens(selection);
+    this.picks.release();
+    // Ein gedrücktes Objekt außerhalb der Auswahl ersetzt sie nicht.
+    const chosen = tokenId ? targets : { ...picked, tokens: before };
+    s.selectTokens([...chosen.tokens], { ...chosen, sceneId: scene.id });
     const { x, y, touch } = press;
     this.menuHold = touch && allowed(s, 'ping') ? { x, y } : null;
-    const at = this.world.toLocal({ x, y });
-    useMapMenu.getState().open({ x, y, touch, at, sceneId, tokenId, before, actions, ride });
+    useMapMenu.getState().open({
+      ...{ x, y, touch, at, sceneId: scene.id, tokenId, thing, doorId: door?.id ?? null },
+      ...{ before, picked, targets, actions, ride },
+    });
   }
 
-  /** Kopierte Figuren an einer Kartenstelle einfügen. */
+  /** Tür, Licht oder Objekt an der gedrückten Stelle. */
+  private underPress(scene: Scene, p: { x: number; y: number }) {
+    const zoom = this.world.scale.x;
+    const door = doorNear(scene.doors, p, doorRadius(zoom) * DOOR_HIT);
+    return { door, thing: door ? null : thingAt(scene, p, THING_HIT_PX / zoom) };
+  }
+
+  /** Kopiertes an einer Kartenstelle einfügen. */
   pasteAt(at: { x: number; y: number }): boolean {
     const scene = this.shownScene();
-    return !!scene && pasteTokens(scene.id, (size) => snapToGrid(at, size, scene));
+    if (!scene) return false;
+    return pasteCopied(scene.id, (lead) => {
+      if (lead && 'size' in lead) return snapToGrid(at, lead.size, scene);
+      const snap = lead && useGame.getState().propSnap;
+      return snap ? snapProp({ ...lead.box, ...at }, scene) : at;
+    });
   }
 
   private onMove(e: FederatedPointerEvent): void {
@@ -1288,6 +1381,11 @@ class MapRenderer {
     if (this.stick.pressed) return;
     const tap = this.propTap;
     if (tap && distance(tap, e.global) >= DRAG_MIN_PX) this.propTap = null;
+    if (this.doorTap && distance(this.doorTap, e.global) > PRESS_SLOP_PX) {
+      this.doorTap = null;
+      this.startPan(e);
+    }
+    if (this.picks.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     this.plateLink.move(e.global);
     if (this.propTool.move(this.world.toLocal(e.global), this.world.scale.x, e.global)) return;
     if (this.lightTool.move(this.world.toLocal(e.global), this.world.scale.x, e.global)) return;
@@ -1313,6 +1411,7 @@ class MapRenderer {
       if (groupCrossesWall(d.group, anchor, { x, y }, blockers)) d.waypoints.push(d.ok);
       d.ok = { x, y };
       this.placeGroup([...d.group, ...d.carried], d.ok);
+      this.picks.shift({ x: d.ok.x - d.from.x, y: d.ok.y - d.from.y });
       d.moved = true;
       this.showDragPath();
     } else if (useGame.getState().mapTool === 'area-place') {
@@ -1626,15 +1725,23 @@ class MapRenderer {
     this.plateLink.up(this.shownScene() ?? null);
     this.lightTool.up();
     this.finishPropTap();
+    this.doorTap?.click();
+    this.doorTap = null;
+    this.picks.up();
     this.finishAlign();
     this.scan.up(this.world.scale.x);
     this.finishArea();
     const d = this.drag;
     this.drag = null;
     if (!d) return;
-    if (d.moved) this.dropGroup(d);
-    // Nur geklickt: aus einer Gruppe diese eine Figur wählen.
-    else if (d.group.length > 1 && !d.additive) useGame.getState().selectToken(d.id);
+    if (d.moved) return this.dropGroup(d);
+    // Nur geklickt: aus einer Gruppe dieses eine wählen.
+    const grouped = d.group.length + countThings(this.picks.things) > 1;
+    this.picks.release();
+    if (!grouped || d.additive) return;
+    const { selectToken, selectTokens } = useGame.getState();
+    if (d.thing && this.sceneId) selectTokens([], { sceneId: this.sceneId, ...onlyThing(d.thing) });
+    else selectToken(d.id);
   }
 
   private alignMove(p: { x: number; y: number }): boolean {
@@ -1656,18 +1763,30 @@ class MapRenderer {
         .pushError(t('gridAlignRange', { min: String(GRID_SIZE_MIN), max: String(GRID_SIZE_MAX) }));
   }
 
-  /** Figuren im gezogenen Rahmen auswählen. */
+  /** Figuren im gezogenen Rahmen auswählen, für die SL auch Objekte und Lichter. */
   private finishLasso(): void {
-    const s = this.state;
-    const picked = this.lasso.up(
-      this.world.scale.x,
-      Object.values(s?.tokens ?? {}).filter(
-        (tok) => tok.sceneId === this.sceneId && !tok.locked && this.tokens.has(tok.id),
+    const zoom = this.world.scale.x;
+    const closed = this.lasso.close(zoom);
+    const scene = this.shownScene();
+    if (!closed || !scene) return;
+    const isGm = this.state?.me?.role === 'gm';
+    const { selectedTokenIds, selectTokens } = useGame.getState();
+    const [tokens, things] = closed.add ? [selectedTokenIds, this.picks.things] : [[], NO_THINGS];
+    const ref = isGm && closed.tap ? thingAt(scene, closed.at, THING_HIT_PX / zoom) : null;
+    if (ref) return selectTokens(tokens, { sceneId: scene.id, ...toggleThing(things, ref) });
+    const hits = closed.hits(
+      Object.values(this.state?.tokens ?? {}).filter(
+        (tok) => tok.sceneId === scene.id && !tok.locked && this.tokens.has(tok.id),
       ),
     );
-    if (!picked) return;
-    const { selectedTokenIds, selectTokens } = useGame.getState();
-    selectTokens(picked.add ? [...new Set([...selectedTokenIds, ...picked.ids])] : picked.ids);
+    const found = {
+      props: closed.hits(scene.props.filter((p) => !p.locked)),
+      lights: closed.hits(scene.lights),
+    };
+    selectTokens(
+      [...new Set([...tokens, ...hits])],
+      isGm ? { sceneId: scene.id, ...mergeThings(things, found) } : null,
+    );
   }
 
   /** Gezogene Figuren auf die neue Stelle der gegriffenen Figur (samt Abstand) setzen. */
@@ -1681,7 +1800,7 @@ class MapRenderer {
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
     // Während des Ziehens gelöschte Figuren fallen weg.
     const group = d.group.filter((m) => this.tokens.has(m.id) && this.state?.tokens[m.id]);
-    if (!tok || !scene || !group.length) return;
+    if (!tok || !scene || !group.length) return this.picks.release();
     const blockers = this.blockers();
     // Einrasten hinter eine Wand: dann ohne Einrasten stehen bleiben.
     const snapped = snapToGrid(d.ok, tok.size, scene);
@@ -1700,7 +1819,9 @@ class MapRenderer {
       x: p.x + m.ox,
       y: p.y + m.oy,
     });
-    rememberMove(group.map((m) => m.id));
+    const things = this.picks.take({ x: end.x - d.from.x, y: end.y - d.from.y });
+    // Mit Objekten nimmt nur der gemeinsame Schritt der SL alles zurück.
+    if (!things) rememberMove(group.map((m) => m.id));
     const moves = group.map((m) => ({
       id: m.id,
       ...shift(end, m),
@@ -1708,7 +1829,10 @@ class MapRenderer {
     }));
     for (const m of moves) useGame.getState().moveTokenLocal(m.id, m.x, m.y);
     for (const m of d.carried) useGame.getState().moveTokenLocal(m.id, end.x + m.ox, end.y + m.oy);
-    if (moves.length === 1) send({ type: 'token.move', ...moves[0]! });
+    if (things) {
+      useGame.getState().moveThingsLocal(scene.id, things);
+      send({ type: 'mapGroup.move', sceneId: scene.id, tokens: moves, ...things });
+    } else if (moves.length === 1) send({ type: 'token.move', ...moves[0]! });
     else send({ type: 'token.moveMany', moves });
   }
 
@@ -1749,6 +1873,7 @@ class MapRenderer {
     this.longPress.cancel();
     this.drag = null;
     this.measureLayer.hide();
+    this.picks.release();
     this.placeGroup([...d.group, ...d.carried], d.from);
     const view = this.tokens.get(d.id);
     if (view) view.root.cursor = 'grab';
@@ -1813,18 +1938,19 @@ class MapRenderer {
     const s = useGame.getState();
     const id = s.selectedTokenId;
     if (!id || !this.canDrag(id)) return false;
-    if (s.me?.role === 'gm' && s.selectedTokenIds.length > 1) return false;
+    const count = s.selectedTokenIds.length + countThings(this.picks.things);
+    if (s.me?.role === 'gm' && count > 1) return false;
     return undoMove(id);
   }
 
-  /** Strg+C / Strg+V: Figuren kopieren und am Zeiger einfügen (nur SL). */
+  /** Strg+C / Strg+V: Auswahl kopieren und am Zeiger einfügen (nur SL). */
   private clipboardKey(e: KeyboardEvent): boolean {
     const key = e.key.toLowerCase();
     if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.repeat) return false;
     if ((key !== 'c' && key !== 'v') || this.state?.me?.role !== 'gm') return false;
     if (document.querySelector('[aria-modal="true"]')) return false;
     // Markierter Text (z. B. im Protokoll) geht vor.
-    if (key === 'c') return !window.getSelection()?.toString() && copyTokens();
+    if (key === 'c') return !window.getSelection()?.toString() && copyToClipboard(mapSelection());
     return this.pasteAt(this.pointer ? this.world.toLocal(this.pointer) : this.center());
   }
 
@@ -1851,6 +1977,11 @@ class MapRenderer {
     }
     if (e.key.toLowerCase() === POINT_KEY && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
       if (!e.repeat && !document.querySelector('[aria-modal="true"]')) this.stick.hold('key', true);
+      return;
+    }
+    if (this.picks.dragging && e.key === 'Escape') {
+      this.picks.release();
+      e.preventDefault();
       return;
     }
     if (this.lasso.active && e.key === 'Escape') {
@@ -1959,7 +2090,12 @@ class MapRenderer {
     this.scan.cancel();
     this.align.cancel();
     this.placer.reset();
-    if (!this.drag?.moved) this.drag = null; // kein Klick: Auswahl behalten
+    this.doorTap = null;
+    // kein Klick: Auswahl behalten
+    if (!this.drag?.moved) {
+      this.drag = null;
+      this.picks.release();
+    }
     this.onUp(); // laufendes Ziehen sauber beenden
   };
 
@@ -1979,6 +2115,9 @@ class MapRenderer {
   private onTouchEnd = (e: PointerEvent): void => {
     if (e.type === 'pointercancel') {
       this.longPress.cancel();
+      this.doorTap = null;
+      this.cancelDrag();
+      this.picks.release();
       this.plateLink.cancel();
       this.menuHold = null;
       this.stick.hold('press', false);
@@ -2127,6 +2266,7 @@ class MapRenderer {
     this.loot.destroy();
     this.props.destroy();
     this.propTool.destroy();
+    this.picks.destroy();
     this.uses.destroy();
     this.lightTool.destroy();
     this.travel.destroy();

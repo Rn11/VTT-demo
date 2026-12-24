@@ -404,6 +404,7 @@ const TEXTS = {
   invalidDrawing: ['Ungültige Zeichnung.', 'Invalid drawing.'],
   tooManyPins: ['Zu viele Notizen auf dieser Karte.', 'Too many notes on this map.'],
   tooManyLoot: ['Zu viel Beute auf dieser Karte.', 'Too much loot on this map.'],
+  nothingToPaste: ['Das Kopierte gibt es nicht mehr.', 'What you copied no longer exists.'],
   tooManyProps: ['Zu viele Objekte auf dieser Karte.', 'Too many objects on this map.'],
   tooManySceneLights: ['Zu viele Lichter auf dieser Karte.', 'Too many lights on this map.'],
   lootClosed: ['Noch nicht freigegeben.', 'Not released yet.'],
