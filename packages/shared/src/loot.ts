@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import type { Character } from './types';
 import {
   PARTY_COINS_MAX,
@@ -102,6 +103,7 @@ export const lootMessages = [
     way: z.enum(DOOR_WAYS),
     tokenId: id.optional(),
     advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
+    ...handShape,
   }),
   /** Aus offener Beute nehmen: in einen Bogen (Spieler nur eigene) oder zur Gruppe (`party`). */
   z.object({

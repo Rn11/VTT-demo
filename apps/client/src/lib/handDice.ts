@@ -1,7 +1,35 @@
-import { handDice, type HandDie, type HandMessage, type ServerMessage } from '@vtt/shared';
+import {
+  handDice,
+  isHandMessage,
+  type ClientMessage,
+  type HandDie,
+  type HandMessage,
+  type HandPart,
+  type ServerMessage,
+} from '@vtt/shared';
+import { deviceSwitch } from './deviceSetting';
 
 /** Echte Würfel: Eingabe der Augen für Würfe, nach denen der Server fragt (shared/hand.ts). */
 export type DiceAsk = Extract<ServerMessage, { type: 'dice.ask' }>;
+
+/** Pro Gerät: Die Spielleitung trägt die Augen ihrer eigenen Würfe ein. */
+export const useGmDice = deviceSwitch('vtt.gmDice', () => false);
+
+/** Wurf der Spielleitung: auf Wunsch nach den Augen fragen lassen. */
+export const askForDice = (msg: ClientMessage, isGm: boolean): ClientMessage =>
+  isGm && useGmDice.getState().on && isHandMessage(msg) && msg.hand === undefined
+    ? { ...msg, hand: 'ask' }
+    : msg;
+
+export const isLoss = (part: HandPart['part']): boolean =>
+  part === 'lossPass' || part === 'lossFail';
+
+/** Beschriftung eines Teils; bei mehreren Schüssen mit Nummer. */
+export function partLabel(parts: readonly HandPart[], at: number, label: string): string {
+  const { part } = parts[at]!;
+  if (parts.filter((x) => x.part === part).length < 2) return label;
+  return `${label} ${parts.slice(0, at + 1).filter((x) => x.part === part).length}`;
+}
 
 /** Mehr offene Fragen stauen sich nicht an (Knopf vielfach gedrückt). */
 const MAX_ASKS = 20;

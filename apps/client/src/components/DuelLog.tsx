@@ -15,6 +15,7 @@ import { useGame } from '../lib/store';
 import { messageText, t, type TextKey } from '../i18n';
 import { applyHp } from './HpQuick';
 import { MbDefend } from './MbLog';
+import { LuckTag } from './LuckReroll';
 
 const REASON: Record<DuelReason, TextKey> = {
   outnumbered: 'duelOutnumbered',
@@ -206,7 +207,7 @@ export function DuelNotes({ duel, won }: { duel: AttackDuel; won: boolean }) {
       {defense && parts && (
         <div data-testid="duel-defense">
           {DEFENSE[defense.choice].icon} {parts.join(' ')}:{' '}
-          {defense.roll && <strong>{defense.roll.total}</strong>}{' '}
+          {defense.roll && <strong>{defense.roll.total}</strong>} <LuckTag roll={defense.roll} />{' '}
           {defense.target !== null && (
             <span className="muted">{t('against', { target: defense.target })}</span>
           )}{' '}

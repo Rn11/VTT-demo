@@ -3,6 +3,7 @@ import { t } from '../i18n';
 import { useGame } from './store';
 import { parseServer } from './unknownName';
 import { debugMessage } from './debug';
+import { askForDice } from './handDice';
 
 /** Wer so lange im Hintergrund war (Handy gesperrt, Tab schlief), verbindet sich neu. */
 const STALE_AFTER_HIDDEN_MS = 20_000;
@@ -123,8 +124,9 @@ class GameSocket {
   };
 
   /** Liefert false (und meldet es), wenn gerade keine Verbindung besteht. */
-  send(msg: ClientMessage): boolean {
+  send(plain: ClientMessage): boolean {
     if (this.as) return this.refuse(t('previewReadOnly'));
+    const msg = askForDice(plain, useGame.getState().me?.role === 'gm');
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(msg));
       debugMessage('out', msg);
