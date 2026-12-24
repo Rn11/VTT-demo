@@ -303,7 +303,7 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
             />{' '}
             {t('withSamples')}
           </label>
-          <label className="row small" title={t('newEditionHint')}>
+          <label className="check new-edition">
             {t('newEdition')}
             <select
               value={edition}

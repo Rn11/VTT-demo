@@ -2398,6 +2398,14 @@ select.slot-pick {
   min-height: 0;
 }
 
+/* Regelstand beim Anlegen: eine Zeile, die Wahl so breit wie nötig. */
+.new-edition {
+  flex-wrap: wrap;
+}
+.new-edition select {
+  width: auto;
+}
+
 /* Knöpfe am Ende langer Fenster bleiben beim Rollen sichtbar. */
 .modal-foot {
   position: sticky;
