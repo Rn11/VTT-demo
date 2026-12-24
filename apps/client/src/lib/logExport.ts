@@ -1,4 +1,11 @@
-import { countsSuccesses, splitRefs, WHISPER_GM, type Message, type Player } from '@vtt/shared';
+import {
+  countsSuccesses,
+  healedTargets,
+  splitRefs,
+  WHISPER_GM,
+  type Message,
+  type Player,
+} from '@vtt/shared';
 import { diceExpr, messageText, t } from '../i18n';
 import { hpLogText } from './hpLog';
 import { languageNote } from './languages';
@@ -24,7 +31,11 @@ function body(m: Message): string {
     const label = m.text || messageText(m);
     const what = label ? `${escapeMd(label)}: ` : '';
     const unit = countsSuccesses(m.roll) ? ` ${t('rollSuccesses')}` : '';
-    const healed = m.heal?.targets.map((x) => escapeMd(oneLine(x.name))).join(', ');
+    const healed =
+      m.heal &&
+      healedTargets(m.heal)
+        .map((x) => escapeMd(oneLine(x.name)))
+        .join(', ');
     const whom = healed ? ` 💚 ${healed}` : '';
     return `🎲 ${what}${escapeMd(diceExpr(m.roll.expression))} = **${m.roll.total}**${unit}${whom}`;
   }

@@ -1,6 +1,11 @@
 import {
+  canLayOn,
+  HEAL_MAX_TARGETS,
   healLimit,
+  healPoolLeft,
   healRange,
+  healRoom,
+  isHealPool,
   isSelfHealing,
   itemSpellEntry,
   MELEE_REACH,
@@ -8,6 +13,7 @@ import {
   UNKNOWN_NAME,
   type Character,
   type ClientMessage,
+  type HealPool,
   type HealResult,
   type HealTarget,
   type Message,
@@ -22,15 +28,25 @@ import { nameFor } from './knowledge';
 import type { CastExtras } from './metamagic';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { buffTargets, seenByAll } from './save';
-import { visibleMessage, type Viewer } from './visibility';
+import {
+  sceneTokens,
+  visibilityContext,
+  visibleEntity,
+  visibleMessage,
+  type Viewer,
+} from './visibility';
 
 /**
  * Heilung mit Ziel: Der Wurf merkt sich, wen er heilt; „Anwenden“ bucht die Punkte über
  * `token.hpDelta`. Eigene und verbündete Figuren heilt der Wirkende selbst, alle anderen die SL.
+ * Massen-Heilung und Leben bewahren sind ein Vorrat (`pool`): Der Wirkende verteilt die Wurfsumme
+ * frei, jeder Schritt ist ein Eintrag im Protokoll.
  */
 
 type Store = Pick<ConditionCtx, 'db' | 'advId'>;
 type HealCtx = Store & { viewer: Viewer; activeSceneId: string | null };
+/** Punkte je Figur gutschreiben, ein Eintrag im Protokoll. */
+export type GiveHeal = (points: ReadonlyMap<string, number>, source: string) => void;
 
 function sheetOf(ctx: Store, as: string): Character | null {
   const id = getOne(ctx.db, 'tokens', toToken, as, ctx.advId)?.characterId ?? as;
@@ -86,6 +102,90 @@ export function ownerOf(ctx: Store, t: Token): string | null {
   return getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId)?.ownerPlayerId ?? null;
 }
 
+/** Eintrag am Wurf für eine Figur. */
+function targetOf(
+  ctx: HealCtx,
+  as: string,
+  t: Token,
+  range: number | undefined,
+  seen: (t: Token) => boolean,
+): HealTarget {
+  const owner = ownerOf(ctx, t);
+  const far = tooFar(ctx, as, t, range);
+  return {
+    tokenId: t.id,
+    name: t.name,
+    ...(isAlly(ctx, t) ? { ally: true as const } : {}),
+    ...(far ? { far } : {}),
+    ...(owner ? { owner } : {}),
+    ...(seen(t) ? {} : { secret: true as const }),
+  };
+}
+
+/** Sichtbare Figuren auf der Seite des Wirkenden, die nächsten zuerst. */
+function sameSide(ctx: HealCtx, as: string, range: number | undefined): Token[] {
+  const scene = ctx.activeSceneId
+    ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
+    : null;
+  if (!scene) return [];
+  const all = sceneTokens(ctx.db, ctx.advId, scene);
+  const vis = visibilityContext(ctx.activeSceneId, scene, () => all);
+  const sheet = sheetOf(ctx, as);
+  const mine = all.filter((t) => t.id === as || (!!sheet && t.characterId === sheet.id));
+  const party = !!sheet?.ownerPlayerId || !mine.length || mine.some((t) => isAlly(ctx, t));
+  const away = (t: Token) => (!mine.length || mine.includes(t) ? 0 : distance(scene, mine, t));
+  return all
+    .filter(
+      (t) =>
+        (mine.includes(t) ||
+          (party ? isAlly(ctx, t) : !isAlly(ctx, t) && mine.some((m) => m.stance === t.stance))) &&
+        visibleEntity(ctx.viewer, 'token', t, vis) !== null &&
+        !tooFar(ctx, as, t, range),
+    )
+    .map((t) => ({ t, at: away(t) }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ t }) => t);
+}
+
+/**
+ * Ziele eines Vorrats: ausgewählte Figuren und alle Verbündeten in Reichweite. Untote und
+ * Konstrukte sind ausgenommen; die Art eines SL-Bogens bleibt geheim, dort verpufft die Heilung.
+ */
+export function planPool(
+  ctx: HealCtx,
+  as: string,
+  targetIds: readonly string[],
+  { range, pool }: { range: number | undefined; pool: HealPool },
+): HealResult | null {
+  const picked = buffTargets(ctx, targetIds).flatMap(
+    (id) => getOne(ctx.db, 'tokens', toToken, id, ctx.advId) ?? [],
+  );
+  const isGm = ctx.viewer.role === 'gm';
+  const immune = (t: Token) =>
+    !!t.characterId &&
+    !canLayOn(getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId));
+  const known = (t: Token) => immune(t) && (isGm || ownerOf(ctx, t) !== null);
+  const blocked = picked.find(known);
+  if (blocked) throw new ActionError('healImmune', { name: nameFor(ctx.viewer, blocked) });
+  const near = sameSide(ctx, as, range).filter(
+    (t) => !known(t) && !t.conditions.includes('dead') && (t.hp !== null || t.hpMax !== null),
+  );
+  // Mehrere Figuren desselben Bogens teilen sich die TP: eine genügt.
+  const key = (t: Token) => t.characterId ?? t.id;
+  const targets = [...picked, ...near]
+    .filter((t, i, list) => list.findIndex((x) => key(x) === key(t)) === i)
+    .slice(0, HEAL_MAX_TARGETS);
+  if (!targets.length) return null;
+  const seen = seenByAll(ctx);
+  return {
+    targets: targets.map((t) => ({
+      ...targetOf(ctx, as, t, range, seen),
+      ...(immune(t) ? { immune: true as const } : {}),
+    })),
+    pool,
+  };
+}
+
 /**
  * Ziele eines heilenden Wurfs prüfen, bevor er etwas kostet. Ohne Auswahl heilt der Wirkende sich
  * selbst; steht er nicht auf der Karte, bleibt es ein einfacher Wurf (null).
@@ -97,33 +197,22 @@ export function planHeal(
   req: { targetIds: string[] },
   extras: Pick<CastExtras, 'twinned' | 'distant'> = {},
 ): HealResult | null {
+  const name = label.trim().replace(/ \([^()]*\d\)$/, '');
+  const source = healSource(sheetOf(ctx, as), name);
+  const reach = source && healRange(source);
+  const range = reach !== undefined && extras.distant ? farther(reach) : reach;
+  if (isHealPool(source?.note)) return planPool(ctx, as, req.targetIds, { range, pool: {} });
   // Spieler: nur sichtbare Figuren, alle anderen gelten als nicht vorhanden.
   const picked = isSelfHealing(label) ? [] : buffTargets(ctx, req.targetIds);
   const self = picked.length ? null : selfToken(ctx, as);
   const ids = self ? [self.id] : picked;
   if (!ids.length) return null;
-  const name = label.trim().replace(/ \([^()]*\d\)$/, '');
-  const source = healSource(sheetOf(ctx, as), name);
   const max = healLimit(name, source?.note) + (extras.twinned ? 1 : 0);
-  const reach = source && healRange(source);
-  const range = reach !== undefined && extras.distant ? farther(reach) : reach;
   if (ids.length > max) throw new ActionError('buffTargets', { max });
   const seen = seenByAll(ctx);
   const targets = ids.flatMap((id): HealTarget[] => {
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
-    if (!t) return [];
-    const owner = ownerOf(ctx, t);
-    const far = tooFar(ctx, as, t, range);
-    return [
-      {
-        tokenId: t.id,
-        name: t.name,
-        ...(isAlly(ctx, t) ? { ally: true as const } : {}),
-        ...(far ? { far } : {}),
-        ...(owner ? { owner } : {}),
-        ...(seen(t) ? {} : { secret: true as const }),
-      },
-    ];
+    return t ? [targetOf(ctx, as, t, range, seen)] : [];
   });
   return { targets };
 }
@@ -152,38 +241,88 @@ function saveTargets(
   ctx.rooms.broadcastMessage(ctx.advId, { ...m, heal });
 }
 
+type OpenHeal = { m: Message & { heal: HealResult }; total: number };
+
+/** Heilenden Wurf laden, dessen Punkte noch gelten. */
+function openHeal(ctx: HealCtx, messageId: string, pool: boolean): OpenHeal {
+  const m = healMessage(ctx, messageId, ctx.viewer);
+  if (!m?.roll || !!m.heal.pool !== pool) throw new ActionError('notFound', { what: 'message' });
+  if (m.reactions?.countered?.ok) throw new ActionError('spellCountered');
+  return { m, total: Math.max(0, m.roll.total) };
+}
+
+/** Darf der Betrachter dieses Ziel jetzt heilen, und wirkt es? Liefert die Figur. */
+function checkTarget(
+  ctx: HealCtx,
+  m: OpenHeal['m'],
+  id: string,
+): { entry: HealTarget; token: Token } {
+  const { viewer } = ctx;
+  const entry = m.heal.targets.find((x) => x.tokenId === id);
+  const t = entry ? getOne(ctx.db, 'tokens', toToken, id, ctx.advId) : null;
+  if (!entry || !t) throw new ActionError('notFound', { what: 'token' });
+  // Frisch geprüft: Haltung und Besitzer können sich seit dem Wurf geändert haben.
+  // Einen Vorrat verteilt nur der Wirkende (oder die SL), sonst reicht der Besitz der Figur.
+  const mine = viewer.role === 'player' && m.authorId === viewer.playerId;
+  const owned = viewer.role === 'player' && ownerOf(ctx, t) === viewer.playerId;
+  if (viewer.role !== 'gm' && !(owned && (mine || !m.heal.pool))) {
+    if (!mine || !isAlly(ctx, t)) throw new ActionError('forbidden');
+    // Inzwischen verborgen oder auf einer anderen Szene: gilt als nicht vorhanden.
+    buffTargets(ctx, [id]);
+  }
+  const name = entry.unknown && viewer.role === 'player' ? UNKNOWN_NAME : nameFor(viewer, t);
+  if (entry.done) throw new ActionError('healDone', { name });
+  if (t.conditions.includes('dead')) throw new ActionError('healDead', { name });
+  if (t.hp === null && t.hpMax === null) throw new ActionError('healNoHp', { name });
+  return { entry, token: t };
+}
+
 /** Gewürfelte Punkte gutschreiben, je Ziel einmal. */
 export function applyHeal(
   ctx: ConditionCtx & HealCtx,
   msg: Extract<ClientMessage, { type: 'heal.apply' }>,
-  give: (ids: string[], amount: number, source: string) => void,
+  give: GiveHeal,
 ): void {
-  const { viewer } = ctx;
-  const m = healMessage(ctx, msg.messageId, viewer);
-  if (!m?.roll) throw new ActionError('notFound', { what: 'message' });
-  if (m.reactions?.countered?.ok) throw new ActionError('spellCountered');
+  const { m, total } = openHeal(ctx, msg.messageId, false);
   const ids = [...new Set(msg.tokenIds)];
-  for (const id of ids) {
-    const entry = m.heal.targets.find((x) => x.tokenId === id);
-    const t = entry ? getOne(ctx.db, 'tokens', toToken, id, ctx.advId) : null;
-    if (!entry || !t) throw new ActionError('notFound', { what: 'token' });
-    // Frisch geprüft: Haltung und Besitzer können sich seit dem Wurf geändert haben.
-    const own = viewer.role === 'gm' || ownerOf(ctx, t) === viewer.playerId;
-    if (!own) {
-      if (m.authorId !== viewer.playerId || !isAlly(ctx, t)) throw new ActionError('forbidden');
-      // Inzwischen verborgen oder auf einer anderen Szene: gilt als nicht vorhanden.
-      buffTargets(ctx, [id]);
-    }
-    const name = entry.unknown && viewer.role === 'player' ? UNKNOWN_NAME : nameFor(viewer, t);
-    if (entry.done) throw new ActionError('healDone', { name });
-    if (t.conditions.includes('dead')) throw new ActionError('healDead', { name });
-    if (t.hp === null && t.hpMax === null) throw new ActionError('healNoHp', { name });
-  }
-  give(ids, Math.max(0, m.roll.total), m.id);
+  ids.forEach((id) => checkTarget(ctx, m, id));
+  give(new Map(ids.map((id) => [id, total])), m.id);
   saveTargets(
     ctx,
     m,
     m.heal.targets.map((x) => (ids.includes(x.tokenId) ? { ...x, done: true as const } : x)),
+  );
+}
+
+/**
+ * Vorrat verteilen: ein Schritt, je Ziel einmal; was übrig bleibt, lässt sich später vergeben.
+ * Bezahlt wird das Zugeteilte, auch wenn es verpufft: Sonst verriete der Rest verdeckte TP.
+ */
+export function shareHeal(
+  ctx: ConditionCtx & HealCtx,
+  msg: Extract<ClientMessage, { type: 'heal.share' }>,
+  give: GiveHeal,
+): void {
+  const { m, total } = openHeal(ctx, msg.messageId, true);
+  const pool = m.heal.pool!;
+  const shares = new Map(msg.shares.map((x) => [x.tokenId, x.points]));
+  const left = healPoolLeft(m.heal, total);
+  if ([...shares.values()].reduce((a, b) => a + b, 0) > left)
+    throw new ActionError('healPool', { left });
+  const points = [...shares].map(([id, n]): [string, number] => {
+    const { entry, token } = checkTarget(ctx, m, id);
+    return [id, entry.immune ? 0 : Math.min(n, healRoom(token, pool) ?? (pool.half ? 0 : n))];
+  });
+  const healing = new Map(points.filter(([, n]) => n > 0));
+  if (healing.size) give(healing, m.id);
+  const step = 1 + Math.max(0, ...m.heal.targets.map((x) => x.step ?? 0));
+  saveTargets(
+    ctx,
+    m,
+    m.heal.targets.map((x) => {
+      const given = shares.get(x.tokenId);
+      return given ? { ...x, done: true as const, given, step } : x;
+    }),
   );
 }
 
@@ -194,12 +333,19 @@ export function reopenHeal(
   tokenIds: readonly string[],
 ): void {
   const m = source ? healMessage(ctx, source) : null;
-  if (!m?.heal.targets.some((x) => x.done && tokenIds.includes(x.tokenId))) return;
+  const hit = m?.heal.targets.filter((x) => x.done && tokenIds.includes(x.tokenId)) ?? [];
+  if (!m || !hit.length) return;
+  // Aus einem Vorrat: der ganze Schritt, auch wer die Punkte nicht brauchen konnte.
+  const steps = new Set(hit.flatMap((x) => x.step ?? []));
+  const reopened = (x: HealTarget) =>
+    hit.includes(x) || (x.step !== undefined && steps.has(x.step));
   saveTargets(
     ctx,
     m,
-    m.heal.targets.map(({ done, ...x }) =>
-      done && !tokenIds.includes(x.tokenId) ? { ...x, done } : x,
-    ),
+    m.heal.targets.map((x) => {
+      if (!reopened(x)) return x;
+      const { done: _d, given: _g, step: _s, ...open } = x;
+      return open;
+    }),
   );
 }

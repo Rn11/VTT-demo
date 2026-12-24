@@ -18,6 +18,9 @@ import {
   poolMax,
   recoveryBudget,
   resistsTurning,
+  PRESERVE_RANGE_M,
+  preservePoints,
+  rollDice,
   sheetCr,
   slotKey,
   spellSlots,
@@ -43,6 +46,7 @@ import { writeSheet } from './bardic';
 import { UNABLE, gone, loadStrike, say, turnKey, type FeatureCtx } from './classFeatures';
 import { setTokenCondition, type ConditionCtx } from './conditions';
 import { speakerCombatant } from './economy';
+import { planPool } from './heal';
 import { linkedTokens } from './hplink';
 import { empower, ownSheet, requirePool } from './metamagic';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
@@ -258,6 +262,34 @@ function turnAway(ctx: CasterCtx, c: Character, turning: Turning, msg: UseMessag
   });
 }
 
+/** Leben bewahren: Punkte stehen am Protokolleintrag, der Kleriker verteilt sie dort. */
+function preserveLife(ctx: CasterCtx, c: Character, msg: UseMessage): void {
+  const points = preservePoints(c);
+  if (points <= 0) throw new ActionError('featureMissing');
+  requirePool(c, 'channel', 1, 'Göttliche Macht');
+  const heal = planPool(ctx, msg.as, msg.targetIds ?? [], {
+    range: PRESERVE_RANGE_M,
+    pool: { half: true },
+  });
+  if (!heal) throw new ActionError('healNobody');
+  const pay = ctx.plan(c.id, 'action');
+  writeSheet(ctx, c, { items: changePool(c, 'channel', -1, msg.lang) });
+  pay();
+  ctx.send({
+    kind: 'roll',
+    text: msg.lang === 'en' ? 'Preserve Life' : 'Leben bewahren',
+    i18n: { key: 'preserveLife', params: {} },
+    roll: rollDice(String(points), ctx.rng),
+    heal,
+    hidden: unseen(ctx, c),
+    characterName: c.name,
+    who: { speaker: c.id },
+    sceneId: ctx.activeSceneId,
+    about: heal.targets.map((x) => x.tokenId),
+    target: null,
+  });
+}
+
 /** Untote zerstören: Wer gescheitert ist und höchstens den HG hat, vergeht statt zu fliehen. */
 export function destroyedTargets(
   ctx: Pick<ConditionCtx, 'db' | 'advId'>,
@@ -364,6 +396,8 @@ export function useCaster(ctx: CasterCtx, msg: UseMessage): void {
     case 'turnUndead':
     case 'turnUnholy':
       return turnAway(ctx, c, msg.action, msg);
+    case 'preserveLife':
+      return preserveLife(ctx, c, msg);
     case 'sacredWeapon':
       return sanctify(ctx, c, msg.weapon, msg.lang);
     case 'slotToPoints':

@@ -1346,6 +1346,15 @@ export const de = {
   healApplyAll: 'Alle +{n}',
   healApplyHint: '{name}: {n} LP heilen, höchstens bis zum Maximum',
   healApplied: 'geheilt',
+  healPoolHint: 'Punkte danach im Protokoll frei auf Verbündete und ausgewählte Figuren verteilen',
+  healShareLeft: 'Übrig: {n} von {total}',
+  healShareEven: 'Gleichmäßig',
+  healShareFull: 'Bis voll',
+  healShareHalf: 'Bis zur Hälfte',
+  healShareFullHint: 'Wer am wenigsten LP hat, zuerst. Figuren mit verdeckten LP bleiben leer.',
+  healShareApply: 'Verteilen +{n}',
+  healSharePoints: 'Punkte für {name}',
+  healShareImmune: 'untot oder Konstrukt, keine Wirkung',
   healFar: '{dist} m entfernt, reicht {max} m',
   healFarHint: 'Außer Reichweite. Nur ein Hinweis: Anwenden geht trotzdem.',
   attackTarget: 'Ziel: {names}',
@@ -2555,6 +2564,9 @@ export const de = {
   caster_turnUndead: 'Untote vertreiben',
   caster_turnUndeadHint:
     'Aktion, Göttliche Macht: Sichtbare Untote im Umkreis von 9 m fliehen 1 Minute lang, wenn der Rettungswurf auf Weisheit misslingt. Schaden beendet es.',
+  caster_preserveLife: 'Leben bewahren',
+  caster_preserveLifeHint:
+    'Aktion, Göttliche Macht: {n} LP im Protokoll auf Verbündete im Umkreis von 9 m verteilen, jede Figur höchstens bis zur Hälfte ihres Maximums. Nicht bei Untoten und Konstrukten.',
   caster_turnUnholy: 'Unheilige vertreiben',
   caster_turnUnholyHint:
     'Aktion, Göttliche Macht: Sichtbare Untote und Unholde im Umkreis von 9 m fliehen 1 Minute lang, wenn der Rettungswurf auf Weisheit misslingt. Schaden beendet es.',
@@ -2602,6 +2614,7 @@ export const de = {
   saveSpared: 'verschont',
   saveDestroy: 'bis HG {cr} zerstört',
   stunningStrike: 'Betäubender Schlag',
+  preserveLife: 'Leben bewahren',
   turn_turnUndead: 'Untote vertreiben',
   turn_turnUnholy: 'Unheilige vertreiben',
   logTurnNone_turnUndead: '{name}: Untote vertreiben, keine Wirkung.',

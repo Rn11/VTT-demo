@@ -476,20 +476,23 @@ function visibleHp(
 
 /** Heilung: Spieler lesen nur Ziele, die sie sehen, und erfahren, wen sie selbst heilen dürfen. */
 function visibleHeal(viewer: PlayerViewer, heal: HealResult, mine: boolean): HealResult {
+  // Einen Vorrat verteilt nur, wer ihn gewirkt hat.
   const may = ({ ally, owner }: HealTarget) =>
-    !viewer.spectator && ((mine && !!ally) || (!!owner && owner === viewer.playerId));
+    !viewer.spectator &&
+    ((mine && !!ally) || ((mine || !heal.pool) && !!owner && owner === viewer.playerId));
   const targets = heal.targets
     .filter((x) => mine || !x.secret || x.owner === viewer.playerId)
     .map((x) => {
-      const { ally: _a, owner: _o, secret: _s, far, ...open } = x;
+      const { ally: _a, owner: _o, secret: _s, immune: _i, step: _t, given, far, ...open } = x;
       // Der Abstand verriete anderen, wo der Wirkende steht.
       return {
         ...open,
         ...(far && mine ? { far } : {}),
+        ...(given && mine ? { given } : {}),
         ...(may(x) && !x.done ? { may: true as const } : {}),
       };
     });
-  return { targets };
+  return { targets, ...(heal.pool ? { pool: heal.pool } : {}) };
 }
 
 /** `refs`: Verweise im Chat; ohne Angabe gelten alle Ziele als verborgen (Rechte prüfen, Statistik). */

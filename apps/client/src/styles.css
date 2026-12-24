@@ -4554,6 +4554,12 @@ button {
   margin-top: 0.3rem;
 }
 .fighting-style select,
+.heal-share-name {
+  flex: 1;
+}
+.heal-log input.narrow {
+  width: 4.5em !important;
+}
 .caster-row select,
 .reaction-offers select {
   width: auto;

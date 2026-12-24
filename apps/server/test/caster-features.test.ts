@@ -608,3 +608,40 @@ describe('Geheiligte Waffe', { timeout: 30_000 }, () => {
     expect(sheet().values['sacredWeapon']).toBeFalsy();
   });
 });
+
+describe('Leben bewahren', { timeout: 30_000 }, () => {
+  const LIFE = {
+    ...CLERIC,
+    values: { ...CLERIC.values, class: 'Kleriker (Domäne des Lebens) 5', hp: 4 },
+  };
+  const lastHeal = (c: Client) =>
+    ([...c.messages].reverse().find((m) => m.type === 'message' && m.item.heal) as {
+      item: Message;
+    })!.item;
+
+  it('kostet Aktion und Göttliche Macht, heilt höchstens bis zur Hälfte', async () => {
+    const { g, a, held, friend, use, run, sheet, me } = await setup(LIFE);
+    expect(await use(a, 'preserveLife', { targetIds: [friend.token] })).toBeNull();
+    expect(uses(sheet(), 'Göttliche')).toBe(0);
+    expect(me().action).toBeTruthy();
+    const m = lastHeal(a);
+    expect(m.roll!.total).toBe(25);
+    expect(m.heal!.pool).toEqual({ half: true });
+    expect(m.heal!.targets.map((x) => x.tokenId)).toContain(held.token);
+    expect(m.heal!.targets.map((x) => x.name)).not.toContain('Ork');
+    const share = (tokenId: string, points: number) =>
+      run(a, { type: 'heal.share', messageId: m.id, shares: [{ tokenId, points }] });
+    expect(await share(held.token, 26)).toBe('healPool');
+    expect(await share(held.token, 20)).toBeNull();
+    expect(latest(g).token(held.token).hp).toBe(20);
+    // Schon über der Hälfte: Punkte sind weg, TP bleiben.
+    expect(await share(friend.token, 5)).toBeNull();
+    expect(latest(g).token(friend.token).hp).toBe(30);
+    expect(await use(a, 'preserveLife')).toBe('poolEmpty');
+  });
+
+  it('nur mit der Domäne des Lebens', async () => {
+    const { a, use } = await setup(CLERIC);
+    expect(await use(a, 'preserveLife')).toBe('featureMissing');
+  });
+});

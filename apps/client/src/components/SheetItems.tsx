@@ -20,6 +20,7 @@ import {
   markSpell,
   germanExpression,
   isHealing,
+  isHealPool,
   itemStats,
   percentSystem,
   percentWeaponAttack,
@@ -297,7 +298,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               <button
                 type="button"
                 className="die-btn small"
-                title={`${t('rollField')}: ${it.name} (${germanExpression(spellRoll(c, withFixedHeal(it)))})${isHealing(it) ? `. ${healText}` : ''}`}
+                title={`${t('rollField')}: ${it.name} (${germanExpression(spellRoll(c, withFixedHeal(it)))})${isHealing(it) ? `. ${isHealPool(it.note) ? t('healPoolHint') : healText}` : ''}`}
                 aria-label={`${t('rollField')}: ${it.name}`}
                 disabled={!weaponAttack(c, it) && !percentWeaponAttack(c, it) && !canUse(c, it)}
                 onClick={() => roll(it)}

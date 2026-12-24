@@ -4,6 +4,7 @@ import { crValue } from './compendium';
 import { KI_ACTIONS, KI_LEVEL, monkLevel } from './monk';
 import { creatureKind, type CreatureKind } from './creature-kind';
 import { parseClasses, subclassOf } from './levelup';
+import { HEAL_MAX_TARGETS } from './heal';
 import type { DndClassKey } from './levelup-data';
 import type { Character, SheetItem } from './types';
 import { SPELL_LEVEL_MAX, spellSlots } from './uses';
@@ -221,6 +222,15 @@ const RESISTS_TURNING = /(?:vorteil|advantage)[^.\n]*(?:untote vertreiben|turn(?
 export const resistsTurning = (c: Pick<Character, 'values'> | null | undefined): boolean =>
   RESISTS_TURNING.test(String(c?.values['features'] ?? ''));
 
+// ---- Göttliche Macht: Leben bewahren ----
+
+const PRESERVE_PER_LEVEL = 5;
+export const PRESERVE_RANGE_M = 9;
+
+/** Leben bewahren (Kleriker, Domäne des Lebens ab 2): Punkte zum Verteilen; 0 = hat der Bogen nicht. */
+export const preservePoints = (c: Sheet): number =>
+  hasSubclass(c, 'cleric', CHANNEL_CLERIC) ? classLevel(c, 'cleric') * PRESERVE_PER_LEVEL : 0;
+
 const id = z.string().min(1).max(64);
 const lang = z.enum(['de', 'en']).optional();
 
@@ -233,6 +243,7 @@ export const CASTER_ACTIONS = [
   'recovery',
   'natural',
   'sacredWeapon',
+  'preserveLife',
 ] as const;
 export type CasterAction = (typeof CASTER_ACTIONS)[number];
 
@@ -246,8 +257,8 @@ export const casterMessages = [
     type: z.literal('caster.use'),
     as: id,
     action: z.enum(CASTER_ACTIONS),
-    /** Schlaghagel: ein oder zwei Ziele. */
-    targetIds: z.array(id).max(2).optional(),
+    /** Schlaghagel: ein oder zwei Ziele; Leben bewahren: weitere Figuren neben den Verbündeten. */
+    targetIds: z.array(id).max(HEAL_MAX_TARGETS).optional(),
     /** Geheiligte Waffe: Name im Inventar (fehlt = die geführte). */
     weapon: z.string().trim().min(1).max(80).optional(),
     /** Umwandeln: ein Grad; Arkane oder Natürliche Erholung: alle Grade, die zurückkommen. */

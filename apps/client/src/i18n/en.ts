@@ -1336,6 +1336,15 @@ export const en: Dict = {
   healApplyAll: 'All +{n}',
   healApplyHint: '{name}: heal {n} HP, up to the maximum',
   healApplied: 'healed',
+  healPoolHint: 'Then distribute the points in the log among allies and selected tokens',
+  healShareLeft: 'Left: {n} of {total}',
+  healShareEven: 'Evenly',
+  healShareFull: 'To full',
+  healShareHalf: 'To half',
+  healShareFullHint: 'Lowest HP first. Tokens with hidden HP stay empty.',
+  healShareApply: 'Distribute +{n}',
+  healSharePoints: 'Points for {name}',
+  healShareImmune: 'undead or construct, no effect',
   healFar: '{dist} m away, reaches {max} m',
   healFarHint: 'Out of range. Just a note: you can still apply it.',
   attackTarget: 'Target: {names}',
@@ -2505,6 +2514,9 @@ export const en: Dict = {
   caster_turnUndead: 'Turn Undead',
   caster_turnUndeadHint:
     'Action, Channel Divinity: visible undead within 30 ft flee for 1 minute on a failed Wisdom save. Damage ends it.',
+  caster_preserveLife: 'Preserve Life',
+  caster_preserveLifeHint:
+    'Action, Channel Divinity: distribute {n} HP in the log among allies within 30 ft, each up to half their maximum. No effect on undead and constructs.',
   caster_turnUnholy: 'Turn the Unholy',
   caster_turnUnholyHint:
     'Action, Channel Divinity: visible undead and fiends within 30 ft flee for 1 minute on a failed Wisdom save. Damage ends it.',
@@ -2551,6 +2563,7 @@ export const en: Dict = {
   saveSpared: 'spared',
   saveDestroy: 'destroyed up to CR {cr}',
   stunningStrike: 'Stunning Strike',
+  preserveLife: 'Preserve Life',
   turn_turnUndead: 'Turn Undead',
   turn_turnUnholy: 'Turn the Unholy',
   logTurnNone_turnUndead: '{name}: Turn Undead, no effect.',

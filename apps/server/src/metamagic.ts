@@ -52,8 +52,8 @@ export interface CastExtras {
   twinned?: boolean;
   /** Weitreichender Zauber: Heilung reicht weiter (Angriffe tragen ihre Reichweite selbst). */
   distant?: boolean;
-  /** Heilung eines Wurfs, schon geprüft (heal.ts): gilt auch für verbündete Figuren. */
-  healing?: boolean;
+  /** Heilung eines Wurfs, schon geprüft (heal.ts): Punkte je Figur, auch für verbündete. */
+  healing?: ReadonlyMap<string, number>;
   /** Augen vom Tisch für den ersten Wurf der Aktion (handDice.ts). */
   hand?: Hand;
 }
