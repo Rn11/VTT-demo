@@ -14,6 +14,7 @@ import {
   type Character,
   type Combatant,
 } from '@vtt/shared';
+import { editionOf } from '../lib/edition';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { attackTargets, quickAttack } from '../lib/attack';
@@ -33,7 +34,7 @@ function sheetOf(s: Pick<GameState, 'characters' | 'tokens'>, c: Combatant): Cha
  */
 function triggerOption(c: Combatant, sheet: Character, option: string, announce: () => void): void {
   const s = useGame.getState();
-  const rolls = characterQuickRolls(sheet);
+  const rolls = characterQuickRolls(sheet, editionOf(s));
   const i = rolls.findIndex(
     (q) =>
       nameMatches(q.label, option) &&

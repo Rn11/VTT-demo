@@ -79,12 +79,28 @@ export interface WeaponAttack {
   bonus: number;
 }
 
+/** Attributsmodifikator, mit dem der Bogen diese Waffe führt. */
+export function weaponModifier(
+  edition: Edition,
+  c: Pick<Character, 'templateId' | 'values'> & { items?: readonly SheetItem[] },
+  it: SheetItem,
+): number {
+  const values = magicValues(c);
+  return !it.weapon || it.weapon === 'finesse' || usesMartialArts(edition, c, it)
+    ? Math.max(mod(values, 'str'), mod(values, 'dex'))
+    : mod(values, it.weapon);
+}
+
 /** Angriff einer Waffe auf diesem Bogen; null = keine Waffe, kein gültiger Wurf oder Vorlage ohne Angriffe. */
 export function weaponAttack(
   c: Pick<Character, 'templateId' | 'values'> & { items?: readonly SheetItem[] },
   it: SheetItem,
-  /** Angriff mit der zweiten Waffe (Bonusaktion): Schaden ohne Attributsbonus. */
+  /** Angriff mit der zweiten Waffe (Bonusaktion) oder beim Spalten: Schaden ohne Attributsbonus. */
   offhand = false,
+  /** Ändert nur die Kampfkunst der Mönche. */
+  edition: Edition = DEFAULT_EDITION,
+  /** Spalten: Auch der Kampfstil mit zwei Waffen bringt den Bonus nicht zurück. */
+  cleave = false,
 ): WeaponAttack | null {
   const tpl = WEAPON_TEMPLATES[c.templateId];
   if (!tpl || it.kind !== 'item' || !it.weapon || !it.roll) return null;
@@ -96,19 +112,17 @@ export function weaponAttack(
   // Gürtel der Riesenstärke & Co. zählen; +X-Waffen addieren auf Angriff und Schaden.
   const values = magicValues(c);
   const magic = weaponMagicBonus(it);
-  const martial = usesMartialArts(c, it);
-  const ab =
-    it.weapon === 'finesse' || martial
-      ? Math.max(mod(values, 'str'), mod(values, 'dex'))
-      : mod(values, it.weapon);
+  const martial = usesMartialArts(edition, c, it);
+  const ab = weaponModifier(edition, c, it);
   const ranged = it.weapon === 'dex';
   const archery = ranged && hasStyle(c, 'archery') ? ARCHERY_BONUS : 0;
   const bonus = ab + magic + archery + (tpl.prof ? (num(values['prof']) ?? 0) : 0);
   const both = twoHanded(it);
   const dueling = !ranged && !both && !offhand && hasStyle(c, 'dueling') ? DUELING_BONUS : 0;
-  const abDamage = offhand && !hasStyle(c, 'twoWeapon') ? Math.min(ab, 0) : ab;
+  const bare = cleave || (offhand && !hasStyle(c, 'twoWeapon'));
+  const abDamage = bare ? Math.min(ab, 0) : ab;
   const m = abDamage + magic + dueling;
-  const own = martial ? martialDice(c, it.roll) : it.roll;
+  const own = martial ? martialDice(edition, c, it.roll) : it.roll;
   const dice = !ranged && both && hasStyle(c, 'greatWeapon') ? greatWeaponDice(own) : own;
   const damage = m === 0 ? dice : `${dice}${signed(m)}`;
   return { attack: `d20${signed(bonus)}`, damage, bonus };
@@ -117,15 +131,16 @@ export function weaponAttack(
 /** Angriffspaare („Langschwert“, „Langschwert ⚔“) aller Waffen im Inventar (ohne Anzahl 0). */
 export function weaponQuickRolls(
   c: Pick<Character, 'templateId' | 'values' | 'items'>,
+  edition: Edition = DEFAULT_EDITION,
 ): QuickRoll[] {
   const light =
     c.templateId === 'dnd5e'
       ? c.items.reduce((n, it) => (isLightMelee(it) ? n + it.qty : n), 0)
       : 0;
   return c.items.flatMap((it) => {
-    const a = it.qty > 0 ? weaponAttack(c, it) : null;
+    const a = it.qty > 0 ? weaponAttack(c, it, false, edition) : null;
     // Zwei leichte Nahkampfwaffen: Angriff mit der zweiten als Bonusaktion.
-    const second = a && light >= 2 && isLightMelee(it) ? weaponAttack(c, it, true) : null;
+    const second = a && light >= 2 && isLightMelee(it) ? weaponAttack(c, it, true, edition) : null;
     const main = a
       ? [
           {
@@ -176,9 +191,13 @@ function hasDice(expr: string): boolean {
  * Weitere Würfe aus dem Inventar (Zauber, Fähigkeiten, Tränke, Waffen anderer Systeme):
  * Zauber mit Rettungswurf tragen den SG des Bogens, Gegenstände ihren eigenen, sonst zählt der Würfelausdruck.
  * Ohne Vorrat (Anzahl/Nutzungen 0) oder mit Waffenangriff (siehe oben) nicht.
+ * `only` beschränkt auf einzelne Einträge; das übrige Inventar (magische Boni) wirkt trotzdem mit.
  */
-export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'items'>): QuickRoll[] {
-  return c.items.flatMap((it): QuickRoll[] => {
+export function itemQuickRolls(
+  c: Pick<Character, 'templateId' | 'values' | 'items'>,
+  only: readonly SheetItem[] = c.items,
+): QuickRoll[] {
+  return only.flatMap((it): QuickRoll[] => {
     if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it) || !isReady(c, it)) return [];
     if (percentWeaponAttack(c, it) || mbWeaponOf(c, it)) return [];
     if (isMbPower(c, it))
@@ -273,10 +292,13 @@ export function isSpellAttack(
   );
 }
 
+/** Verborgener Bogenwert: Zauberangriff eines Monsters, der nicht zu seinem Zauber-SG passt. */
+export const SPELL_ATTACK_KEY = 'spellAttack';
+
 /** Zauberangriff = Zauber-SG − 8 (Übung + Zaubermodifikator); magische Zuschläge zählen getrennt. */
 export function spellAttackBonus(c: Parameters<typeof spellDc>[0]): number {
   const magic = spellMagic(c);
-  return spellDc(c) - magic.dc - 8 + magic.attack;
+  return (num(c.values[SPELL_ATTACK_KEY]) ?? spellDc(c) - magic.dc - 8) + magic.attack;
 }
 
 /** Zauberangriff als Paar („Feuerpfeil“ W20 + Bonus, „Feuerpfeil ⚔“ Schaden); ohne Würfel nur der Angriff. */
@@ -402,7 +424,7 @@ const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>
 export function characterQuickRolls(
   c: Pick<Character, 'templateId' | 'values' | 'items' | 'quickRolls'> &
     Partial<Pick<Character, 'ownerPlayerId'>>,
-  /** Wirkt nur auf den gezeigten Ausdruck der Probe an Schriftrollen. */
+  /** Wirkt auf die Kampfkunst der Mönche und die Probe an Schriftrollen. */
   edition: Edition = DEFAULT_EDITION,
 ): QuickRoll[] {
   const own = c.quickRolls.map((q) => ({
@@ -417,8 +439,8 @@ export function characterQuickRolls(
   }));
   const quick = withMbAttacks(c, withPercentAttacks(c.templateId, own));
   const derived = [
-    ...weaponQuickRolls(c),
-    ...unarmedRolls(c),
+    ...weaponQuickRolls(c, edition),
+    ...unarmedRolls(edition, c),
     ...percentWeaponRolls(c),
     ...mbWeaponRolls(c, (it) => useOf(c, it)),
     ...itemQuickRolls(c),

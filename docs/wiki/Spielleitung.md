@@ -805,24 +805,26 @@ gehen auf; bei Szenen und Kartennotizen wechselt nur deine Ansicht, nicht die de
 
 D&D 5e läuft je Abenteuer nach den Regeln von **2014** (Vorgabe, auch für alle bestehenden Abenteuer) oder **2024** (SRD 5.2.1). Umstellen: **Mehr** → **SL-Schirm** → **Regelstand**. Vor dem Wechsel stehen die Folgen da, danach meldet ihn das Protokoll allen. Export und Kopie behalten den Stand.
 
-| Thema               | 2014                                  | 2024                                                             |
-| ------------------- | ------------------------------------- | ---------------------------------------------------------------- |
-| Erschöpfung         | Stufentabelle, ab 4 halbes TP-Maximum | je Stufe −2 auf W20-Prüfungen und −1,5 m                         |
-| Überraschung        | erster Zug verloren                   | Nachteil auf Initiative                                          |
-| Packen, Stoßen      | vergleichende Probe                   | Rettungswurf des Ziels gegen 8 + ST + Übungsbonus                |
-| Tränke              | zählt der Tisch                       | Bonusaktion                                                      |
-| Zauberplätze je Zug | unbegrenzt                            | höchstens ein Zauber mit Zauberplatz, Reaktionen mitgezählt      |
-| Betäubt             | keine Bewegung                        | Bewegung bleibt                                                  |
-| Gepackt             | Bewegung 0                            | dazu Nachteil auf Angriffe gegen andere als den Packenden        |
-| Verstecken          | gegen passive Wahrnehmung             | gegen SG 15                                                      |
-| Inspiration         | besseres Ergebnis zählt               | neues Ergebnis gilt                                              |
-| Konzentration       | halber Schaden, ohne Grenze           | höchstens SG 30                                                  |
-| Lange Rast          | halbe Trefferwürfel                   | alle Trefferwürfel; bei der kurzen Rast heilt jeder mindestens 1 |
-| Hunger              | nach 3 + KO-Modifikator Tagen         | ab dem fünften Tag                                               |
-| Kompendium          | Monster, Zauber, Gegenstände SRD 5.1  | Fassung des SRD 5.2.1, die andere über einen Filter              |
-| Begegnungen         | angepasste EP gegen vier Schwellen    | reine EP gegen das Budget: niedrig, moderat, hoch                |
+| Thema               | 2014                                  | 2024                                                              |
+| ------------------- | ------------------------------------- | ----------------------------------------------------------------- |
+| Erschöpfung         | Stufentabelle, ab 4 halbes TP-Maximum | je Stufe −2 auf W20-Prüfungen und −1,5 m                          |
+| Überraschung        | erster Zug verloren                   | Nachteil auf Initiative                                           |
+| Packen, Stoßen      | vergleichende Probe                   | Rettungswurf des Ziels gegen 8 + ST + Übungsbonus                 |
+| Tränke              | zählt der Tisch                       | Bonusaktion                                                       |
+| Zauberplätze je Zug | unbegrenzt                            | höchstens ein Zauber mit Zauberplatz, Reaktionen mitgezählt       |
+| Betäubt             | keine Bewegung                        | Bewegung bleibt                                                   |
+| Gepackt             | Bewegung 0                            | dazu Nachteil auf Angriffe gegen andere als den Packenden         |
+| Waffenbeherrschung  | gibt es nicht                         | [Folgen am Treffer](Kampf.md#klassenmerkmale-im-regelstand-2024)  |
+| Klassenmerkmale     | Stand von 2014                        | [geänderte Merkmale](Kampf.md#klassenmerkmale-im-regelstand-2024) |
+| Verstecken          | gegen passive Wahrnehmung             | gegen SG 15                                                       |
+| Inspiration         | besseres Ergebnis zählt               | neues Ergebnis gilt                                               |
+| Konzentration       | halber Schaden, ohne Grenze           | höchstens SG 30                                                   |
+| Lange Rast          | halbe Trefferwürfel                   | alle Trefferwürfel; bei der kurzen Rast heilt jeder mindestens 1  |
+| Hunger              | nach 3 + KO-Modifikator Tagen         | ab dem fünften Tag                                                |
+| Kompendium          | Monster, Zauber, Gegenstände SRD 5.1  | Fassung des SRD 5.2.1, die andere über einen Filter               |
+| Begegnungen         | angepasste EP gegen vier Schwellen    | reine EP gegen das Budget: niedrig, moderat, hoch                 |
 
-Die Zauberplatz-Grenze gilt nur im laufenden Kampf und nur für Spieler, die Spielleitung darf mehr. Bögen, bereits eingesetzte Monster, Klassenmerkmale und Aufstieg bleiben (bis auf die Zauberlisten) vorerst bei den Werten von 2014. Der Wechsel zurück auf 2014 senkt die TP von Figuren mit Erschöpfung 4 und mehr sofort auf das halbe Maximum.
+Die Zauberplatz-Grenze gilt nur im laufenden Kampf und nur für Spieler, die Spielleitung darf mehr. Bereits eingesetzte Monster, Erstellung und Aufstieg bleiben (bis auf die Zauberlisten) vorerst bei den Werten von 2014. Der Wechsel zurück auf 2014 senkt die TP von Figuren mit Erschöpfung 4 und mehr sofort auf das halbe Maximum.
 
 ## SL-Schirm
 

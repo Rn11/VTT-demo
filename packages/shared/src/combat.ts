@@ -6,8 +6,10 @@ import { ECONOMY_SLOTS, type ActionUse } from './economy';
 import { MAX_TRIGGER, STANDARD_ACTIONS, readiedSchema, type Readied } from './standard';
 import { lairActionMessage, legendaryMessage, type LairState } from './legendary';
 import type { Reinforcement } from './encounters';
+import type { BrutalEffect } from './melee';
 import { maneuverMessage } from './maneuver';
 import { MAX_TURN_SECONDS } from './turnOrder';
+import type { CombatMark } from './combat-marks';
 
 /** Zustand mit Rundendauer, z. B. „Vergiftet“ für 3 Runden. */
 export interface CombatEffect {
@@ -19,6 +21,8 @@ export interface CombatEffect {
   condition?: Condition;
   /** Rettungswurf am Ende jedes eigenen Zugs; Erfolg beendet den Effekt. */
   save?: { ability: SaveAbility; dc: number };
+  /** Endet schon, wenn der Zug dieses Teilnehmers beginnt (nur Server und SL). */
+  until?: string;
 }
 
 export interface Combatant {
@@ -74,6 +78,18 @@ export interface Combatant {
   sneaked?: boolean;
   /** Tollkühner Angriff (Barbar) bis zum nächsten eigenen Zug. */
   reckless?: boolean;
+  /** Brutaler Hieb (2024): angesagte Wirkung bzw. in diesem Zug verbraucht. */
+  brutal?: BrutalEffect | 'used';
+  /** Zusätzlicher Angriff mit Spalten in diesem Zug (egal wessen) schon genutzt. */
+  cleaved?: boolean;
+  /** Betäubender Schlag in diesem Zug (egal wessen) schon eingesetzt (2024). */
+  stunned?: boolean;
+  /** Angriff mit der leichten Zweitwaffe in diesem Zug schon ausgeführt (2024). */
+  offhand?: boolean;
+  /** Raffinierter Schlag „Zurückziehen“: halbe Bewegungsrate zusätzlich in diesem Zug. */
+  slip?: boolean;
+  /** Folgen von Treffern (Auslaugen, Plagen …), siehe combat-marks.ts. */
+  marks?: CombatMark[];
   /** Verbrauchte Fähigkeiten mit Aufladung (Name); W6 zu Beginn des eigenen Zugs. Nur SL. */
   recharge?: string[];
   /** Diese Runde genutzte legendäre Aktionen (Kosten). Nur SL. */
@@ -210,6 +226,7 @@ export const combatMessages = [
     bonus: z.boolean().optional(),
     /** Bereithalten: konkreter Angriff/Zauber aus den Schnellwürfen. */
     readied: readiedSchema.optional(),
+    ...handShape,
   }),
   z.object({
     type: z.literal('combat.effect.add'),

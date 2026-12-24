@@ -27,6 +27,11 @@ import {
   turnedKinds,
   unarmedName,
   unarmedStrike,
+  flurryBlows,
+  kiStepOf,
+  maySlot,
+  rulesOf,
+  type SaveAbility,
   type AttackResult,
   type Character,
   type ClientMessage,
@@ -47,9 +52,10 @@ import { UNABLE, gone, loadStrike, say, turnKey, type FeatureCtx } from './class
 import { setTokenCondition, type ConditionCtx } from './conditions';
 import { speakerCombatant } from './economy';
 import { planPool } from './heal';
+import type { Push } from './maneuver';
 import { linkedTokens } from './hplink';
 import { empower, ownSheet, requirePool } from './metamagic';
-import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
+import { editionOf, getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { metersBetween } from './reactions';
 import { appliedDamage } from './reroll';
 import { sanctify } from './sacredWeapon';
@@ -74,6 +80,8 @@ export interface CasterCtx extends FeatureCtx {
   tryAttack: (msg: DiceRoll) => void;
   /** Angriff, dessen Aktion schon bezahlt ist. */
   attack: (msg: DiceRoll) => void;
+  /** Figur weggestoßen: Fallen, Gruben und Kanten am neuen Platz. */
+  pushed: (push: Push) => void;
 }
 
 const load = (ctx: Pick<ConditionCtx, 'db' | 'advId'>, id: string | null): Character | null =>
@@ -81,22 +89,27 @@ const load = (ctx: Pick<ConditionCtx, 'db' | 'advId'>, id: string | null): Chara
 
 // ---- Rettungswurf eines Merkmals ----
 
-interface FeatureSave {
+export interface FeatureSave {
   text: string;
   i18n: NewMessage['i18n'];
   hidden: boolean;
   targetIds: string[];
-  ability: 'con' | 'wis';
+  ability: SaveAbility;
   dc: number;
   condition: SaveCondition;
-  rounds: number;
+  /** Fehlt = bleibt, bis etwas ihn aufhebt (liegend). */
+  rounds?: number;
+  repeat?: boolean;
+  /** Betäubender Schlag (2024): endet mit dem Zugbeginn dieses Teilnehmers. */
+  until?: string;
+  shaken?: boolean;
   destroy?: number;
   /** Ziele mit Vorteil auf den Wurf. */
   favored?: readonly string[];
 }
 
 /** Ziele zum Rettungswurf bitten; NSC würfeln sofort, wenn die SL das Merkmal einsetzt. */
-function postSave(ctx: CasterCtx, c: Character, req: FeatureSave): void {
+export function postSave(ctx: CasterCtx, c: Character, req: FeatureSave): void {
   const token = getOne(ctx.db, 'tokens', toToken, req.targetIds[0]!, ctx.advId);
   const saveCtx = {
     db: ctx.db,
@@ -105,14 +118,24 @@ function postSave(ctx: CasterCtx, c: Character, req: FeatureSave): void {
     viewer: ctx.viewer,
     combat: ctx.combat,
   };
-  const { ability, dc, condition, rounds, targetIds } = req;
+  const { ability, dc, condition, rounds, repeat, targetIds } = req;
   const cast = castSpell(
     saveCtx,
-    { targetIds, ability, dc, half: false, condition, rounds },
+    {
+      targetIds,
+      ability,
+      dc,
+      half: false,
+      condition,
+      ...(rounds ? { rounds } : {}),
+      ...(repeat ? { repeat } : {}),
+    },
     ctx.rng,
   );
   const save: SaveResult = {
     ...cast.save,
+    ...(req.until ? { until: req.until } : {}),
+    ...(req.shaken ? { shaken: true } : {}),
     ...(req.destroy !== undefined ? { destroy: req.destroy } : {}),
     targets: cast.save.targets.map((x) =>
       req.favored?.includes(x.tokenId) ? { ...x, mode: 'advantage' as const } : x,
@@ -146,18 +169,28 @@ const unseen = (ctx: ConditionCtx, c: Character): boolean =>
 // ---- Ki ----
 
 /** Vorrat bezahlen und die Aktion abbuchen; erst danach wirkt das Merkmal. */
-function payKi(ctx: CasterCtx, c: Character, lang: 'de' | 'en' | undefined): void {
+function payKi(ctx: CasterCtx, c: Character, lang: 'de' | 'en' | undefined, cost = 1): void {
   const pay = ctx.plan(c.id, 'bonus');
-  writeSheet(ctx, c, { items: changePool(c, 'ki', -1, lang) });
+  if (cost) writeSheet(ctx, c, { items: changePool(c, 'ki', -cost, lang) });
   pay();
+}
+
+/** Protokollzeile einer Ki-Aktion; 2024 heißen die Punkte Fokuspunkte. */
+function sayKi(ctx: CasterCtx, c: Character, action: KiAction, text: string, cost = 1): void {
+  const focus = rulesOf(editionOf(ctx)).monk.freeSteps;
+  const price = cost ? (focus ? ' (1 Fokuspunkt)' : ' (1 Ki)') : '';
+  const key = `${focus ? 'logFocus' : 'logKi'}_${action}`;
+  say(ctx, c, `${c.name}: ${text}${price}.`, key, { name: c.name });
 }
 
 function flurry(ctx: CasterCtx, c: Character, msg: UseMessage): void {
   const isGm = ctx.viewer.role === 'gm';
   const self = ctx.combat.active ? speakerCombatant({ ...ctx, isGm }, c.id) : undefined;
-  if (self && self.action !== 'attack' && !isGm) throw new ActionError('flurryFirst');
+  const edition = editionOf(ctx);
+  if (rulesOf(edition).monk.flurryAfterAttack && self && self.action !== 'attack' && !isGm)
+    throw new ActionError('flurryFirst');
   const targets = [...new Set(msg.targetIds)];
-  const strike = unarmedStrike(c);
+  const strike = unarmedStrike(edition, c);
   if (!targets.length || !strike) throw new ActionError('flurryTarget');
   const blow = (id: string): DiceRoll => ({
     type: 'dice.roll',
@@ -171,41 +204,51 @@ function flurry(ctx: CasterCtx, c: Character, msg: UseMessage): void {
       range: UNARMED_RANGE,
     },
   });
-  const blows = [targets[0]!, targets[1] ?? targets[0]!].map(blow);
-  // Beide Schläge vorab prüfen: Danach ist bezahlt.
+  const blows = Array.from({ length: flurryBlows(edition, c) }, (_, i) =>
+    blow(targets[i % targets.length]!),
+  );
+  // Alle Schläge vorab prüfen: Danach ist bezahlt.
   blows.forEach(ctx.tryAttack);
   payKi(ctx, c, msg.lang);
-  say(ctx, c, `${c.name}: Schlaghagel (1 Ki).`, 'logKi_flurry', { name: c.name });
+  sayKi(ctx, c, 'flurry', 'Schlaghagel');
   blows.forEach(ctx.attack);
 }
 
-const STEPS: Readonly<
-  Record<Exclude<KiAction, 'flurry'>, { effect: Partial<Combatant>; text: string }>
-> = {
-  patientDefense: { effect: { dodge: true }, text: 'Geduldige Verteidigung, weicht aus' },
-  stepDash: { effect: { dash: true }, text: 'Schritt des Windes, Spurt' },
-  stepDisengage: { effect: { disengage: true }, text: 'Schritt des Windes, löst sich' },
+const STEP_TEXT: Readonly<Record<Exclude<KiAction, 'flurry'>, string>> = {
+  patientDefense: 'Geduldige Verteidigung, weicht aus',
+  stepDash: 'Schritt des Windes, Spurt',
+  stepDisengage: 'Schritt des Windes, löst sich',
+  freeDisengage: 'Geduldige Verteidigung, löst sich',
+  freeDash: 'Schritt des Windes, Spurt',
 };
 
-function kiStep(ctx: CasterCtx, c: Character, action: keyof typeof STEPS, msg: UseMessage): void {
+function kiStep(
+  ctx: CasterCtx,
+  c: Character,
+  action: Exclude<KiAction, 'flurry'>,
+  msg: UseMessage,
+): void {
+  const step = kiStepOf(editionOf(ctx), action);
+  if (!step) throw new ActionError('featureMissing');
+  const { cost, ...effect } = step;
+  if (cost) requirePool(c, 'ki', cost, 'Ki');
   const isGm = ctx.viewer.role === 'gm';
   const self = ctx.combat.active ? speakerCombatant({ ...ctx, isGm }, c.id) : undefined;
   if (!self) throw new ActionError('featureTurn');
-  payKi(ctx, c, msg.lang);
+  payKi(ctx, c, msg.lang, cost);
   const combat = ctx.currentCombat();
-  const { effect, text } = STEPS[action];
   ctx.commitCombat({
     ...combat,
     combatants: combat.combatants.map((x) => (x.id === self.id ? { ...x, ...effect } : x)),
   });
-  say(ctx, c, `${c.name}: ${text} (1 Ki).`, `logKi_${action}`, { name: c.name });
+  sayKi(ctx, c, action, STEP_TEXT[action], cost);
 }
 
 function useKi(ctx: CasterCtx, c: Character, action: KiAction, msg: UseMessage): void {
   if (monkLevel(c) < KI_LEVEL) throw new ActionError('featureMissing');
+  if (action !== 'flurry') return kiStep(ctx, c, action, msg);
   requirePool(c, 'ki', 1, 'Ki');
-  if (action === 'flurry') flurry(ctx, c, msg);
-  else kiStep(ctx, c, action, msg);
+  flurry(ctx, c, msg);
 }
 
 // ---- Göttliche Macht ----
@@ -341,11 +384,14 @@ function convert(ctx: CasterCtx, c: Character, msg: UseMessage): void {
     throw new ActionError('poolFull');
   if (!toPoints && (slot.level > CREATED_SLOT_MAX || slot.left >= slot.max))
     throw new ActionError('slotFull');
+  const edition = editionOf(ctx);
+  if (!toPoints && !maySlot(edition, c, slot.level)) throw new ActionError('sorcererLevel');
   // Über das Höchste hinaus verfällt der Rest.
   const room = poolMax(c, 'sorcery') - poolLeft(c, 'sorcery');
   const points = toPoints ? Math.min(slot.level, room) : SLOT_COST[slot.level - 1]!;
   if (!toPoints) requirePool(c, 'sorcery', points, 'Zauberpunkte');
-  const pay = ctx.plan(c.id, 'bonus');
+  const free = toPoints && rulesOf(edition).freeSlotToPoints;
+  const pay = free ? () => undefined : ctx.plan(c.id, 'bonus');
   writeSheet(ctx, c, {
     items: changePool(c, 'sorcery', toPoints ? points : -points, msg.lang),
     values: { ...c.values, [slotKey(slot.level)]: slot.left + (toPoints ? -1 : 1) },
@@ -411,7 +457,7 @@ export function useCaster(ctx: CasterCtx, msg: UseMessage): void {
 
 // ---- Merkmale an einer Nachricht ----
 
-function saveAttack(ctx: CasterCtx, msg: Message, attack: AttackResult): void {
+export function saveAttack(ctx: CasterCtx, msg: Message, attack: AttackResult): void {
   ctx.db.prepare('UPDATE messages SET attack = ? WHERE id = ?').run(JSON.stringify(attack), msg.id);
   ctx.rooms.broadcastMessage(ctx.advId, { ...msg, attack });
 }
@@ -424,6 +470,10 @@ function stun(ctx: CasterCtx, messageId: string, lang: 'de' | 'en' | undefined):
   if (!c) return gone();
   requirePool(c, 'ki', 1, 'Ki');
   const targetIds = damagedTargets(attack).map((x) => x.tokenId);
+  const brief = rulesOf(editionOf(ctx)).monk.shortStun;
+  const isGm = ctx.viewer.role === 'gm';
+  const self = ctx.combat.active ? speakerCombatant({ ...ctx, isGm }, c.id) : undefined;
+  if (brief && self?.stunned && !isGm) throw new ActionError('stunUsed');
   // Erst eintragen: Ist das Ziel nicht mehr da, kostet der Versuch nichts.
   postSave(ctx, c, {
     text: lang === 'en' ? 'Stunning Strike' : 'Betäubender Schlag',
@@ -434,7 +484,15 @@ function stun(ctx: CasterCtx, messageId: string, lang: 'de' | 'en' | undefined):
     dc: kiDc(c),
     condition: 'stunned',
     rounds: STUN_ROUNDS,
+    ...(brief && self ? { until: self.id, shaken: true } : {}),
   });
+  if (brief && self) {
+    const combat = ctx.currentCombat();
+    ctx.commitCombat({
+      ...combat,
+      combatants: combat.combatants.map((x) => (x.id === self.id ? { ...x, stunned: true } : x)),
+    });
+  }
   writeSheet(ctx, c, { items: changePool(c, 'ki', -1, lang) });
   const { stun: _s, ...features } = attack.features;
   saveAttack(ctx, msg, { ...attack, features });

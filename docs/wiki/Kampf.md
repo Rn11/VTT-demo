@@ -365,6 +365,35 @@ Knöpfe stehen wie bei den Klassenmerkmalen im Bogen und im eigenen Zug. Den Vor
 
 - **Arkane Erholung** (Magier) und **Natürliche Erholung** (Druide ab 2 mit Zirkel des Landes): im Bogen außerhalb des Kampfs verbrauchte Plätze antippen und **Zurückholen**, zusammen höchstens halb so viele Grade wie die Magier- bzw. Druidenstufe (aufgerundet).
 
+### Klassenmerkmale im Regelstand 2024
+
+Gilt nur, wenn das Abenteuer nach [2024](Spielleitung.md#regelstand-2014-oder-2024) läuft. Alles andere bleibt wie oben.
+
+**Waffenbeherrschung** (Barbar, Kämpfer, Paladin, Schurke, Waldläufer): Im Bogen unter **Klassenmerkmale** die beherrschten Waffenarten wählen; freie Plätze füllen die Waffen im Inventar. Die Art erkennt der Tisch am Namen („Langschwert +1“, „Mondklinge (Langschwert)“), die Eigenschaft steht neben der Waffe.
+
+| Eigenschaft  | Wirkung                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| Auslaugen    | von selbst: nächster Angriff des Ziels mit Nachteil (💧 in der Zugleiste)                                 |
+| Plagen       | von selbst: eigener nächster Angriff gegen das Ziel mit Vorteil (👁)                                       |
+| Verlangsamen | von selbst: −3 m Bewegung bis zum eigenen nächsten Zug (🐌)                                               |
+| Streifen     | von selbst: Fehlschlag macht Schaden in Höhe des Modifikators; die SL wendet ihn an                       |
+| Einkerben    | „… (BA)“ nach der Angriffsaktion kostet keine Bonusaktion                                                 |
+| Umstoßen     | Knopf am Treffer: Rettungswurf auf Konstitution, sonst liegend                                            |
+| Stoßen       | Knopf am Treffer: 3 m weg, höchstens große Ziele; Wände halten auf, Gruben und Fallen wirken              |
+| Spalten      | Knopf am Treffer, einmal je Zug: zweite Figur direkt daneben als Ziel auswählen, Schaden ohne Modifikator |
+
+- **Zweite Waffe:** ein Zusatzangriff je Zug.
+- **Kampfrausch:** hält bis zum Ende des nächsten Zugs, höchstens 10 Minuten. Es verlängern ein Angriff im eigenen Zug, Packen oder Stoßen oder die Bonusaktion **Rausch halten**; erlittener Schaden nicht mehr. Der Schadensbonus zählt für jeden Angriff mit Stärke.
+- **Tollkühn** gilt bis zum eigenen nächsten Zug, auch für Gelegenheitsangriffe. **Brutaler Hieb** (ab 9): nach Tollkühn **Kraftvoller Hieb** oder **Schenkelhieb** antippen; der nächste Angriff verzichtet auf den Vorteil und macht dafür Zusatzschaden und die Wirkung.
+- **Göttliches Niederstrecken:** Zauber mit Bonusaktion, zählt als Zauberplatz des Zugs, nicht im Kampfrausch, Würfel ohne Obergrenze. Einmal je langer Rast **ohne Platz**. **Handauflegen** ist eine Bonusaktion.
+- **Raffinierter Schlag** (Schurke ab 5): neben dem Hinterhältigen Angriff Wirkungen ankreuzen, jede kostet Würfel.
+- **Mönch:** größere Kampfkunstwürfel; Schlaghagel auch ohne Angriff, ab 10 drei Schläge. Lösen und Spurt als Bonusaktion ohne Punkt. **Betäubender Schlag** einmal je Zug, betäubt bis zum eigenen nächsten Zug; besteht das Ziel, ist es erschüttert (💫: halbe Bewegung, nächster Angriff mit Vorteil).
+- **Zauberer:** Plätze in Punkte ohne Aktion. Behutsam erspart auch den halben Schaden, Gesteigert kostet 2, Beschleunigt verträgt sich nicht mit einem Zauberplatz im selben Zug, Zwilling (1 Punkt) gibt Zaubern, die mit höherem Platz mehr Ziele treffen, ein Ziel mehr.
+
+Nimmt ein Ziel nach **Lahmlegen** Schaden, beendet die SL die Bewusstlosigkeit von Hand.
+
+### Was der Tisch bei Zaubermerkmalen nicht prüft
+
 Darauf achtet der Tisch: nur ein Zaubertrick neben einem beschleunigten Zauber, Plätze über das Höchste hinaus, ob der Paladin die geheiligte Waffe noch in der Hand hält.
 
 ## Todesrettungswürfe (D&D 5e)
@@ -543,6 +572,17 @@ Liest der Server aus dem Bogentext (Merkmale/Angriffe); SRD-Monster bringen alle
 - **Legendäre Aktionen** (Merkmal „Legendäre Aktionen (3): Entdecken; Schwanzangriff; Flügelangriff (kostet 2 Aktionen).“): Im Kampf erscheint für die SL unten links die Leiste **Legendäre Aktionen** mit Vorrat (◆ übrig, ◇ verbraucht) und einem Knopf je Option. Nur außerhalb des eigenen Zugs (gedacht: am Ende eines fremden Zugs); zu Beginn des eigenen Zugs frischt der Vorrat auf. Passt die Option zu einem Angriff oder einer Fähigkeit des Bogens („Schwanzangriff“ → „Schwanz“), wird sie gleich gewürfelt; Spieler sehen die Ankündigung im Protokoll.
 - **Legendäre Resistenz** („Legendäre Resistenz (3/Tag)“): Misslingt eine von der SL gewürfelte Rettung des Monsters, gilt sie automatisch als bestanden (★ im Protokoll), solange Resistenzen übrig sind (🛡 in der Leiste). Zählt je Kampf.
 - Aufladung, Vorrat und Resistenzen bleiben SL-Wissen.
+
+### Zauber der Monster
+
+Monster mit dem Merkmal **Zauberwirken** bringen ihre Zauber beim Setzen auf die Karte mit (SRD, eigene und aus Text eingefügte).
+
+- **Am Zug:** In der Monster-Zug-Box klappt **🪄 Zauber** auf, daneben stehen die freien Plätze je Grad. Jeder Zauber hat seinen Knopf; Rettungswurf, Schaden, Fläche, Dauerwirkung, Konzentration, Beschwörung und Gegenzauber laufen wie bei Spielern. **Schablone** wählt Kegel oder Explosion zum Aufziehen der Ziele.
+- **Vorrat:** Zauberplätze, „3/Tag“ (zählt herunter, lange Rast füllt auf) oder „beliebig oft“ (∞ im Bogen, kostet nichts). SG und Angriffsbonus kommen aus dem Merkmal, Zaubertricks wachsen mit der Zauberstufe, ohne Angabe mit dem HG.
+- **Verdeckt:** Der Haken **verdeckt** gilt auch für Zauber. Aus dem Bogen einer verborgenen Figur wirkt die SL immer verdeckt. Spieler bekommen dann auch keinen Gegenzauber angeboten.
+- **Schild und Gegenzauber** bekommt die SL für Monster als Reaktion angeboten, auch aus „3/Tag“.
+- **Ältere Bögen:** Unter **Zauber & Fähigkeiten** liest **Zauber als Knöpfe übernehmen** das Merkmal nachträglich aus. Dort stehen auch Zauber, die das Kompendium nicht kennt.
+- **Schreibweise für eigene Monster:** „Stufe 5, Zauber-SG 13, +5 auf Zauberangriffe. Zaubertricks: Licht. Grad 1 (4): Segnen, Heiligtum. 3/Tag: Fliegen. Beliebig oft: Magie entdecken.“ Auch die Schreibweise der Bücher (2014 und 2024, deutsch oder englisch) wird gelesen.
 
 ## Initiative-Leiste
 

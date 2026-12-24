@@ -15,12 +15,14 @@ import {
   SCALE_MAX_LENGTH,
   SPELL_LEVEL_MAX,
   canUse,
+  isPlainSpell,
   catalogItem,
   isSdScroll,
   isSdSpell,
   markSpell,
   germanExpression,
   isHealing,
+  isReady,
   isHealPool,
   itemStats,
   percentSystem,
@@ -58,6 +60,9 @@ import { SheetGearSlots } from './SheetGearSlots';
 import { SheetMagic } from './SheetMagic';
 import { SheetUses } from './SheetUses';
 import { Unidentified } from './Unidentified';
+import { castsHidden } from '../lib/castHidden';
+import { SheetSpellsFromText } from './MonsterSpells';
+import { PlainCast } from './SpellActions';
 import { CommitInput, parseCount } from './CommitInput';
 
 type Kind = SheetItem['kind'];
@@ -140,7 +145,8 @@ export function SheetItems({ c, kind, editable }: Props) {
   const healText = useGame((s) => (c.items.some(isHealing) ? healHint(s) : ''));
   /** Würfelknopf: bei Waffen Schaden mit Attributsmodifikator, sonst mit Verbrauch. */
   const roll = (it: SheetItem) => {
-    const w = weaponAttack(c, it) ?? percentWeaponAttack(c, it);
+    const w =
+      weaponAttack(c, it, false, editionOf(useGame.getState())) ?? percentWeaponAttack(c, it);
     const use = w ? undefined : sheetUse(c, it);
     send(
       withMeta({
@@ -148,6 +154,7 @@ export function SheetItems({ c, kind, editable }: Props) {
         expression: w ? w.damage : spellRoll(c, withFixedHeal(it), use?.slot),
         label: w ? `${it.name} ⚔` : slotLabel(it.name, use?.slot),
         as: c.id,
+        hidden: castsHidden(useGame.getState(), c) || undefined,
         use,
         concentration: !w && it.concentration ? true : undefined,
         ...(w ? {} : healField(useGame.getState(), it)),
@@ -174,6 +181,7 @@ export function SheetItems({ c, kind, editable }: Props) {
         </p>
       )}
       {kind === 'item' && <ItemOffers characterId={c.id} />}
+      {kind === 'ability' && <SheetSpellsFromText c={c} />}
       {entries.length === 0 && <p className="muted small">{t('itemsEmpty')}</p>}
       {entries.map(({ it, index }) => (
         <div
@@ -274,6 +282,18 @@ export function SheetItems({ c, kind, editable }: Props) {
             )}
             {(kind === 'ability' || it.uses !== null || it.usesMax !== null) && (
               <SheetUses it={it} editable={mayEdit(it)} onChange={(p) => patch(index, p)} />
+            )}
+            {withSlots && isGm && !c.ownerPlayerId && (it.level ?? 0) >= 1 && (
+              <button
+                type="button"
+                className="icon conc-toggle"
+                aria-pressed={!!it.atWill}
+                aria-label={`${t('spellAtWill')}: ${it.name}`}
+                title={t('spellAtWillHint')}
+                onClick={() => patch(index, { atWill: !it.atWill || undefined })}
+              >
+                ∞
+              </button>
             )}
             {editable && (
               <button
@@ -403,6 +423,17 @@ export function SheetItems({ c, kind, editable }: Props) {
             />
           ) : (
             <>
+              {editable && mayRoll && isPlainSpell(edition, c, it) && (
+                <div className="row sheet-weapon sheet-spell">
+                  <PlainCast
+                    c={c}
+                    it={it}
+                    use={sheetUse(c, it) ?? { item: it.name }}
+                    usable={canUse(c, it) && isReady(c, it)}
+                    hint={t('spellPlainHint')}
+                  />
+                </div>
+              )}
               <SheetSpell
                 c={c}
                 it={it}

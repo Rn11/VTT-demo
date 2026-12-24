@@ -3,12 +3,14 @@ import { useShallow } from 'zustand/react/shallow';
 import {
   characterQuickRolls,
   hasD20,
+  isSpellItem,
   multiattackPlan,
   rechargeSpent,
   type ActionCost,
   type ItemUse,
   type QuickRoll,
 } from '@vtt/shared';
+import { editionOf } from '../lib/edition';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { hasRoomForRollForm, useTurnBoxFolded } from '../lib/combatView';
@@ -16,6 +18,7 @@ import { t } from '../i18n';
 import { isOwn } from '../lib/ownTurn';
 import { GroupFocus } from './CombatGroup';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
+import { MonsterSpells } from './MonsterSpells';
 import { Icon } from './Icon';
 import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';
 
@@ -56,6 +59,7 @@ export function MonsterTurn() {
   const [label, setLabel] = useState('');
   const [hiddenOverride, setHidden] = useState<boolean | null>(null);
   const { on: collapsed, set: setCollapsed } = useTurnBoxFolded();
+  const edition = useGame(editionOf);
   const [more, setMore] = useState(hasRoomForRollForm);
   // Angefangene Eingabe bleibt sichtbar.
   const mustShowMore = expr !== '' || label !== '';
@@ -63,7 +67,15 @@ export function MonsterTurn() {
   if (!turn) return null;
   const { c, speaker, sheet } = turn;
   // Schnellwürfe samt Waffenangriffen aus dem Inventar.
-  const quickRolls = sheet ? characterQuickRolls(sheet) : NO_QUICK_ROLLS;
+  const quickRolls = sheet ? characterQuickRolls(sheet, edition) : NO_QUICK_ROLLS;
+  // Zauber stehen eigens darunter, sonst verschwänden die Angriffe des Lichs zwischen ihnen.
+  const shownRolls =
+    sheet?.templateId === 'dnd5e'
+      ? characterQuickRolls(
+          { ...sheet, items: sheet.items.filter((it) => !isSpellItem(it)) },
+          edition,
+        )
+      : quickRolls;
   // Verborgene Monster würfeln standardmäßig verdeckt.
   const hidden = hiddenOverride ?? c.hidden;
 
@@ -148,7 +160,7 @@ export function MonsterTurn() {
               </button>
             )}
             <QuickRollButtons
-              rolls={quickRolls}
+              rolls={shownRolls}
               speaker={speaker}
               hidden={hidden}
               values={sheet?.values}
@@ -156,6 +168,7 @@ export function MonsterTurn() {
               onRoll={roll}
             />
           </div>
+          {sheet && <MonsterSpells key={sheet.id} c={sheet} hidden={hidden} />}
           {hasAttacks && (
             <div className="attack-target muted" data-testid="attack-target">
               {targets.length ? <>🎯 {t('attackTarget', { names })}</> : t('attackPick')}

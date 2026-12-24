@@ -21,6 +21,7 @@ import {
   leaderIn,
   placeFollowers,
   turnBegun,
+  ageMarks,
   grapplerOf,
   baseName,
   isOnTurn,
@@ -49,7 +50,7 @@ import { getOne, toCharacter, toToken, type AdventureRow, editionOf } from './re
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
 import { expireInitiative, lapseOffers, offerReroll } from './reroll';
-import { combatantSheet, setEconomy, spendFor, unsneaked } from './economy';
+import { combatantSheet, setEconomy, spendFor, newTurn } from './economy';
 import { standardAction } from './standard';
 import { maneuver, releaseAll, type Push } from './maneuver';
 import { sweepClouds } from './wind';
@@ -117,6 +118,21 @@ function startTurn(c: Combatant): { combatant: Combatant; expired: Expired[] } {
   return { combatant: { ...freshTurn(c), effects, moved: 0, rode: 0, dash: false }, expired };
 }
 
+/** Effekte, die mit dem Zugbeginn eines anderen enden (Betäubender Schlag 2024), melden und entfernen. */
+function endWith(combat: Combat, begun: ReadonlySet<string>, expired: Expired[]): Combat {
+  const due = (e: CombatEffect) => !!e.until && begun.has(e.until);
+  if (!combat.combatants.some((c) => c.effects.some(due))) return combat;
+  return {
+    ...combat,
+    combatants: combat.combatants.map((c) => {
+      const ended = c.effects.filter(due);
+      if (!ended.length) return c;
+      expired.push(...ended.map((e) => ({ combatant: c, effect: e.name, ended: e })));
+      return { ...c, effects: c.effects.filter((e) => !due(e)) };
+    }),
+  };
+}
+
 /** Wer keinen Zug bekommt; `wraps`: Der Zug läge schon in der nächsten Runde. */
 export type SkipTurn = (c: Combatant, wraps: boolean) => boolean;
 
@@ -154,7 +170,7 @@ function passTurn(
   );
   const expired: Expired[] = [];
   const acting: Combatant[] = [];
-  const combatants = combat.combatants.map(unsneaked).map((c) => {
+  const combatants = combat.combatants.map(newTurn).map((c) => {
     const ended = leaving.has(c.id) ? endTurn(c) : c;
     // Verschobene Züge gelten nur in ihrer Runde.
     const left = c.delayed && (wraps || leaving.has(c.id)) ? undelayed(ended) : ended;
@@ -165,7 +181,9 @@ function passTurn(
     return started.combatant;
   });
   const currentId = combatants.find((c) => starting.has(c.id))!.id;
-  return { combat: { ...combat, round, currentId, combatants }, expired, acting };
+  const begun = new Set(acting.map((c) => c.id));
+  const next = ageMarks({ ...combat, round, currentId, combatants }, leaving, begun);
+  return { combat: endWith(next, begun, expired), expired, acting };
 }
 
 /**

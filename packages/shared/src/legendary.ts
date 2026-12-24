@@ -179,9 +179,13 @@ export function actionArea(values: Values, label: string): 'cone' | 'burst' | nu
   const line = text(values)
     .split('\n')
     .find((l) => l.startsWith(`${key}:`));
-  if (!line) return null;
-  if (/kegel|\bcone\b/i.test(line)) return 'cone';
-  if (/kugel|radius|explosion|\bsphere\b|\bburst\b/i.test(line)) return 'burst';
+  return line ? areaInText(line) : null;
+}
+
+/** Fläche aus einem Regeltext (Aktion oder Zauber). */
+export function areaInText(text: string): 'cone' | 'burst' | null {
+  if (/kegel|\bcone\b/i.test(text)) return 'cone';
+  if (/kugel|radius|explosion|\bsphere\b|\bburst\b/i.test(text)) return 'burst';
   return null;
 }
 

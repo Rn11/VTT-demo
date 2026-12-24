@@ -10,6 +10,7 @@ import {
   type Combat,
   type HandMessage,
   type HandPart,
+  type HandThrow,
   type Rng,
   type RollResult,
   type ServerMessage,
@@ -20,7 +21,8 @@ import { getAdventure, getOne, toPlayer } from './repo';
 import type { Viewer } from './visibility';
 
 /**
- * Echte Würfel (Recht `ownDice`): Der eigene Wurf eines Spielers fragt erst nach den Augen.
+ * Echte Würfel: Der eigene Wurf eines Spielers (Recht `ownDice`) fragt erst nach den Augen, der der
+ * Spielleitung nur, wenn ihr Gerät `hand: 'ask'` mitschickt.
  * Ablauf: Nachricht ohne `hand` → alle Prüfungen laufen, an der Würfelstelle bricht `HandAsk` ab,
  * bevor etwas gebucht ist → der Client schickt dieselbe Nachricht mit den Augen noch einmal. Der
  * Server merkt sich nichts. Alle Würfel, die der Werfende kennt, werden auf einmal gefragt (auch der
@@ -43,15 +45,15 @@ export class Hand {
   constructor(private readonly msg: HandMessage) {}
 
   /** Eingetragene Augen; null = Server würfelt. Wirft `HandAsk`, wenn sie noch fehlen. */
-  take(parts: readonly HandPart[], name?: string): ReturnType<typeof readHand> {
+  take(parts: readonly HandPart[], name?: string): HandThrow[] | null {
     if (!this.open || !handAsks(parts)) return null;
     this.open = false;
     const { hand } = this.msg;
     if (hand === 'server') return null;
-    if (!hand)
+    if (!hand || hand === 'ask')
       throw new HandAsk({
         type: 'dice.ask',
-        msg: this.msg,
+        msg: { ...this.msg, hand: undefined },
         parts: [...parts],
         ...(name ? { name } : {}),
       });
@@ -78,15 +80,17 @@ export function handSources(
   parts: readonly HandPart[],
   rng: Rng,
 ): { first: Rng; damage: Rng; own: boolean } {
-  const own = hand?.take(parts);
-  if (!own) return { first: rng, damage: rng, own: false };
-  const of = (damage: boolean) =>
-    handRng(
-      own.filter((d) => (d.part === 'damage') === damage),
-      rng,
-    );
-  return { first: of(false), damage: of(true), own: true };
+  const own = hand?.take(parts) ?? null;
+  return { first: partRng(own, 0, rng), damage: partRng(own, 1, rng), own: !!own };
 }
+
+/** Eingetragene Würfel eines Teils. */
+export const partThrows = (own: readonly HandThrow[] | null, at: number): HandThrow[] =>
+  own?.filter((d) => d.at === at) ?? [];
+
+/** Würfelquelle eines Teils; ohne Augen der Server. */
+export const partRng = (own: readonly HandThrow[] | null, at: number, rng: Rng): Rng =>
+  own ? handRng(partThrows(own, at), rng) : rng;
 
 /** Mehrere eigene Figuren in einer Nachricht: jede fragt für sich. */
 function perFigure(msg: HandMessage, combat: Combat): HandMessage[] {
@@ -106,18 +110,30 @@ export interface HandStep {
   hand?: Hand;
 }
 
-/** Darf dieser Spieler Augen eintragen? Dann bekommt jeder Wurf seine `Hand`. */
+/** Für mehr Figuren auf einmal trägt die Spielleitung nichts ein: Dann würfelt der Server. */
+const GM_MAX_FIGURES = 8;
+
+/** Die Spielleitung darf immer; gefragt wird sie nur, wenn sie es will. */
+function gmSteps(msg: HandMessage, combat: Combat): HandStep[] {
+  if (!msg.hand || msg.hand === 'server') return [{ msg }];
+  const steps = perFigure(msg, combat);
+  if (msg.hand !== 'ask' && steps.length > 1) throw new ActionError('handDice');
+  if (steps.length > GM_MAX_FIGURES) return [{ msg }];
+  return steps.map((m) => ({ msg: m, hand: new Hand(m) }));
+}
+
+/** Darf dieser Betrachter Augen eintragen? Dann bekommt jeder Wurf seine `Hand`. */
 export function handSteps(
   db: Db,
   { adventureId, viewer }: { adventureId: string; viewer: Viewer },
   msg: ClientMessage,
 ): HandStep[] {
   if (!isHandMessage(msg)) return [{ msg }];
-  const adv = viewer.role === 'player' ? getAdventure(db, adventureId) : null;
-  const own =
-    viewer.role === 'player' && !viewer.spectator
-      ? getOne(db, 'players', toPlayer, viewer.playerId, adventureId)
-      : null;
+  const adv = getAdventure(db, adventureId);
+  if (viewer.role === 'gm') return adv ? gmSteps(msg, adv.combat) : [{ msg }];
+  const own = viewer.spectator
+    ? null
+    : getOne(db, 'players', toPlayer, viewer.playerId, adventureId);
   if (!adv || !own || !hasRight(adv.rights, own.rights, 'ownDice')) {
     if (Array.isArray(msg.hand)) throw new ActionError('rightDisabled');
     return [{ msg }];

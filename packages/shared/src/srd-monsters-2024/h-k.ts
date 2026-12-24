@@ -961,7 +961,7 @@ export const MONSTERS_H_K: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Der Inkubus wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 15): Beliebig oft: Körperlosigkeit, Selbstverkleidung. Je 1/Tag: Hypnotisches Muster, Traum',
+        'Der Inkubus wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 15): Beliebig oft: Ätherische Gestalten, Selbstverkleidung. Je 1/Tag: Hypnotisches Muster, Traum',
         'The incubus casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15): At Will: Disguise Self, Etherealness. 1/Day Each: Dream, Hypnotic Pattern',
         null,
         '',

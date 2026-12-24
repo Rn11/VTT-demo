@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import {
   CREATED_SLOT_MAX,
-  KI_ACTIONS,
+  flurryBlows,
+  kiActions,
+  kiStepOf,
+  maySlot,
   METAMAGICS,
   METAMAGIC_KEYS,
   SLOT_COST,
@@ -15,6 +18,8 @@ import {
   spellSlots,
   turnedKinds,
   type CasterAction,
+  type CastMetamagic,
+  type Edition,
   canSanctify,
   sacredRounds,
   sacredWeapons,
@@ -25,6 +30,7 @@ import {
 } from '@vtt/shared';
 import { attackTargets } from '../lib/attack';
 import { healTargets } from '../lib/heal';
+import { editionOf, editionText } from '../lib/edition';
 import { castMetamagics, toggleMeta, useArmedMeta } from '../lib/metamagic';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
@@ -32,7 +38,6 @@ import { lang, t } from '../i18n';
 
 /** Merkmale der Zauberwirkenden (D&D 5e): Ki, Göttliche Macht, Zauberpunkte, Metamagie. */
 
-const FLURRY_TARGETS = 2;
 const TURNINGS = ['turnUndead', 'turnUnholy'] as const satisfies readonly Turning[];
 const turningsOf = (c: Character) => TURNINGS.filter((x) => turnedKinds(c, x).length > 0);
 
@@ -48,7 +53,12 @@ const activate = (
     lang,
     ...extra,
     ...(action === 'flurry'
-      ? { targetIds: attackTargets(useGame.getState(), c.id).slice(0, FLURRY_TARGETS) }
+      ? {
+          targetIds: attackTargets(useGame.getState(), c.id).slice(
+            0,
+            flurryBlows(editionOf(useGame.getState()), c),
+          ),
+        }
       : {}),
     ...(action === 'preserveLife' ? { targetIds: healTargets(useGame.getState()) } : {}),
   });
@@ -62,21 +72,26 @@ export const hasCasterFeatures = (c: Character): boolean =>
     preservePoints(c) > 0);
 
 function KiButtons({ c }: { c: Character }) {
+  const edition = useGame(editionOf);
   const left = poolLeft(c, 'ki');
   return (
     <div className="caster-row" data-testid="caster-ki">
-      <span className="muted small">{t('casterKi', { left, max: poolMax(c, 'ki') })}</span>
-      {KI_ACTIONS.map((action) => (
+      <span className="muted small">
+        {t(editionText('casterKi', edition), { left, max: poolMax(c, 'ki') })}
+      </span>
+      {kiActions(edition).map((action) => (
         <button
           key={action}
           type="button"
           className="small"
           data-testid={`caster-${action}`}
-          title={t(`caster_${action}Hint`)}
-          disabled={left < 1}
+          title={t(editionText(`caster_${action}Hint`, edition), {
+            n: flurryBlows(edition, c),
+          })}
+          disabled={left < (kiStepOf(edition, action)?.cost ?? 1)}
           onClick={() => activate(c, action)}
         >
-          {t(`caster_${action}`)}
+          {t(editionText(`caster_${action}`, edition))}
         </button>
       ))}
     </div>
@@ -167,6 +182,7 @@ function SacredWeapon({ c }: { c: Character }) {
 /** Zauberpunkte und Zauberplätze ineinander umwandeln. */
 function Conversion({ c, left }: { c: Character; left: number }) {
   const [picked, setPicked] = useState('');
+  const edition = useGame(editionOf);
   const slots = spellSlots(c.values);
   const full = left >= poolMax(c, 'sorcery');
   const options = [
@@ -181,7 +197,11 @@ function Conversion({ c, left }: { c: Character; left: number }) {
       })),
     ...slots
       .filter(
-        (s) => s.level <= CREATED_SLOT_MAX && s.left < s.max && SLOT_COST[s.level - 1]! <= left,
+        (s) =>
+          maySlot(edition, c, s.level) &&
+          s.level <= CREATED_SLOT_MAX &&
+          s.left < s.max &&
+          SLOT_COST[s.level - 1]! <= left,
       )
       .map((s) => ({
         value: `pointsToSlot:${s.level}`,
@@ -213,7 +233,7 @@ function Conversion({ c, left }: { c: Character; left: number }) {
       <button
         type="button"
         className="small secondary"
-        title={t('casterConvertHint')}
+        title={t(editionText('casterConvertHint', edition))}
         data-testid="caster-convert"
         onClick={convert}
       >
@@ -223,36 +243,43 @@ function Conversion({ c, left }: { c: Character; left: number }) {
   );
 }
 
+/** Preis; der Zwilling kostet 2014 so viel wie der Grad des Zaubers. */
+const costText = (edition: Edition, meta: CastMetamagic): string => {
+  const cost = metaCost(edition, meta, 0);
+  return metaCost(edition, meta, CREATED_SLOT_MAX) > cost ? `${cost}+` : String(cost);
+};
+
 function Sorcery({ c }: { c: Character }) {
   const left = poolLeft(c, 'sorcery');
+  const edition = useGame(editionOf);
   const armed = useArmedMeta(c);
-  const metas = castMetamagics(c);
+  const metas = castMetamagics(edition, c);
   return (
     <div className="caster-row" data-testid="caster-sorcery">
       <span className="muted small" data-testid="caster-points">
         {t('casterPoints', { left, max: poolMax(c, 'sorcery') })}
       </span>
       {metas.map((meta) => {
-        const cost = metaCost(meta, 0);
+        const cost = metaCost(edition, meta, 0);
         return (
           <button
             key={meta}
             type="button"
             className={`small ${armed === meta ? 'armed' : 'secondary'}`}
             aria-pressed={armed === meta}
-            title={`${t(`metaHint_${meta}`)} ${t('metaArmHint')}`}
+            title={`${t(editionText(`metaHint_${meta}`, edition))} ${t('metaArmHint')}`}
             data-testid={`meta-${meta}`}
             disabled={left < cost}
             onClick={() => toggleMeta(c, meta)}
           >
             {t(`meta_${meta}`)}
-            <span className="muted"> ({meta === 'twinned' ? `${cost}+` : cost})</span>
+            <span className="muted"> ({costText(edition, meta)})</span>
           </button>
         );
       })}
       {armed && (
         <span className="muted small" role="status">
-          {t(`metaHint_${armed}`)} {t('metaArmHint')}
+          {t(editionText(`metaHint_${armed}`, edition))} {t('metaArmHint')}
         </span>
       )}
       <Conversion c={c} left={left} />
@@ -334,7 +361,8 @@ export function SlotRecovery({ c, pool }: { c: Character; pool: RecoveryPool }) 
 
 /** Metamagie des Zauberers im Bogen wählen (keine Art doppelt). */
 export function MetamagicSelects({ c, editable }: { c: Character; editable: boolean }) {
-  return METAMAGIC_KEYS.slice(0, metaSlots(c)).map((key, i) => {
+  const edition = useGame(editionOf);
+  return METAMAGIC_KEYS.slice(0, metaSlots(edition, c)).map((key, i) => {
     const free = METAMAGICS.filter(
       (m) => !METAMAGIC_KEYS.some((k) => k !== key && c.values[k] === m),
     );
@@ -357,7 +385,9 @@ export function MetamagicSelects({ c, editable }: { c: Character; editable: bool
             </option>
           ))}
         </select>
-        {value && <span className="muted small">{t(`metaHint_${value}`)}</span>}
+        {value && (
+          <span className="muted small">{t(editionText(`metaHint_${value}`, edition))}</span>
+        )}
       </label>
     );
   });

@@ -227,7 +227,7 @@ export const MONSTERS_ADULT: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Der Drache wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 16): Beliebig oft: Einfache Illusion, Gestaltwandel (nur in Tier- oder humanoider Gestalt; durch den Zauber werden keine temporären Trefferpunkte erhalten, und zum Aufrechterhalten des Zaubers sind weder Konzentration noch temporäre Trefferpunkte erforderlich), Magie entdecken, Mit Tieren sprechen, Sengender Strahl. Je 1/Tag: Gedanken wahrnehmen, Wetterkontrolle',
+        'Der Drache wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 16): Beliebig oft: Kleine Illusion, Gestaltwandel (nur in Tier- oder humanoider Gestalt; durch den Zauber werden keine temporären Trefferpunkte erhalten, und zum Aufrechterhalten des Zaubers sind weder Konzentration noch temporäre Trefferpunkte erforderlich), Magie entdecken, Mit Tieren sprechen, Sengender Strahl. Je 1/Tag: Gedanken wahrnehmen, Wetterkontrolle',
         'The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 16): At Will: Detect Magic, Minor Illusion, Scorching Ray, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals. 1/Day Each: Detect Thoughts, Control Weather',
         null,
         '',
@@ -409,7 +409,7 @@ export const MONSTERS_ADULT: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Der Drache wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 17): Beliebig oft: Einfache Illusion, Gedankendorn (Version des 4. Grades), Gestaltwandel (nur in Tier- oder humanoider Gestalt; durch den Zauber werden keine temporären Trefferpunkte erhalten, und zum Aufrechterhalten des Zaubers sind weder Konzentration noch temporäre Trefferpunkte erforderlich), Magie entdecken. Je 1/Tag: Mächtiges Trugbild, Vollständige Genesung',
+        'Der Drache wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 17): Beliebig oft: Kleine Illusion, Gedankendorn (Version des 4. Grades), Gestaltwandel (nur in Tier- oder humanoider Gestalt; durch den Zauber werden keine temporären Trefferpunkte erhalten, und zum Aufrechterhalten des Zaubers sind weder Konzentration noch temporäre Trefferpunkte erforderlich), Magie entdecken. Je 1/Tag: Mächtiges Trugbild, Vollständige Genesung',
         'The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17): At Will: Detect Magic, Mind Spike (level 4 version), Minor Illusion, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell). 1/Day Each: Greater Restoration, Major Image',
         null,
         '',

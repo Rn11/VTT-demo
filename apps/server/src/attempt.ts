@@ -2,7 +2,6 @@ import {
   deedField,
   deedLabel,
   deedRoll,
-  rollDice,
   type Advantage,
   type Character,
   type CheckOutcome,
@@ -19,6 +18,7 @@ import {
 } from '@vtt/shared';
 import { ActionError, type NewMessage } from './actions';
 import type { Db } from './db';
+import { throwDice, type Hand } from './handDice';
 import { getOne, toCharacter, toScene, toToken, editionOf } from './repo';
 import { isDragged } from './regions';
 import type { Rooms } from './rooms';
@@ -46,6 +46,8 @@ export interface AttemptCtx extends ChestTrapCtx {
   /** Szene, auf der der Spieler gerade ist. */
   activeSceneId: string | null;
   rng: Rng;
+  /** Augen vom Tisch (echte Würfel). */
+  hand?: Hand | undefined;
   post(m: NewMessage): Message;
   /** Aktion im Kampf prüfen (wirft, wenn verbraucht); liefert das Abbuchen nach dem Wurf. */
   planAction(speakerId: string): () => void;
@@ -136,7 +138,7 @@ export function attempt(ctx: AttemptCtx, a: Attempt): CheckOutcome {
   const payAction = ctx.planAction(token.id);
   const sheet = sheetOf(ctx, token);
   const plan = deedRoll(editionOf(ctx), sheet, deed, a.mode);
-  const roll = rollDice(plan.expression, ctx.rng);
+  const roll = throwDice(ctx.hand, plan.expression, ctx.rng, sheet?.name ?? token.name);
   const outcome = a.settle(roll.total, plan.target);
   const templateId = sheet?.templateId ?? 'free';
   const target: CheckTarget = {

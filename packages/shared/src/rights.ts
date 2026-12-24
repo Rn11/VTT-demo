@@ -113,6 +113,7 @@ export function requiredRight(msg: {
     case 'spell.check':
     case 'scroll.read':
     case 'caster.boost':
+    case 'feature.mastery':
       return 'dice';
     case 'caster.use':
       // Schlagen und Vertreiben würfeln, der Rest bucht nur um.

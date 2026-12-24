@@ -777,7 +777,7 @@ export const MONSTERS_S: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Der Solar wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 25): Beliebig oft: Gutes und Böses entdecken. Je 1/Tag: Auferstehung, Gutes und Böses bannen, Heiliges Gespräch, Wetterkontrolle',
+        'Der Solar wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 25): Beliebig oft: Gutes und Böses entdecken. Je 1/Tag: Auferstehung, Gutes und Böses bannen, Göttliche Eingebung, Wetterkontrolle',
         'The solar casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 25): At Will: Detect Evil and Good. 1/Day Each: Commune, Control Weather, Dispel Evil and Good, Resurrection',
         null,
         '',
@@ -924,7 +924,7 @@ export const MONSTERS_S: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Die Sphinx wirkt einen der folgenden Zauber mit Intelligenz als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 16): Beliebig oft: Einfache Illusion, Identifizieren, Magie entdecken, Magierhand, Taschenspielerei. Je 1/Tag: Ebenenwechsel, Fluch brechen, Gegenstand aufspüren, Magie bannen, Sagenkunde, Zungen',
+        'Die Sphinx wirkt einen der folgenden Zauber mit Intelligenz als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 16): Beliebig oft: Kleine Illusion, Identifizieren, Magie entdecken, Magierhand, Taschenspielerei. Je 1/Tag: Ebenenwechsel, Fluch brechen, Gegenstand aufspüren, Magie bannen, Sagenkunde, Zungen',
         'The sphinx casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16): At Will: Detect Magic, Identify, Mage Hand, Minor Illusion, Prestidigitation. 1/Day Each: Dispel Magic, Legend Lore, Locate Object, Plane Shift, Remove Curse, Tongues',
         null,
         '',
@@ -1179,7 +1179,7 @@ export const MONSTERS_S: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Der Naga wirkt einen der folgenden Zauber mit Intelligenz als Attribut zum Zauberwirken, ohne Gesten- oder Materialkomponenten zu benötigen (Zauberrettungswurf-SG 14): Beliebig oft: Einfache Illusion, Magie entdecken, Magierhand, Wasser atmen. Je 2/Tag: Blitz (Version des 4. Grades), Dimensionstür, Gedanken wahrnehmen, Person festhalten (Version des 3. Grades)',
+        'Der Naga wirkt einen der folgenden Zauber mit Intelligenz als Attribut zum Zauberwirken, ohne Gesten- oder Materialkomponenten zu benötigen (Zauberrettungswurf-SG 14): Beliebig oft: Kleine Illusion, Magie entdecken, Magierhand, Wasser atmen. Je 2/Tag: Blitz (Version des 4. Grades), Dimensionstür, Gedanken wahrnehmen, Person festhalten (Version des 3. Grades)',
         'The naga casts one of the following spells, requiring no Somatic or Material components and using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Mage Hand, Minor Illusion, Water Breathing. 2/Day Each: Detect Thoughts, Dimension Door, Hold Person (level 3 version), Lightning Bolt (level 4 version)',
         null,
         '',

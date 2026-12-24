@@ -55,7 +55,7 @@ export const MONSTERS_L_O: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Der Lamia wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 13): Beliebig oft: Einfache Illusion, Selbstverkleidung (kann als mittelgroßer oder großer Zweibeiner erscheinen). Je 1/Tag: Ausspähung, Geas, Mächtiges Trugbild',
+        'Der Lamia wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 13): Beliebig oft: Kleine Illusion, Selbstverkleidung (kann als mittelgroßer oder großer Zweibeiner erscheinen). Je 1/Tag: Ausspähung, Geas, Mächtiges Trugbild',
         'The lamia casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 13): At Will: Disguise Self (can appear as a Large or Medium biped), Minor Illusion. 1/Day Each: Geas, Major Image, Scrying',
         null,
         '',
@@ -1264,7 +1264,7 @@ export const MONSTERS_L_O: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Die Vettel wirkt einen der folgenden Zauber mit Intelligenz als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 14): Beliebig oft: Körperlosigkeit, Magie entdecken, Magisches Geschoss (Version des 4. Grades). Je 2/Tag: Ebenenwechsel (nur auf sich selbst), Tödliches Phantom',
+        'Die Vettel wirkt einen der folgenden Zauber mit Intelligenz als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 14): Beliebig oft: Ätherische Gestalten, Magie entdecken, Magisches Geschoss (Version des 4. Grades). Je 2/Tag: Ebenenwechsel (nur auf sich selbst), Tödliches Phantom',
         'The hag casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Etherealness, Magic Missile (level 4 version). 2/Day Each: Phantasmal Killer, Plane Shift (self only)',
         null,
         '',

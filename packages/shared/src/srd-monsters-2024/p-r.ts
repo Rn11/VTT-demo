@@ -448,7 +448,7 @@ export const MONSTERS_P_R: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Der Planetar wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 20): Beliebig oft: Gutes und Böses entdecken. Je 1/Tag: Gutes und Böses bannen, Heiliges Gespräch, Tote erwecken, Wetterkontrolle',
+        'Der Planetar wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 20): Beliebig oft: Gutes und Böses entdecken. Je 1/Tag: Gutes und Böses bannen, Göttliche Eingebung, Tote erwecken, Wetterkontrolle',
         'The planetar casts one of the following spells, requiring no Material components and using Charisma as spellcasting ability (spell save DC 20): At Will: Detect Evil and Good. 1/Day Each: Commune, Control Weather, Dispel Evil and Good, Raise Dead',
         null,
         '',
@@ -605,7 +605,7 @@ export const MONSTERS_P_R: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Der Priester wirkt einen der folgenden Zauber mit Weisheit als Attribut zum Zauberwirken (Zauberrettungswurf-SG 13): Beliebig oft: Licht, Thaumaturgie. Je 1/Tag: Schutzgeister',
+        'Der Priester wirkt einen der folgenden Zauber mit Weisheit als Attribut zum Zauberwirken (Zauberrettungswurf-SG 13): Beliebig oft: Licht, Thaumaturgie. Je 1/Tag: Geistige Wächter',
         'The priest casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13): At Will: Light, Thaumaturgy. 1/Day: Spirit Guardians',
         null,
         '',
@@ -951,7 +951,7 @@ export const MONSTERS_P_R: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Der Rakshasa wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 18): Beliebig oft: Einfache Illusion, Gedanken wahrnehmen, Magie entdecken, Magierhand, Selbstverkleidung. Je 1/Tag: Ebenenwechsel, Fliegen, Mächtiges Trugbild, Unsichtbarkeit',
+        'Der Rakshasa wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 18): Beliebig oft: Kleine Illusion, Gedanken wahrnehmen, Magie entdecken, Magierhand, Selbstverkleidung. Je 1/Tag: Ebenenwechsel, Fliegen, Mächtiges Trugbild, Unsichtbarkeit',
         'The rakshasa casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Detect Thoughts, Disguise Self, Mage Hand, Minor Illusion. 1/Day Each: Fly, Invisibility, Major Image, Plane Shift',
         null,
         '',

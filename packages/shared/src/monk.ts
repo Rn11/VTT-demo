@@ -1,6 +1,7 @@
 import { computeAc } from './armor';
 import { classLevel } from './class-features';
 import { formatTerm, parseDice } from './dice';
+import { rulesOf, type Edition } from './edition';
 import { abilityModifier, fieldNumber, signed } from './sheets';
 import type { Character, QuickRoll, SheetItem } from './types';
 
@@ -11,9 +12,54 @@ import type { Character, QuickRoll, SheetItem } from './types';
 
 type Sheet = Pick<Character, 'templateId' | 'values'>;
 
-/** Ki-Aktionen (je 1 Ki, Bonusaktion): Schlaghagel, Geduldige Verteidigung, Schritt des Windes. */
-export const KI_ACTIONS = ['flurry', 'patientDefense', 'stepDash', 'stepDisengage'] as const;
+/**
+ * Ki-Aktionen (Bonusaktion): Schlaghagel, Geduldige Verteidigung, Schritt des Windes. 2024 gibt es
+ * Rückzug und Spurt auch umsonst (`free…`), für einen Punkt kommt Ausweichen bzw. Rückzug dazu.
+ */
+export const KI_ACTIONS = [
+  'flurry',
+  'patientDefense',
+  'stepDash',
+  'stepDisengage',
+  'freeDisengage',
+  'freeDash',
+] as const;
 export type KiAction = (typeof KI_ACTIONS)[number];
+
+export interface KiStep {
+  cost: 0 | 1;
+  dodge?: true;
+  dash?: true;
+  disengage?: true;
+}
+
+const STEPS: Readonly<Partial<Record<KiAction, KiStep>>> = {
+  patientDefense: { cost: 1, dodge: true },
+  stepDash: { cost: 1, dash: true },
+  stepDisengage: { cost: 1, disengage: true },
+};
+const FOCUS_STEPS: Readonly<Partial<Record<KiAction, KiStep>>> = {
+  freeDisengage: { cost: 0, disengage: true },
+  patientDefense: { cost: 1, disengage: true, dodge: true },
+  freeDash: { cost: 0, dash: true },
+  stepDash: { cost: 1, disengage: true, dash: true },
+};
+
+/** Wirkung einer Ki-Aktion außer dem Schlaghagel; undefined = gibt es im Regelstand nicht. */
+export const kiStepOf = (edition: Edition, action: KiAction): KiStep | undefined =>
+  (rulesOf(edition).monk.freeSteps ? FOCUS_STEPS : STEPS)[action];
+
+/** Angebotene Ki-Aktionen in Reihenfolge der Knöpfe. */
+export const kiActions = (edition: Edition): KiAction[] => [
+  'flurry',
+  ...(Object.keys(rulesOf(edition).monk.freeSteps ? FOCUS_STEPS : STEPS) as KiAction[]),
+];
+
+/** Schläge des Schlaghagels. */
+export function flurryBlows(edition: Edition, c: Sheet): number {
+  const { thirdBlow } = rulesOf(edition).monk;
+  return thirdBlow !== null && monkLevel(c) >= thirdBlow ? 3 : 2;
+}
 
 export const KI_LEVEL = 2;
 export const STUN_LEVEL = 5;
@@ -23,34 +69,51 @@ export const STUN_ROUNDS = 2;
 export const monkLevel = (c: Sheet): number => classLevel(c, 'monk');
 
 /** Kampfkunstwürfel nach Mönchsstufe. */
-export const martialDie = (level: number): number =>
-  level >= 17 ? 10 : level >= 11 ? 8 : level >= 5 ? 6 : 4;
+export function martialDie(edition: Edition, level: number): number {
+  const [low, mid, high, top] = rulesOf(edition).monk.dice;
+  return level >= 17 ? top : level >= 11 ? high : level >= 5 ? mid : low;
+}
 
 /** Einfache Nahkampfwaffen ohne „zweihändig“ und das Kurzschwert (SRD 5.1), auch magisch (+1). */
 const MONK_WEAPON =
   /^(kurzschwert|shortsword|knüppel|club|dolch|dagger|beil|handbeil|handaxe|wurfspeer|javelin|leichter hammer|light hammer|streitkolben|mace|kampfstab|quarterstaff|sichel|sickle|speer|spear)(\s*\+\d)?$/i;
+/** Leichte Kriegswaffen für den Nahkampf (2024), falls die Notiz fehlt. */
+const LIGHT_MARTIAL = /^(krummsäbel|scimitar|kurzschwert|shortsword)(\s*\+\d)?$/i;
+const LIGHT = /\bleicht\b|\blight\b/i;
 const SIMPLE_MELEE = /einfache nahkampfwaffe|simple melee weapon/i;
 const UNWIELDY = /zweihändig|two-handed|\bschwer\b|\bheavy\b/i;
 
-export const isMonkWeapon = (it: Pick<SheetItem, 'name' | 'note' | 'weapon'>): boolean =>
-  !!it.weapon &&
-  it.weapon !== 'dex' &&
-  !UNWIELDY.test(it.note) &&
-  (SIMPLE_MELEE.test(it.note) || MONK_WEAPON.test(it.name.trim()));
+export function isMonkWeapon(
+  edition: Edition,
+  it: Pick<SheetItem, 'name' | 'note' | 'weapon'>,
+): boolean {
+  if (!it.weapon || it.weapon === 'dex') return false;
+  const name = it.name.trim();
+  // 2024 zählen auch zweihändige einfache Waffen und jede leichte Kriegswaffe.
+  if (rulesOf(edition).monk.lightMartial)
+    return (
+      SIMPLE_MELEE.test(it.note) ||
+      LIGHT.test(it.note) ||
+      MONK_WEAPON.test(name) ||
+      LIGHT_MARTIAL.test(name)
+    );
+  return !UNWIELDY.test(it.note) && (SIMPLE_MELEE.test(it.note) || MONK_WEAPON.test(name));
+}
 
 /** Führt der Mönch diese Waffe mit Kampfkunst? Nur ohne Rüstung und Schild. */
 export function usesMartialArts(
+  edition: Edition,
   c: Sheet & { items?: readonly SheetItem[] },
   it: Pick<SheetItem, 'name' | 'note' | 'weapon'>,
 ): boolean {
-  if (monkLevel(c) <= 0 || !isMonkWeapon(it)) return false;
+  if (monkLevel(c) <= 0 || !isMonkWeapon(edition, it)) return false;
   const { armor, shield } = computeAc({ ...c, items: [...(c.items ?? [])] });
   return !armor && !shield;
 }
 
 /** Kampfkunstwürfel statt des Waffenwürfels, wenn er größer ist. */
-export function martialDice(c: Sheet, roll: string): string {
-  const die = martialDie(monkLevel(c));
+export function martialDice(edition: Edition, c: Sheet, roll: string): string {
+  const die = martialDie(edition, monkLevel(c));
   const terms = parseDice(roll);
   const at = terms.findIndex((t) => t.type === 'dice');
   return terms
@@ -76,11 +139,14 @@ export const unarmedName = (c: Pick<Character, 'items'>): string =>
   NAMES[c.items.some((it) => /^martial arts\b/i.test(it.name)) ? 1 : 0];
 
 /** Waffenloser Schlag eines Mönchs als Angriff und Schaden; null = kein Mönch. */
-export function unarmedStrike(c: Sheet): { attack: string; damage: string } | null {
+export function unarmedStrike(
+  edition: Edition,
+  c: Sheet,
+): { attack: string; damage: string } | null {
   const level = monkLevel(c);
   if (level <= 0) return null;
   const best = Math.max(mod(c, 'str'), mod(c, 'dex'));
-  const damage = `1d${martialDie(level)}`;
+  const damage = `1d${martialDie(edition, level)}`;
   return {
     attack: `d20${signed(best + (fieldNumber(c.values['prof']) ?? 0))}`,
     damage: best === 0 ? damage : `${damage}${signed(best)}`,
@@ -94,8 +160,8 @@ export const isUnarmed = (c: Sheet, label: string | undefined): boolean =>
 export const UNARMED_RANGE = { melee: 1.5 } as const;
 
 /** Schnellwürfe: Schlag in der Angriffsaktion und als Bonusaktion (Kampfkunst). */
-export function unarmedRolls(c: Sheet & Pick<Character, 'items'>): QuickRoll[] {
-  const strike = unarmedStrike(c);
+export function unarmedRolls(edition: Edition, c: Sheet & Pick<Character, 'items'>): QuickRoll[] {
+  const strike = unarmedStrike(edition, c);
   if (!strike) return [];
   const name = unarmedName(c);
   // Eigene Waffe gleichen Namens im Inventar geht vor.

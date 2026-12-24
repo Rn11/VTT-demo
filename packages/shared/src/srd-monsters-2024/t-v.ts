@@ -552,7 +552,7 @@ export const MONSTERS_T_V: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Das Einhorn wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Zauberkomponenten zu benötigen (Zauberrettungswurf-SG 14): Beliebig oft: Druidenkunst, Gutes und Böses entdecken. Je 1/Tag: Gefühle besänftigen, Gutes und Böses bannen, Spurloses Gehen, Verstricken, Wort des Rückrufs',
+        'Das Einhorn wirkt einen der folgenden Zauber mit Charisma als Attribut zum Zauberwirken, ohne Zauberkomponenten zu benötigen (Zauberrettungswurf-SG 14): Beliebig oft: Druidenkunst, Gutes und Böses entdecken. Je 1/Tag: Gefühle besänftigen, Gutes und Böses bannen, Spurloses Gehen, Verstricken, Rückruf',
         'The unicorn casts one of the following spells, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 14): At Will: Detect Evil and Good, Druidcraft. 1/Day Each: Calm Emotions, Dispel Evil and Good, Entangle, Pass without Trace, Word of Recall',
         null,
         '',

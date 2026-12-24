@@ -41,7 +41,7 @@ export function combatantSheet(ctx: EconomyCtx, c: Combatant): Character | undef
 export function speakerCombatant(ctx: EconomyCtx, speakerId: string): Combatant | undefined {
   const tok = getOne(ctx.db, 'tokens', toToken, speakerId, ctx.advId);
   const charId = tok ? tok.characterId : speakerId;
-  return ctx.combat.combatants.find(
+  const matching = ctx.combat.combatants.filter(
     (c) =>
       (charId !== null && c.characterId === charId) ||
       c.tokenId === speakerId ||
@@ -49,10 +49,19 @@ export function speakerCombatant(ctx: EconomyCtx, speakerId: string): Combatant 
         c.tokenId !== null &&
         getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId)?.characterId === charId),
   );
+  // Gleichartige NSC teilen sich einen Bogen: genannte Figur, sonst wer am Zug ist, sonst der erste.
+  return (
+    matching.find((c) => c.tokenId === speakerId) ??
+    matching.find((c) => isOnTurn(ctx.combat, c)) ??
+    matching[0]
+  );
 }
 
-/** Der Hinterhältige Angriff geht in jedem Zug wieder, auch in fremden. */
+/** Hinterhältigen Angriff dieses Zugs zurückgeben. */
 export const unsneaked = ({ sneaked: _s, ...c }: Combatant): Combatant => c;
+
+/** Hinterhältiger Angriff, Spalten und Betäubender Schlag gehen in jedem Zug wieder, auch in fremden. */
+export const newTurn = ({ sneaked: _s, cleaved: _c, stunned: _t, ...c }: Combatant): Combatant => c;
 
 const replace = (combat: Combat, next: Combatant): Combat => ({
   ...combat,

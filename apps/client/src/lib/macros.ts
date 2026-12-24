@@ -24,6 +24,7 @@ import {
   type Character,
   type Macro,
 } from '@vtt/shared';
+import { editionOf } from './edition';
 import { fieldRollExpression, fieldRollTarget } from '@vtt/shared/sheets';
 import { slotChoice, upcastAttack } from '../components/QuickRollButtons';
 import { sheetText, t, type TextKey } from '../i18n';
@@ -110,7 +111,7 @@ export function macroProblem(s: GameState, m: Macro): TextKey | null {
 
 /** Schnellwurf wie per Knopf: Ziele = ausgewählte Figuren, niedrigster freier Zauberplatz. */
 function runQuick(s: GameState, c: Character, roll: string, wantHidden: boolean): boolean {
-  const rolls = characterQuickRolls(c);
+  const rolls = characterQuickRolls(c, editionOf(s));
   const i = rolls.findIndex((q) => q.label === roll);
   const q = rolls[i]!;
   const slot = slotChoice(q, c.values);

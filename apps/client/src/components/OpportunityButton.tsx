@@ -6,7 +6,9 @@ import {
   type Character,
   type Combatant,
   type Message,
+  type Edition,
 } from '@vtt/shared';
+import { editionOf } from '../lib/edition';
 import { send } from '../lib/socket';
 import { actorId, useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
@@ -19,9 +21,14 @@ type Props = { m: Message };
  * Erster Nahkampfangriff aus dem Bogen, dessen Reichweite das Ziel verlassen hat; undefined = keiner.
  * Bögen ohne bekannte Reichweite: erster Angriffswurf.
  */
-function opportunity(sheet: Character | undefined, targetId: string, left: string | undefined) {
+function opportunity(
+  edition: Edition,
+  sheet: Character | undefined,
+  targetId: string,
+  left: string | undefined,
+) {
   if (!sheet) return undefined;
-  const rolls = characterQuickRolls(sheet);
+  const rolls = characterQuickRolls(sheet, edition);
   const known = opportunityAttacks(sheet).length > 0;
   const label = opportunityAttack(sheet, left);
   for (let i = 0; i < rolls.length; i++) {
@@ -71,8 +78,14 @@ export function OpportunityButton({ m }: Props) {
     const turn = p['turn'];
     return turn !== undefined && (!s.combat.active || combatTurnKey(s.combat) !== String(turn));
   });
+  const edition = useGame(editionOf);
   const left = p['reaches'];
-  const found = opportunity(sheet, targetId, left === undefined ? undefined : String(left));
+  const found = opportunity(
+    edition,
+    sheet,
+    targetId,
+    left === undefined ? undefined : String(left),
+  );
   if (!allowed || !mayRoll || !attackerId || !targetId) return null;
   const blocked = expired
     ? t('opportunityExpired')

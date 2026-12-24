@@ -36,6 +36,7 @@ import { DieIcon, RolledDie } from './DieIcon';
 import { DiceHelp } from './DiceHelp';
 import { Dice3DToggle } from './Dice3D';
 import { rollDrama } from '../lib/rollDrama';
+import { GmDiceToggle } from './HandDice';
 import { Icon } from './Icon';
 import { PopoutButton } from './PopoutButton';
 import { HpButtons, hpTargets } from './HpQuick';
@@ -670,6 +671,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
                     </label>
                     <Dice3DToggle />
                   </div>
+                  <GmDiceToggle />
                 </>
               )}
             </>

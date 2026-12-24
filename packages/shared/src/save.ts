@@ -81,6 +81,8 @@ export interface SaveTarget {
   mode?: Exclude<Advantage, 'normal'>;
   /** Behutsamer Zauber: ohne Wurf bestanden. */
   spared?: boolean;
+  /** Behutsamer Zauber (2024): auch kein halber Schaden. */
+  unharmed?: boolean;
 }
 
 export interface SaveResult extends SaveEffect {
@@ -100,6 +102,10 @@ export interface SaveResult extends SaveEffect {
   buffFactor?: number;
   /** Untote zerstören: Wer scheitert und höchstens diesen HG hat, vergeht. */
   destroy?: number;
+  /** Zustand endet, wenn der Zug dieses Kampfteilnehmers beginnt (nur Server und SL). */
+  until?: string;
+  /** Betäubender Schlag (2024): Wer besteht, ist bis dahin erschüttert. */
+  shaken?: boolean;
   /** „Verstärkter Zauber“ noch offen (nur Wirker und SL). */
   empower?: EmpowerOffer;
 }

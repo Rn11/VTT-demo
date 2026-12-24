@@ -1001,10 +1001,13 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      Betreiber des Servers die Datenbank lesen kann. Mit `security-reviewer`. (Wunschlisten, Foundry-Journal) `LI` `SI`
      Umgesetzt: auch der Hinweis, dass ein persönlicher Link der SL an den Platz samt Notizen führt. Offen: Umbenennen einer eigenen
      Notiz zieht Verweise darauf nicht mit, kein Hinweis bei der SL auf neu Geteiltes.
-217. **[+] Monster zaubern:** Das Merkmal „Zauberwirken“ wird zu Knöpfen: jeder genannte Zauber kommt aus dem Kompendium, mit SG,
+217. ✓ **[+] Monster zaubern:** Das Merkmal „Zauberwirken“ wird zu Knöpfen: jeder genannte Zauber kommt aus dem Kompendium, mit SG,
      Angriffsbonus und Plätzen des Monsters (auch „3/Tag“ und „beliebig oft“); Rettung, Fläche, Konzentration und Gegenzauber laufen wie
      bei Spielern. Gilt für SRD-Monster, eigene und aus Text eingefügte; Unbekanntes bleibt sichtbarer Text. Verdeckt Gewirktes
      bleibt bei der SL. (offen aus #208, Foundry) `KO` `AN`
+     Umgesetzt: Zauber werden beim Setzen zu Bogenzeilen (`packages/shared/src/monster-spells.ts`), Knöpfe in der Zugbox und im Bogen;
+     ältere Bögen übernehmen sie auf Klick. Auch Spieler wirken Zauber ohne Wurf jetzt per Knopf vom Bogen. Offen: zweites Zaubermerkmal mit
+     eigenem Angriffsbonus, Komponenten, Monster-Reaktionen außer Schild und Gegenzauber.
 218. ✓ **[+] Von der Karte zur Szene:** Eine oder mehrere Kartendateien auf den Tisch ziehen (am Handy auswählen), jede wird eine Szene: Name aus dem
      Dateinamen, Rastergröße aus Angaben wie „30x20“, sonst aus dem Bild vorgeschlagen; UVTT-Dateien bringen Wände mit. Danach ein
      Fenster mit Raster, Wandvorschlag, Nebel und Dunkelheit statt vier verstreuter Stellen. Neue Szenen bleiben für Spieler verborgen.
@@ -1019,18 +1022,23 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      (SRD 5.2.1, Roll20-Bogen 2024) `KF` `AN` `BO`
      Umgesetzt: Unterschiede in `packages/shared/src/edition.ts`, Wahl auf dem SL-Schirm. Dazu Verstecken gegen SG 15, alle Trefferwürfel bei
      langer Rast, Hunger ab dem fünften Tag und Konzentration bis SG 30. Der offizielle deutsche Name ist „Heldische Inspiration“.
-     Offen: Heldische Inspiration auf Schadenswürfel und Weitergabe an andere; Niederstrecken, Magierrüstung vom Bogen und Zauberplätze in Zauberpunkte zählen nicht
-     zur Grenze je Zug (#220); Nachteil Gepackter nur, wenn der Tisch den Packenden kennt.
-220. **[+] Waffenbeherrschung und Klassenmerkmale 2024:** Beherrschungen der Waffen als Folge am Treffer (z. B. Umstoßen mit Rettung, Schieben,
+     Offen: Heldische Inspiration auf Schadenswürfel und Weitergabe an andere; Nachteil Gepackter nur, wenn der Tisch den Packenden kennt.
+220. ✓ **[+] Waffenbeherrschung und Klassenmerkmale 2024:** Beherrschungen der Waffen als Folge am Treffer (z. B. Umstoßen mit Rettung, Schieben,
      Streifen bei Fehlschlag); geänderte Merkmale der Klassen, die der Tisch schon rechnet: Kampfrausch, Niederstrecken, Hinterhältiger
      Angriff, Ki, Metamagie. Nach #219. (SRD 5.2.1) `AN` `BO`
+     Umgesetzt: alle acht Eigenschaften, Wahl im Bogen (`weapon-mastery.ts`), kurze Folgen als Marken im Kampf (`combat-marks.ts`), Brutaler Hieb,
+     Raffinierter Schlag, Niederstrecken als Zauber, Fokuspunkte, Metamagie 2024. Niederstrecken und Magierrüstung zählen als Zauberplatz des Zugs.
+     Offen: Taktischer Meister, weitere Brutale Hiebe ab 13 und zwei zugleich ab 17, Irritieren (Schurke), Zielsuchzauber und
+     Verwandelter Zauber, Kampf mit zweihändigen Waffen 2024, Zahl der Göttlichen Macht und Untote vertreiben 2024, waffenloser Schlag
+     ohne Mönch; Lahmlegen endet nicht von selbst bei Schaden.
 221. ✓ **[+] Kompendium 2024, Zauber und Ausrüstung:** Zauber, Waffen und magische Gegenstände des SRD 5.2.1, wo sie abweichen oder neu sind,
      deutsch und englisch, dazu die Klassenlisten. Suche, Verweise, Schriftrollen und Stäbe nehmen den Stand des Abenteuers; der andere bleibt
      über einen Filter erreichbar. Nach #217 und #219. (SRD 5.2.1) `KO`
      Umgesetzt: 124 geänderte und 22 neue Zauber, 88 geänderte und 19 neue Gegenstände mit eigener ID (`srd24-…`), alle fehlenden Waffen auch
      für 2014. Flächen und Beschwörungen folgen dem Stand (`areaForSpell`, `summonDef`). Offen: Figuren mit eigenen Werten je Grad (Reittier
      finden, Rieseninsekt, Drachen herbeirufen, belebte Gegenstände), temporäre TP bei Verwandlung, KO-Rettungswurf beim Gegenzauber, helleres
-     Licht von Flamme erzeugen, wandernde Fläche der Tiergeister.
+     Licht von Flamme erzeugen, wandernde Fläche der Tiergeister; Waffenbeherrschung magischer Waffen mit eigenem Namen (Sonnenklinge,
+     Schwurbogen).
 222. ✓ **[+] Kompendium 2024, Monster:** Monster des SRD 5.2.1 mit Initiativebonus, Angriffen, Zusatzwirkungen und Zaubern, umbenannte über den
      alten Namen auffindbar; Begegnungen rechnen die Schwierigkeit mit dem EP-Budget von 2024. Mindestens die 303 vorhandenen,
      soweit im SRD 5.2.1 enthalten. Nach #221. (SRD 5.2.1) `KO`
@@ -1041,9 +1049,13 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
 223. **[+] Geführte Erstellung und Aufstieg 2024:** Hintergrund mit Attributen und Herkunftstalent, Spezies, zwölf Klassen mit je einer
      Unterklasse des SRD, Waffenbeherrschung, vorbereitete Zauber; Stufenaufstieg mit Talenten. Bögen von 2014 rechnet niemand um, sie
      bekommen einen Hinweis. Nach #220 und #221. (D&D Beyond, SRD 5.2.1) `CH`
-224. **[+] Echte Würfel überall:** Eintragen gilt auch für Kampfvergleiche in Call of Cthulhu und Delta Green, Stabilitätswurf samt Verlust,
+224. ✓ **[+] Echte Würfel überall:** Eintragen gilt auch für Kampfvergleiche in Call of Cthulhu und Delta Green, Stabilitätswurf samt Verlust,
      Packen, Verstecken, Schlösser und Fallen. Nachfragen verraten weder SG noch Ergebnis der Gegenseite. Die SL trägt auf Wunsch ihre
      eigenen Würfe ein, je Wurf abwählbar. Mit `security-reviewer`. (offen aus #206) `WÜ` `AN`
+     Umgesetzt: Bei angesagten Angriffen trägt der Angreifer Wurf und Schaden gleich ein; sie bleiben bis zur Verteidigung auf dem Server,
+     auch vor der SL. Stabilität fragt beide Verluste, es zählt einer. Dazu Hinterhältiger Angriff, Niederstrecken und der zweite Angriff
+     durch Spalten. Die SL schaltet es je Gerät im Protokoll ein. Offen: Wiederwürfe, Forcieren, Folgewürfe (Intelligenz,
+     Konstitution), Reaktionen und Trefferwürfel.
 225. ✓ **[+] Reichweite im Nahkampf:** Gelegenheitsangriffe erkennen 3 m und mehr (Peitsche, Stangenwaffen, große Monster), gemessen ab der
      verlassenen Reichweite des einzelnen Angriffs; die Reichweite zeigt sich dezent beim Ziehen der Figur, für Spieler nur die eigene.
      Bisher zählt nur direkt daneben. `KF`

@@ -256,6 +256,12 @@ export const compendiumMessages = [
     /** Sprache der Oberfläche: Bogen bekommt englische Texte (eingebaute Einträge). */
     lang: z.enum(['de', 'en']).optional(),
   }),
+  /** Zauber aus dem Merkmal „Zauberwirken“ eines vorhandenen Monsterbogens übernehmen (nur SL). */
+  z.object({
+    type: z.literal('compendium.spells'),
+    characterId: id,
+    lang: z.enum(['de', 'en']).optional(),
+  }),
   /**
    * Gegenstand/Zauber in einen Bogen legen (Ziehen aufs Kompendium-Ziel): Bogen direkt oder über
    * die verknüpfte Figur. Spieler nur in eigene Bögen (Server prüft), Monster gehen nicht.

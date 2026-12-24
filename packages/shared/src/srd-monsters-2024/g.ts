@@ -220,7 +220,7 @@ export const MONSTERS_G: readonly Monster2024Row[] = [
       [
         'Ätherische Gestalten',
         'Etherealness',
-        'Der Geist wirkt den Zauber Körperlosigkeit mit Charisma als Attribut zum Zauberwirken, ohne Zauberkomponenten zu benötigen. Er ist auf der materiellen Ebene sichtbar, solange er sich an der Äthergrenze befindet, sowie umgekehrt, aber er kann weder etwas auf der anderen Ebene beeinflussen noch von etwas auf der anderen Ebene beeinflusst werden.',
+        'Der Geist wirkt den Zauber Ätherische Gestalten mit Charisma als Attribut zum Zauberwirken, ohne Zauberkomponenten zu benötigen. Er ist auf der materiellen Ebene sichtbar, solange er sich an der Äthergrenze befindet, sowie umgekehrt, aber er kann weder etwas auf der anderen Ebene beeinflussen noch von etwas auf der anderen Ebene beeinflusst werden.',
         'The ghost casts the Etherealness spell, requiring no spell components and using Charisma as the spellcasting ability. The ghost is visible on the Material Plane while on the Border Ethereal and vice versa, but it can’t affect or be affected by anything on the other plane.',
         null,
         '',
@@ -973,7 +973,7 @@ export const MONSTERS_G: readonly Monster2024Row[] = [
       [
         'Zauberwirken',
         'Spellcasting',
-        'Die Vettel wirkt einen der folgenden Zauber mit Weisheit als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 12, +4 auf Treffer mit Zauberangriffen): Beliebig oft: Einfache Illusion, Selbstverkleidung (Wirkungsdauer: 24 Stunden), Strahl der Übelkeit (Version des 3. Grades), Tanzende Lichter, Unsichtbarkeit (nur auf sich selbst; die Vettel hinterlässt keine Spuren, wenn sie unsichtbar ist)',
+        'Die Vettel wirkt einen der folgenden Zauber mit Weisheit als Attribut zum Zauberwirken, ohne Materialkomponenten zu benötigen (Zauberrettungswurf-SG 12, +4 auf Treffer mit Zauberangriffen): Beliebig oft: Kleine Illusion, Selbstverkleidung (Wirkungsdauer: 24 Stunden), Strahl der Übelkeit (Version des 3. Grades), Tanzende Lichter, Unsichtbarkeit (nur auf sich selbst; die Vettel hinterlässt keine Spuren, wenn sie unsichtbar ist)',
         'The hag casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 12, +4 to hit with spell attacks): At Will: Dancing Lights, Disguise Self (24-hour duration), Invisibility (self only, and the hag leaves no tracks while Invisible), Minor Illusion, Ray of Sickness (level 3 version)',
         null,
         '',

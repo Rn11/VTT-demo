@@ -18,7 +18,7 @@ import {
   fieldRollExpression,
   getTemplate,
   hasCunningAction,
-  rollDice,
+  type RollResult,
   type Character,
   type ClientMessage,
   type Combat,
@@ -28,6 +28,7 @@ import {
   raging,
   spellByLabel,
 } from '@vtt/shared';
+import { throwDice } from './handDice';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError } from './actions';
 import { linkedTokens } from './hplink';
@@ -181,6 +182,8 @@ export function standardAction(
   if (msg.action === 'ready' && cur.readied?.spell)
     endReadied(conditionCtx(ctx), sheet?.id ?? cur.tokenId, 'lapsed');
   const readied = msg.action === 'ready' ? readyUp(ctx, cur, sheet, msg) : undefined;
+  // Nach den Augen fragen, bevor die Aktion im Protokoll steht.
+  const stealth = msg.action === 'hide' ? stealthRoll(ctx, cur, sheet) : null;
   const effect: Partial<Combatant> =
     msg.action === 'disengage'
       ? { disengage: true }
@@ -200,7 +203,7 @@ export function standardAction(
     ),
   };
   announce(ctx, cur, sheet, msg, target);
-  if (msg.action === 'hide') hide(ctx, combat, cur, sheet);
+  if (stealth) hide(ctx, combat, cur, sheet, stealth);
   if (readied?.spell && msg.readied)
     startConcentration(
       conditionCtx(ctx),
@@ -230,7 +233,7 @@ function readyUp(
   const secret = !playerSide(ctx, cur, sheet);
   const r = msg.readied;
   if (!r) return { ...(secret ? { secret } : {}) };
-  const q = sheet && characterQuickRolls(sheet).find((x) => x.label === r.label);
+  const q = sheet && characterQuickRolls(sheet, ctx.adv.edition).find((x) => x.label === r.label);
   if (!sheet || !q) throw new ActionError('notFound', { what: 'character' });
   // Schriftrolle zu hohen Grades: erst entziffern.
   if (q.scroll) throw new ActionError('scrollCheck');
@@ -399,13 +402,9 @@ function postHideDetail(ctx: CombatCtx, seen: readonly Watcher[]): void {
   secretLog(`Passive Wahrnehmung: ${list}`, 'logHideDetail', list);
 }
 
-/**
- * Heimlichkeitswurf gegen die passive Wahrnehmung sehender Feinde (2024: gegen festen SG). Sieht ein Feind klar (helles
- * Licht, keine Deckung), misslingt es immer. Erfolg: Zustand „versteckt“. Spieler sehen nur Wurf
- * und Ergebnis, Werte und Sicht der Feinde nur die SL.
- */
-function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character | undefined): void {
-  const roll = rollDice(
+const stealthRoll = (ctx: CombatCtx, cur: Combatant, sheet: Character | undefined): RollResult =>
+  throwDice(
+    ctx.hand,
     exhaustedExpression(
       ctx.adv.edition,
       skillExpression(sheet, STEALTH_FIELD),
@@ -414,7 +413,21 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
       armorStealthDisadvantage(sheet),
     ),
     rng,
+    cur.name,
   );
+
+/**
+ * Heimlichkeitswurf gegen die passive Wahrnehmung sehender Feinde (2024: gegen festen SG). Sieht ein Feind klar (helles
+ * Licht, keine Deckung), misslingt es immer. Erfolg: Zustand „versteckt“. Spieler sehen nur Wurf
+ * und Ergebnis, Werte und Sicht der Feinde nur die SL.
+ */
+function hide(
+  ctx: CombatCtx,
+  combat: Combat,
+  cur: Combatant,
+  sheet: Character | undefined,
+  roll: RollResult,
+): void {
   const side = playerSide(ctx, cur, sheet);
   const secret = actorSecret(ctx, cur) || !side;
   ctx.post({

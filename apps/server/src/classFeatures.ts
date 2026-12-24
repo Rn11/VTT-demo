@@ -2,7 +2,6 @@ import {
   CURE_COST,
   RAGE_FED_KEY,
   RAGE_KEY,
-  RAGE_ROUNDS,
   RECKLESS_LEVEL,
   SMITE_LEVEL,
   SURGE_LEVEL,
@@ -21,11 +20,16 @@ import {
   isUnholy,
   layPool,
   rageRounds,
-  rageStarves,
+  rageEnds,
   raging,
   rollDice,
   slotKey,
   smiteDice,
+  SMITE_FREE_KEY,
+  brutalStrike,
+  freeSmite,
+  rulesOf,
+  type BrutalEffect,
   spellByLabel,
   spendFeature,
   type ActionCost,
@@ -33,6 +37,7 @@ import {
   type AttackResult,
   type Character,
   type ClientMessage,
+  type CunningStrike,
   type Combat,
   type ItemUse,
   type Message,
@@ -45,6 +50,9 @@ import { onTurn, rollDamage } from './attack';
 import { endConcentration } from './concentration';
 import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
 import { defenseField } from './damage';
+import type { CasterCtx } from './casterFeatures';
+import { applyCunning, cunningDice } from './cunningStrike';
+import { markSlotTurn } from './slotTurn';
 import { speakerCombatant } from './economy';
 import { linkedTokens } from './hplink';
 import { writeSheet as write } from './bardic';
@@ -124,7 +132,7 @@ function startRage(ctx: FeatureCtx, c: Character): void {
   // Der erste Zug zählt immer als genährt: Wer zuerst rast und dann nicht trifft, behält ihn.
   write(ctx, c, {
     items: spendFeature(c.items, 'rage'),
-    values: { ...c.values, [RAGE_KEY]: RAGE_ROUNDS, [RAGE_FED_KEY]: true },
+    values: { ...c.values, [RAGE_KEY]: rulesOf(editionOf(ctx)).rage.rounds, [RAGE_FED_KEY]: true },
   });
   pay();
   say(ctx, c, `${c.name} verfällt in Kampfrausch.`, 'logRage', { name: c.name });
@@ -132,6 +140,15 @@ function startRage(ctx: FeatureCtx, c: Character): void {
   if (c.conditions.includes('concentrating')) endConcentration(ctx, c.id, 'replaced');
   // Auch keine eben verlorene Konzentration mehr retten.
   lapseOffers(ctx, ['focus'], c.id);
+}
+
+/** 2024: Bonusaktion verlängert den Kampfrausch bis zum nächsten Zugende. */
+function holdRage(ctx: FeatureCtx, c: Character): void {
+  if (!rulesOf(editionOf(ctx)).rage.hold || !raging(c)) throw new ActionError('featureMissing');
+  const pay = ctx.plan(c.id, 'bonus');
+  feedRage(ctx, c.id);
+  pay();
+  say(ctx, c, `${c.name} hält den Kampfrausch aufrecht.`, 'logRageHold', { name: c.name });
 }
 
 /** Aktionen, die immer ein Zauber sind; die übrigen erkennt der Name im Bogen oder der Platz. */
@@ -173,6 +190,20 @@ function goReckless(ctx: FeatureCtx, c: Character): void {
   say(ctx, c, `${c.name} greift tollkühn an.`, 'logReckless', { name: c.name });
 }
 
+/** Brutaler Hieb (2024) ansagen: Der nächste Angriff mit Stärke verzichtet auf den Vorteil. */
+function armBrutal(ctx: FeatureCtx, c: Character, effect: BrutalEffect): void {
+  if (!brutalStrike(editionOf(ctx), c)) throw new ActionError('featureMissing');
+  const { combat } = ctx;
+  const isGm = ctx.viewer.role === 'gm';
+  const self = combat.active ? speakerCombatant({ ...ctx, isGm }, c.id) : undefined;
+  if (!self?.reckless || self.brutal === 'used' || !onTurn(ctx, combat, c.id))
+    throw new ActionError('brutalLate');
+  ctx.commitCombat({
+    ...combat,
+    combatants: combat.combatants.map((x) => (x.id === self.id ? { ...x, brutal: effect } : x)),
+  });
+}
+
 export function endRage(ctx: ConditionCtx, c: Character): void {
   if (!raging(c)) return;
   write(ctx, c, { values: { ...c.values, ...clearedRage } });
@@ -186,19 +217,31 @@ export function feedRage(ctx: ConditionCtx, id: string | null | undefined): void
     write(ctx, c, { values: { ...c.values, [RAGE_FED_KEY]: true } });
 }
 
+/** Angriff ausgeführt; 2024 verlängert nur ein Angriff im eigenen Zug. */
+export function feedRageByAttack(
+  ctx: ConditionCtx,
+  combat: Combat,
+  id: string | null | undefined,
+): void {
+  const sheetId = id ? sheetOf(ctx, id)?.id : undefined;
+  const away = !!sheetId && combat.active && !onTurn(ctx, combat, sheetId);
+  if (away && !rulesOf(editionOf(ctx)).rage.fedByDamage) return;
+  feedRage(ctx, sheetId);
+}
+
 /** Nach einer TP-Änderung: Schaden nährt den Kampfrausch, 0 TP beendet ihn. */
 export function rageAfterHp(ctx: ConditionCtx, charId: string, damage: number): void {
   const c = sheetOf(ctx, charId);
   if (!c || !raging(c)) return;
   if ((fieldNumber(c.values['hp']) ?? 1) <= 0) endRage(ctx, c);
-  else if (damage > 0) feedRage(ctx, charId);
+  else if (damage > 0 && rulesOf(editionOf(ctx)).rage.fedByDamage) feedRage(ctx, charId);
 }
 
 /** Ende des eigenen Zugs: ohne Angriff und Schaden (oder bewusstlos) ist der Kampfrausch vorbei. */
 export function rageTurnEnd(ctx: ConditionCtx, id: string | null): void {
   const c = sheetOf(ctx, id);
   if (!c || !raging(c)) return;
-  if (rageStarves(c) || c.conditions.includes('unconscious')) endRage(ctx, c);
+  if (rageEnds(editionOf(ctx), c)) endRage(ctx, c);
   else write(ctx, c, { values: { ...c.values, [RAGE_FED_KEY]: false } });
 }
 
@@ -325,7 +368,7 @@ function layOnHands(
   const left = layPool(c);
   const amount = Math.min(wanted, missing ?? wanted);
   if (amount > left) throw new ActionError(left ? 'layPool' : 'noUses', { left });
-  const pay = ctx.plan(c.id, 'action');
+  const pay = ctx.plan(c.id, rulesOf(editionOf(ctx)).layOnHands);
   const paid = write(ctx, c, { items: spendFeature(c.items, 'layOnHands', amount) });
   pay();
   const name = token?.name ?? c.name;
@@ -364,8 +407,14 @@ export function useFeature(
   switch (msg.feature) {
     case 'rage':
       return startRage(ctx, c);
+    case 'rageHold':
+      return holdRage(ctx, c);
     case 'reckless':
       return goReckless(ctx, c);
+    case 'brutalForceful':
+      return armBrutal(ctx, c, 'forceful');
+    case 'brutalHamstring':
+      return armBrutal(ctx, c, 'hamstring');
     case 'secondWind':
       return secondWind(ctx, c);
     case 'actionSurge':
@@ -411,7 +460,7 @@ export function loadStrike(
 
 /** Treffer verstärken: Bedingung prüfen, bezahlen, würfeln, am Eintrag speichern. */
 export function strike(
-  ctx: FeatureCtx,
+  ctx: CasterCtx,
   req: Extract<ClientMessage, { type: 'feature.strike' }>,
 ): void {
   const { msg, attack } = loadStrike(ctx, req.messageId);
@@ -420,15 +469,24 @@ export function strike(
   if (done.some((x) => x.feature === req.feature)) gone();
   const c = sheetOf(ctx, f.as);
   if (!c) return gone();
-  const extra = req.feature === 'sneak' ? sneak(ctx, c, attack) : smite(ctx, c, attack, req.slot);
+  const picks = req.feature === 'sneak' ? (req.cunning ?? []) : [];
+  const extra = req.feature === 'sneak' ? sneak(ctx, c, attack, picks) : smite(ctx, c, attack, req);
   const next: AttackResult = { ...attack, extras: [...done, extra] };
   ctx.db.prepare('UPDATE messages SET attack = ? WHERE id = ?').run(JSON.stringify(next), msg.id);
   ctx.rooms.broadcastMessage(ctx.advId, { ...msg, attack: next });
+  if (picks.length) applyCunning(ctx, c, { ...msg, attack: next }, picks, req.lang);
 }
 
-function sneak(ctx: FeatureCtx, c: Character, attack: AttackResult): AttackExtra {
-  const dice = attack.features?.sneak;
-  if (!dice) return gone();
+function sneak(
+  ctx: CasterCtx,
+  c: Character,
+  attack: AttackResult,
+  picks: readonly CunningStrike[],
+): AttackExtra {
+  const full = attack.features?.sneak;
+  if (!full) return gone();
+  // Raffinierter Schlag kostet Würfel; die Wahl prüfen, bevor etwas gebucht wird.
+  const dice = cunningDice(ctx, c, attack, full, picks);
   const isGm = ctx.viewer.role === 'gm';
   const self = ctx.combat.active ? speakerCombatant({ ...ctx, isGm }, c.id) : undefined;
   // Trägt die SL einen früheren Zug nach, bleibt der laufende unberührt.
@@ -457,21 +515,35 @@ function smite(
   ctx: FeatureCtx,
   c: Character,
   attack: AttackResult,
-  wanted: number | undefined,
+  { slot: wanted, free: unpaid }: { slot?: number | undefined; free?: boolean | undefined },
 ): AttackExtra {
   if (!attack.features?.smite || classLevel(c, 'paladin') < SMITE_LEVEL) return gone();
+  const edition = editionOf(ctx);
+  const { spell } = rulesOf(edition).smite;
+  // 2024 ist es ein Zauber mit Bonusaktion: nicht im Kampfrausch und nur im eigenen Zug.
+  if (spell && raging(c)) throw new ActionError('rageSpell', { name: c.name });
+  if (spell && ctx.viewer.role !== 'gm' && ctx.combat.active && !onTurn(ctx, ctx.combat, c.id))
+    throw new ActionError('featureTurn');
+  if (unpaid && !freeSmite(edition, c)) throw new ActionError('noUses');
   const free = freeSlots(c.values, 1);
   const pick = wanted === undefined ? free[0] : free.find((s) => s.level === wanted);
-  if (!pick) throw new ActionError('noSpellSlot');
+  if (!unpaid && !pick) throw new ActionError('noSpellSlot');
+  const level = unpaid ? 1 : pick!.level;
+  const pay = spell ? ctx.plan(c.id, 'bonus') : () => undefined;
   const target = getOne(ctx.db, 'tokens', toToken, attack.targets[0]!.tokenId, ctx.advId);
-  write(ctx, c, { values: { ...c.values, [slotKey(pick.level)]: pick.left - 1 } });
-  const expression = `${smiteDice(pick.level, isUnholy(sheetOf(ctx, target?.characterId ?? null)))}d8`;
+  write(ctx, c, {
+    values: unpaid
+      ? { ...c.values, [SMITE_FREE_KEY]: true }
+      : markSlotTurn(ctx, c, { ...c.values, [slotKey(level)]: pick!.left - 1 }),
+  });
+  pay();
+  const expression = `${smiteDice(edition, level, isUnholy(sheetOf(ctx, target?.characterId ?? null)))}d8`;
   return {
     feature: 'smite',
     dice: expression,
     roll: rollDamage(expression, attack.crit, ctx.rng),
     damageType: 'radiant',
-    slot: pick.level,
+    ...(unpaid ? {} : { slot: level }),
     ...(target ? defenseField(ctx.db, ctx.advId, target, 'radiant') : {}),
   };
 }

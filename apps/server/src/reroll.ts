@@ -29,6 +29,7 @@ import {
   type Edition,
 } from '@vtt/shared';
 import { ActionError, type NewMessage } from './actions';
+import { settleMarks } from './weaponMastery';
 import { reevaluateAttack, type AttackNote } from './attack';
 import { resettleInitiative, type InitiativeNote } from './combat';
 import { announceRefocus, requireRefocus, type FocusNote } from './concentration';
@@ -587,6 +588,7 @@ function rerollRoll(
   done();
   const message = { ...msg, roll, attack, reactions };
   rooms.broadcastMessage(advId, message);
+  settleMarks({ db, rooms, advId }, message, before);
   if (!note.onHit || !attack || !before) return;
   // Zusatzwirkung nur für Ziele, die erst der neue Wurf trifft.
   const hitBefore = new Set(damagedTargets(before).map((x) => x.tokenId));

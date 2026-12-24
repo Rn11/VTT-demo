@@ -118,7 +118,10 @@ import {
   ragedExpression,
   rageTerm,
   sacredTerm,
-  strengthMelee,
+  strengthAttack,
+  addMark,
+  isSapped,
+  MAGE_ARMOR_KEY,
   combineAdvantage,
   expressionAdvantage,
   withAdvantage,
@@ -128,6 +131,8 @@ import {
   type ActionCost,
   rulesOf,
   isPotion,
+  slotKey,
+  spellSlots,
 } from '@vtt/shared';
 import {
   audioAssets,
@@ -169,10 +174,10 @@ import {
   planClimb,
   planMount,
 } from './movement';
-import { planSpend, type EconomyCtx } from './economy';
+import { planSpend, speakerCombatant, type EconomyCtx } from './economy';
 import { spokenLanguage } from './languages';
 import { planRelease } from './standard';
-import { heldBy, dragAlong, liftGrappled } from './maneuver';
+import { heldBy, dragAlong, liftGrappled, type Push } from './maneuver';
 import {
   carrierFor,
   announceCarriers,
@@ -269,6 +274,8 @@ import { handlePointer, type PointerMessage } from './pointers';
 import { buildStage, turnStagePage } from './stage';
 import { handleScreen } from './tableScreen';
 import { handleCompendium, type CompendiumMessage } from './compendium';
+import { combatantFor, planOffhand, settleMarks, spendMarks, useMastery } from './weaponMastery';
+import { markSlotTurn } from './slotTurn';
 import { attacker, recklessNow, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { handleKnowledge, keepUnknown, newTokenKnowledge, noteUnknown } from './knowledge';
@@ -327,7 +334,7 @@ import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSa
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { giveBardic } from './bardic';
 import {
-  feedRage,
+  feedRageByAttack,
   rageAfterHp,
   requireCalm,
   strike,
@@ -363,6 +370,7 @@ import {
   prepareCharacter,
   restCharacter,
   planUse,
+  isSheetSpell,
   spendForRoll,
 } from './uses';
 import { handleLevelUp } from './levelup';
@@ -609,7 +617,7 @@ function applySaveDamage(ctx: Ctx, { message, rolled }: RolledSaves): void {
   if (!save || !roll) return;
   const gm: Conn = { ...ctx.conn, viewer: SERVER_GM };
   for (const x of rolled) {
-    const amount = saveDamage(roll.total, save.half, x.outcome) ?? 0;
+    const amount = saveDamage(roll.total, save.half && !x.unharmed, x.outcome) ?? 0;
     if (amount <= 0) continue;
     runAction(ctx.db, ctx.rooms, gm, {
       type: 'token.hpDelta',
@@ -722,6 +730,24 @@ function endTurning(ctx: Ctx, id: string): void {
   ctx.adv = { ...ctx.adv, combat: next };
 }
 
+/** Betäubender Schlag (2024) widerstanden: halbe Bewegungsrate, nächster Angriff mit Vorteil. */
+function shakeSteadfast(ctx: Ctx, { message, rolled }: RolledSaves): void {
+  const by = message.save?.until;
+  const { db, rooms, adv } = ctx;
+  if (!by || !adv.combat.active) return;
+  const held = rolled.flatMap((x) => {
+    const t = x.outcome === 'success' ? getOne(db, 'tokens', toToken, x.tokenId, adv.id) : null;
+    return (t && combatantFor(adv.combat, t)) || [];
+  });
+  if (!held.length) return;
+  const combat = held.reduce(
+    (state, c) => addMark(state, c.id, { kind: 'shaken', by, src: message.id }),
+    adv.combat,
+  );
+  saveCombat(db, rooms, adv.id, combat);
+  ctx.adv = { ...ctx.adv, combat };
+}
+
 function settleSaves(ctx: Ctx, updated: RolledSaves): void {
   const { db, rooms, adv } = ctx;
   rooms.broadcastMessage(adv.id, updated.message);
@@ -738,6 +764,7 @@ function settleSaves(ctx: Ctx, updated: RolledSaves): void {
     const caster = concentrationKeyFor(cc, updated.message.id);
     applyBuff(cc, caster, result.buff, updated.failed, updated.message.hidden, result.buffFactor);
   }
+  if (result?.shaken) shakeSteadfast(ctx, updated);
   if (!result?.condition || updated.failed.length === 0) return;
   const condCtx = conditionCtxOf(ctx);
   const destroyed = destroyFailed(ctx, updated.message.id, result, updated.failed);
@@ -1426,11 +1453,18 @@ function runAction(
     const attackCtx = { db, advId, activeSceneId, viewer: conn.viewer, combat };
     resolveAttack(attackCtx, m.expression, m.as, { ...m.attack, label: m.label }, () => 1);
   };
+  /** Weggestoßen: Fallen, Gruben und Kanten am neuen Platz. */
+  const pushed = ({ sceneId, tokenId, from }: Push) => {
+    ctx.adv = getAdventure(db, advId) ?? ctx.adv;
+    const sc = scene(sceneId);
+    thrust(passageCtx(ctx, sc), sc, tokenId, from);
+  };
   const casterCtx = (): CasterCtx => ({
     ...featureCtx(),
     send: (m) => addMessage(ctx, m),
     finishSaves: (u) => finishSaves(ctx, u),
     tryAttack,
+    pushed,
     attack: (m) => runAction(db, rooms, conn, m, groupScene, { free: true }),
   });
   /** Metamagie: Zauber angepasst wirken, danach Zauberpunkte abziehen. */
@@ -1469,11 +1503,7 @@ function runAction(
         hand,
         post: (m, asGm) => addMessage(ctx, m, asGm),
         endTurnAreas: (combat) => endTurnAreas(ctx, combat),
-        pushed: ({ sceneId, tokenId, from }) => {
-          ctx.adv = getAdventure(db, advId) ?? ctx.adv;
-          const sc = scene(sceneId);
-          thrust(passageCtx(ctx, sc), sc, tokenId, from);
-        },
+        pushed,
         reinforce: (combat, round) => {
           if (!combat.reinforcements?.length) return combat;
           // Die Schritte lesen den gespeicherten Stand.
@@ -1835,6 +1865,7 @@ function runAction(
     viewer: conn.viewer,
     activeSceneId: adv.activeSceneId,
     rng: serverRng,
+    hand,
     post: (m) => addMessage(ctx, m),
     planAction,
     noteFailure: (m, characterId, door) => noteFailedCheck(m, characterId, { door }),
@@ -2781,7 +2812,14 @@ function runAction(
         : undefined;
       // Marken (Inspiration, Glücksmarke) vergibt nur die SL; ablegen darf der Spieler.
       const granted = allowed && !isGm ? withoutNewLuck(c, allowed) : allowed;
-      const sent = granted && foldLineTicks(c.values, granted);
+      // Magierrüstung vom Bogen gewirkt: Ihr Platz zählt im Regelstand 2024 für diesen Zug.
+      const warded =
+        granted?.[MAGE_ARMOR_KEY] === true &&
+        c.values[MAGE_ARMOR_KEY] !== true &&
+        spellSlots(c.values).some((s) => Number(granted[slotKey(s.level)] ?? s.left) < s.left)
+          ? markSlotTurn({ db, advId, viewer: conn.viewer }, c, granted)
+          : granted;
+      const sent = warded && foldLineTicks(c.values, warded);
       const next = { ...c.values, ...sent };
       // RK folgt Ausrüstung und Attributen (wenn automatisch).
       const ac = acAfterUpdate(c, { ...c, values: next, items: items ?? c.items }, sent);
@@ -3123,19 +3161,23 @@ function runAction(
         const weapon = weaponByLabel(sheet?.items ?? [], label);
         const reckless =
           !!sheet &&
-          strengthMelee(sheet, weapon, false) &&
+          strengthAttack(adv.edition, sheet, weapon, false) &&
           recklessNow({ db, advId }, ctx.adv.combat, sheet.id);
-        const mode = combineAdvantage(
-          expressionAdvantage(expression),
-          reckless ? [{ reason: 'reckless', effect: 'advantage' }] : [],
-        );
+        const sources = [
+          ...(reckless ? [{ reason: 'reckless', effect: 'advantage' } as const] : []),
+          ...(ctx.adv.combat.active && isSapped(msg.as ? speakerCombatant(econ, msg.as) : undefined)
+            ? [{ reason: 'sapped', effect: 'disadvantage' } as const]
+            : []),
+        ];
+        const mode = combineAdvantage(expressionAdvantage(expression), sources);
         return (
-          (reckless ? withAdvantage(expression, mode) : expression) + sacredTerm(sheet, weapon)
+          (sources.length ? withAdvantage(expression, mode) : expression) +
+          sacredTerm(sheet, weapon)
         );
       };
       const looseRage = (as: string, label = ''): string => {
         const sheet = label.endsWith(' ⚔') ? sheetOfSpeaker(as) : null;
-        return rageTerm(sheet, weaponByLabel(sheet?.items ?? [], label), false);
+        return rageTerm(adv.edition, sheet, weaponByLabel(sheet?.items ?? [], label), false);
       };
       try {
         const rng = (sides: number) => randomInt(1, sides + 1);
@@ -3154,9 +3196,17 @@ function runAction(
           msg.heal && msg.as && !msg.attack
             ? planHeal(attackCtx, msg.as, msg.label ?? '', msg.heal, extras)
             : null;
-        const cost = extras.free
-          ? undefined
-          : (potionCost(msg) ?? msg.cost ?? (msg.attack ? 'attack' : undefined));
+        const offhand = extras.free
+          ? null
+          : planOffhand(
+              econ,
+              sheetOfSpeaker(msg.as),
+              msg.rollKind === 'attack' || msg.attack ? msg.label : undefined,
+            );
+        const cost =
+          extras.free || offhand?.nick
+            ? undefined
+            : (potionCost(msg) ?? msg.cost ?? (msg.attack ? 'attack' : undefined));
         const spent = release?.combat ?? planSpend(econ, msg.as, cost);
         // Nach den Augen erst fragen, wenn der Vorrat reicht.
         if (hand && !release?.readied.spell) planUse(usesCtx, msg.as, msg.use);
@@ -3167,7 +3217,7 @@ function runAction(
               attackCtx,
               msg.expression,
               msg.as,
-              { ...msg.attack, label: msg.label },
+              { ...msg.attack, label: msg.label, free: extras.free },
               rng,
               hand,
             )
@@ -3185,6 +3235,13 @@ function runAction(
           ? (release.readied.slot ?? null)
           : spendForRoll(usesCtx, msg.as, msg.use);
         if (spent) commitCombat(spent);
+        if (offhand) commitCombat(offhand.mark(ctx.adv.combat));
+        if (msg.attack || msg.rollKind === 'attack') {
+          const { combat } = ctx.adv;
+          const ids = msg.attack?.targetIds ?? [];
+          const next = spendMarks({ db, advId }, combat, msg.as, ids, !!used?.brutal);
+          if (next !== combat) commitCombat(next);
+        }
         rechargeUsed(msg.as, msg.label);
         if (used?.helpers.length) commitCombat(consumeHelp(ctx.adv.combat, used.helpers));
         // Angriff verrät den Versteckten.
@@ -3208,10 +3265,12 @@ function runAction(
               : { about: msg.as }),
           reactions: reactionsFor(reactionCtx(), { attack, roll, hidden }, msg.as, open(slot)),
         });
+        const marked = settleMarks({ db, rooms, advId }, sent);
+        if (marked) ctx.adv = { ...ctx.adv, combat: marked };
         if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);
         // Auch ohne gewähltes Ziel: ein Waffenwurf vom Bogen ist ein Angriff.
         const armed = weaponByLabel(sheetOfSpeaker(msg.as)?.items ?? [], msg.label);
-        if (msg.attack || armed) feedRage(conditionCtxOf(ctx), msg.as);
+        if (msg.attack || armed) feedRageByAttack(conditionCtxOf(ctx), ctx.adv.combat, msg.as);
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
         if (release ? release.readied.concentration : msg.concentration)
           startConcentration(conditionCtxOf(ctx), msg.as, sent.text || '?', sent.id, sent.hidden);
@@ -3248,10 +3307,15 @@ function runAction(
         const spent =
           release?.combat ?? planSpend(econ, msg.as, potionCost(msg) ?? msg.cost ?? 'action');
         if (hand && !release?.readied.spell) planUse(usesCtx, msg.as, msg.use);
-        const { hampered, spared } = extras;
+        const { hampered, spared, unharmed } = extras;
         const cast = castSpell(
           saveCtx,
-          { ...msg, ...(hampered ? { hampered } : {}), ...(spared ? { spared } : {}) },
+          {
+            ...msg,
+            ...(hampered ? { hampered } : {}),
+            ...(spared ? { spared } : {}),
+            ...(unharmed ? { unharmed } : {}),
+          },
           rng,
           hand,
         );
@@ -3370,8 +3434,9 @@ function runAction(
       return;
     }
     case 'spell.use': {
-      // Nur für Zauber aus Gegenständen: Alles andere hat seinen eigenen Weg.
-      if (msg.use.spell === undefined) throw new ActionError('forbidden');
+      // Nur Zauber (aus dem Gegenstand oder vom Bogen): Alles andere hat seinen eigenen Weg.
+      if (msg.use.spell === undefined && !isSheetSpell(usesCtx, msg.as, msg.use))
+        throw new ActionError('forbidden');
       const characterName = speakerName(ctx, msg.as);
       const spent = planSpend(econ, msg.as, potionCost(msg) ?? msg.cost ?? 'action');
       const slot = spendForRoll(usesCtx, msg.as, msg.use);
@@ -3791,7 +3856,10 @@ function runAction(
       useFeature(featureCtx(), msg);
       return;
     case 'feature.strike':
-      strike(featureCtx(), msg);
+      strike(casterCtx(), msg);
+      return;
+    case 'feature.mastery':
+      useMastery(casterCtx(), msg);
       return;
     case 'caster.use':
       useCaster(casterCtx(), msg);
@@ -3815,7 +3883,11 @@ function runAction(
             if (fresh) ctx.adv = { ...ctx.adv, combat: fresh.combat };
             finishSaves(ctx, updated);
           },
-          rider: (message, onHit) => applyRider(ctx, message, onHit, serverRng),
+          rider: (message, onHit) => {
+            // Marken des Treffers stehen schon im Kampf.
+            ctx.adv = getAdventure(db, advId) ?? ctx.adv;
+            applyRider(ctx, message, onHit, serverRng);
+          },
           recast: (id, note, roll) => recast(castCtx(), id, note, roll),
           retryPower: (id, note, roll) => retryPower(powerCtx(), id, note, roll),
           aid: (id, total) => resettleAid(conditionCtxOf(ctx), id, total),
