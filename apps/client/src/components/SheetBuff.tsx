@@ -10,6 +10,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { useGame, type GameState } from '../lib/store';
 import { emptyHint, slotLabel } from '../lib/uses';
+import { useCastHidden } from '../lib/castHidden';
 import { targetNames } from '../lib/attack';
 import { castBuff } from '../lib/save';
 import { t, type TextKey } from '../i18n';
@@ -20,6 +21,8 @@ interface Props {
   editable: boolean;
   use?: ItemUse;
   usable?: boolean;
+  /** Verdeckt wirken; fehlt = nur, wenn die Figur selbst verborgen ist. */
+  hidden?: boolean;
 }
 
 /** Ziele einer Dauerwirkung: ausgewählte Figuren, der Wirker selbst darf dabei sein. */
@@ -27,7 +30,8 @@ const buffTargets = (s: GameState): string[] =>
   s.selectedTokenIds.filter((id) => !!s.tokens[id]).slice(0, SAVE_MAX_TARGETS);
 
 /** Zauber mit Dauerwirkung ohne Rettungswurf (Segnen, Hast …): Wirken auf ausgewählte Figuren. */
-export function SheetBuff({ c, it, editable, use, usable = true }: Props) {
+export function SheetBuff({ c, it, editable, use, usable = true, hidden }: Props) {
+  const secret = useCastHidden(c, hidden);
   const targets = useGame(useShallow((s) => (editable ? buffTargets(s) : [])));
   const names = useGame((s) => targetNames(s, targets));
   const key = it.kind === 'ability' ? buffForSpell(it.name) : null;
@@ -42,6 +46,7 @@ export function SheetBuff({ c, it, editable, use, usable = true }: Props) {
       buff: key,
       targetIds: targets,
       use,
+      hidden: secret || undefined,
       cost: def.reaction ? 'reaction' : def.bonus ? 'bonus' : 'action',
     });
   const hint = !usable

@@ -191,9 +191,13 @@ function hasDice(expr: string): boolean {
  * Weitere Würfe aus dem Inventar (Zauber, Fähigkeiten, Tränke, Waffen anderer Systeme):
  * Zauber mit Rettungswurf tragen den SG des Bogens, Gegenstände ihren eigenen, sonst zählt der Würfelausdruck.
  * Ohne Vorrat (Anzahl/Nutzungen 0) oder mit Waffenangriff (siehe oben) nicht.
+ * `only` beschränkt auf einzelne Einträge; das übrige Inventar (magische Boni) wirkt trotzdem mit.
  */
-export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'items'>): QuickRoll[] {
-  return c.items.flatMap((it): QuickRoll[] => {
+export function itemQuickRolls(
+  c: Pick<Character, 'templateId' | 'values' | 'items'>,
+  only: readonly SheetItem[] = c.items,
+): QuickRoll[] {
+  return only.flatMap((it): QuickRoll[] => {
     if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it) || !isReady(c, it)) return [];
     if (percentWeaponAttack(c, it) || mbWeaponOf(c, it)) return [];
     if (isMbPower(c, it))
@@ -288,10 +292,13 @@ export function isSpellAttack(
   );
 }
 
+/** Verborgener Bogenwert: Zauberangriff eines Monsters, der nicht zu seinem Zauber-SG passt. */
+export const SPELL_ATTACK_KEY = 'spellAttack';
+
 /** Zauberangriff = Zauber-SG − 8 (Übung + Zaubermodifikator); magische Zuschläge zählen getrennt. */
 export function spellAttackBonus(c: Parameters<typeof spellDc>[0]): number {
   const magic = spellMagic(c);
-  return spellDc(c) - magic.dc - 8 + magic.attack;
+  return (num(c.values[SPELL_ATTACK_KEY]) ?? spellDc(c) - magic.dc - 8) + magic.attack;
 }
 
 /** Zauberangriff als Paar („Feuerpfeil“ W20 + Bonus, „Feuerpfeil ⚔“ Schaden); ohne Würfel nur der Angriff. */

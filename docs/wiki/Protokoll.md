@@ -260,12 +260,13 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Kompendium (`packages/shared/src/compendium.ts`, Logik `apps/server/src/compendium.ts`)
 
-| Nachricht           | Richtung | Rechte | Wirkung                                                                                          |
-| ------------------- | -------- | ------ | ------------------------------------------------------------------------------------------------ |
-| `compendium.create` | C→S      | SL     | eigener Eintrag (Monster/Gegenstand/Zauber), max. 1000 je Abenteuer                              |
-| `compendium.update` | C→S      | SL     | Eintrag ersetzen                                                                                 |
-| `compendium.delete` | C→S      | SL     | Eintrag löschen                                                                                  |
-| `compendium.spawn`  | C→S      | SL     | Monster (SRD-ID `srd-m-…` oder eigene ID) als NSC-Bogen + verknüpfte Figur auf eine Szene setzen |
+| Nachricht           | Richtung | Rechte | Wirkung                                                                                                |
+| ------------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------ |
+| `compendium.create` | C→S      | SL     | eigener Eintrag (Monster/Gegenstand/Zauber), max. 1000 je Abenteuer                                    |
+| `compendium.update` | C→S      | SL     | Eintrag ersetzen                                                                                       |
+| `compendium.delete` | C→S      | SL     | Eintrag löschen                                                                                        |
+| `compendium.spawn`  | C→S      | SL     | Monster (SRD-ID `srd-m-…` oder eigene ID) als NSC-Bogen + verknüpfte Figur auf eine Szene setzen       |
+| `compendium.spells` | C→S      | SL     | Zauber aus dem Bogentext eines Monsters (`characterId`) als Knöpfe übernehmen; nur Bögen ohne Besitzer |
 
 Porträt vorher per HTTP: `POST /api/adventures/:id/portraits/:kind` (nur SL) legt das im Code gemalte Bild an
 oder liefert das vorhandene. Eingebaute Einträge (`srd.ts`) liegen im Code und werden nicht übertragen.

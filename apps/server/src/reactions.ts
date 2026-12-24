@@ -34,6 +34,7 @@ import {
   raging,
   uncritExpression,
   type Scene,
+  type SheetItem,
   type RollResult,
   type Rng,
   type Token,
@@ -47,7 +48,7 @@ import { settleMarks } from './weaponMastery';
 import { attacker, playerSide, rerolledExtras, rollDamage } from './attack';
 import { appliedDamage } from './reroll';
 import { spendFor, speakerCombatant, unsneaked, type EconomyCtx } from './economy';
-import type { UsesCtx } from './uses';
+import { spendForRoll, type UsesCtx } from './uses';
 import { endConcentrationFor } from './concentration';
 import { dropAreas } from './areas';
 import type { ConditionCtx } from './conditions';
@@ -82,10 +83,16 @@ const TEMPLATE = 'dnd5e';
 function prepared(c: Character, spell: ReactionSpell): boolean {
   if (spell === 'protection')
     return !c.form && hasStyle(c, 'protection') && computeAc(c).shield !== null;
-  return (
-    !!reactionSpellItem(c.items, spell) && freeSlots(c.values, REACTION_LEVEL[spell]).length > 0
-  );
+  const it = reactionSpellItem(c.items, spell);
+  if (!it) return false;
+  return innate(c, it)
+    ? it.uses === null || it.uses > 0
+    : freeSlots(c.values, REACTION_LEVEL[spell]).length > 0;
 }
+
+/** Monster mit eigenem Vorrat dafür („3/Tag“, „beliebig oft“): Zauberplätze zählen dann nie. */
+const innate = (c: Character, it: SheetItem): boolean =>
+  c.ownerPlayerId === null && (it.atWill === true || it.uses !== null);
 
 /** Darf die Figur jetzt mit diesem Zauber reagieren? Liefert ihren Bogen. */
 function reactor(ctx: ReactionCtx, t: Token, spell: ReactionSpell): Character | null {
@@ -291,10 +298,23 @@ export function castReaction(ctx: CastCtx, req: CastRequest, rng: Rng): void {
   const check = req.spell === 'shield' ? shieldTarget(msg, tok.id) : counterTarget(msg, r);
   // Reaktion erst prüfen, dann Platz abbuchen, dann Kampfstand speichern.
   const spent = spendFor(ctx.econ, c, 'reaction', sheet) ?? ctx.combat;
-  const slot = spendSlot(ctx, sheet, REACTION_LEVEL[req.spell], req.slot);
+  const slot = payReaction(ctx, sheet, req.spell, req.slot);
   const base = { msg, reactions: r, tok, sheet, spent };
   if (check.kind === 'shield') applyShield(ctx, base, check.ac);
   else applyCounter(ctx, base, slot, check.level, rng);
+}
+
+/** Reaktionszauber bezahlen: Nutzung des Monsters („3/Tag“), sonst Zauberplatz. Gibt den Grad zurück. */
+function payReaction(
+  ctx: CastCtx,
+  sheet: Character,
+  spell: Exclude<ReactionSpell, 'protection'>,
+  wanted?: number,
+): number {
+  const min = REACTION_LEVEL[spell];
+  const it = reactionSpellItem(sheet.items, spell);
+  if (!it || !innate(sheet, it)) return spendSlot(ctx, sheet, min, wanted);
+  return spendForRoll(ctx.uses, sheet.id, { item: it.name }) ?? min;
 }
 
 /**
