@@ -6400,6 +6400,9 @@ button.cond-chip {
 .facing:is([data-turn='90'], [data-turn='270']) .stage-figure :is(img, video) {
   max-height: calc(100vw - 170px);
 }
+.facing:is([data-turn='90'], [data-turn='270']) .stage-figure .moving-image :is(img, video) {
+  max-height: calc(100vw - 210px);
+}
 .table-screen-corner {
   position: fixed;
   right: 10px;

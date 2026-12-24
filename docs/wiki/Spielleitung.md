@@ -877,7 +877,7 @@ weitergeben, selbst an den eigenen; das Protokoll nennt jede Übergabe. Geflüst
 bekommt der Vertreter nicht. **Ist da** beendet es, ebenso **Ich bin wieder da** beim Besitzer; der Vertreter kann im Bogen
 **Vertretung abgeben**. Alle lesen im Protokoll, wer für wen spielt.
 
-Von selbst endet es mit dem Abend: sobald SL und Mitspieler sechs Stunden nicht mehr zusammen am Tisch waren. Du liest das im Protokoll.
+Von selbst endet es mit dem Abend: sechs Stunden nach dem letzten offenen Wurf, wenn seit dem Eintragen gespielt wurde (mindestens drei Würfe). Du liest das im Protokoll.
 Stellst du es vorab ein, wartet es auf den nächsten Abend.
 
 ### Spieleransicht
