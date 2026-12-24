@@ -1028,9 +1028,13 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      Offen: Taktischer Meister, weitere Brutale Hiebe ab 13 und zwei zugleich ab 17, Irritieren (Schurke), Zielsuchzauber und
      Verwandelter Zauber, Kampf mit zweihändigen Waffen 2024, Zahl der Göttlichen Macht und Untote vertreiben 2024, waffenloser Schlag
      ohne Mönch; Lahmlegen endet nicht von selbst bei Schaden.
-221. **[+] Kompendium 2024, Zauber und Ausrüstung:** Zauber, Waffen und magische Gegenstände des SRD 5.2.1, wo sie abweichen oder neu sind,
+221. ✓ **[+] Kompendium 2024, Zauber und Ausrüstung:** Zauber, Waffen und magische Gegenstände des SRD 5.2.1, wo sie abweichen oder neu sind,
      deutsch und englisch, dazu die Klassenlisten. Suche, Verweise, Schriftrollen und Stäbe nehmen den Stand des Abenteuers; der andere bleibt
      über einen Filter erreichbar. Nach #217 und #219. (SRD 5.2.1) `KO`
+     Umgesetzt: 124 geänderte und 22 neue Zauber, 88 geänderte und 19 neue Gegenstände mit eigener ID (`srd24-…`), alle fehlenden Waffen auch
+     für 2014. Flächen und Beschwörungen folgen dem Stand (`areaForSpell`, `summonDef`). Offen: Figuren mit eigenen Werten je Grad (Reittier
+     finden, Rieseninsekt, Drachen herbeirufen, belebte Gegenstände), temporäre TP bei Verwandlung, KO-Rettungswurf beim Gegenzauber, helleres
+     Licht von Flamme erzeugen, wandernde Fläche der Tiergeister.
 222. **[+] Kompendium 2024, Monster:** Monster des SRD 5.2.1 mit Initiativebonus, Angriffen, Zusatzwirkungen und Zaubern, umbenannte über den
      alten Namen auffindbar; Begegnungen rechnen die Schwierigkeit mit dem EP-Budget von 2024. Mindestens die 303 vorhandenen,
      soweit im SRD 5.2.1 enthalten. Nach #221. (SRD 5.2.1) `KO`

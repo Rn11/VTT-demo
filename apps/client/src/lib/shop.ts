@@ -15,6 +15,7 @@ import {
   wareOfEntry,
   type Character,
   type ClientMessage,
+  type Edition,
   type PartyItem,
   type PartyStash,
   type Shop,
@@ -28,13 +29,14 @@ import { entryName } from './compendium';
 export const PRESET_LABEL: Record<ShopPreset, TextKey> = {
   general: 'shopPresetGeneral',
   weapons: 'shopPresetWeapons',
+  martialWeapons: 'shopPresetMartialWeapons',
   armor: 'shopPresetArmor',
   alchemist: 'shopPresetAlchemist',
 };
 
-/** Fertiges Sortiment in der Sprache der Oberfläche. */
-export const presetWares = (preset: ShopPreset): WareInput[] =>
-  presetEntryIds(preset).flatMap((id) => {
+/** Fertiges Sortiment des Regelstands in der Sprache der Oberfläche. */
+export const presetWares = (preset: ShopPreset, edition: Edition): WareInput[] =>
+  presetEntryIds(preset, edition).flatMap((id) => {
     const e = builtinEntry(id);
     return e ? [{ ...wareOfEntry(localizeEntry(e, lang)), name: entryName(e) }] : [];
   });

@@ -104,16 +104,18 @@ describe('SRD-Zauber Grad 0–9', () => {
   });
 
   it('Namen lösen nur gewollte Sonderregeln aus', () => {
-    const special = SRD_SPELL_ROWS.filter((r) => buffForSpell(r.name) || summonForSpell(r.name));
+    const special = SRD_SPELL_ROWS.filter(
+      (r) => buffForSpell(r.name) || summonForSpell('2014', r.name),
+    );
     expect(special.map((r) => r.key)).toEqual(['feather-fall', 'hunters-mark']);
     expect(buffForSpell("Hunter's Mark")).toBe('huntersMark');
   });
 
   it('Erstellung und Aufstieg bieten die neuen Zauber nach Klasse an', () => {
-    expect(classSpellOptions('bard', 1).map(spellKeyOf)).toContain('hideous-laughter');
-    expect(classSpellOptions('cleric', 0).map(spellKeyOf)).toContain('spare-the-dying');
-    expect(classSpellOptions('fighter', 1)).toEqual([]);
-    const ranger = levelUpSpellOptions('ranger', 1).map(spellKeyOf);
+    expect(classSpellOptions('2014', 'bard', 1).map(spellKeyOf)).toContain('hideous-laughter');
+    expect(classSpellOptions('2014', 'cleric', 0).map(spellKeyOf)).toContain('spare-the-dying');
+    expect(classSpellOptions('2014', 'fighter', 1)).toEqual([]);
+    const ranger = levelUpSpellOptions('2014', 'ranger', 1).map(spellKeyOf);
     expect(ranger).toEqual(expect.arrayContaining(['hunters-mark', 'goodberry', 'fog-cloud']));
     expect(ranger).not.toContain('fireball');
   });

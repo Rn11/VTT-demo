@@ -1,5 +1,6 @@
 import {
   areaForSpell,
+  DEFAULT_EDITION,
   damagedTargets,
   type DamageType,
   type Message,
@@ -98,9 +99,12 @@ function healCues(prev: FxView, next: FxView): FxCue[] {
   });
 }
 
-/** Schadensart einer Fläche; Spieler kennen die Wirkung nicht, nur den (sichtbaren) Zaubernamen. */
+/**
+ * Schadensart einer Fläche; Spieler kennen die Wirkung nicht, nur den (sichtbaren) Zaubernamen. Die
+ * Farbe folgt der Fassung von 2014 (nur die Klingenbarriere wiche 2024 ab).
+ */
 function areaKind(a: SpellArea): FxKind {
-  const type = a.effect?.damageType ?? areaForSpell(a.name)?.damage?.type;
+  const type = a.effect?.damageType ?? areaForSpell(DEFAULT_EDITION, a.name)?.damage?.type;
   return elementOf(type) ?? 'plain';
 }
 

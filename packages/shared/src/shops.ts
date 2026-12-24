@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import type { CompendiumEntry } from './compendium';
 import { entryToSheetItem, fold } from './compendium';
-import { BUILTIN_ENTRIES } from './compendium-i18n';
+import { srdKeyOf, srdKindOf } from './compendium-edition';
+import { BUILTIN_ENTRIES, srdEntry } from './compendium-i18n';
+import { DEFAULT_EDITION, type Edition } from './edition';
 import {
   PARTY_ITEM_NAME_MAX,
   PARTY_ITEM_NOTE_MAX,
@@ -231,6 +233,19 @@ const SRD_PRICES: Readonly<Record<string, number>> = {
   warhammer: 15,
   greataxe: 30,
   greatsword: 50,
+  greatclub: 0.2,
+  'light-hammer': 2,
+  sickle: 1,
+  sling: 0.1,
+  flail: 10,
+  maul: 10,
+  morningstar: 15,
+  trident: 5,
+  'war-pick': 5,
+  blowgun: 10,
+  'hand-crossbow': 75,
+  musket: 500,
+  pistol: 250,
   whip: 2,
   glaive: 20,
   halberd: 20,
@@ -265,11 +280,10 @@ const SRD_PRICES: Readonly<Record<string, number>> = {
   'healers-kit': 5,
   'potion-healing': 50,
 };
-const SRD_ITEM = 'srd-i-';
 
 /** Listenpreis eines Kompendium-Eintrags (null = keiner bekannt). */
 export const entryPrice = (e: Pick<CompendiumEntry, 'id'>): number | null =>
-  (e.id.startsWith(SRD_ITEM) ? SRD_PRICES[e.id.slice(SRD_ITEM.length)] : undefined) ?? null;
+  (srdKindOf(e.id) === 'i' ? SRD_PRICES[srdKeyOf(e.id)] : undefined) ?? null;
 
 const priceByName = new Map(
   BUILTIN_ENTRIES.flatMap((e): [string, number][] => {
@@ -296,9 +310,13 @@ export const SHOP_PRESETS = {
   general: ['torch', 'candle', 'lantern', 'oil', 'rope', 'rations', 'healers-kit', 'thieves-tools'],
   weapons: [
     ...['dagger', 'club', 'quarterstaff', 'mace', 'spear', 'handaxe', 'javelin', 'dart'],
+    ...['greatclub', 'light-hammer', 'sickle', 'sling', 'shortbow', 'light-crossbow'],
+  ],
+  martialWeapons: [
     ...['shortsword', 'longsword', 'rapier', 'scimitar', 'battleaxe', 'warhammer', 'greataxe'],
-    ...['whip', 'glaive', 'halberd', 'pike', 'lance'],
-    ...['greatsword', 'shortbow', 'longbow', 'light-crossbow', 'heavy-crossbow'],
+    ...['greatsword', 'whip', 'glaive', 'halberd', 'pike', 'lance', 'flail', 'maul'],
+    ...['morningstar', 'trident', 'war-pick', 'longbow', 'heavy-crossbow', 'hand-crossbow'],
+    ...['blowgun', 'musket', 'pistol'],
   ],
   armor: [
     ...['padded', 'leather', 'studded-leather', 'hide', 'chain-shirt', 'scale-mail'],
@@ -308,6 +326,6 @@ export const SHOP_PRESETS = {
 } as const satisfies Record<string, readonly string[]>;
 export type ShopPreset = keyof typeof SHOP_PRESETS;
 
-/** Kompendium-IDs eines fertigen Sortiments. */
-export const presetEntryIds = (preset: ShopPreset): string[] =>
-  SHOP_PRESETS[preset].map((x) => SRD_ITEM + x);
+/** Kompendium-IDs eines fertigen Sortiments im Regelstand; was es dort nicht gibt, fehlt. */
+export const presetEntryIds = (preset: ShopPreset, edition: Edition = DEFAULT_EDITION): string[] =>
+  SHOP_PRESETS[preset].flatMap((x) => srdEntry('i', x, edition)?.id ?? []);

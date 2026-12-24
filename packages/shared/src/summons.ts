@@ -1,5 +1,6 @@
 import type { Combatant } from './combat';
 import { crValue } from './compendium';
+import type { Edition } from './edition';
 
 /**
  * Beschwörungen und Begleiter (D&D 5e). Wirkt ein Charakter „Vertrauten finden“, „Tiere
@@ -101,10 +102,27 @@ function baseName(name: string): string {
     .toLowerCase();
 }
 
+/** Abweichungen je Regelstand; null = der Zauber setzt dort keine Figuren. */
+const SUMMON_CHANGES: Record<Edition, Partial<Record<SummonKey, Partial<SummonDef> | null>>> = {
+  '2014': {},
+  '2024': { conjureAnimals: null, spiritualWeapon: { concentration: true } },
+};
+
+/** Setzt der Zauber in diesem Regelstand Figuren? */
+export const canSummon = (edition: Edition, key: SummonKey): boolean =>
+  SUMMON_CHANGES[edition][key] !== null;
+
+/** Beschwörung mit den Werten des Regelstands. */
+export const summonDef = (edition: Edition, key: SummonKey): SummonDef => ({
+  ...SUMMONS[key],
+  ...SUMMON_CHANGES[edition][key],
+});
+
 /** Beschwörung zu einem Zaubernamen, sonst null. */
-export function summonForSpell(name: string): SummonKey | null {
+export function summonForSpell(edition: Edition, name: string): SummonKey | null {
   const n = baseName(name);
-  return SUMMON_KEYS.find((k) => SUMMONS[k].name.test(n)) ?? null;
+  const key = SUMMON_KEYS.find((k) => SUMMONS[k].name.test(n));
+  return key && canSummon(edition, key) ? key : null;
 }
 
 /** Tiere beschwören: Anzahl je HG (Grundgrad). */

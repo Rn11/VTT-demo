@@ -42,6 +42,14 @@ const state = (patch: object = {}): SearchState =>
 const ids = (s: SearchState, q: string) => search(s, q).map((h) => h.id);
 
 describe('Suche', () => {
+  it('zeigt vom Kompendium nur den Regelstand des Abenteuers', () => {
+    const now = state({ adventure: { activeSceneId: 's1', edition: '2024' } });
+    expect(ids(state(), 'wunden heilen')).toContain('srd-s-cure-wounds');
+    expect(ids(state(), 'wunden heilen')).not.toContain('srd24-s-cure-wounds');
+    expect(ids(now, 'wunden heilen')).toContain('srd24-s-cure-wounds');
+    expect(ids(now, 'wunden heilen')).not.toContain('srd-s-cure-wounds');
+  });
+
   it('leere Eingabe findet nichts', () => {
     expect(search(state(), '   ')).toEqual([]);
   });

@@ -53,6 +53,7 @@ export * from './magicDarkness';
 export * from './compendium';
 export * from './srd';
 export * from './compendium-i18n';
+export * from './compendium-edition';
 export { creatureSheetValues } from './compendium-systems';
 export * from './creature-edit';
 export * from './statblock';

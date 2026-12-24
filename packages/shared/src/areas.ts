@@ -1,3 +1,4 @@
+import type { Edition } from './edition';
 import { z } from 'zod';
 import {
   AREA_AIRS,
@@ -438,10 +439,27 @@ export const AREA_PRESETS = {
   },
 } as const satisfies Record<string, AreaPreset>;
 
+type AreaKey = keyof typeof AREA_PRESETS;
+/** Abweichungen je Regelstand; `AREA_PRESETS` gilt für 2014. */
+const AREA_CHANGES: Record<Edition, Partial<Record<AreaKey, Partial<AreaPreset>>>> = {
+  '2014': {},
+  '2024': {
+    spiritGuardians: { trigger: 'end' },
+    cloudkill: { trigger: 'end' },
+    moonbeam: { trigger: 'end' },
+    bladeBarrier: { trigger: 'end', damage: { count: 6, sides: 10, type: 'force' } },
+    sleetStorm: { cells: 4 },
+  },
+};
+
 /** Voreinstellung zu einem Zaubernamen („Netz (Grad 3)“ → Netz), sonst null. */
-export function areaForSpell(name: string): AreaPreset | null {
+export function areaForSpell(edition: Edition, name: string): AreaPreset | null {
   const n = spellBaseName(name);
-  return (Object.values(AREA_PRESETS) as AreaPreset[]).find((p) => p.name.test(n)) ?? null;
+  const presets = Object.entries(AREA_PRESETS) as [AreaKey, AreaPreset][];
+  const hit = presets.find(([, p]) => p.name.test(n));
+  if (!hit) return null;
+  const [key, preset] = hit;
+  return { ...preset, ...AREA_CHANGES[edition][key] };
 }
 
 /** Schaden der Voreinstellung auf Platz `slot` (ein Würfel je höherem Grad). */

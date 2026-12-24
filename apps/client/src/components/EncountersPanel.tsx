@@ -87,13 +87,9 @@ function AddMonster({ enc }: { enc: Encounter }) {
   const [query, setQuery] = useState('');
   const monsters = useMemo(
     () =>
-      filterEntries(
-        Object.values(compendium),
-        'monster',
-        '',
-        'all',
-        adventureSystem(Object.values(characters)) ?? 'dnd5e',
-      ),
+      filterEntries(Object.values(compendium), 'monster', '', {
+        prefer: adventureSystem(Object.values(characters)) ?? 'dnd5e',
+      }),
     [compendium, characters],
   );
   const total = enc.groups.reduce((n, g) => n + g.count, 0);

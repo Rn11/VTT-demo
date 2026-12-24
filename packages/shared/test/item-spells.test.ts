@@ -127,8 +127,8 @@ describe('Zauber eines Stabs', () => {
 
   it('passen in alle Bögen und behalten in jeder Sprache ihre Werte', () => {
     for (const e of BUILTIN_ENTRIES.filter((x) => x.spells)) {
-      const de = catalogItem(e.name)!;
-      const en = catalogItem(e.nameEn, { lang: 'en' })!;
+      const de = catalogItem(e.name, { edition: e.edition })!;
+      const en = catalogItem(e.nameEn, { lang: 'en', edition: e.edition })!;
       expect(sheetItemSchema.parse(de), e.name).toEqual(de);
       const bare = (it: SheetItem) => it.spells!.map(({ name: _n, note: _o, ...s }) => s);
       expect(bare(en), e.name).toEqual(bare(de));
@@ -185,7 +185,7 @@ describe('Schriftrollen', () => {
 
   it('finden auch Zauber ohne Würfel ihre Wirkung am Namen', () => {
     const it_ = spellScroll(entry('Nebelwolke'))!;
-    expect(areaForSpell(itemSpellLabel(it_, it_.spells![0]!))).not.toBeNull();
+    expect(areaForSpell('2014', itemSpellLabel(it_, it_.spells![0]!))).not.toBeNull();
   });
 
   it('tragen in Shadowdark den Zauber für die Zauberprobe', () => {

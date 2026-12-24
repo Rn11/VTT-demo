@@ -1,6 +1,5 @@
 import {
   IDENTIFY_TEMPLATES,
-  adventureSystem,
   canStudy,
   canUse,
   catalogItem,
@@ -14,9 +13,9 @@ import {
   type IdentifyWay,
   type PartyItem,
 } from '@vtt/shared';
-import { lang, t, type TextKey } from '../i18n';
+import { t, type TextKey } from '../i18n';
 import { newLocalId } from './localId';
-import { useGame } from './store';
+import { tableCatalog } from './catalog';
 
 export type Goods = Pick<PartyItem, 'name' | 'note' | 'stats'>;
 export interface Cover {
@@ -37,7 +36,7 @@ const COVERS: readonly [RegExp, TextKey][] = [
 export function suggestCover({ name, note, stats }: Goods): Cover {
   const base = plainName(name);
   if (base !== name) {
-    const plain = catalogItem(base, { lang });
+    const plain = catalogItem(base, tableCatalog());
     return { name: base, note: plain && !itemStats(plain).magic ? plain.note : '' };
   }
   const head = note.split(' – ')[0] ?? '';
@@ -48,14 +47,9 @@ export function suggestCover({ name, note, stats }: Goods): Cover {
 
 /** Entwurf (Beute, Belohnung) verdecken; Getipptes bekommt vorher Text und Werte aus dem Kompendium. */
 export function maskDraft<T extends Goods & { qty: number }>(row: T, cover: Cover): T {
-  const { compendium, characters } = useGame.getState();
   const known = lootWithStats(
     { items: [{ name: row.name.trim(), note: row.note, qty: row.qty, stats: row.stats }] },
-    {
-      custom: Object.values(compendium),
-      system: adventureSystem(Object.values(characters)),
-      lang,
-    },
+    tableCatalog(),
   ).items[0]!;
   const { name, note, stats } = known;
   return maskGoods({ ...row, name, note, stats }, { id: newLocalId(), ...cover });

@@ -259,14 +259,18 @@ describe('Sichtsperre', () => {
 
 describe('Voreinstellungen', () => {
   it('Nebelwolke wächst je Grad; Feuerwand mit Hitzeseite und Ring', () => {
-    const cloud = areaForSpell('Nebelwolke (Grad 3)')!;
+    const cloud = areaForSpell('2014', 'Nebelwolke (Grad 3)')!;
     expect(cloud.obscures).toBe(true);
     expect([areaPresetCells(cloud), areaPresetCells(cloud, 1), areaPresetCells(cloud, 3)]).toEqual([
       4, 4, 12,
     ]);
-    expect(areaForSpell('Wall of Fire')).toMatchObject({ obscures: true, heat: 2, ring: 2 });
-    expect(areaForSpell('Sleet Storm')).toMatchObject({ obscures: true, difficult: true });
-    expect(areaForSpell('Stinkende Wolke')?.save?.ability).toBe('con');
+    expect(areaForSpell('2014', 'Wall of Fire')).toMatchObject({
+      obscures: true,
+      heat: 2,
+      ring: 2,
+    });
+    expect(areaForSpell('2014', 'Sleet Storm')).toMatchObject({ obscures: true, difficult: true });
+    expect(areaForSpell('2014', 'Stinkende Wolke')?.save?.ability).toBe('con');
   });
 
   it('Spieler sehen Hitzeseite und Sichtsperre, aber keine Werte', () => {

@@ -8,14 +8,16 @@ import {
   localizeEntry,
   type ItemSpell,
 } from '@vtt/shared';
-import { useGame } from '../lib/store';
+import { tableCatalog } from '../lib/catalog';
 import { entryName } from '../lib/compendium';
 import { lang, t } from '../i18n';
 import { CommitInput, parseCount } from './CommitInput';
 
-const SPELL_NAMES = BUILTIN_ENTRIES.filter((e) => e.kind === 'spell' && e.system === 'dnd5e')
-  .map(entryName)
-  .sort((a, b) => a.localeCompare(b));
+const SPELL_NAMES = [
+  ...new Set(
+    BUILTIN_ENTRIES.filter((e) => e.kind === 'spell' && e.system === 'dnd5e').map(entryName),
+  ),
+].sort((a, b) => a.localeCompare(b));
 
 interface Props {
   spells: readonly ItemSpell[];
@@ -26,15 +28,11 @@ interface Props {
 
 /** Zauber eines Gegenstands: Kosten ändern, entfernen, aus dem Kompendium ergänzen. */
 export function ItemSpellEditor({ spells, onChange, suggested }: Props) {
-  const custom = useGame((s) => s.compendium);
   const listId = useId();
   const [name, setName] = useState('');
   const [unknown, setUnknown] = useState(false);
   const add = () => {
-    const found = findEntryByName('spell', name, {
-      custom: Object.values(custom),
-      system: 'dnd5e',
-    });
+    const found = findEntryByName('spell', name, { ...tableCatalog(), system: 'dnd5e' });
     if (!found) return setUnknown(true);
     const shown = localizeEntry(found, lang);
     const next = itemSpellOf({ ...shown, name: entryName(shown) }, { cost: 1 });

@@ -123,11 +123,10 @@ describe('Shadowdark: eigene Zauber', () => {
     for (const e of spells) {
       expect(e.text, e.id).toContain(`Zauberprobe SG ${10 + e.level!}`);
       if (e.level === 1) continue;
-      expect([buffForSpell(e.name), areaForSpell(e.name), summonForSpell(e.name)], e.id).toEqual([
-        null,
-        null,
-        null,
-      ]);
+      expect(
+        [buffForSpell(e.name), areaForSpell('2014', e.name), summonForSpell('2014', e.name)],
+        e.id,
+      ).toEqual([null, null, null]);
     }
     const focus = spells.find((e) => e.id === 'sd-s-bat-wings')!;
     expect(entryToSheetItem(focus)).toMatchObject({ level: 3, concentration: true });

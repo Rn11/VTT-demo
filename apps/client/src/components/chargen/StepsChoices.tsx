@@ -14,10 +14,13 @@ import {
   spellCounts,
   type BuiltCharacter,
   type CompendiumEntry,
+  type Edition,
   type SkillKey,
 } from '@vtt/shared';
 import { useState } from 'react';
 import { lang, t } from '../../i18n';
+import { useGame } from '../../lib/store';
+import { editionOf } from '../../lib/edition';
 import { SPELL_FILTER_MIN, visibleSpells } from '../../lib/spellPicker';
 import {
   baseScores,
@@ -204,16 +207,19 @@ export function SpellChecks({
 }
 
 export function StepSpells({ d, set }: StepProps) {
+  const edition = useGame(editionOf);
   const sp = CHARGEN_CLASSES[d.cls].spells;
   if (!sp) return <p className="muted">{t('chargenNoSpells')}</p>;
-  const n = spellCounts(d.cls, finalScores({ ...d, scores: baseScores(d) }));
+  const n = spellCounts(edition, d.cls, finalScores({ ...d, scores: baseScores(d) }));
   const spellsKey = sp.prep === 'book' ? 'chargenSpellsBook' : 'chargenSpells';
   return (
     <div className="stack">
       <SpellChecks
         testId="chargen-cantrips"
         legend={t('chargenCantrips', { n: n.cantrips, picked: d.cantrips.length })}
-        options={classSpellOptions(d.cls, 0).filter((e) => spellKey(e.id) !== d.speciesCantrip)}
+        options={classSpellOptions(edition, d.cls, 0).filter(
+          (e) => spellKey(e.id) !== d.speciesCantrip,
+        )}
         picked={d.cantrips}
         max={n.cantrips}
         onToggle={(k) => set({ cantrips: toggle(d.cantrips, k, n.cantrips) })}
@@ -221,7 +227,7 @@ export function StepSpells({ d, set }: StepProps) {
       <SpellChecks
         testId="chargen-spells"
         legend={t(spellsKey, { n: n.spells, picked: d.spells.length })}
-        options={classSpellOptions(d.cls, 1)}
+        options={classSpellOptions(edition, d.cls, 1)}
         picked={d.spells}
         max={n.spells}
         onToggle={(k) => set({ spells: toggle(d.spells, k, n.spells) })}
@@ -232,9 +238,9 @@ export function StepSpells({ d, set }: StepProps) {
 }
 
 /** Vorschau des fertigen Bogens oder übersetzte Fehlermeldung. */
-export function preview(d: Draft): BuiltCharacter | string {
+export function preview(d: Draft, edition: Edition): BuiltCharacter | string {
   try {
-    return buildCharacter(toChoice(d), lang);
+    return buildCharacter(toChoice(d), lang, edition);
   } catch (err) {
     if (err instanceof ChargenError) return localizeError({ code: err.code }, lang);
     throw err;

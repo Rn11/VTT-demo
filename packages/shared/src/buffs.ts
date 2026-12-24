@@ -117,7 +117,7 @@ export const BUFFS: Readonly<Record<BuffKey, BuffDef>> = {
     mark: '1d6',
     bonus: true,
     icon: '🔮',
-    name: /^(verhexen|hexenfluch|hex)$/,
+    name: /^(verhexen|hexenfluch|verwünschung|hex)$/,
   },
   featherFall: {
     rounds: 10,

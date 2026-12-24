@@ -18,6 +18,7 @@ import { entryName, filterEntries } from '../lib/compendium';
 import { statsText } from '../lib/itemText';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
+import { editionOf } from '../lib/edition';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { Unidentified } from './Unidentified';
@@ -178,12 +179,16 @@ function OwnWare({ shop }: { shop: Shop }) {
 function FindWare({ shop }: { shop: Shop }) {
   const custom = useGame((s) => s.compendium);
   const characters = useGame((s) => s.characters);
+  const edition = useGame(editionOf);
   const [query, setQuery] = useState('');
   const hits = useMemo(() => {
     if (!query.trim()) return [];
     const system = adventureSystem(Object.values(characters));
-    return filterEntries(Object.values(custom), 'item', query, system ?? 'all').slice(0, HITS_MAX);
-  }, [custom, characters, query]);
+    return filterEntries(Object.values(custom), 'item', query, {
+      system: system ?? 'all',
+      edition,
+    }).slice(0, HITS_MAX);
+  }, [custom, characters, query, edition]);
   return (
     <>
       <input
