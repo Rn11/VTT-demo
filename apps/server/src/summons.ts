@@ -424,7 +424,9 @@ const isDead = (ctx: ConditionCtx, caster: string): boolean =>
 export function dropFallenSummons(ctx: ConditionCtx): void {
   for (const tok of summonTokens(ctx)) {
     const { key, caster } = tok.summon!;
-    const lost = SUMMONS[key].bound && caster !== null && isDead(ctx, caster);
+    // Aus anderer Fassung gespeichert: Der Schlüssel kann unbekannt sein.
+    const bound = Object.hasOwn(SUMMONS, key) && SUMMONS[key].bound;
+    const lost = bound && caster !== null && isDead(ctx, caster);
     if (lost || (tok.hp !== null && tok.hp <= 0)) removeSummon(ctx, tok);
   }
 }
