@@ -1,11 +1,12 @@
 import { useAllowed } from '../lib/rights';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { JournalEntry, StatsResponse } from '@vtt/shared';
 import { JOURNAL_BODY_MAX } from '@vtt/shared';
 import { api } from '../lib/api';
 import { recapEntry } from '../lib/recap';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
+import { useDraft } from '../lib/useDraft';
 import { t } from '../i18n';
 import { FormattedField } from './FormattedField';
 import { FormattedText } from './FormattedText';
@@ -13,72 +14,10 @@ import { useReveal, scrollToItem } from '../lib/reveal';
 import { Quests } from './Quests';
 import { Section, confirmDelete } from './ui';
 
-/** Wartezeit bis zum automatischen Speichern beim Tippen. */
-const AUTOSAVE_MS = 800;
-
-interface Draft {
-  title: string;
-  body: string;
-}
-
-/** Welche Felder hier geändert und noch nicht gespeichert sind. */
-type Dirty = Record<keyof Draft, boolean>;
-const CLEAN: Dirty = { title: false, body: false };
-
-/** Nur hier geänderte Felder; leerer Titel zählt nicht als Änderung. */
-function changes(entry: Draft, draft: Draft, dirty: Dirty): Partial<Draft> | null {
-  const title = draft.title.trim();
-  const out: Partial<Draft> = {};
-  if (dirty.title && title && title !== entry.title) out.title = title;
-  if (dirty.body && draft.body !== entry.body) out.body = draft.body;
-  return Object.keys(out).length ? out : null;
-}
-
 function EntryEditor({ entry }: { entry: JournalEntry }) {
-  const [draft, setDraft] = useState<Draft>({ title: entry.title, body: entry.body });
-  const [seen, setSeen] = useState<Draft>({ title: entry.title, body: entry.body });
-  const [dirty, setDirty] = useState(CLEAN);
-  const latest = useRef({ entry, draft, dirty });
-  latest.current = { entry, draft, dirty };
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  // Änderungen anderer übernehmen, aber nie einen ungespeicherten Entwurf überschreiben.
-  if (entry.title !== seen.title || entry.body !== seen.body) {
-    setSeen({ title: entry.title, body: entry.body });
-    setDraft((d) => ({
-      title: dirty.title ? d.title : entry.title,
-      body: dirty.body ? d.body : entry.body,
-    }));
-  }
-
-  const flush = () => {
-    clearTimeout(timer.current);
-    const { entry: e, draft: d, dirty: isDirty } = latest.current;
-    if (!isDirty.title && !isDirty.body) return;
-    const diff = changes(e, d, isDirty);
-    if (diff) send({ type: 'journal.update', id: e.id, ...diff });
-    setDirty(CLEAN);
-  };
-
-  // Beim Verlassen (Reiterwechsel, Löschen) nichts verlieren.
-  useEffect(() => () => flush(), []);
-
-  const edit = (patch: Partial<Draft>) => {
-    setDraft((d) => ({ ...d, ...patch }));
-    setDirty((d) => ({
-      title: d.title || patch.title !== undefined,
-      body: d.body || patch.body !== undefined,
-    }));
-    // Titel erst beim Verlassen: Halb getippte Namen zögen sonst Verweise auf den Eintrag mit.
-    if (patch.body === undefined) return;
-    clearTimeout(timer.current);
-    timer.current = setTimeout(flush, AUTOSAVE_MS);
-  };
-
-  const blurTitle = () => {
-    flush();
-    if (!draft.title.trim()) setDraft((d) => ({ ...d, title: entry.title }));
-  };
+  const { draft, edit, flush, blurTitle } = useDraft(entry, (diff) =>
+    send({ type: 'journal.update', id: entry.id, ...diff }),
+  );
 
   const updated = new Date(entry.updatedAt);
   const time = updated.toLocaleString(t('timeLocale'), { dateStyle: 'short', timeStyle: 'short' });

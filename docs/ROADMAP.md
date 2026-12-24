@@ -995,10 +995,12 @@ Ende die Bereiche (Kürzel).
 stellt „D&D 5e (2014)“ oder „D&D 5e (2024)“ ein, bestehende bleiben unverändert auf 2014. Grundlage ist nur das SRD 5.2.1 (CC BY 4.0,
 auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
 
-216. **[+] Eigene Notizen der Spieler:** Reiter „Notizen“ auch für Spieler: private Einträge mit Formatierung und Verweisen, die nur der
+216. ✓ **[+] Eigene Notizen der Spieler:** Reiter „Notizen“ auch für Spieler: private Einträge mit Formatierung und Verweisen, die nur der
      Verfasser sieht; je Eintrag „mit der SL teilen“. Bisher gibt es nur das Tagebuch, und auch den Bogen sehen alle. Die SL
      erfährt nicht, dass es private Notizen gibt, auch nicht in Spieleransicht, Suche, Export oder Vertretung. Dem Spieler sagt ein Satz, dass der
      Betreiber des Servers die Datenbank lesen kann. Mit `security-reviewer`. (Wunschlisten, Foundry-Journal) `LI` `SI`
+     Umgesetzt: auch der Hinweis, dass ein persönlicher Link der SL an den Platz samt Notizen führt. Offen: Umbenennen einer eigenen
+     Notiz zieht Verweise darauf nicht mit, kein Hinweis bei der SL auf neu Geteiltes.
 217. **[+] Monster zaubern:** Das Merkmal „Zauberwirken“ wird zu Knöpfen: jeder genannte Zauber kommt aus dem Kompendium, mit SG,
      Angriffsbonus und Plätzen des Monsters (auch „3/Tag“ und „beliebig oft“); Rettung, Fläche, Konzentration und Gegenzauber laufen wie
      bei Spielern. Gilt für SRD-Monster, eigene und aus Text eingefügte; Unbekanntes bleibt sichtbarer Text. Verdeckt Gewirktes
@@ -1010,11 +1012,15 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      Umgesetzt: Name und Raster aus dem Dateinamen (`30x20`, auch gedreht, oder `[70ppi]`), sonst aus dem Bild. „Szene einrichten“ mit Vorschau,
      auch später aufrufbar. Auch die erste Szene bleibt verborgen, bis die SL sie zeigt. PDFs werden Handouts. Der Knopf „Karten als Szenen
      hinzufügen“ ersetzt den Dungeondraft-Import. Offen: Sechseckraster erkennen, Türen vorschlagen, Ordner ziehen.
-219. **[+] Regelstand 2024, Grundlage:** Auswahl je Abenteuer, Vorgabe 2014. Mit 2024 rechnen anders: Erschöpfung, Überraschung (Nachteil auf
+219. ✓ **[+] Regelstand 2024, Grundlage:** Auswahl je Abenteuer, Vorgabe 2014. Mit 2024 rechnen anders: Erschöpfung, Überraschung (Nachteil auf
      Initiative statt verlorener Zug), Packen und Stoßen mit Rettungswurf, Heiltrank als Bonusaktion, ein Zauberplatz je Zug, geänderte
      Zustände, Heldenhafte Inspiration. Regelhilfe und SL-Schirm zeigen den passenden Stand; Umstellen nennt vorher die Folgen. Alle
      Unterschiede an einer Stelle in `packages/shared`, nicht verstreut als Abfragen. Jede Regel vor dem Bauen am SRD 5.2.1 prüfen.
      (SRD 5.2.1, Roll20-Bogen 2024) `KF` `AN` `BO`
+     Umgesetzt: Unterschiede in `packages/shared/src/edition.ts`, Wahl auf dem SL-Schirm. Dazu Verstecken gegen SG 15, alle Trefferwürfel bei
+     langer Rast, Hunger ab dem fünften Tag und Konzentration bis SG 30. Der offizielle deutsche Name ist „Heldische Inspiration“.
+     Offen: Heldische Inspiration auf Schadenswürfel und Weitergabe an andere; Niederstrecken, Magierrüstung vom Bogen und Zauberplätze in Zauberpunkte zählen nicht
+     zur Grenze je Zug (#220); Nachteil Gepackter nur, wenn der Tisch den Packenden kennt.
 220. **[+] Waffenbeherrschung und Klassenmerkmale 2024:** Beherrschungen der Waffen als Folge am Treffer (z. B. Umstoßen mit Rettung, Schieben,
      Streifen bei Fehlschlag); geänderte Merkmale der Klassen, die der Tisch schon rechnet: Kampfrausch, Niederstrecken, Hinterhältiger
      Angriff, Ki, Metamagie. Nach #219. (SRD 5.2.1) `AN` `BO`

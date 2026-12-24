@@ -38,6 +38,7 @@ import {
   type Message,
   type Rng,
   type Token,
+  type Edition,
 } from '@vtt/shared';
 import { ActionError } from './actions';
 import { onTurn, rollDamage } from './attack';
@@ -47,7 +48,7 @@ import { defenseField } from './damage';
 import { speakerCombatant } from './economy';
 import { linkedTokens } from './hplink';
 import { writeSheet as write } from './bardic';
-import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
+import { getOne, toCharacter, toMessage, toScene, toToken, editionOf } from './repo';
 import { appliedDamage, lapseOffers } from './reroll';
 import {
   sceneTokens,
@@ -228,7 +229,7 @@ function secondWind(ctx: FeatureCtx, c: Character): void {
   const level = classLevel(c, 'fighter');
   if (level <= 0) throw new ActionError('featureMissing');
   if (featureUses(c, 'secondWind') === 0) throw new ActionError('noUses');
-  const max = effectiveHpMax(c.values);
+  const max = effectiveHpMax(editionOf(ctx), c.values);
   if (max !== null && max > 0 && (fieldNumber(c.values['hp']) ?? 0) >= max)
     throw new ActionError('hpFull');
   const pay = ctx.plan(c.id, 'bonus');
@@ -292,8 +293,8 @@ function requireTouch(ctx: FeatureCtx, c: Character, t: Token): void {
 }
 
 /** Fehlende TP einer Spielerfigur; null = unbekannt oder Sache der SL. */
-function missingHp(sheet: Character | null): number | null {
-  const max = sheet?.ownerPlayerId ? effectiveHpMax(sheet.values) : null;
+function missingHp(edition: Edition, sheet: Character | null): number | null {
+  const max = sheet?.ownerPlayerId ? effectiveHpMax(edition, sheet.values) : null;
   return max === null || max <= 0
     ? null
     : Math.max(0, max - (fieldNumber(sheet!.values['hp']) ?? 0));
@@ -318,7 +319,7 @@ function layOnHands(
   const secret = immune && ctx.viewer.role !== 'gm' && !sheet?.ownerPlayerId;
   if ((immune && !secret) || conditions.includes('dead') || (!cure && noHp))
     throw new ActionError('layTarget');
-  const missing = cure ? null : missingHp(sheet);
+  const missing = cure ? null : missingHp(editionOf(ctx), sheet);
   if (missing === 0) throw new ActionError('hpFull');
   const wanted = cure ? CURE_COST : (msg.amount ?? 1);
   const left = layPool(c);

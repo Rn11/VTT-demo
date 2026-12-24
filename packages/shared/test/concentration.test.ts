@@ -12,10 +12,10 @@ const srd = (nameEn: string) => SRD_ENTRIES.find((e) => e.nameEn === nameEn)!;
 
 describe('Konzentration', () => {
   it('SG = max(10, halber Schaden abgerundet)', () => {
-    expect(concentrationDc(0)).toBe(10);
-    expect(concentrationDc(21)).toBe(10);
-    expect(concentrationDc(23)).toBe(11);
-    expect(concentrationDc(60)).toBe(30);
+    expect(concentrationDc('2014', 0)).toBe(10);
+    expect(concentrationDc('2014', 21)).toBe(10);
+    expect(concentrationDc('2014', 23)).toBe(11);
+    expect(concentrationDc('2014', 60)).toBe(30);
   });
 
   it('erkennt Konzentration in deutscher und englischer Kurzinfo', () => {

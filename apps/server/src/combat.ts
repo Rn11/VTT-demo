@@ -29,6 +29,10 @@ import {
   withoutCombatant,
   sdDying,
   INITIATIVE_LABEL,
+  rulesOf,
+  expressionAdvantage,
+  withAdvantage,
+  type Condition,
 } from '@vtt/shared';
 import { throwDice, type Hand } from './handDice';
 import { clearEffectConditions, endTurnSaves, type ConditionCtx } from './conditions';
@@ -41,7 +45,7 @@ import { mbTurnEnd } from './mbBroken';
 import { endBouts, tickBouts } from './madness';
 import { elapseRage, rageTurnEnd, rageTurnStart } from './classFeatures';
 import { elapseSacred, sacredTurnStart } from './sacredWeapon';
-import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
+import { getOne, toCharacter, toToken, type AdventureRow, editionOf } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
 import { expireInitiative, lapseOffers, offerReroll } from './reroll';
@@ -276,8 +280,37 @@ export function initiativeExpression(
   const expr =
     (field && fieldRollExpression(field, ch.values[INITIATIVE_FIELD], ch.values)) ??
     DEFAULT_INITIATIVE;
-  // Initiative ist ein GE-Attributswurf: Erschöpfung gibt Nachteil.
-  return exhaustedExpression(expr, exhaustionLevel(ch.values), 'check');
+  // Initiative ist ein GE-Attributswurf: Erschöpfung zählt mit.
+  return exhaustedExpression(editionOf(ctx), expr, exhaustionLevel(ch.values), 'check');
+}
+
+/**
+ * Regelstand 2024: Überraschte und Kampfunfähige würfeln die Initiative mit Nachteil, Unsichtbare
+ * mit Vorteil. In einer Gruppe muss es auf alle zutreffen, sie würfelt nur einmal.
+ */
+function withInitiativeEdge(
+  ctx: CombatCtx,
+  unit: readonly Combatant[],
+  expression: string,
+): string {
+  const { initiativeAdvantage, initiativeDisadvantage } = rulesOf(ctx.adv.edition);
+  const all = (list: readonly Condition[], also: (c: Combatant) => boolean) =>
+    unit.every((c) => also(c) || conditionsOf(ctx, c).some((x) => list.includes(x)));
+  const disadvantage = all(initiativeDisadvantage, (c) => !!c.ambushed);
+  if (all(initiativeAdvantage, () => false) === disadvantage) return expression;
+  const edge = disadvantage ? 'disadvantage' : 'advantage';
+  const own = expressionAdvantage(expression);
+  if (own === 'normal') return withAdvantage(expression, edge);
+  return own === edge ? expression : withAdvantage(expression, 'normal');
+}
+
+/** Zustände des Teilnehmers an Figur oder Bogen. */
+function conditionsOf(ctx: CombatCtx, c: Combatant): readonly Condition[] {
+  const tok = c.tokenId ? getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.adv.id) : null;
+  const sheet = c.characterId
+    ? getOne(ctx.db, 'characters', toCharacter, c.characterId, ctx.adv.id)
+    : null;
+  return tok?.conditions ?? sheet?.conditions ?? [];
 }
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem Spieler? */
@@ -409,7 +442,11 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
       : [first!];
     // Protokoll nennt ein sichtbares Mitglied, nie die Anzahl (verriete verdeckte).
     const shown = unit.find((c) => !secret(c)) ?? first!;
-    const expression = initiativeExpression({ db: ctx.db, advId: ctx.adv.id }, first!);
+    const expression = withInitiativeEdge(
+      ctx,
+      unit,
+      initiativeExpression({ db: ctx.db, advId: ctx.adv.id }, first!),
+    );
     const roll = throwDice(ctx.hand, expression, rng, first!.name);
     for (const c of unit) next = patch(next, c.id, (x) => ({ ...x, initiative: roll.total }));
     const sent = ctx.post({
@@ -786,10 +823,12 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       return;
     case 'combat.surprise': {
       const ids = new Set(msg.ids);
+      const losesTurn = rulesOf(ctx.adv.edition).surprise === 'loseTurn';
       const combatants = combat.combatants.map((c) => {
         if (!ids.has(c.id)) return c;
-        const { surprised: _s, ...rest } = c;
-        return msg.on ? { ...rest, surprised: true } : rest;
+        const { surprised: _s, ambushed: _a, ...rest } = c;
+        if (!msg.on) return rest;
+        return { ...rest, ...(losesTurn ? { surprised: true } : { ambushed: true }) };
       });
       save(ctx, { ...combat, combatants });
       return;

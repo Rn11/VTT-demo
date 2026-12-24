@@ -1,5 +1,6 @@
 import type { Condition } from './types';
 import { FT_TO_M } from './range';
+import { rulesOf, type Edition } from './edition';
 import { exhaustionLevel, exhaustionSpeed } from './exhaustion';
 
 /**
@@ -7,7 +8,7 @@ import { exhaustionLevel, exhaustionSpeed } from './exhaustion';
  * gepackt/festgesetzt/handlungsunfähig = 0, liegend kostet doppelt (= halbe Rate).
  */
 
-/** Mit diesen Zuständen bewegt sich eine Figur nicht aus eigener Kraft. */
+/** Mit diesen Zuständen kann eine Figur nicht handeln oder sich nicht bewegen (Ausweichen endet). */
 export const SPEED_ZERO: readonly Condition[] = [
   'grappled',
   'restrained',
@@ -34,6 +35,7 @@ function sheetMeters(raw: unknown): number | null {
  * `penalty` (m, z. B. schwere Rüstung ohne genug Stärke) zieht vorher ab.
  */
 export function speedFromValues(
+  edition: Edition,
   values: Readonly<Record<string, unknown>> | undefined,
   conditions: readonly Condition[] = [],
   penalty = 0,
@@ -41,13 +43,17 @@ export function speedFromValues(
   const fly = conditions.includes('flying') ? sheetMeters(values?.['flySpeed']) : null;
   const raw = fly !== null && fly > 0 ? fly : sheetMeters(values?.['speed']);
   if (raw === null) return null;
-  // Erschöpfung: Stufe 2 halbiert, ab Stufe 5 keine Bewegung.
-  return exhaustionSpeed(Math.max(0, round1(raw - penalty)), exhaustionLevel(values));
+  return exhaustionSpeed(edition, Math.max(0, round1(raw - penalty)), exhaustionLevel(values));
 }
 
 /** Erlaubte Bewegung in diesem Zug (Meter). */
-export function turnSpeed(base: number, conditions: readonly Condition[], dash: boolean): number {
-  if (conditions.some((c) => SPEED_ZERO.includes(c))) return 0;
+export function turnSpeed(
+  edition: Edition,
+  base: number,
+  conditions: readonly Condition[],
+  dash: boolean,
+): number {
+  if (conditions.some((c) => rulesOf(edition).speedZero.includes(c))) return 0;
   const full = dash ? base * 2 : base;
   return round1(conditions.includes('prone') ? full / 2 : full);
 }

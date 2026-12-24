@@ -28,6 +28,7 @@ import {
 } from '@vtt/shared/sheets';
 import { send } from '../lib/socket';
 import { actorId, useAllowed, watching } from '../lib/rights';
+import { editionOf, editionText } from '../lib/edition';
 import { useGame } from '../lib/store';
 import { macroDragProps } from '../lib/macroDrag';
 import { checkMacro } from '../lib/macros';
@@ -675,6 +676,7 @@ function NewCharacter({
 }
 
 export function CharactersPanel() {
+  const edition = useGame(editionOf);
   const characters = Object.values(useGame((s) => s.characters));
   // Namen eigener Vorlagen in der Liste: neu zeichnen, wenn sie sich ändern.
   useGame((s) => s.sheetTemplates);
@@ -717,7 +719,7 @@ export function CharactersPanel() {
                   type="button"
                   className="secondary small"
                   data-testid="party-rest-long"
-                  title={`${t('partyRestHint')} ${t('restLongHint')}`}
+                  title={`${t('partyRestHint')} ${t(editionText('restLongHint', edition))}`}
                   onClick={() => send({ type: 'party.rest', kind: 'long' })}
                 >
                   🌙 {t('partyRestLong')}

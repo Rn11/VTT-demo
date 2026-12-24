@@ -313,7 +313,7 @@ Ist nichts mehr übrig, ist der Knopf gesperrt (Hinweis beim Überfahren); Anzah
 
 ##### Erschöpfung wirkt automatisch
 
-Das Feld **Erschöpfung (0–6)** wirkt nach SRD 5.1, die Stufen addieren sich. Der Server wendet sie an:
+Das Feld **Erschöpfung (0–6)** wirkt nach dem Regelstand des Abenteuers. **2024:** je Stufe −2 auf W20-Prüfungen und −1,5 m Bewegung, Stufe 6 ist tödlich, das TP-Maximum bleibt ganz. **2014:** die Stufen addieren sich. Der Server wendet sie an:
 
 | Stufe | Wirkung                                   | Wo                                                                                   |
 | ----- | ----------------------------------------- | ------------------------------------------------------------------------------------ |

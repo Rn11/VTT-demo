@@ -71,9 +71,9 @@ describe('Magische Dunkelheit', () => {
 describe('Fliegen', () => {
   it('Flugbewegung zählt nur im Flug', () => {
     const values = { speed: 9, flySpeed: 18 };
-    expect(speedFromValues(values)).toBe(9);
-    expect(speedFromValues(values, ['flying'])).toBe(18);
-    expect(speedFromValues({ speed: 9 }, ['flying'])).toBe(9);
+    expect(speedFromValues('2014', values)).toBe(9);
+    expect(speedFromValues('2014', values, ['flying'])).toBe(18);
+    expect(speedFromValues('2014', { speed: 9 }, ['flying'])).toBe(9);
   });
 
   it('Flugbewegung aus Bewegungstexten (m und ft)', () => {

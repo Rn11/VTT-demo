@@ -92,6 +92,8 @@ import {
   knowledgePatch,
   cleanTags,
   TAGS_MAX,
+  EDITIONS,
+  normalizeEdition,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -164,6 +166,8 @@ export const exportSchema = z.object({
     rights: z.partialRecord(z.enum(PLAYER_RIGHTS), z.boolean()).optional(),
     /** Was Spieler über neue Gegner wissen (ältere Exporte ohne). */
     foeKnowledge: knowledgePatch.optional(),
+    /** Regelstand D&D 5e (ältere Exporte ohne = 2014). */
+    edition: z.enum(EDITIONS).optional(),
     /** Gruppenkasse/-inventar (ältere Exporte ohne; beim Import normalisiert). */
     party: z
       .object({
@@ -518,7 +522,7 @@ export function exportAdventure(
 export function adventureJson(db: Db, adventureId: string): ExportData | null {
   const loaded = loadAdventureData(db, adventureId);
   if (!loaded) return null;
-  const data = { ...loaded, ...ownShapes(db, loaded) };
+  const data = { ...loaded, ...ownShapes(db, loaded.adventure.edition, loaded) };
   return {
     format: FORMAT,
     version: VERSION,
@@ -536,6 +540,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
       rights: data.adventure.rights,
       foeKnowledge: data.adventure.foeKnowledge,
+      edition: data.adventure.edition,
       soundboard: data.adventure.soundboard,
     },
     assets: [],
@@ -753,7 +758,7 @@ export function insertAdventure(
   const { templates, templateOf } = importTemplates(parsed.adventure.sheetTemplates ?? []);
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, shops, quests, boundaries, sheet_templates, schedule, player_rights, foe_knowledge, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, shops, quests, boundaries, sheet_templates, schedule, player_rights, foe_knowledge, edition, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -771,6 +776,7 @@ export function insertAdventure(
       ),
       JSON.stringify(normalizeRights(parsed.adventure.rights ?? {})),
       importedKnowledge(parsed.adventure.foeKnowledge),
+      normalizeEdition(parsed.adventure.edition),
       JSON.stringify(remapSoundboard(parsed.adventure.soundboard ?? [], audioFile)),
       now,
     );

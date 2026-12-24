@@ -56,6 +56,7 @@ import {
   toPlayer,
   toScene,
   toToken,
+  editionOf,
 } from './repo';
 import {
   calendarRefs,
@@ -131,6 +132,7 @@ const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> =
   clock: 'clocks',
   deck: 'decks',
   journal: 'journal',
+  playerNote: 'playerNotes',
   compendium: 'compendium',
   encounter: 'encounters',
   prefab: 'prefabs',
@@ -603,6 +605,7 @@ export class Rooms {
       (id) => getOne(this.db, 'handouts', toHandout, id, adventureId),
       (id) => getOne(this.db, 'characters', toCharacter, id, adventureId),
       this.refs(adventureId),
+      () => editionOf({ db: this.db, advId: adventureId }),
     );
   }
 

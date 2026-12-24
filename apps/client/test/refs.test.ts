@@ -23,6 +23,7 @@ const state = (me: Me, patch: object = {}): SearchState =>
     notes: { n1: { id: 'n1', title: 'Brief', body: '', folder: '' } },
     quests: [],
     journal: {},
+    playerNotes: {},
     rollTables: { t1: { id: 't1', name: 'Gerüchte', rows: [] } },
     compendium: {},
     ...patch,

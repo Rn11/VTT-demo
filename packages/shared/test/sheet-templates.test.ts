@@ -125,7 +125,7 @@ describe('Anmeldung', () => {
     expect(isTemplateId('tpl-1')).toBe(false);
     expect(checkFields('tpl-1').map((f) => f.key)).toEqual(['x_kraft']);
     const sheet = { templateId: 'tpl-1', values: { x_kraft: 3 }, items: [] };
-    expect(checkRoll(sheet, 'x_kraft')).toEqual({ expression: 'd20+3', target: null });
+    expect(checkRoll('2014', sheet, 'x_kraft')).toEqual({ expression: 'd20+3', target: null });
     registerTemplates('a', []);
     expect(getTemplate('tpl-1').id).toBe('free');
   });

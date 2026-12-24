@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { rollDice, type Rng } from './dice';
+import { rulesOf, type Edition } from './edition';
 import { exhaustionLevel, EXHAUSTION_DEAD } from './exhaustion';
 import { timeParts } from './gametime';
 import { PARTY_ITEMS_MAX, PARTY_QTY_MAX, type PartyItem } from './party';
@@ -14,8 +15,8 @@ import type { Character, SheetItem } from './types';
  * abgerechneten Tag (`mealDay`) und die Tage ohne Essen (`hungerDays`), damit Reise und Tageswechsel
  * denselben Tag nie doppelt zählen.
  *
- * Folgen: D&D 5e nach SRD 5.1 (nach 3 + KO-Modifikator Tagen je Tag eine Stufe Erschöpfung), Mörk
- * Borg ab dem dritten Tag 1W4 TP, Call of Cthulhu und Delta Green ab dem vierten Tag je Tag eine
+ * Folgen: D&D 5e nach SRD 5.1 (nach 3 + KO-Modifikator Tagen je Tag eine Stufe Erschöpfung; Regelstand
+ * 2024: ab dem fünften), Mörk Borg ab dem dritten Tag 1W4 TP, Call of Cthulhu und Delta Green ab dem vierten Tag je Tag eine
  * Konstitutionsprobe gegen 1W3 TP (Hausregel). Hungrig bringt die Rast in Shadowdark und Mörk Borg
  * keine Erholung und baut in D&D 5e keine Erschöpfung ab.
  */
@@ -173,9 +174,12 @@ const PERCENT_TEMPLATES: ReadonlySet<string> = new Set(['coc7', 'deltagreen']);
 const DND_BASE_LIMIT = 3;
 
 /** So viele Tage hält er ohne Folgen durch; null = das System kennt keine. */
-export function hungerLimit(c: Sheet): number | null {
+export function hungerLimit(edition: Edition, c: Sheet): number | null {
   if (c.templateId === 'dnd5e')
-    return Math.max(1, DND_BASE_LIMIT + abilityModifier(fieldNumber(c.values['con']) ?? 10));
+    return (
+      rulesOf(edition).hungerDays ??
+      Math.max(1, DND_BASE_LIMIT + abilityModifier(fieldNumber(c.values['con']) ?? 10))
+    );
   if (c.templateId === 'morkborg') return MB_LIMIT;
   return PERCENT_TEMPLATES.has(c.templateId) ? PERCENT_LIMIT : null;
 }
@@ -191,8 +195,14 @@ const conTarget = (c: Sheet): number => {
 };
 
 /** Folgen der Hungertage `before` + 1 bis `after`. */
-export function hungerToll(c: Sheet, before: number, after: number, rng: Rng): HungerToll {
-  const limit = hungerLimit(c);
+export function hungerToll(
+  edition: Edition,
+  c: Sheet,
+  before: number,
+  after: number,
+  rng: Rng,
+): HungerToll {
+  const limit = hungerLimit(edition, c);
   const over = limit === null ? 0 : Math.max(0, after - Math.max(before, limit));
   if (over === 0) return { exhaustion: 0, damage: 0 };
   if (c.templateId === 'dnd5e')

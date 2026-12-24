@@ -1,3 +1,4 @@
+import type { Edition } from './edition';
 import type { Advantage } from './dice';
 import { checkField, checkRoll, type CheckRoll } from './check';
 import { fieldNumber } from './sheets';
@@ -115,11 +116,12 @@ const THIEVES_TOOLS = /diebeswerkzeug|thieves['’]? tools/i;
 
 /** Wurf für die Tat: Wert vom Bogen, beim Knacken und Entschärfen mit Übungsbonus für Diebeswerkzeug. */
 export function deedRoll(
+  edition: Edition,
   c: Pick<Character, 'templateId' | 'values' | 'items'> | null,
   deed: DoorDeed,
   mode: Advantage = 'normal',
 ): CheckRoll {
-  const plan = c && checkRoll(c, deedField(c.templateId, deed), mode);
+  const plan = c && checkRoll(edition, c, deedField(c.templateId, deed), mode);
   if (!c || !plan) {
     const die = mode === 'normal' ? 'd20' : mode === 'advantage' ? '2d20kh1' : '2d20kl1';
     return { expression: die, target: null };

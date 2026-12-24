@@ -12,9 +12,10 @@ import {
   type Scene,
   type Sense,
   type Token,
+  type Edition,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { getOne, toCharacter, toScene, toToken } from './repo';
+import { getOne, toCharacter, toScene, toToken, editionOf } from './repo';
 import type { Rooms } from './rooms';
 
 /** Bogenwert als ganze Zahl im erlaubten LP-Bereich (Text „12“ zählt), sonst null. */
@@ -41,13 +42,14 @@ export const tempOrNull = (n: number | null | undefined): number | null => (n ? 
  * in der Figur. Ein leeres Feld `hpTemp` (Vorlage kennt es) heißt: keine temporären LP.
  */
 export function hpFromSheet(
+  edition: Edition,
   c: Character,
   t: Pick<Token, 'hp' | 'hpMax' | 'hpTemp'>,
 ): { hp: number | null; hpMax: number | null; hpTemp: number | null } {
   const hp = sheetNumber(c.values['hp']);
   const raw = sheetNumber(c.values['hpMax'], 1);
   // Erschöpfung ab Stufe 4 halbiert das Maximum.
-  const max = raw === null ? null : exhaustionHpMax(raw, exhaustionLevel(c.values));
+  const max = raw === null ? null : exhaustionHpMax(edition, raw, exhaustionLevel(c.values));
   const temp = sheetHasField(c, 'hpTemp') ? sheetNumber(c.values['hpTemp'], 0) : t.hpTemp;
   return { hp: hp ?? t.hp, hpMax: max ?? t.hpMax, hpTemp: tempOrNull(temp) };
 }
@@ -100,8 +102,9 @@ export function syncTokensFromSheet(
   const { db, rooms, advId } = ctx;
   const c = getOne(db, 'characters', toCharacter, charId, advId);
   if (!c) return;
+  const edition = editionOf(ctx);
   for (const t of linkedTokens(db, advId, charId)) {
-    const { hp, hpMax, hpTemp } = hpFromSheet(c, t);
+    const { hp, hpMax, hpTemp } = hpFromSheet(edition, c, t);
     const conds = JSON.stringify(c.conditions);
     const scene = getOne(db, 'scenes', toScene, t.sceneId, advId);
     const senses = sensesFromSheet(c, scene ?? undefined, t);

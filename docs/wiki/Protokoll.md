@@ -82,27 +82,30 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Handouts, Notizen
 
-| Nachricht        | Richtung | Rechte    | Wirkung                                                                       |
-| ---------------- | -------- | --------- | ----------------------------------------------------------------------------- |
-| `handout.create` | C→S      | SL        | neues Handout (zunächst `visibility: 'none'`)                                 |
-| `handout.update` | C→S      | SL        | Titel, Text, Bild, `visibility` (`none`/`all`/`some`), `playerIds`, `folder`  |
-| `handout.delete` | C→S      | SL        | löscht das Handout                                                            |
-| `stage.show`     | C→S      | SL        | Handout oder Bild zeigen, bei PDFs `page`, `playerIds` (`null` = alle)        |
-| `stage.page`     | C→S      | SL        | PDF auf der Bühne blättern; `n` = Nummer der Bühne                            |
-| `stage.close`    | C→S      | SL        | Bühne schließen                                                               |
-| `screen.set`     | C→S      | SL        | Tisch-Bildschirm: `turn` (0/90/180/270), `hide` (`none`/`players`/`all`)      |
-| `screen.spot`    | C→S      | SL        | Ausschnitt je Szene: Mitte, `cells` = Breite in Feldern; `null` = ganze Karte |
-| `screen.frame`   | C→S      | Zuschauer | gezeigte Größe in Kartenpixeln, `real` = echte Größe; `null` = aus            |
-| `tableView`      | S→C      | –         | an SL und Zuschauer (nur Ausschnitt der eigenen Szene), Spieler: nichts       |
-| `tableFrames`    | S→C      | –         | verbundene Tisch-Bildschirme, nur an die SL                                   |
-| `note.create`    | C→S      | SL        | private Notiz, optional einer Szene zugeordnet                                |
-| `note.update`    | C→S      | SL        | Titel, Text, Szene, `folder`                                                  |
-| `note.delete`    | C→S      | SL        | löscht die Notiz                                                              |
-| `folder.rename`  | C→S      | SL        | Ordner umbenennen/zusammenlegen; `to: ''` löst ihn auf                        |
-| `folder.place`   | C→S      | SL        | Szene/Bogen in Ordner legen, `before`: ID, `null` = Ende, fehlt = nur Ordner  |
-| `pin.save`       | C→S      | SL        | Kartennotiz anlegen/ersetzen; `handoutId` muss zum Abenteuer gehören          |
-| `pin.remove`     | C→S      | SL        | löscht die Kartennotiz                                                        |
-| `pin.reveal`     | C→S      | SL        | alle Notizen der Szene auf-/zudecken (`visible`), auf Wunsch nur ein `icon`   |
+| Nachricht           | Richtung | Rechte    | Wirkung                                                                         |
+| ------------------- | -------- | --------- | ------------------------------------------------------------------------------- |
+| `handout.create`    | C→S      | SL        | neues Handout (zunächst `visibility: 'none'`)                                   |
+| `handout.update`    | C→S      | SL        | Titel, Text, Bild, `visibility` (`none`/`all`/`some`), `playerIds`, `folder`    |
+| `handout.delete`    | C→S      | SL        | löscht das Handout                                                              |
+| `stage.show`        | C→S      | SL        | Handout oder Bild zeigen, bei PDFs `page`, `playerIds` (`null` = alle)          |
+| `stage.page`        | C→S      | SL        | PDF auf der Bühne blättern; `n` = Nummer der Bühne                              |
+| `stage.close`       | C→S      | SL        | Bühne schließen                                                                 |
+| `screen.set`        | C→S      | SL        | Tisch-Bildschirm: `turn` (0/90/180/270), `hide` (`none`/`players`/`all`)        |
+| `screen.spot`       | C→S      | SL        | Ausschnitt je Szene: Mitte, `cells` = Breite in Feldern; `null` = ganze Karte   |
+| `screen.frame`      | C→S      | Zuschauer | gezeigte Größe in Kartenpixeln, `real` = echte Größe; `null` = aus              |
+| `tableView`         | S→C      | –         | an SL und Zuschauer (nur Ausschnitt der eigenen Szene), Spieler: nichts         |
+| `tableFrames`       | S→C      | –         | verbundene Tisch-Bildschirme, nur an die SL                                     |
+| `note.create`       | C→S      | SL        | private Notiz, optional einer Szene zugeordnet                                  |
+| `note.update`       | C→S      | SL        | Titel, Text, Szene, `folder`                                                    |
+| `note.delete`       | C→S      | SL        | löscht die Notiz                                                                |
+| `playerNote.create` | C→S      | Spieler   | eigene Notiz, beginnt privat                                                    |
+| `playerNote.update` | C→S      | Verfasser | Titel, Text, `shared` (SL liest mit); Fremdes endet wie Unbekanntes: `notFound` |
+| `playerNote.delete` | C→S      | Verfasser | löscht die eigene Notiz                                                         |
+| `folder.rename`     | C→S      | SL        | Ordner umbenennen/zusammenlegen; `to: ''` löst ihn auf                          |
+| `folder.place`      | C→S      | SL        | Szene/Bogen in Ordner legen, `before`: ID, `null` = Ende, fehlt = nur Ordner    |
+| `pin.save`          | C→S      | SL        | Kartennotiz anlegen/ersetzen; `handoutId` muss zum Abenteuer gehören            |
+| `pin.remove`        | C→S      | SL        | löscht die Kartennotiz                                                          |
+| `pin.reveal`        | C→S      | SL        | alle Notizen der Szene auf-/zudecken (`visible`), auf Wunsch nur ein `icon`     |
 
 ### Charaktere und Teilnehmer
 
@@ -168,6 +171,7 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `player.update`                            | C→S      | SL      | Name, Farbe, `spectator` (Zuschauer) eines Spielers                                                                                                           |
 | `rights.update`                            | C→S      | SL      | Rechte der Spieler (`draw`, `ruler`, `ping`, `journal`, `dice`, `ownDice`); fehlende bleiben. Verstoß: Fehler `rightDisabled`, Zuschauer: `spectatorReadOnly` |
 | `rights.player`                            | C→S      | SL      | Ausnahmen für einen Spieler (`id`, `rights`): `true`/`false`, `null` = wie Gruppe; fehlende bleiben. `player.rights` sehen nur SL und der Spieler selbst      |
+| `edition.set`                              | C→S      | SL      | Regelstand D&D 5e umstellen (`edition`: `2014` oder `2024`); neuer Stand kommt mit dem Abenteuer                                                              |
 | `game.pause`                               | C→S      | SL      | Spiel anhalten/fortsetzen (`paused`); Züge, Türen, Wegstoßen `area.move`, `torch.light` der Spieler scheitern dann mit `gamePaused`                           |
 | `food.eat`                                 | C→S      | SL+S    | Hungernder (`characterId`) isst eine Ration aus Bogen oder Gruppeninventar (SL auch ohne); Fehler `notHungry`, `noRations`                                    |
 | `time.meals`                               | C→S      | SL      | Tageswechsel kostet Rationen (`on`)                                                                                                                           |

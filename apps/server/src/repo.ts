@@ -1,3 +1,4 @@
+import { normalizeEdition, type Edition } from '@vtt/shared';
 import type {
   Adventure,
   Asset,
@@ -14,6 +15,7 @@ import type {
   HandoutVisibility,
   Message,
   Note,
+  PlayerNote,
   Player,
   QuickRoll,
   SheetItem,
@@ -147,6 +149,7 @@ export interface AdventureRow {
   rights: PlayerRights;
   foeKnowledge: TokenKnowledge;
   paused: boolean;
+  edition: Edition;
   tableView: TableView;
   boundaries: Boundary[];
   safetyCard: SafetyCard | null;
@@ -176,6 +179,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
     foeKnowledge: normalizeKnowledge(parseJson<unknown>(r.foe_knowledge, {})),
     paused: Boolean(r.paused),
+    edition: normalizeEdition(r.edition),
     tableView: normalizeTableView(parseJson<unknown>(r.table_view, {})),
     boundaries: normalizeBoundaries(parseJson<unknown>(r.boundaries, [])),
     safetyCard: normalizeSafetyCard(parseJson<unknown>(r.safety_card, null)),
@@ -191,6 +195,7 @@ export function toAdventure(a: AdventureRow): Adventure {
     rights: a.rights,
     foeKnowledge: a.foeKnowledge,
     paused: a.paused,
+    edition: a.edition,
   };
 }
 
@@ -404,6 +409,15 @@ export const toJournal = (r: Row): JournalEntry => ({
   title: str(r.title),
   body: str(r.body),
   editedBy: str(r.edited_by),
+  updatedAt: Number(r.updated_at),
+});
+
+export const toPlayerNote = (r: Row): PlayerNote => ({
+  id: str(r.id),
+  playerId: str(r.player_id),
+  title: str(r.title),
+  body: str(r.body),
+  shared: Boolean(r.shared),
   updatedAt: Number(r.updated_at),
 });
 
@@ -628,6 +642,8 @@ export interface AdventureData {
   clocks: Clock[];
   decks: Deck[];
   journal: JournalEntry[];
+  /** Private Texte der Spieler: nur über `visibleEntity` weitergeben, nie exportieren. */
+  playerNotes: PlayerNote[];
   compendium: CompendiumEntry[];
   encounters: Encounter[];
   prefabs: Prefab[];
@@ -639,6 +655,19 @@ export const MESSAGE_HISTORY = 200;
 export function getAdventure(db: Db, id: string): AdventureRow | null {
   const r = db.prepare('SELECT * FROM adventures WHERE id = ?').get(id) as Row | undefined;
   return r ? toAdventureRow(r) : null;
+}
+
+/** Regelstand des Abenteuers (D&D 5e) für Rechenwege, die nur `db` und `advId` kennen. */
+export function editionOf({ db, advId }: { db: Db; advId: string }): Edition {
+  const r = db.prepare('SELECT edition FROM adventures WHERE id = ?').get(advId) as Row | undefined;
+  return normalizeEdition(r?.edition);
+}
+
+/** Kennung des laufenden Zugs, frisch gelesen; ohne Kampf null. */
+export function turnIdOf({ db, advId }: { db: Db; advId: string }): string | null {
+  const r = db.prepare('SELECT combat FROM adventures WHERE id = ?').get(advId) as Row | undefined;
+  const combat = parseJson<Partial<Combat>>(r?.combat, {});
+  return (combat.active && combat.turnId) || null;
 }
 
 export function loadAdventureData(db: Db, id: string): AdventureData | null {
@@ -671,6 +700,9 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
     journal: all('SELECT * FROM journal WHERE adventure_id = ? ORDER BY updated_at DESC').map(
       toJournal,
     ),
+    playerNotes: all(
+      'SELECT * FROM player_notes WHERE adventure_id = ? ORDER BY updated_at DESC',
+    ).map(toPlayerNote),
     compendium: all('SELECT * FROM compendium WHERE adventure_id = ? ORDER BY rowid').map(
       toCompendium,
     ),

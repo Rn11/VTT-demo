@@ -78,6 +78,7 @@ import {
   toMessage,
   uniquePlayerName,
   type AdventureRow,
+  editionOf,
 } from './repo';
 import {
   CO_GM_COOKIE_PREFIX,
@@ -1317,11 +1318,11 @@ export async function buildApp(config: Config) {
 
   /** Einzelner Charakter als Datei (Besitzer und SL). */
   app.get('/api/adventures/:id/characters/:characterId/export', async (req, reply) => {
-    const { character, viewer } = sheetAccess(req, limits.characterFile, asOf(req));
+    const { ctx, character, viewer } = sheetAccess(req, limits.characterFile, asOf(req));
     reply.header('Cache-Control', 'private, no-store');
     reply.header('Content-Type', 'application/json; charset=utf-8');
     attachment(reply, character.name, 'charakter', 'vttchar');
-    return reply.send(characterFile(db, character, viewer.role === 'gm'));
+    return reply.send(characterFile(db, editionOf(ctx), character, viewer.role === 'gm'));
   });
 
   /** Charakterdatei einlesen (nur SL): kommt als NSC herein. */

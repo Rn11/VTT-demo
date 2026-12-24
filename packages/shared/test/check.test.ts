@@ -29,34 +29,36 @@ describe('Proben anfordern', () => {
   });
 
   it('baut W20 + Bonus aus dem Bogen (leer = Grundattribut)', () => {
-    expect(checkRoll(sheet('dnd5e', { wis: 14 }), 'perception')).toEqual({
+    expect(checkRoll('2014', sheet('dnd5e', { wis: 14 }), 'perception')).toEqual({
       expression: 'd20+2',
       target: null,
     });
-    expect(checkRoll(sheet('dnd5e', { perception: 5 }), 'perception')?.expression).toBe('d20+5');
-    expect(checkRoll(sheet('dnd5e', { str: 8 }), 'str')?.expression).toBe('d20-1');
+    expect(checkRoll('2014', sheet('dnd5e', { perception: 5 }), 'perception')?.expression).toBe(
+      'd20+5',
+    );
+    expect(checkRoll('2014', sheet('dnd5e', { str: 8 }), 'str')?.expression).toBe('d20-1');
   });
 
   it('Vorteil, Nachteil und Erschöpfung wirken auf W20-Proben', () => {
-    expect(checkRoll(sheet('dnd5e', { wis: 10 }), 'perception', 'advantage')?.expression).toBe(
-      '2d20kh1+0',
-    );
+    expect(
+      checkRoll('2014', sheet('dnd5e', { wis: 10 }), 'perception', 'advantage')?.expression,
+    ).toBe('2d20kh1+0');
     // Erschöpfung 1: Nachteil auf Attributsproben, nicht auf Rettungswürfe.
     const tired = sheet('dnd5e', { exhaustion: 1, dex: 12 });
-    expect(checkRoll(tired, 'stealth')?.expression).toBe('2d20kl1+1');
-    expect(checkRoll(tired, 'saveDex')?.expression).toBe('d20+1');
+    expect(checkRoll('2014', tired, 'stealth')?.expression).toBe('2d20kl1+1');
+    expect(checkRoll('2014', tired, 'saveDex')?.expression).toBe('d20+1');
   });
 
   it('Prozentwürfe zielen auf den Wert (Delta Green ×5)', () => {
     expect(isPercentCheck('coc7', 'dex')).toBe(true);
-    expect(checkRoll(sheet('coc7', { dex: 60 }), 'dex', 'advantage')).toEqual({
+    expect(checkRoll('2014', sheet('coc7', { dex: 60 }), 'dex', 'advantage')).toEqual({
       expression: 'd100',
       target: 60,
     });
   });
 
   it('unbekanntes Feld = null', () => {
-    expect(checkRoll(sheet('dnd5e', {}), 'nope')).toBeNull();
+    expect(checkRoll('2014', sheet('dnd5e', {}), 'nope')).toBeNull();
   });
 
   it('wertet SG und Prozentziel aus', () => {

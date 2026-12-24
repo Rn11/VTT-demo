@@ -89,8 +89,8 @@ describe('Echte Würfel', () => {
 
   it('nach dem Wiederwurf durch den Server gilt der W20 nicht mehr als von Hand', () => {
     const own = byHand(rollDice('d20', () => 5));
-    expect(rerollD20(own, 'luck', () => 12)!.hand).toBeUndefined();
-    expect(rerollD20(own, 'inspiration', () => 2)!.hand).toBe(true);
+    expect(rerollD20('2014', own, 'luck', () => 12)!.hand).toBeUndefined();
+    expect(rerollD20('2014', own, 'inspiration', () => 2)!.hand).toBe(true);
   });
 
   it('Protokoll nimmt nur ganze Zahlen in vernünftiger Menge', () => {

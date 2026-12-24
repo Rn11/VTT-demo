@@ -1,3 +1,4 @@
+import { setEdition } from './edition';
 import { HandAsk, handSteps, throwDice, type Hand } from './handDice';
 import { withHistory } from './history';
 import { settleDaylight } from './daylight';
@@ -123,6 +124,10 @@ import {
   withAdvantage,
   weaponByLabel,
   type SaveResult,
+  type ItemUse,
+  type ActionCost,
+  rulesOf,
+  isPotion,
 } from '@vtt/shared';
 import {
   audioAssets,
@@ -206,6 +211,7 @@ import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from '
 import { handleReward, type RewardMessage } from './rewards';
 import { handOverTokens } from './tokenOwner';
 import { placeEntry, renameFolder } from './folders';
+import { handlePlayerNote, type PlayerNoteMessage } from './playerNotes';
 import { handleJournal, type JournalMessage } from './journal';
 import {
   linkedTokens,
@@ -1228,7 +1234,8 @@ function runAction(
     // null = LP leeren; `hpMax`/`hpTemp` nur, wenn der Bogen so ein Feld kennt.
     if (hp !== undefined) values['hp'] = hp ?? '';
     // Figur zeigt das durch Erschöpfung halbierte Maximum: unverändert zurück = nicht überschreiben.
-    const shownMax = hpMax !== undefined && hpMax !== null && hpMax === effectiveHpMax(c.values);
+    const shownMax =
+      hpMax !== undefined && hpMax !== null && hpMax === effectiveHpMax(adv.edition, c.values);
     if (hpMax !== undefined && !shownMax && sheetHasField(c, 'hpMax'))
       values['hpMax'] = hpMax ?? '';
     if (hpTemp !== undefined && sheetHasField(c, 'hpTemp')) values['hpTemp'] = hpTemp ?? '';
@@ -1356,6 +1363,14 @@ function runAction(
     const id = getOne(db, 'tokens', toToken, as, advId)?.characterId ?? as;
     return getOne(db, 'characters', toCharacter, id, advId) ?? null;
   };
+  /** Trank im Regelstand 2024: Bonusaktion, was auch immer der Bogen angibt. */
+  const potionCost = (m: { as?: string | null; use?: ItemUse }): ActionCost | undefined => {
+    const cost = rulesOf(adv.edition).potion;
+    const item = cost && m.use?.item;
+    if (!item) return undefined;
+    const held = sheetOfSpeaker(m.as)?.items.find((it) => it.name === item);
+    return held && isPotion(held) ? cost : undefined;
+  };
   const featureCtx = (): FeatureCtx => ({
     ...conditionCtxOf(ctx),
     viewer: conn.viewer,
@@ -1375,7 +1390,7 @@ function runAction(
         return;
       }
       if (!c) return;
-      const max = effectiveHpMax(c.values);
+      const max = effectiveHpMax(adv.edition, c.values);
       const hp = (sheetNumber(c.values['hp']) ?? 0) + amount;
       writeHpToSheet(c.id, max ? Math.min(max, hp) : hp);
     },
@@ -1661,6 +1676,11 @@ function runAction(
 
   if (msg.type.startsWith('journal.')) {
     handleJournal({ db, rooms, advId, viewer: conn.viewer }, msg as JournalMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('playerNote.')) {
+    handlePlayerNote({ db, rooms, advId, viewer: conn.viewer }, msg as PlayerNoteMessage);
     return;
   }
 
@@ -2766,7 +2786,7 @@ function runAction(
       const ac = acAfterUpdate(c, { ...c, values: next, items: items ?? c.items }, sent);
       if (sent || Object.keys(ac).length > 0) {
         // Mehr Erschöpfung (ab Stufe 4): TP auf das halbierte Maximum senken.
-        const clamp = sent && 'exhaustion' in sent ? exhaustionHpClamp(next) : {};
+        const clamp = sent && 'exhaustion' in sent ? exhaustionHpClamp(adv.edition, next) : {};
         const merged = { ...next, ...ac, ...clamp };
         if (Object.keys(merged).length > SHEET_MAX_FIELDS) throw new ActionError('tooManyFields');
         data = JSON.stringify(merged);
@@ -2964,6 +2984,20 @@ function runAction(
       rooms.broadcastEntity(advId, 'adventure', toAdventure({ ...stored, paused: msg.paused }));
       return;
     }
+    case 'edition.set':
+      setEdition(
+        {
+          db,
+          rooms,
+          advId,
+          commitCombat,
+          sync: syncTokensFromSheet,
+          post: (m) => addMessage(ctx, m),
+        },
+        stored,
+        msg.edition,
+      );
+      return;
     case 'player.absence':
       setAbsence({ db, rooms, advId, viewer: conn.viewer, post: (m) => addMessage(ctx, m) }, msg);
       return;
@@ -2993,6 +3027,7 @@ function runAction(
       const charIds = ids(
         'SELECT id FROM characters WHERE owner_player_id = ? AND adventure_id = ?',
       );
+      const noteIds = ids('SELECT id FROM player_notes WHERE player_id = ? AND adventure_id = ?');
       const handouts = (
         db.prepare('SELECT * FROM handouts WHERE adventure_id = ?').all(advId) as Record<
           string,
@@ -3024,6 +3059,8 @@ function runAction(
         4403,
         'Entfernt',
       );
+      // Erreicht nur, wer den Eintrag kennt: die SL bei geteilten.
+      for (const n of noteIds) rooms.broadcastRemove(advId, 'playerNote', n);
       rooms.broadcastRemove(advId, 'player', pid);
       for (const t of tokenIds) rooms.broadcastEntity(advId, 'token', token(t));
       for (const c of charIds) rooms.broadcastEntity(advId, 'character', character(c));
@@ -3065,7 +3102,13 @@ function runAction(
         const who = attacker({ db, advId }, null, m.as);
         const armorDis =
           m.rollKind === 'check' && m.field !== undefined && who.armorDis.includes(m.field);
-        const tired = exhaustedExpression(m.expression, who.exhaustion, m.rollKind, armorDis);
+        const tired = exhaustedExpression(
+          adv.edition,
+          m.expression,
+          who.exhaustion,
+          m.rollKind,
+          armorDis,
+        );
         const sheet = sheetOfSpeaker(m.as);
         const raged = ragedExpression(tired, sheet?.values, m.field);
         return (
@@ -3110,7 +3153,9 @@ function runAction(
           msg.heal && msg.as && !msg.attack
             ? planHeal(attackCtx, msg.as, msg.label ?? '', msg.heal, extras)
             : null;
-        const cost = extras.free ? undefined : (msg.cost ?? (msg.attack ? 'attack' : undefined));
+        const cost = extras.free
+          ? undefined
+          : (potionCost(msg) ?? msg.cost ?? (msg.attack ? 'attack' : undefined));
         const spent = release?.combat ?? planSpend(econ, msg.as, cost);
         // Nach den Augen erst fragen, wenn der Vorrat reicht.
         if (hand && !release?.readied.spell) planUse(usesCtx, msg.as, msg.use);
@@ -3199,7 +3244,8 @@ function runAction(
       const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
       try {
         const release = msg.readied ? planReleaseChecked(ctx, econ, msg.as, msg.label) : undefined;
-        const spent = release?.combat ?? planSpend(econ, msg.as, msg.cost ?? 'action');
+        const spent =
+          release?.combat ?? planSpend(econ, msg.as, potionCost(msg) ?? msg.cost ?? 'action');
         if (hand && !release?.readied.spell) planUse(usesCtx, msg.as, msg.use);
         const { hampered, spared } = extras;
         const cast = castSpell(
@@ -3261,7 +3307,7 @@ function runAction(
           speaker: (as) => speakerName(ctx, as),
           spend: () => {
             if (!cast) return;
-            const spent = planSpend(econ, cast.as, cast.cost ?? 'action');
+            const spent = planSpend(econ, cast.as, potionCost(cast) ?? cast.cost ?? 'action');
             spendForRoll(usesCtx, cast.as, cast.use);
             if (spent) commitCombat(spent);
           },
@@ -3294,7 +3340,7 @@ function runAction(
       const targets = buffTargets(saveCtx, msg.targetIds);
       const max = buffMaxTargets(msg.buff, msg.use?.slot) + (extras.twinned ? 1 : 0);
       if (targets.length > max) throw new ActionError('buffTargets', { max });
-      const spent = planSpend(econ, msg.as, msg.cost ?? 'action');
+      const spent = planSpend(econ, msg.as, potionCost(msg) ?? msg.cost ?? 'action');
       spendForRoll(usesCtx, msg.as, msg.use);
       if (spent) commitCombat(spent);
       const hidden = Boolean(msg.hidden);
@@ -3326,7 +3372,7 @@ function runAction(
       // Nur für Zauber aus Gegenständen: Alles andere hat seinen eigenen Weg.
       if (msg.use.spell === undefined) throw new ActionError('forbidden');
       const characterName = speakerName(ctx, msg.as);
-      const spent = planSpend(econ, msg.as, msg.cost ?? 'action');
+      const spent = planSpend(econ, msg.as, potionCost(msg) ?? msg.cost ?? 'action');
       const slot = spendForRoll(usesCtx, msg.as, msg.use);
       if (spent) commitCombat(spent);
       const hidden = Boolean(msg.hidden);
@@ -3351,7 +3397,7 @@ function runAction(
       const [targetId] = buffTargets(saveCtx, [msg.targetId]);
       const cc = conditionCtxOf(ctx);
       const shine = planLight({ ...cc, viewer: conn.viewer }, msg.light, msg.as, targetId!);
-      const spent = planSpend(econ, msg.as, msg.cost ?? 'action');
+      const spent = planSpend(econ, msg.as, potionCost(msg) ?? msg.cost ?? 'action');
       spendForRoll(usesCtx, msg.as, msg.use);
       if (spent) commitCombat(spent);
       addMessage(ctx, {
@@ -3377,7 +3423,9 @@ function runAction(
         );
         // Dauerhafte Merkmale (Aura des Schutzes) kosten keine Aktion.
         const passive = !msg.effect && !msg.concentration && msg.air !== 'wind';
-        const spent = passive ? null : planSpend(econ, msg.as, msg.cost ?? 'action');
+        const spent = passive
+          ? null
+          : planSpend(econ, msg.as, potionCost(msg) ?? msg.cost ?? 'action');
         const slot = spendForRoll(usesCtx, msg.as, msg.use);
         if (spent) commitCombat(spent);
         rechargeUsed(msg.as, msg.label);

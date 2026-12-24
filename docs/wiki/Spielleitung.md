@@ -663,7 +663,7 @@ Während eines Kampfes wird nicht gereist. **Rückgängig** holt Figuren, Nebel,
 
 ## Tagebuch
 
-Im Reiter **Tagebuch** schreiben alle am Tisch gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen, ändern und löschen. Unter jedem Eintrag steht, wer zuletzt geändert hat. Für Geheimes nimm die **Notizen**, die nur du siehst.
+Im Reiter **Tagebuch** schreiben alle am Tisch gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen, ändern und löschen. Unter jedem Eintrag steht, wer zuletzt geändert hat. Für Geheimes nimm die **Notizen**, die nur du siehst. Spieler haben einen eigenen Reiter **Notizen**; was sie davon mit dir teilen, steht bei dir im Reiter **Notizen** unter **Von Spielern geteilt** (nur lesen, fehlt im Export).
 
 **📜 Sitzung zusammenfassen** legt einen Eintrag zur letzten Sitzung an: Kämpfe, EP, Münzen, Beute, Stufenaufstiege und [Würfelstatistik](Wuerfeln.md#würfelstatistik). Er enthält nur, was alle sehen durften, und lässt sich frei ergänzen.
 
@@ -800,6 +800,27 @@ kommen dann ans Ende. Die Reihenfolge der Szenen gilt auch in Auswahllisten.
 **Strg+K** (Mac: Cmd+K) oder die Lupe oben rechts durchsucht Szenen, Bögen, Handouts, Notizen, Kartennotizen, Tagebuch,
 Tabellen und Kompendium, auch im Text. Mit Pfeiltasten wählen, **Enter** springt zum Treffer: Reiter, Ordner und Eintrag
 gehen auf; bei Szenen und Kartennotizen wechselt nur deine Ansicht, nicht die der Spieler.
+
+## Regelstand 2014 oder 2024
+
+D&D 5e läuft je Abenteuer nach den Regeln von **2014** (Vorgabe, auch für alle bestehenden Abenteuer) oder **2024** (SRD 5.2.1). Umstellen: **Mehr** → **SL-Schirm** → **Regelstand**. Vor dem Wechsel stehen die Folgen da, danach meldet ihn das Protokoll allen. Export und Kopie behalten den Stand.
+
+| Thema               | 2014                                  | 2024                                                             |
+| ------------------- | ------------------------------------- | ---------------------------------------------------------------- |
+| Erschöpfung         | Stufentabelle, ab 4 halbes TP-Maximum | je Stufe −2 auf W20-Prüfungen und −1,5 m                         |
+| Überraschung        | erster Zug verloren                   | Nachteil auf Initiative                                          |
+| Packen, Stoßen      | vergleichende Probe                   | Rettungswurf des Ziels gegen 8 + ST + Übungsbonus                |
+| Tränke              | zählt der Tisch                       | Bonusaktion                                                      |
+| Zauberplätze je Zug | unbegrenzt                            | höchstens ein Zauber mit Zauberplatz, Reaktionen mitgezählt      |
+| Betäubt             | keine Bewegung                        | Bewegung bleibt                                                  |
+| Gepackt             | Bewegung 0                            | dazu Nachteil auf Angriffe gegen andere als den Packenden        |
+| Verstecken          | gegen passive Wahrnehmung             | gegen SG 15                                                      |
+| Inspiration         | besseres Ergebnis zählt               | neues Ergebnis gilt                                              |
+| Konzentration       | halber Schaden, ohne Grenze           | höchstens SG 30                                                  |
+| Lange Rast          | halbe Trefferwürfel                   | alle Trefferwürfel; bei der kurzen Rast heilt jeder mindestens 1 |
+| Hunger              | nach 3 + KO-Modifikator Tagen         | ab dem fünften Tag                                               |
+
+Die Zauberplatz-Grenze gilt nur im laufenden Kampf und nur für Spieler, die Spielleitung darf mehr. Bögen, Kompendium, Klassenmerkmale und Aufstieg bleiben vorerst bei den Werten von 2014. Der Wechsel zurück auf 2014 senkt die TP von Figuren mit Erschöpfung 4 und mehr sofort auf das halbe Maximum.
 
 ## SL-Schirm
 

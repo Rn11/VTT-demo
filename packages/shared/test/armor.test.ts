@@ -171,12 +171,12 @@ describe('Rüstungsregeln: Heimlichkeit, Stärke, Magierrüstung', () => {
 
   it('Probe „Heimlichkeit“ würfelt mit Nachteil, Vorteil hebt ihn auf', () => {
     const c = sheet({ dex: 14, stealth: 2 }, [item('Schuppenpanzer', true)]);
-    expect(checkRoll(c, 'stealth')!.expression).toMatch(/^2d20kl1/);
-    expect(checkRoll(c, 'stealth', 'advantage')!.expression).toMatch(/^d20|^1d20/);
-    expect(checkRoll(c, 'acrobatics')!.expression).not.toMatch(/kl1/);
+    expect(checkRoll('2014', c, 'stealth')!.expression).toMatch(/^2d20kl1/);
+    expect(checkRoll('2014', c, 'stealth', 'advantage')!.expression).toMatch(/^d20|^1d20/);
+    expect(checkRoll('2014', c, 'acrobatics')!.expression).not.toMatch(/kl1/);
     // Erschöpfung + Rüstung = ein Nachteil, Vorteil hebt beides auf.
     const tired = sheet({ dex: 14, stealth: 2, exhaustion: 1 }, [item('Schuppenpanzer', true)]);
-    expect(checkRoll(tired, 'stealth', 'advantage')!.expression).not.toMatch(/2d20/);
+    expect(checkRoll('2014', tired, 'stealth', 'advantage')!.expression).not.toMatch(/2d20/);
   });
 
   it('Zu wenig Stärke: −3 m, Zwerge ausgenommen; Bewegung zieht ab', () => {
@@ -186,9 +186,9 @@ describe('Rüstungsregeln: Heimlichkeit, Stärke, Magierrüstung', () => {
     expect(armorSpeedPenalty({ ...weak, values: { ...weak.values, species: 'Hügelzwerg' } })).toBe(
       0,
     );
-    expect(speedFromValues(weak.values, [], armorSpeedPenalty(weak))).toBe(6);
+    expect(speedFromValues('2014', weak.values, [], armorSpeedPenalty(weak))).toBe(6);
     // Erst abziehen, dann halbiert die Erschöpfung.
-    expect(speedFromValues({ speed: 9, exhaustion: 2 }, [], 3)).toBe(3);
+    expect(speedFromValues('2014', { speed: 9, exhaustion: 2 }, [], 3)).toBe(3);
   });
 
   it('Magierrüstung: 13 + GES ohne Rüstung, mit Schild, endet beim Anlegen', () => {
@@ -211,8 +211,8 @@ describe('Rüstungsregeln: Heimlichkeit, Stärke, Magierrüstung', () => {
 
   it('Lange Rast beendet die Magierrüstung', () => {
     const c = sheet({ mageArmor: true, hpMax: 10, hp: 3, dex: 14, acAuto: true, ac: 15 });
-    expect(restSheet(c, 'long').values).toMatchObject({ mageArmor: false, ac: 12 });
-    expect(restSheet(c, 'short').values['mageArmor']).toBe(true);
+    expect(restSheet('2014', c, 'long').values).toMatchObject({ mageArmor: false, ac: 12 });
+    expect(restSheet('2014', c, 'short').values['mageArmor']).toBe(true);
   });
 });
 
@@ -254,11 +254,11 @@ describe('Shadowdark-Rüstung', () => {
   it('würfelt Heimlichkeit und Schwimmen in Rüstung mit Nachteil', () => {
     const c = sd({ dex: 14, str: 12 }, [item('Kettenhemd', true)]);
     expect(armorDisadvantageFields(c)).toEqual(['stealth', 'swim']);
-    expect(checkRoll(c, 'stealth')!.expression).toBe('2d20kl1+2');
-    expect(checkRoll(c, 'swim')!.expression).toBe('2d20kl1+1');
-    expect(checkRoll(c, 'dex')!.expression).toBe('d20+2');
+    expect(checkRoll('2014', c, 'stealth')!.expression).toBe('2d20kl1+2');
+    expect(checkRoll('2014', c, 'swim')!.expression).toBe('2d20kl1+1');
+    expect(checkRoll('2014', c, 'dex')!.expression).toBe('d20+2');
     const mithral = sd({ dex: 14 }, [item('Mithril-Kettenhemd', true)]);
-    expect(checkRoll(mithral, 'stealth')!.expression).toBe('d20+2');
+    expect(checkRoll('2014', mithral, 'stealth')!.expression).toBe('d20+2');
   });
 
   it('Anlegen in Shadowdark legt andere Rüstung ab und schaltet Automatik ein', () => {

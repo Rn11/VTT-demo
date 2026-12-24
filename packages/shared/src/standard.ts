@@ -4,6 +4,7 @@ import type { Character, SheetItem, Token } from './types';
 import { withMagic } from './magic';
 import { fieldBonus, getTemplate } from './sheets';
 import { SPEED_ZERO } from './movement';
+import { rulesOf, type Edition } from './edition';
 import { SPELL_LEVEL_MAX } from './uses';
 
 /**
@@ -76,8 +77,14 @@ export function passivePerception(
   return PASSIVE_BASE + (bonus ?? 0);
 }
 
-/** Ergebnis von Verstecken: versteckt, wenn die Heimlichkeit jede passive Wahrnehmung erreicht. */
-export function hideOutcome(stealth: number, passives: readonly number[]): boolean {
+/** Versteckt, wenn die Heimlichkeit jede passive Wahrnehmung erreicht (2024: festen SG). */
+export function hideOutcome(
+  edition: Edition,
+  stealth: number,
+  passives: readonly number[],
+): boolean {
+  const { hideDc } = rulesOf(edition);
+  if (hideDc !== null) return stealth >= hideDc;
   return passives.every((p) => stealth >= p);
 }
 
@@ -137,7 +144,7 @@ export function clearReady(c: Combatant): Combatant {
 
 /** Zugende: Rückzug und Überraschung enden. */
 export function endTurn(c: Combatant): Combatant {
-  if (!c.disengage && !c.surprised && !c.surge) return c;
-  const { disengage: _d, surprised: _s, surge: _u, ...rest } = c;
+  if (!c.disengage && !c.surprised && !c.ambushed && !c.surge) return c;
+  const { disengage: _d, surprised: _s, ambushed: _a, surge: _u, ...rest } = c;
   return rest;
 }

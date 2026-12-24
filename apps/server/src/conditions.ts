@@ -11,7 +11,7 @@ import {
   type SaveResult,
 } from '@vtt/shared';
 import { newId, type Db } from './db';
-import { getOne, toCharacter, toToken } from './repo';
+import { getOne, toCharacter, toToken, editionOf } from './repo';
 import { linkedTokens } from './hplink';
 import { auraSaveTerm } from './areas';
 import type { Rooms } from './rooms';
@@ -159,7 +159,7 @@ function repeatSaves(ctx: ConditionCtx, combat: Combat, c: Combatant, rng: Rng):
   const ended: CombatEffect[] = [];
   for (const e of c.effects) {
     if (!e.save) continue;
-    const roll = rollDice(saveExpression(ch ?? null, e.save.ability) + aura, rng);
+    const roll = rollDice(saveExpression(editionOf(ctx), ch ?? null, e.save.ability) + aura, rng);
     const success = roll.total >= e.save.dc;
     if (success) ended.push(e);
     const params = { name: c.name, effect: e.name, dc: e.save.dc };

@@ -55,6 +55,7 @@ import { PartyPanel } from '../components/PartyPanel';
 import { AudioPanel } from '../components/AudioPanel';
 import { ScenePanel } from '../components/ScenePanel';
 import { NotesPanel } from '../components/NotesPanel';
+import { PlayerNotesPanel } from '../components/PlayerNotes';
 import { PlayersPanel } from '../components/PlayersPanel';
 import { CombatPanel } from '../components/CombatPanel';
 import { TablesPanel } from '../components/TablesPanel';
@@ -83,7 +84,7 @@ const TABS: { id: Tab; label: TextKey; icon: IconName; gmOnly?: boolean; acting?
   { id: 'compendium', label: 'tabCompendium', icon: 'books', acting: true },
   { id: 'audio', label: 'tabAudio', icon: 'music' },
   { id: 'scene', label: 'tabScene', icon: 'map', gmOnly: true },
-  { id: 'notes', label: 'tabNotes', icon: 'quill', gmOnly: true },
+  { id: 'notes', label: 'tabNotes', icon: 'quill' },
   { id: 'tables', label: 'tabTables', icon: 'dice', gmOnly: true },
   { id: 'players', label: 'tabPlayers', icon: 'people', gmOnly: true },
 ];
@@ -392,9 +393,16 @@ function Sidebar({
   const chosen = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
   const spectator = useSpectator();
+  const preview = useGame((s) => s.me?.preview !== undefined);
+  // Wer nur zusieht, braucht den Reiter bloß, wenn er früher als Spieler etwas notiert hat.
+  const hasNotes = useGame((s) => Object.keys(s.playerNotes).length > 0);
+  const noNotes = preview || (spectator && !hasNotes);
   const tabs = useMemo(
-    () => TABS.filter((x) => (isGm || !x.gmOnly) && !(spectator && x.acting)),
-    [isGm, spectator],
+    () =>
+      TABS.filter(
+        (x) => (isGm || !x.gmOnly) && !(spectator && x.acting) && !(noNotes && x.id === 'notes'),
+      ),
+    [isGm, spectator, noNotes],
   );
   const tab: Tab = tabs.some((x) => x.id === chosen) ? chosen : 'log';
 
@@ -489,7 +497,7 @@ function Sidebar({
         {tab === 'compendium' && <CompendiumPanel />}
         {tab === 'audio' && <AudioPanel />}
         {tab === 'scene' && isGm && <ScenePanel />}
-        {tab === 'notes' && isGm && <NotesPanel />}
+        {tab === 'notes' && (isGm ? <NotesPanel /> : <PlayerNotesPanel />)}
         {tab === 'tables' && isGm && <TablesPanel />}
         {tab === 'players' && isGm && <PlayersPanel />}
       </div>

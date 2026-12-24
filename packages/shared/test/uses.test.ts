@@ -150,13 +150,13 @@ describe('Rast', () => {
   );
 
   it('kurze Rast: nur Nutzungen mit „kurze Rast“', () => {
-    const r = restSheet(c, 'short');
+    const r = restSheet('2014', c, 'short');
     expect(r.items.map((i) => i.uses)).toEqual([1, 2, null]);
     expect(r.values).toBe(c.values);
   });
 
   it('lange Rast: Nutzungen, Plätze, TP; Verbrauchtes bleibt weg', () => {
-    const r = restSheet(c, 'long');
+    const r = restSheet('2014', c, 'long');
     expect(r.items.map((i) => i.uses)).toEqual([1, 7, null]);
     expect(r.items[2]!.qty).toBe(0);
     expect(spellSlots(r.values).every((s) => s.left === s.max)).toBe(true);
@@ -165,7 +165,7 @@ describe('Rast', () => {
 
   it('lange Rast heilt nicht in Call of Cthulhu', () => {
     const coc = sheet([], { hp: 3, hpMax: 12 }, 'coc7');
-    expect(restSheet(coc, 'long').values['hp']).toBe(3);
+    expect(restSheet('2014', coc, 'long').values['hp']).toBe(3);
   });
 });
 

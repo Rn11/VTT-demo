@@ -1,11 +1,18 @@
 import { z } from 'zod';
 import type { Combat, Combatant } from './combat';
+import { sheetCr } from './caster-features';
+import { profBonus } from './levelup';
+import { abilityModifier, fieldNumber } from './sheets';
+import type { Character } from './types';
 
 /**
  * Packen und Stoßen (D&D 5e): ersetzen je einen Angriff der Angriffsaktion. Vergleichende
  * Probe: Athletik des Angreifers gegen die bessere von Athletik/Akrobatik des Ziels;
  * Gleichstand = misslungen. Ziel höchstens eine Größenkategorie größer. Befreien kostet die
  * Aktion (Ziel gegen Athletik des Packenden), Loslassen ist frei.
+ *
+ * Regelstand 2024: Der Angreifer würfelt nicht. Das Ziel macht einen Rettungswurf auf Stärke oder
+ * Geschicklichkeit gegen `maneuverDc`; Befreien ist eine Probe gegen denselben SG.
  */
 export const MANEUVERS = ['grapple', 'shove', 'escape', 'release'] as const;
 export type Maneuver = (typeof MANEUVERS)[number];
@@ -42,6 +49,13 @@ export function sizeRank(cells: number): number {
 /** Darf ein Angreifer dieser Größe das Ziel packen bzw. stoßen (höchstens eine Kategorie größer)? */
 export function sizeAllows(attackerCells: number, targetCells: number): boolean {
   return sizeRank(targetCells) <= sizeRank(attackerCells) + 1;
+}
+
+/** Regelstand 2024: SG gegen Packen und Stoßen, 8 + ST-Modifikator + Übungsbonus. */
+export function maneuverDc(c: Pick<Character, 'values'> | null | undefined): number {
+  const str = abilityModifier(fieldNumber(c?.values['str']) ?? 10);
+  // Monsterbögen haben kein Übungsbonus-Feld: aus dem Herausforderungsgrad (sonst der kleinste).
+  return 8 + str + (fieldNumber(c?.values['prof']) ?? profBonus(sheetCr(c) ?? 0));
 }
 
 /** Vergleichende Probe: Angreifer gewinnt nur mit höherem Ergebnis. */

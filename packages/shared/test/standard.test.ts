@@ -99,8 +99,8 @@ describe('Bereithalten und Verstecken', () => {
   });
 
   it('versteckt, wenn die Heimlichkeit jede passive Wahrnehmung erreicht', () => {
-    expect(hideOutcome(12, [])).toBe(true);
-    expect(hideOutcome(12, [10, 12])).toBe(true);
-    expect(hideOutcome(12, [10, 13])).toBe(false);
+    expect(hideOutcome('2014', 12, [])).toBe(true);
+    expect(hideOutcome('2014', 12, [10, 12])).toBe(true);
+    expect(hideOutcome('2014', 12, [10, 13])).toBe(false);
   });
 });

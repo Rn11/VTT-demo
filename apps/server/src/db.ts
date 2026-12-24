@@ -155,6 +155,16 @@ CREATE TABLE IF NOT EXISTS journal (
   edited_by TEXT NOT NULL,
   updated_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS player_notes (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  shared INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_player_notes_player ON player_notes(player_id);
 CREATE TABLE IF NOT EXISTS decks (
   id TEXT PRIMARY KEY,
   adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
@@ -432,6 +442,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'adventures', 'scene_audio', "scene_audio TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'soundboard', "soundboard TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'paused', 'paused INTEGER NOT NULL DEFAULT 0');
+  // Regelstand für D&D 5e (edition.ts): Bestehende bleiben auf 2014.
+  ensureColumn(db, 'adventures', 'edition', "edition TEXT NOT NULL DEFAULT '2014'");
   // Ausschnitt und Drehung des Tisch-Bildschirms (tableScreen.ts).
   ensureColumn(db, 'adventures', 'table_view', "table_view TEXT NOT NULL DEFAULT '{}'");
   // Linien und Schleier, offene X-Karte (safety.ts).

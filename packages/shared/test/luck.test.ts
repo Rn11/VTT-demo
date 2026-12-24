@@ -18,7 +18,7 @@ describe('Inspiration und Glücksmarke', () => {
   });
 
   it('Inspiration: das bessere Ergebnis zählt', () => {
-    const better = rerollD20(roll('d20+3', 5), 'inspiration', seq(14))!;
+    const better = rerollD20('2014', roll('d20+3', 5), 'inspiration', seq(14))!;
     expect(better).toMatchObject({ total: 17, luck: 'inspiration' });
     expect(better.terms[0]).toMatchObject({
       rolls: [
@@ -26,7 +26,7 @@ describe('Inspiration und Glücksmarke', () => {
         { value: 14, kept: true },
       ],
     });
-    const worse = rerollD20(roll('d20+3', 12), 'inspiration', seq(4))!;
+    const worse = rerollD20('2014', roll('d20+3', 12), 'inspiration', seq(4))!;
     expect(worse.total).toBe(15);
     expect(worse.terms[0]).toMatchObject({
       rolls: [
@@ -37,18 +37,18 @@ describe('Inspiration und Glücksmarke', () => {
   });
 
   it('Glücksmarke: das neue Ergebnis gilt, auch wenn es schlechter ist', () => {
-    const next = rerollD20(roll('d20+2', 12), 'luck', seq(1))!;
+    const next = rerollD20('2014', roll('d20+2', 12), 'luck', seq(1))!;
     expect(next.total).toBe(3);
     expect(naturalD20(next)).toBe(1);
   });
 
   it('Nachteil bleibt, übrige Würfel bleiben liegen', () => {
-    const next = rerollD20(roll('2d20kl1+1d4', 3, 18, 2), 'inspiration', seq(15, 9))!;
+    const next = rerollD20('2014', roll('2d20kl1+1d4', 3, 18, 2), 'inspiration', seq(15, 9))!;
     expect(next.total).toBe(11);
   });
 
   it('ohne echten W20 kein Wiederwurf', () => {
-    expect(rerollD20(roll('2d6', 1, 1), 'luck', seq(6, 6))).toBeNull();
-    expect(rerollD20(roll('d20*0+15', 4), 'luck', seq(6))).toBeNull();
+    expect(rerollD20('2014', roll('2d6', 1, 1), 'luck', seq(6, 6))).toBeNull();
+    expect(rerollD20('2014', roll('d20*0+15', 4), 'luck', seq(6))).toBeNull();
   });
 });

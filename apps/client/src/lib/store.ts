@@ -15,6 +15,7 @@ import type {
   CalendarData,
   GameTime,
   EntityKind,
+  PlayerNote,
   Handout,
   Me,
   Message,
@@ -203,6 +204,8 @@ export interface GameState {
   clocks: Rec<Clock>;
   decks: Rec<Deck>;
   journal: Rec<JournalEntry>;
+  /** Eigene Notizen (SL: von Spielern geteilte). */
+  playerNotes: Rec<PlayerNote>;
   compendium: Rec<CompendiumEntry>;
   encounters: Rec<Encounter>;
   /** Bausteine (nur SL). */
@@ -429,6 +432,7 @@ const keyOf: Record<Exclude<EntityKind, 'adventure'>, keyof GameState> = {
   clock: 'clocks',
   deck: 'decks',
   journal: 'journal',
+  playerNote: 'playerNotes',
   compendium: 'compendium',
   encounter: 'encounters',
   prefab: 'prefabs',
@@ -453,6 +457,7 @@ const empty = {
   clocks: {},
   decks: {},
   journal: {},
+  playerNotes: {},
   compendium: {},
   encounters: {},
   prefabs: {},
@@ -609,6 +614,7 @@ export const useGame = create<GameState>((set, get) => ({
           clocks: byId(s.clocks),
           decks: byId(s.decks),
           journal: byId(s.journal),
+          playerNotes: byId(s.playerNotes ?? []),
           compendium: byId(s.compendium),
           encounters: byId(s.encounters),
           prefabs: byId(s.prefabs ?? []),

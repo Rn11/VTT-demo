@@ -45,7 +45,7 @@ import { nameFor } from './knowledge';
 import { sheetOf } from './percent';
 import type { DuelCtx } from './percentCombat';
 import { writeSheet } from './mbGifts';
-import { getOne, toMessage, toScene, toToken } from './repo';
+import { getOne, toMessage, toScene, toToken, editionOf } from './repo';
 import { appliedDamage, expireOffers } from './reroll';
 import { writeValues } from './sdDying';
 import {
@@ -464,7 +464,7 @@ export function mbOmen(ctx: DuelCtx, msg: Msg<'mb.omen'>): void {
   if (mbNumber(me, MB_FIELDS.omens) <= 0) throw new ActionError('luckNone');
   if (!m.roll || !mbOmenUses(me, m).includes(msg.use) || !isLatest(ctx, m.id, me.id))
     throw new ActionError('mbOmenGone');
-  const roll = msg.use === 'reroll' ? rerollD20(m.roll, 'omens', ctx.rng) : m.roll;
+  const roll = msg.use === 'reroll' ? rerollD20(editionOf(ctx), m.roll, 'omens', ctx.rng) : m.roll;
   if (!roll) throw new ActionError('mbOmenGone');
   const { calmed: _c, ...fresh } = mb;
   const next: Record<typeof msg.use, () => MbAttack> = {

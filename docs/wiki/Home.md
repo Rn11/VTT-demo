@@ -41,7 +41,7 @@ Delta Green, Shadowdark, Mörk Borg oder frei). Spieler brauchen kein Konto, nur
 
 Aktuelle Version: **1.3.0**, siehe [Änderungsliste](https://github.com/Rn11/VTT-demo/blob/main/CHANGELOG.md).
 
-Lizenz: MIT (`LICENSE`), Kompendium-Inhalte aus dem SRD 5.1 unter CC BY 4.0, Drittpakete in `NOTICE`.
+Lizenz: MIT (`LICENSE`), Kompendium-Inhalte aus dem SRD 5.1 und Regeln aus dem SRD 5.2.1 unter CC BY 4.0, Drittpakete in `NOTICE`.
 
 Gliederung der Wiki-Seiten: Markdown unter `docs/wiki/`. Stand: siehe `git log`; neue Funktionen
 werden hier ergänzt, sobald sie auf `main` sind.

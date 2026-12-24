@@ -1,10 +1,18 @@
 import { useState } from 'react';
-import { COMPENDIUM_SYSTEMS, SRD_LICENSE_URL, fold, type CompendiumSystem } from '@vtt/shared';
+import {
+  COMPENDIUM_SYSTEMS,
+  SRD_LICENSE_URL,
+  fold,
+  type CompendiumSystem,
+  type Edition,
+} from '@vtt/shared';
 import { t } from '../i18n';
 import { RULE_GROUPS, type RuleGroup } from '../i18n/rules';
 import { SYSTEM_LABEL } from '../lib/compendium';
+import { editionOf } from '../lib/edition';
 import { RULE_GROUP_LABEL, chooseSystem, rulesFor, rulesSystem, type Rule } from '../lib/rules';
 import { useGame } from '../lib/store';
+import { EditionPicker } from './EditionPicker';
 import { FormattedText } from './FormattedText';
 import { Icon } from './Icon';
 import { Modal } from './ui';
@@ -31,15 +39,17 @@ function RulesOverview({
   system,
   onSystem,
   isGm,
+  edition,
 }: {
   system: CompendiumSystem;
   onSystem: (s: CompendiumSystem) => void;
   isGm: boolean;
+  edition: Edition;
 }) {
   const [group, setGroup] = useState<RuleGroup | null>(null);
   const [query, setQuery] = useState('');
   const words = fold(query).split(/\s+/).filter(Boolean);
-  const shown = rulesFor(system, isGm).filter((r) => {
+  const shown = rulesFor(system, isGm, edition).filter((r) => {
     const hay = fold(`${r.title} ${r.text}`);
     return (!group || r.group === group) && words.every((w) => hay.includes(w));
   });
@@ -76,6 +86,7 @@ function RulesOverview({
           </button>
         ))}
       </div>
+      {isGm && system === 'dnd5e' && <EditionPicker />}
       {shown.length === 0 && (
         <p className="muted" role="status">
           {t('rulesNone')}
@@ -105,10 +116,13 @@ function OpenRules({ keys }: { keys: readonly string[] }) {
   const openRules = useGame((s) => s.openRules);
   const isGm = useGame((s) => s.me?.role === 'gm');
   const adventureId = useGame((s) => s.adventure?.id);
+  const edition = useGame(editionOf);
   const derived = useGame(rulesSystem);
   const [picked, setPicked] = useState<CompendiumSystem | null>(null);
   const system = picked ?? derived;
-  const single = keys.length ? rulesFor(system, isGm).filter((r) => keys.includes(r.key)) : [];
+  const single = keys.length
+    ? rulesFor(system, isGm, edition).filter((r) => keys.includes(r.key))
+    : [];
   return (
     <Modal title={t(isGm && single.length === 0 ? 'rulesScreen' : 'rulesTitle')} onClose={close}>
       {single.length > 0 ? (
@@ -132,14 +146,16 @@ function OpenRules({ keys }: { keys: readonly string[] }) {
         <RulesOverview
           system={system}
           isGm={isGm}
+          edition={edition}
           onSystem={(s) => {
             setPicked(s);
             if (adventureId) chooseSystem(adventureId, s);
           }}
         />
       )}
-      <p className="muted small">
-        {SYSTEM_LABEL[system]} · {t(system === 'dnd5e' ? 'rulesSrd' : 'rulesOwn')}{' '}
+      <p className="muted small rules-source">
+        {system === 'dnd5e' ? t('editionName', { edition }) : SYSTEM_LABEL[system]} ·{' '}
+        {t(system !== 'dnd5e' ? 'rulesOwn' : edition === '2024' ? 'rulesSrd2024' : 'rulesSrd')}{' '}
         {system === 'dnd5e' && (
           <a href={SRD_LICENSE_URL} target="_blank" rel="noopener noreferrer">
             CC BY 4.0

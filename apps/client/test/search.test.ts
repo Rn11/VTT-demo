@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Character, CompendiumEntry, Handout, Me, Note, Scene } from '@vtt/shared';
-import { search, type SearchState } from '../src/lib/search';
+import { linkTargets, search, type SearchState } from '../src/lib/search';
 
 const gm = { role: 'gm', playerId: null } as unknown as Me;
 const player = { role: 'player', playerId: 'p1' } as unknown as Me;
@@ -33,6 +33,7 @@ const state = (patch: object = {}): SearchState =>
     notes: {},
     quests: [],
     journal: {},
+    playerNotes: {},
     rollTables: {},
     compendium: {},
     ...patch,
@@ -49,6 +50,17 @@ describe('Suche', () => {
     const hits = search(state(), 'krypta');
     expect(hits.map((h) => h.id)).toEqual(['s2', 'h1', 'pin2']);
     expect(hits[1]!.detail).toBe('Komm zur Krypta');
+  });
+
+  it('findet eigene Notizen; bei der SL steht der Verfasser dabei, Verweisziel sind sie dort nicht', () => {
+    const playerNotes = {
+      n1: { id: 'n1', playerId: 'p1', title: 'Verdacht', body: 'Der Graf lügt', shared: true },
+    };
+    const own = state({ me: { role: 'player', playerId: 'p1', name: 'Alex' }, playerNotes });
+    expect(search(own, 'graf')).toMatchObject([{ kind: 'playerNote', id: 'n1' }]);
+    expect(linkTargets(own).some((x) => x.hit.id === 'n1')).toBe(true);
+    expect(search(state({ playerNotes }), 'verdacht')[0]!.detail).toBe('Alex');
+    expect(linkTargets(state({ playerNotes })).some((x) => x.hit.id === 'n1')).toBe(false);
   });
 
   it('findet Aufgaben in Titel und Text', () => {

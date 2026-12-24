@@ -1,13 +1,15 @@
 import {
   COMPENDIUM_SYSTEMS,
   CONDITIONS,
+  DEFAULT_EDITION,
+  type Edition,
   adventureSystem,
   type Character,
   type CompendiumSystem,
   type Condition,
 } from '@vtt/shared';
 import { lang, t, type TextKey } from '../i18n';
-import { RULE_BOOKS, type RuleGroup } from '../i18n/rules';
+import { ruleBook, type RuleGroup } from '../i18n/rules';
 
 /** Eintrag der Regelhilfe in der aktuellen Sprache. */
 export interface Rule {
@@ -32,9 +34,13 @@ export const conditionKey = (c: Condition): string => `cond-${c}`;
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Einträge eines Systems; Spieler ohne die Übersichten vom SL-Schirm. */
-export function rulesFor(system: CompendiumSystem, isGm: boolean): Rule[] {
+export function rulesFor(
+  system: CompendiumSystem,
+  isGm: boolean,
+  edition: Edition = DEFAULT_EDITION,
+): Rule[] {
   const at = lang === 'de' ? 0 : 1;
-  const book = RULE_BOOKS[system];
+  const book = ruleBook(system, edition);
   return [
     ...book.entries
       .filter((e) => isGm || !e.gm)

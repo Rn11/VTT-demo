@@ -45,15 +45,15 @@ describe('Zeilen lesen und ändern', () => {
 
 describe('Würfe', () => {
   it('Wert kommt aus der Zeile; Bonuswürfel nur bei Call of Cthulhu', () => {
-    expect(checkRoll(sheet('Reiten 40 %'), 'line:Reiten', 'normal', 1)).toEqual({
+    expect(checkRoll('2014', sheet('Reiten 40 %'), 'line:Reiten', 'normal', 1)).toEqual({
       expression: 'd100b1',
       target: 40,
     });
     expect(
-      checkRoll(sheet('Reiten 40 %', 'deltagreen'), 'line:Reiten', 'normal', 1)?.expression,
+      checkRoll('2014', sheet('Reiten 40 %', 'deltagreen'), 'line:Reiten', 'normal', 1)?.expression,
     ).toBe('d100');
-    expect(checkRoll(sheet('Reiten 40 %'), 'line:Tanzen')).toBeNull();
-    expect(checkRoll(sheet('Reiten 40 %', 'dnd5e'), 'line:Reiten')).toBeNull();
+    expect(checkRoll('2014', sheet('Reiten 40 %'), 'line:Tanzen')).toBeNull();
+    expect(checkRoll('2014', sheet('Reiten 40 %', 'dnd5e'), 'line:Reiten')).toBeNull();
   });
 
   it('Finanzkraft und Mythos bekommen keinen Haken', () => {

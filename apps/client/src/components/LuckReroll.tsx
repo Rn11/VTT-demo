@@ -13,6 +13,7 @@ import {
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { actorId } from '../lib/rights';
+import { editionOf, editionText } from '../lib/edition';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 
@@ -51,12 +52,17 @@ function HandTag({ roll }: { roll: RollResult | null | undefined }) {
 
 /** Hinweise am Wurf: von Hand eingetragen; Inspiration, Glücksmarke oder Bardische Inspiration wurde eingesetzt. */
 export function LuckTag({ roll }: { roll: RollResult | null | undefined }) {
+  const edition = useGame(editionOf);
   return (
     <>
       <HandTag roll={roll} />
       {roll?.luck && (
-        <span className="luck-tag" title={t(LUCK_HINT[roll.luck])} data-testid="luck-used">
-          {ICON[roll.luck]} {t(LUCK_NAME[roll.luck])}
+        <span
+          className="luck-tag"
+          title={t(editionText(LUCK_HINT[roll.luck], edition))}
+          data-testid="luck-used"
+        >
+          {ICON[roll.luck]} {t(editionText(LUCK_NAME[roll.luck], edition))}
         </span>
       )}
     </>
@@ -69,6 +75,7 @@ export function LuckTag({ roll }: { roll: RollResult | null | undefined }) {
  */
 export function LuckReroll({ m }: { m: Message }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
+  const edition = useGame(editionOf);
   const sheets = useGame(
     useShallow((s) => {
       const me = actorId(s.me);
@@ -94,11 +101,11 @@ export function LuckReroll({ m }: { m: Message }) {
                 type="button"
                 className="small secondary"
                 data-testid="luck-reroll"
-                title={t(LUCK_HINT[kind])}
+                title={t(editionText(LUCK_HINT[kind], edition))}
                 onClick={() => send(spend)}
               >
                 {ICON[kind]} {who(c.name)}
-                {t('luckReroll', { luck: t(LUCK_NAME[kind]) })}
+                {t('luckReroll', { luck: t(editionText(LUCK_NAME[kind], edition)) })}
               </button>
             )}
             {kind === 'omens' && mbMayEase(c, m) && (

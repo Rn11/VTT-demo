@@ -29,7 +29,7 @@ import { resettleStabilize } from './deathsave';
 import { setSheetCondition, type ConditionCtx } from './conditions';
 import { linkedTokens, sheetNumber, syncTokensFromSheet } from './hplink';
 import { nameFor } from './knowledge';
-import { getOne, toCharacter, toScene, toToken } from './repo';
+import { getOne, toCharacter, toScene, toToken, editionOf } from './repo';
 import { buffTargets } from './save';
 import type { Viewer } from './visibility';
 
@@ -318,7 +318,7 @@ export function stabilize(
   requireBeside(ctx, helper, target);
   const payAction = ctx.planAction(msg.as);
   const mode = msg.advantage ?? 'normal';
-  const plan = helper.templateId === SYSTEM ? checkRoll(helper, 'int', mode) : null;
+  const plan = helper.templateId === SYSTEM ? checkRoll(editionOf(ctx), helper, 'int', mode) : null;
   const roll = throwDice(
     ctx.hand,
     plan?.expression ?? applyAdvantage('1d20', mode),

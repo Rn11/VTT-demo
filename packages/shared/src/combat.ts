@@ -88,6 +88,8 @@ export interface Combatant {
   group?: string;
   /** Überrascht (D&D 5e): bis zum Ende des ersten Zugs keine Bewegung, Aktion oder Reaktion. */
   surprised?: boolean;
+  /** Überrascht nach Regelstand 2024: Nachteil auf die Initiative, sonst nichts. */
+  ambushed?: boolean;
   /** Figur gelöscht, deren Namen Spieler nicht kannten (nur Server und SL, siehe knowledge.ts). */
   unknown?: boolean;
   /** Zug nach hinten geschoben: läuft beim nächsten Mal weiter, statt neu zu beginnen. */
@@ -95,6 +97,10 @@ export interface Combatant {
   /** Hort (D&D 5e): eigener Platz bei Initiative 20 ohne Figur, verliert Gleichstände. Inhalt nur SL. */
   lair?: LairState;
 }
+
+/** Überrascht, gleich in welchem Regelstand (verlorener Zug oder Nachteil auf Initiative). */
+export const isSurprised = (c: Pick<Combatant, 'surprised' | 'ambushed'>): boolean =>
+  !!c.surprised || !!c.ambushed;
 
 export interface Combat {
   active: boolean;
@@ -113,6 +119,8 @@ export interface Combat {
   reinforcements?: Reinforcement[];
   /** Beginn des laufenden Zugs (Serverzeit), nur mit Zug-Timer. */
   turnStartedAt?: number;
+  /** Kennung des laufenden Zugs, über Kämpfe hinweg eindeutig (Zauberplatz je Zug). Nur SL. */
+  turnId?: string;
 }
 
 export const EMPTY_COMBAT: Combat = { active: false, round: 0, currentId: null, combatants: [] };

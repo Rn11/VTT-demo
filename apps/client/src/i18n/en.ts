@@ -148,6 +148,11 @@ export const en: Dict = {
   journalNew: 'New entry',
   journalHint:
     'Shared by everyone at the table: quest log, names, clues. Everyone can read and edit.',
+  playerNoteShare: 'share with the game master',
+  playerNotesHint:
+    'Only you can see your notes unless you share them. But whoever runs the server can read the database, and anyone who takes your seat with a personal link from the game master sees them too.',
+  playerNotesEmpty: 'No notes yet.',
+  playerNotesShared: 'Shared by players',
   journalEmpty: 'No entries yet.',
   journalEdited: 'Last edited by {name},',
 
@@ -511,7 +516,8 @@ export const en: Dict = {
   welcomeTipMove: 'Drag your token across the map; a coloured ring shows which one is yours.',
   welcomeTipDice: 'Roll with the buttons at the bottom right (d20 …) or in chat with /r 2d6+3.',
   welcomeTipPing: 'Double-click the map to place a ping everyone sees.',
-  welcomeTipTabs: 'Tabs at the top: log, handouts, character sheet and the shared journal.',
+  welcomeTipTabs:
+    'Tabs at the top: log, handouts, character sheet, the shared journal and your own notes.',
   welcomeTipKeys: 'Press ? for all keyboard shortcuts.',
   welcomeTipInvite:
     'Copy the invite link at the top and send it to your group; players need no account.',
@@ -638,6 +644,7 @@ export const en: Dict = {
   stdHelpHint: "Action: an ally's next attack against the selected target has advantage",
   stdHelpPick: 'select an adjacent target on the map first',
   stdHideHint: 'Action: Stealth against the passive Perception of visible enemies',
+  stdHideHint2024: 'Action: Stealth against DC 15, out of enemy sight',
   stdReadyHint: 'Action: name a trigger, then act with your reaction',
   stdReadyTrigger: 'Trigger, e.g. "When the orc opens the door"',
   stdReadyOk: 'Ready',
@@ -654,13 +661,19 @@ export const en: Dict = {
   manGrapple: 'Grapple',
   manGrappleHint:
     'replaces one attack: Athletics vs. target Athletics/Acrobatics, success = grappled',
+  manGrappleHint2024:
+    'replaces one attack: target saves (STR or DEX) vs. 8 + STR modifier + proficiency, failure = grappled',
   manShove: 'Shove prone',
   manShoveHint: 'replaces one attack: Athletics vs. Athletics/Acrobatics, success = prone',
+  manShoveHint2024: 'replaces one attack: target saves (STR or DEX), failure = prone',
   manPush: 'Shove away',
   manPushHint: 'replaces one attack: Athletics vs. Athletics/Acrobatics, success = pushed 5 ft',
+  manPushHint2024: 'replaces one attack: target saves (STR or DEX), failure = pushed 5 ft',
   manPick: 'select another adjacent creature first',
   manEscape: 'Escape',
   manEscapeHint: 'action: Athletics/Acrobatics vs. the grappler’s Athletics',
+  manEscapeHint2024:
+    'action: Athletics/Acrobatics vs. 8 + the grappler’s STR modifier + proficiency',
   manHolding: 'Grappling: {list}',
   manRelease: 'Release: {name}',
   skillAthletics: 'Athletics',
@@ -995,6 +1008,35 @@ export const en: Dict = {
   rulesNone: 'No rule found.',
   rulesGmOnly: 'GM screen only',
   rulesSrd: 'Based on the SRD 5.1 by Wizards of the Coast LLC, shortened and reworded. License:',
+  edition: 'Rules version',
+  editionName: 'D&D 5e ({edition})',
+  logEdition: 'From now on the rules of D&D 5e ({edition}) apply.',
+  editionConfirm: 'Switching to {edition} changes this for everyone',
+  editionSwitch: 'Switch to {edition}',
+  edition2024Exhaustion:
+    'Exhaustion: −2 on d20 tests and −5 ft speed per level, the HP maximum stays whole.',
+  edition2024Surprise:
+    'The surprised roll initiative with disadvantage instead of losing their first turn. Anyone surprised right now is converted.',
+  edition2024Grapple:
+    'Grapple and shove: the target saves against 8 + STR modifier + proficiency bonus.',
+  edition2024Turn:
+    'A potion costs the bonus action, only one spell with a slot per turn; with Heroic Inspiration the new roll counts.',
+  edition2024Conditions:
+    'The stunned can move, the grappled attack others with disadvantage, hiding succeeds from DC 15.',
+  edition2024Rest: 'A long rest restores all hit dice; hunger weakens from the fifth day.',
+  edition2014Exhaustion:
+    'Exhaustion by level table: halved HP maximum from level 4. HP above it are lost at once.',
+  edition2014Surprise:
+    'The surprised lose their first turn. Anyone surprised right now is converted.',
+  edition2014Grapple: 'Grapple and shove: Athletics against Athletics or Acrobatics.',
+  edition2014Turn:
+    'Potions do not count as a bonus action, spell slots per turn are not limited; with Inspiration the better roll counts.',
+  edition2014Conditions: 'The stunned cannot move; hiding is rolled against passive Perception.',
+  edition2014Rest:
+    'A long rest restores only half the hit dice; hunger sets in after 3 + CON modifier days.',
+  editionKeeps: 'Sheets, spells and monsters stay as they are. You can switch back at any time.',
+  rulesSrd2024:
+    'This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode. Shortened and reworded.',
   rulesOwn: 'Our own summary as a memory aid, no substitute for the rulebook.',
   condExplain: '{name}: what does it do?',
   condHelp: 'What does it do?',
@@ -1344,6 +1386,8 @@ export const en: Dict = {
   hpTyped: 'by hand',
   inspiration: 'Inspiration',
   inspirationHint: 'Rerolls the d20, the better result counts',
+  inspirationHint2024: 'Rerolls the d20, the new result counts',
+  inspiration2024: 'Heroic Inspiration',
   luck: 'Luck token',
   luckHint: 'Rerolls the d20, the new result stands',
   luckReroll: '{luck}: reroll',
@@ -2495,6 +2539,7 @@ export const en: Dict = {
     'Restores short-rest features (Second Wind, Action Surge, Ki, Channel Divinity, Wild Shape, note “short rest”) and warlock Pact Magic. Afterwards one unidentified item can be identified.',
   restLongHint:
     'Restores all uses and spell slots, plus HP in D&D and Shadowdark. Mörk Borg: heals 1d6, new powers and omens. D&D: regain half your hit dice, exhaustion −1.',
+  restLongHint2024: 'Restores all uses, spell slots, HP and hit dice, exhaustion −1.',
   logRestShort: '{name} takes a short rest.',
   logRestLong: '{name} takes a long rest.',
   hitDice: 'Hit dice',
@@ -2639,6 +2684,8 @@ export const en: Dict = {
   exhaustionHpHalf: 'HP maximum halved',
   exhaustionSpeedZero: 'speed 0',
   exhaustionDead: 'dead',
+  exhaustionSpeed2024: 'speed −{n} m',
+  exhaustionRolls2024: '−{n} on d20 tests',
   hunger: 'Hunger: {n} day(s)',
   hungerEat: 'Eat',
   hungerEatHint: 'Eat a ration from the sheet or the party inventory',
@@ -2651,6 +2698,8 @@ export const en: Dict = {
   mealsOff: 'Use up rations every day: turn off',
   exhaustionHint:
     'Applied automatically by the server: rolls from the sheet, movement in combat, HP maximum. A long rest lowers it by 1.',
+  exhaustionHint2024:
+    'The server subtracts 2 per level from rolls on the sheet and 1.5 m (5 ft) from speed; level 6 is deadly. A long rest lowers it by 1.',
   logInspirationGiven: '{name} gains Inspiration.',
   logLuckGiven: '{name} gains a luck token.',
   logBardicGiven: '{from} inspires {name} (Bardic Inspiration, d{die}).',
@@ -2939,6 +2988,7 @@ export const en: Dict = {
   turnTimerOver: 'Time for this turn is up',
   surprised: 'surprised',
   surprisedHint: 'Surprised: no movement, action or reaction until the end of the first turn.',
+  surprisedHint2024: 'Surprised: disadvantage on initiative. Set it before rolling initiative.',
   surpriseOn: 'Set surprised',
   surpriseOff: 'Clear surprise',
   surprisePlayers: 'Players surprised',

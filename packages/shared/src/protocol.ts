@@ -61,6 +61,7 @@ import { invChargenMessages } from './chargen-inv';
 import { mbChargenMessages } from './chargen-mb';
 import { folderMessages, folderName } from './folders';
 import { journalMessages } from './journal';
+import { playerNoteMessages } from './playerNotes';
 import { wallMessages } from './walls';
 import { regionMessages } from './regions';
 import { pinMessages } from './pins';
@@ -72,6 +73,7 @@ import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
 import { standInMessages } from './standIn';
 import { knowledgeMessages } from './knowledge';
+import { editionMessage } from './edition';
 import { pauseMessages } from './pause';
 import { tableScreenMessages } from './tableScreen';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
@@ -802,6 +804,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...mbChargenMessages,
   // Gemeinsames Tagebuch (siehe journal.ts)
   ...journalMessages,
+  // Eigene Notizen der Spieler (nur Verfasser, siehe playerNotes.ts)
+  ...playerNoteMessages,
   // Wände für Licht (nur Spielleitung, siehe walls.ts)
   ...wallMessages,
   // Regionen mit Wirkung (Spieler nur Entschärfen, siehe regions.ts)
@@ -819,6 +823,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...standInMessages,
   // Was Spieler über Gegner wissen (nur Spielleitung, siehe knowledge.ts)
   ...knowledgeMessages,
+  editionMessage,
   // Spiel anhalten (nur Spielleitung, siehe pause.ts)
   ...pauseMessages,
 
@@ -938,6 +943,9 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'journal.create',
   'journal.update',
   'journal.delete',
+  'playerNote.create',
+  'playerNote.update',
+  'playerNote.delete',
   'door.toggle',
   'door.try',
   'door.search',

@@ -39,6 +39,7 @@ import type { Deck } from './decks';
 import type { Encounter } from './encounters';
 import type { Prefab } from './prefabs';
 import type { JournalEntry } from './journal';
+import type { PlayerNote } from './playerNotes';
 import type { CompendiumEntry } from './compendium';
 import type { AttackResult, AttackRider } from './attack';
 import type { SaveResult, SpellSave } from './save';
@@ -58,6 +59,7 @@ import type { Explored } from './explored';
 import type { Below } from './openings';
 import type { SceneLevel } from './floors';
 import type { Speech } from './speech';
+import type { Edition } from './edition';
 
 export type Role = 'gm' | 'player';
 
@@ -73,6 +75,8 @@ export interface Adventure {
   foeKnowledge?: TokenKnowledge;
   /** Spiel angehalten: Figuren der Spieler stehen still (siehe `pause.ts`). */
   paused: boolean;
+  /** Regelstand für D&D 5e (siehe `edition.ts`). */
+  edition: Edition;
 }
 
 export interface Player {
@@ -685,6 +689,8 @@ export interface Snapshot {
   clocks: Clock[];
   decks: Deck[];
   journal: JournalEntry[];
+  /** Eigene Notizen (Spieler: nur ihre; SL: nur geteilte). */
+  playerNotes: PlayerNote[];
   /** Eigene Kompendium-Einträge (Spieler: nur Gegenstände und Zauber). */
   compendium: CompendiumEntry[];
   /** Vorbereitete Begegnungen (nur Spielleitung). */
@@ -750,6 +756,7 @@ export interface EntityMap {
   clock: Clock;
   deck: Deck;
   journal: JournalEntry;
+  playerNote: PlayerNote;
   compendium: CompendiumEntry;
   encounter: Encounter;
   prefab: Prefab;

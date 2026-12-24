@@ -60,6 +60,23 @@ test('Regelhilfe: SL-Schirm, Suche, Zustand am Bogen und am Handy', async ({
   await openScreen();
   await expect(screen.getByRole('combobox', { name: 'Spielsystem' })).toHaveValue('coc7');
   await screen.getByRole('combobox', { name: 'Spielsystem' }).selectOption('dnd5e');
+
+  // Regelstand 2024: erst die Folgen, dann der Wechsel; die Texte passen sich an.
+  const exhaustion = cards.filter({ has: gm.getByRole('heading', { name: 'Erschöpfung' }) });
+  await expect(exhaustion).toContainText('TP-Maximum halbiert');
+  const edition = screen.getByRole('combobox', { name: 'Regelstand' });
+  await edition.selectOption('2024');
+  const confirm = screen.getByTestId('edition-confirm');
+  await expect(confirm).toContainText('Nachteil');
+  await confirm.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(edition).toHaveValue('2014');
+  await edition.selectOption('2024');
+  if (process.env['SHOT']) await gm.screenshot({ path: '/tmp/s-edition.png' });
+  await confirm.getByRole('button', { name: 'Auf 2024 umstellen' }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(edition).toHaveValue('2024');
+  await expect(exhaustion).toContainText('−2 auf alle W20-Prüfungen');
+  await expect(screen.getByText('SRD 5.2.1 ist lizenziert')).toBeVisible();
   await gm.keyboard.press('Escape');
 
   // Aktiver Zustand am Bogen erklärt sich über dem Bogen.
