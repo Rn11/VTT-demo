@@ -6561,6 +6561,105 @@ button.cond-chip {
   padding-top: 8px;
   border-top: 1px solid var(--line-soft);
 }
+
+/* ---------- Dateien auf den Tisch ziehen, Szene einrichten ---------- */
+
+.file-drop-hint {
+  position: fixed;
+  inset: 12px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px dashed var(--gold-hi);
+  border-radius: 12px;
+  background: rgba(12, 9, 6, 0.72);
+  color: var(--ink);
+  font-size: 1.1rem;
+  text-align: center;
+  pointer-events: none;
+}
+.drop-names {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.drop-uses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.drop-uses button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  white-space: normal;
+}
+.drop-failed {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.modal:has(.setup-grid-layout) {
+  width: min(1120px, 100%);
+}
+.setup-grid-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.setup-grid-layout h3 {
+  margin: 6px 0 0;
+}
+.setup-grid-layout label.check {
+  white-space: normal;
+}
+.setup-preview {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  max-height: 68dvh;
+  border-radius: 6px;
+  background: #120f0b;
+}
+.setup-preview path {
+  fill: none;
+  stroke-linecap: round;
+}
+.setup-preview .setup-grid {
+  stroke: rgba(255, 122, 217, 0.75);
+}
+.setup-wall {
+  stroke: var(--gold-hi);
+}
+.setup-proposal {
+  stroke: #3fe0ff;
+}
+.setup-dark {
+  fill: #05060f;
+}
+.setup-fog {
+  fill: rgba(150, 150, 160, 0.4);
+}
+.setup-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: end;
+}
+@media (max-width: 700px) {
+  .setup-grid-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setup-preview {
+    position: static;
+    max-height: 40dvh;
+  }
+}
 .edition-picker {
   margin-bottom: 12px;
 }

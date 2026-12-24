@@ -74,6 +74,14 @@ describe('Objekte auf der Karte', () => {
     expect(lastProps(single.gm)![0]!.swapped).toBe(false);
   });
 
+  it('legt auf Wunsch gleich verborgen ab', async () => {
+    const { run, sceneId, shut } = await setup();
+    const at = { sceneId, assetId: shut, x: 100, y: 100 };
+    const r = await run({ type: 'prop.add', ...at, visible: false });
+    expect(lastProps(r.gm)).toMatchObject([{ visible: false }]);
+    expect(JSON.stringify(r.player)).not.toContain(shut);
+  });
+
   it('behält Verborgenes bei der SL, auch beim Verbinden', async () => {
     const { add, update, adv, alex } = await setup();
     const prop = await add();
