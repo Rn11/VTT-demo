@@ -3,6 +3,7 @@ import {
   absentOwners,
   GM_STANDS_IN,
   jointEyes,
+  SESSION_GAP_MS,
   standInOf,
   type ClientMessage,
   type Player,
@@ -104,6 +105,54 @@ export function releaseStandIn(ctx: Ctx, playerId: string): void {
   if (held.length) ctx.rooms.refreshStandIns(ctx.advId);
 }
 
+/** So viele offene Würfe machen einen Abend aus: Ein einzelner Stufenaufstieg zählt nicht. */
+const EVENING_ROLLS = 3;
+
+/** Abwesende, seit deren Eintrag ein Abend gespielt wurde, der schon zu Ende ist. */
+const PLAYED_SINCE = `
+  SELECT p.id, p.adventure_id AS adv FROM players p
+  JOIN messages m ON m.adventure_id = p.adventure_id AND m.created_at > p.absence_at
+  WHERE p.absence IS NOT NULL AND m.roll IS NOT NULL AND m.hidden = 0 AND m.whisper_to IS NULL
+  GROUP BY p.id HAVING COUNT(*) >= ? AND MAX(m.created_at) <= ?
+  ORDER BY p.adventure_id, p.created_at`;
+
+/**
+ * „Heute“ endet mit dem Abend: Wurde seit dem Eintragen gespielt (offene Würfe) und ist der letzte Wurf
+ * so lange her, dass der nächste Abend beginnt, ist der Spieler wieder da. Vorab Eingestelltes wartet
+ * auf seinen Abend. Nur die SL liest es: Ein offener Eintrag um Mitternacht zählte als eigene Sitzung.
+ */
+export function endAbsences(
+  db: Db,
+  rooms: Rooms,
+  now: number,
+  ctxFor: (advId: string) => (Ctx & { post: (m: NewMessage) => void }) | null,
+): void {
+  // Aus älteren Versionen ohne Zeitpunkt: gilt ab jetzt.
+  db.prepare(
+    'UPDATE players SET absence_at = ? WHERE absence IS NOT NULL AND absence_at IS NULL',
+  ).run(now);
+  const over = db.prepare(PLAYED_SINCE).all(EVENING_ROLLS, now - SESSION_GAP_MS) as {
+    id: string;
+    adv: string;
+  }[];
+  for (const advId of new Set(over.map((r) => r.adv))) {
+    const ctx = ctxFor(advId);
+    if (!ctx) continue;
+    for (const { id } of over.filter((r) => r.adv === advId)) {
+      const p = getOne(db, 'players', toPlayer, id, advId);
+      if (!p) continue;
+      save(ctx, p, null);
+      ctx.post({
+        ...noteOf(ctx, p.name, null),
+        text: `Neuer Abend: ${p.name} gilt wieder als da.`,
+        i18n: { key: 'logStandInOver', params: { name: p.name } },
+        hidden: true,
+      });
+    }
+    rooms.refreshStandIns(advId);
+  }
+}
+
 /** Die SL darf alles, der Besitzer ist wieder da, sein Vertreter gibt ab. */
 function mayChange(v: Viewer, p: Player, absence: string | null): boolean {
   if (v.role === 'gm') return true;
@@ -154,6 +203,7 @@ export function setAbsence(
   if (absence !== null && absence !== ABSENT && absence !== GM_STANDS_IN)
     requireStandIn(ctx, p, absence);
   save(ctx, p, absence);
+  ctx.db.prepare('UPDATE players SET absence_at = ? WHERE id = ?').run(Date.now(), p.id);
   // Wer selbst fehlt, vertritt niemanden mehr.
   if (absence !== null) releaseStandIn(ctx, p.id);
   ctx.rooms.refreshStandIns(ctx.advId);

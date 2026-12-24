@@ -155,6 +155,36 @@ test('Tisch-Bildschirm: Ausschnitt, Drehung, echte Größe, Miniaturen', async (
   await expect.poll(() => fieldPx(tv).catch(() => 0)).toBeCloseTo((bar / 35) * 2.5, 1);
   await expect(tv.getByRole('tablist')).toHaveCount(0);
 
+  // Gruppe sitzt an der oberen Kante: Uhr und Gesprächsbild stehen für sie richtig herum.
+  await act(
+    { type: 'clock.create', name: 'Flut', segments: 4, visible: true, playersCanEdit: false },
+    (m) => m.type === 'upsert' && m.kind === 'clock',
+  );
+  const clock = tv.getByTestId('clock');
+  await expect(clock).toBeVisible();
+  expect((await clock.boundingBox())!.x).toBeLessThan(200);
+  await tv.getByRole('button', { name: 'Tisch-Bildschirm einrichten' }).click();
+  await tv.getByLabel('Lesbar von').selectOption({ label: 'oberer Kante' });
+  await tv.keyboard.press('Escape');
+  const box = (await clock.boundingBox())!;
+  expect(box.x + box.width).toBeGreaterThan(1280 - 40);
+  expect(box.y + box.height).toBeGreaterThan(720 - 40);
+  await act(
+    { type: 'chat.send', text: 'Wer da?', as: wolf, big: true },
+    (m) => m.type === 'message',
+  );
+  const talk = tv.getByTestId('talk');
+  await expect(talk).toContainText('Wer da?');
+  expect((await talk.boundingBox())!.y).toBeLessThan(300);
+  // Linke Kante: Die Leiste läuft senkrecht, das Bild bleibt im Schirm.
+  await tv.getByRole('button', { name: 'Tisch-Bildschirm einrichten' }).click();
+  await tv.getByLabel('Lesbar von').selectOption({ label: 'linker Kante' });
+  await tv.keyboard.press('Escape');
+  const side = (await clock.boundingBox())!;
+  expect(side.x + side.width).toBeGreaterThan(1280 - 40);
+  expect(side.y).toBeLessThan(40);
+  expect(side.height).toBeGreaterThan(side.width);
+
   // Beenden: normale Zuschaueransicht, ungedreht.
   await tv.getByRole('button', { name: 'Tisch-Bildschirm einrichten' }).click();
   await tv.getByRole('button', { name: 'Beenden' }).click();

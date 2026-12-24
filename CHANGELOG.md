@@ -2,6 +2,29 @@
 
 Dieselbe Liste steht im Spieltisch unter „Was ist neu?“ (`apps/client/src/i18n/changelog.ts`). Was im Einzelnen gebaut wurde: [Fahrplan](docs/ROADMAP.md).
 
+## 1.3.0 (2026-12-24)
+
+Am echten Tisch: Tisch-Bildschirm, eigene Würfel und Vertretung; dazu Monster aus eigenem Text und NSC im Gespräch.
+
+### Am selben Tisch
+
+- Tisch-Bildschirm für Fernseher oder Beamer: Felder in echter Größe für Miniaturen, Ausschnitt und Drehung steuert die Spielleitung; jedes Gerät merkt sich, von welcher Kante es lesbar ist.
+- Echte Würfel: Wer selbst würfelt, trägt die Augen ein, der Server rechnet den Rest.
+- Vertretung: Fehlt jemand, spielt ein Mitspieler oder die Spielleitung den Charakter mit. Es endet von selbst mit dem Abend.
+- NSC im Gespräch: Sprechblase über der Figur oder groß mit Porträt, dazu ein Schnellwechsel zwischen den NSC der Szene.
+
+### Regeln
+
+- Monster aus Text: Werteblock aus dem eigenen Buch einfügen, daraus wird ein ausgefüllter Eintrag (D&D 5e, Shadowdark).
+- Massen-Heilung und Leben bewahren verteilen ihre Punkte frei auf die Verbündeten.
+- D&D 5e: Tollkühner Angriff, Brutaler kritischer Treffer, Verbessertes Göttliches Niederstrecken, Geheiligte Waffe und Natürliche Erholung wirken von selbst mit.
+- Proben auf eigene Fertigkeitszeilen; Schriftrollen verlangen eine Probe, wo die Regeln es wollen.
+
+### Karte
+
+- Mehrere Figuren, Objekte und Lichter gemeinsam ziehen, kopieren, sperren und löschen; Kontextmenü auch für Objekte, Lichter und Türen.
+- Sprechblasen bleiben unter der Zugleiste lesbar.
+
 ## 1.2.0 (2026-12-23)
 
 Ein zweiter Probeabend: Heilung mit Ziel, Kampf am Handy und freie Sicht für die Spielleitung.

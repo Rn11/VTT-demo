@@ -379,7 +379,7 @@ export const de = {
   logPartyTo: '{name} erhält {n} Münzen aus der Gruppenkasse (jetzt {total}).',
   standInToday: 'Heute',
   standInHint:
-    'Fehlt jemand, spielt ein Mitspieler oder die SL seine Charaktere mit. Der Platz bleibt beim Besitzer, Geflüstertes und Handouts auch.',
+    'Fehlt jemand, spielt ein Mitspieler oder die SL seine Charaktere mit. Der Platz bleibt beim Besitzer, Geflüstertes und Handouts auch. Endet von selbst mit dem Abend.',
   standInPresent: 'Ist da',
   standInOut: 'Heute nicht dabei',
   standInGm: 'SL spielt mit',
@@ -398,6 +398,7 @@ export const de = {
   logStandInGm: 'Die Spielleitung spielt heute für {name} mit.',
   logStandInBy: '{by} spielt heute für {name} mit.',
   logStandInBack: '{name} ist wieder da.',
+  logStandInOver: 'Neuer Abend: {name} gilt wieder als da.',
   logPartySplit: 'Gruppenkasse verteilt: {n} Münzen an {names}.',
   logPartyGive: '{name} nimmt {qty}× {item} aus dem Gruppeninventar.',
 
@@ -2327,6 +2328,13 @@ export const de = {
     'Miss den hellen Balken mit einem Lineal am Bildschirm und trage die Länge ein. Einmal genügt.',
   tableBarCm: 'Länge des Balkens (cm)',
   tableFieldCm: 'Ein Feld (cm)',
+  tableFacing: 'Lesbar von',
+  tableFacingHint:
+    'Figuren, Sprechblasen, Zugleiste, Uhren und gezeigte Bilder stehen für diese Bildschirmkante richtig herum.',
+  tableFacing0: 'unterer Kante',
+  tableFacing90: 'linker Kante',
+  tableFacing180: 'oberer Kante',
+  tableFacing270: 'rechter Kante',
   tableToolHint: 'Rahmen ziehen oder daneben klicken: Das zeigt der Tisch-Bildschirm.',
   tableToolMissing:
     'Auf dieser Szene ist kein Tisch-Bildschirm an. Am Zuschauer-Gerät oben „Tisch-Bildschirm“ einschalten; der Rahmen ist so lange geschätzt.',

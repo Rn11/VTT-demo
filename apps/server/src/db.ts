@@ -442,6 +442,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'players', 'spectator', 'spectator INTEGER NOT NULL DEFAULT 0');
   // Heute nicht dabei / vertreten (standIn.ts).
   ensureColumn(db, 'players', 'absence', 'absence TEXT');
+  // Seit wann das gilt: Es endet nach dem Abend, der danach gespielt wurde.
+  ensureColumn(db, 'players', 'absence_at', 'absence_at INTEGER');
   // Ausnahmen je Spieler (rights.ts); leer = wie Gruppe.
   ensureColumn(db, 'players', 'rights', "rights TEXT NOT NULL DEFAULT '{}'");
   // Gruppe aufteilen: eigene Szene je Spieler (NULL = folgt der aktiven Szene).

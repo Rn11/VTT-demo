@@ -28,16 +28,17 @@ export interface Size {
 
 /**
  * Lage der Blase: über der Figur, am oberen Rand darunter, seitlich ins Bild gerückt. Figuren
- * außerhalb des Bilds nehmen ihre Blase mit.
+ * außerhalb des Bilds nehmen ihre Blase mit. `top`: Unterkante der Zugleiste.
  */
 export function placeBubble(
   at: SpeechAnchor,
   box: Size,
   screen: Size,
+  top = 0,
 ): { x: number; y: number; below: boolean } {
   const reach = at.r + GAP_PX + TAIL_PX;
   const inside = at.x >= 0 && at.x <= screen.width && at.y >= 0 && at.y <= screen.height;
-  const below = inside && at.y - reach - box.height < EDGE_PX;
+  const below = inside && at.y - reach - box.height < top + EDGE_PX;
   const y = below ? at.y + reach : at.y - reach - box.height;
   const left = at.x - box.width / 2;
   const most = screen.width - EDGE_PX - box.width;
@@ -80,7 +81,10 @@ export class SpeechLayer {
     screen: Size,
     anchorOf: (tokenId: string) => SpeechAnchor | null,
     reduced: boolean,
+    barBottom: () => number = () => 0,
   ): boolean {
+    if (!this.views.size) return false;
+    const top = barBottom();
     let busy = false;
     for (const [id, v] of this.views) {
       const left = v.bubble.until - Date.now();
@@ -92,7 +96,7 @@ export class SpeechLayer {
       const at = anchorOf(id);
       v.root.visible = at !== null;
       if (!at) continue;
-      const { x, y, below } = placeBubble(at, v.size, screen);
+      const { x, y, below } = placeBubble(at, v.size, screen, top);
       v.root.position.set(x, y);
       const tailX = Math.max(TAIL_PX * 2, Math.min(v.size.width - TAIL_PX * 2, at.x - x));
       v.tail.position.set(tailX, below ? 1 : v.size.height - 1);

@@ -1,9 +1,17 @@
 import { useState } from 'react';
+import { TABLE_TURNS, type TableTurn } from '@vtt/shared';
 import { FIELD_CM_MAX, FIELD_CM_MIN, measuredPxPerCm, useTableDevice } from '../lib/tableScreen';
-import { t } from '../i18n';
+import { t, type TextKey } from '../i18n';
 import { FullscreenSwitch } from './AppSettings';
 import { NumField } from './NumField';
 import { Modal } from './ui';
+
+const FACING_LABELS: Record<TableTurn, TextKey> = {
+  0: 'tableFacing0',
+  90: 'tableFacing90',
+  180: 'tableFacing180',
+  270: 'tableFacing270',
+};
 
 /** Je länger der Balken, desto genauer die Messung; der Rest ist Rand des Dialogs. */
 const BAR_MAX_PX = 700;
@@ -72,6 +80,23 @@ export function TableScreenDialog({ onClose }: { onClose: () => void }) {
           {t('tableReal')}
         </label>
         {real && <RulerCheck />}
+        <label>
+          {t('tableFacing')}
+          <select
+            value={device.facing}
+            onChange={(e) => {
+              const facing = TABLE_TURNS.find((turn) => turn === Number(e.target.value));
+              if (facing !== undefined) set({ facing });
+            }}
+          >
+            {TABLE_TURNS.map((turn) => (
+              <option key={turn} value={turn}>
+                {t(FACING_LABELS[turn])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="muted small">{t('tableFacingHint')}</p>
         <FullscreenSwitch />
         <div className="row end">
           <button

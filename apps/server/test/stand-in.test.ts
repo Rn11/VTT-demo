@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Character, Player, ServerMessage, Token } from '@vtt/shared';
+import { serverCtx } from '../src/actions';
+import { endAbsences } from '../src/standIn';
 import { moveToFloor } from '../src/floors';
 import { getOne, toScene, toToken } from '../src/repo';
 import {
@@ -397,5 +399,63 @@ describe('Heute nicht dabei', () => {
     s.g.send({ type: 'party.rest', kind: 'long' });
     await s.g.settle(0);
     expect(hp()).toBe(20);
+  });
+});
+
+describe('Vertretung endet mit dem Abend', () => {
+  const HOUR = 60 * 60_000;
+  const sweep = (now: number) =>
+    endAbsences(srv.db, srv.rooms, now, (id) => serverCtx(srv.db, srv.rooms, id));
+
+  const absenceOf = (id: string) =>
+    (
+      srv.db.prepare('SELECT absence FROM players WHERE id = ?').get(id) as {
+        absence: string | null;
+      }
+    ).absence;
+  const isRoll = (m: ServerMessage) => m.type === 'message' && !!m.item.roll;
+  const roll = (c: Client) => c.act({ type: 'dice.roll', expression: 'd20' }, isRoll);
+
+  it('ist nach der Pause vorbei, und nur die SL liest es', async () => {
+    const s = await setup();
+    const alex = await standIn(s);
+    for (let i = 0; i < 3; i++) await roll(alex);
+    const now = Date.now();
+    sweep(now + 5 * HOUR);
+    expect(absenceOf(s.pid('Ben'))).toBe(s.pid('Alex'));
+
+    const back = s.g.next((m) => up('player')(m) && !itemOf<Player>(m).absence);
+    sweep(now + 7 * HOUR);
+    await back;
+    expect(absenceOf(s.pid('Ben'))).toBeNull();
+    const note = srv.db.prepare('SELECT text, hidden FROM messages ORDER BY rowid DESC').get();
+    expect(note).toMatchObject({ text: 'Neuer Abend: Ben gilt wieder als da.', hidden: 1 });
+    // Der Vertreter kommt am nächsten Abend und führt den Bogen nicht mehr.
+    const again = await s.connect(s.agents['Alex']!);
+    expect(again.state.characters.find((c) => c.id === s.hero)?.ownerPlayerId).not.toBe(
+      s.pid('Alex'),
+    );
+  });
+
+  it('vorab Eingestelltes wartet: frühere Würfe und ein einzelner danach zählen nicht', async () => {
+    const s = await setup();
+    const alex = await s.connect(s.agents['Alex']!);
+    for (let i = 0; i < 3; i++) await roll(alex);
+    await new Promise((r) => setTimeout(r, 5));
+    await s.absence(s.pid('Ben'), 'out');
+    await roll(alex);
+    sweep(Date.now() + 48 * HOUR);
+    expect(absenceOf(s.pid('Ben'))).toBe('out');
+  });
+
+  it('fällt der Vertreter nach dem Abend weg, endet auch die Abwesenheit', async () => {
+    const s = await setup();
+    const alex = await standIn(s);
+    for (let i = 0; i < 3; i++) await roll(alex);
+    await s.absence(s.pid('Alex'), 'out');
+    expect(absenceOf(s.pid('Ben'))).toBe('out');
+    sweep(Date.now() + 7 * HOUR);
+    expect(absenceOf(s.pid('Ben'))).toBeNull();
+    expect(absenceOf(s.pid('Alex'))).toBe('out');
   });
 });

@@ -12,6 +12,71 @@ export interface Release {
 /** Änderungsliste, neueste Ausgabe zuerst. Die deutsche Fassung steht auch in `CHANGELOG.md` (Test). */
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.3.0',
+    date: '2026-12-24',
+    intro: [
+      'Am echten Tisch: Tisch-Bildschirm, eigene Würfel und Vertretung; dazu Monster aus eigenem Text und NSC im Gespräch.',
+      'For the real table: a table screen, your own dice and stand-ins, plus monsters from your own text and NPCs in conversation.',
+    ],
+    sections: [
+      {
+        title: ['Am selben Tisch', 'At the same table'],
+        items: [
+          [
+            'Tisch-Bildschirm für Fernseher oder Beamer: Felder in echter Größe für Miniaturen, Ausschnitt und Drehung steuert die Spielleitung; jedes Gerät merkt sich, von welcher Kante es lesbar ist.',
+            'Table screen for a TV or projector: squares in real size for miniatures, the game master controls view and rotation; each device remembers which edge it is readable from.',
+          ],
+          [
+            'Echte Würfel: Wer selbst würfelt, trägt die Augen ein, der Server rechnet den Rest.',
+            'Real dice: roll them yourself and enter the numbers, the server does the rest.',
+          ],
+          [
+            'Vertretung: Fehlt jemand, spielt ein Mitspieler oder die Spielleitung den Charakter mit. Es endet von selbst mit dem Abend.',
+            'Stand-in: if someone is missing, another player or the game master plays the character. It ends on its own with the session.',
+          ],
+          [
+            'NSC im Gespräch: Sprechblase über der Figur oder groß mit Porträt, dazu ein Schnellwechsel zwischen den NSC der Szene.',
+            'NPCs in conversation: a speech bubble above the token or large with a portrait, plus a quick switch between the NPCs of the scene.',
+          ],
+        ],
+      },
+      {
+        title: ['Regeln', 'Rules'],
+        items: [
+          [
+            'Monster aus Text: Werteblock aus dem eigenen Buch einfügen, daraus wird ein ausgefüllter Eintrag (D&D 5e, Shadowdark).',
+            'Monsters from text: paste a stat block from your own book and get a filled-in entry (D&D 5e, Shadowdark).',
+          ],
+          [
+            'Massen-Heilung und Leben bewahren verteilen ihre Punkte frei auf die Verbündeten.',
+            'Mass Heal and Preserve Life distribute their points freely among allies.',
+          ],
+          [
+            'D&D 5e: Tollkühner Angriff, Brutaler kritischer Treffer, Verbessertes Göttliches Niederstrecken, Geheiligte Waffe und Natürliche Erholung wirken von selbst mit.',
+            'D&D 5e: Reckless Attack, Brutal Critical, Improved Divine Smite, Sacred Weapon and Natural Recovery now take effect in play.',
+          ],
+          [
+            'Proben auf eigene Fertigkeitszeilen; Schriftrollen verlangen eine Probe, wo die Regeln es wollen.',
+            'Checks on your own skill lines; scrolls require a check where the rules call for it.',
+          ],
+        ],
+      },
+      {
+        title: ['Karte', 'Map'],
+        items: [
+          [
+            'Mehrere Figuren, Objekte und Lichter gemeinsam ziehen, kopieren, sperren und löschen; Kontextmenü auch für Objekte, Lichter und Türen.',
+            'Move, copy, lock and delete several tokens, objects and lights together; context menu for objects, lights and doors too.',
+          ],
+          [
+            'Sprechblasen bleiben unter der Zugleiste lesbar.',
+            'Speech bubbles stay readable below the turn order.',
+          ],
+        ],
+      },
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-23',
     intro: [

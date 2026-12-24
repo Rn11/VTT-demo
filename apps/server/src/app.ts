@@ -135,7 +135,7 @@ import {
   enforce,
   registerSecurityHeaders,
 } from './security';
-import { owns, standsForField } from './standIn';
+import { endAbsences, owns, standsForField } from './standIn';
 
 class HttpError extends CodedError {
   constructor(
@@ -178,6 +178,7 @@ export const maskSecrets = (url: string): string =>
 const elapsed = (start: number) => Math.round((performance.now() - start) * 10) / 10;
 
 const RETURN_SWEEP_MS = 30_000;
+const ABSENCE_SWEEP_MS = 60_000;
 
 const COOKIE_OPTS = {
   httpOnly: true,
@@ -220,6 +221,18 @@ export async function buildApp(config: Config) {
     }
   }, TORCH_SWEEP_MS);
   torchSweep.unref();
+
+  // „Heute nicht dabei“ und Vertretung enden mit dem Abend, auch wenn der Server dazwischen aus war.
+  const sweepAbsences = () => {
+    try {
+      endAbsences(db, rooms, Date.now(), (id) => serverCtx(db, rooms, id));
+    } catch (err) {
+      app.log.error({ err }, 'Vertretungen beenden fehlgeschlagen');
+    }
+  };
+  sweepAbsences();
+  const absenceSweep = setInterval(sweepAbsences, ABSENCE_SWEEP_MS);
+  absenceSweep.unref();
 
   // Abgelaufene Anfragen „Zurück an den Tisch“ auch bei der SL ausblenden.
   const returnSweep = setInterval(() => {
@@ -1425,6 +1438,7 @@ export async function buildApp(config: Config) {
     clearInterval(sessionSweep);
     clearInterval(torchSweep);
     clearInterval(returnSweep);
+    clearInterval(absenceSweep);
     stopBackups();
     db.close();
   });

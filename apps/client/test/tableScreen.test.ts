@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   cellsToShow,
+  facingOf,
   isTableScreen,
   measuredPxPerCm,
   parseTableDevice,
@@ -76,7 +77,7 @@ describe('echte Größe', () => {
   });
 
   it('liest kaputte Einstellungen als Vorgabe; ohne Abgleich keine echte Größe', () => {
-    const fallback = { on: false, real: false, fieldCm: 2.5, pxPerCm: null };
+    const fallback = { on: false, real: false, fieldCm: 2.5, facing: 0, pxPerCm: null };
     expect(parseTableDevice(null)).toEqual(fallback);
     expect(parseTableDevice('{kaputt')).toEqual(fallback);
     expect(parseTableDevice('null')).toEqual(fallback);
@@ -107,5 +108,20 @@ describe('Steuerung', () => {
     expect(isTableScreen(me, device)).toBe(true);
     expect(isTableScreen({ ...me, preview: 'x' }, device)).toBe(false);
     expect(isTableScreen({ role: 'player', playerId: 'a', name: 'A' }, device)).toBe(false);
+  });
+});
+
+describe('Leserichtung', () => {
+  const tv = { role: 'player', spectator: true } as Parameters<typeof facingOf>[0];
+  const device = parseTableDevice('{"on":true,"facing":180}');
+
+  it('gilt nur auf dem eingeschalteten Tisch-Bildschirm', () => {
+    expect(facingOf(tv, device)).toBe(180);
+    expect(facingOf(tv, { ...device, on: false })).toBe(0);
+    expect(facingOf({ ...tv!, spectator: false }, device)).toBe(0);
+  });
+
+  it.each(['{"facing":45}', '{"facing":"90"}', '{}'])('unbrauchbar gespeichert: %s', (raw) => {
+    expect(parseTableDevice(raw).facing).toBe(0);
   });
 });

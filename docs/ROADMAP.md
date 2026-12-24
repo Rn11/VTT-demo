@@ -917,7 +917,8 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      die SL steuert Ausschnitt und Drehung von ihrem Platz aus. Auf Wunsch ohne Spielerfiguren, wenn Miniaturen darauf stehen.
      (Foundry Monk's Common Display, Lock View) `KA` `SP`
      Zuschauer schalten ihn oben am Gerät ein, die SL zieht den Rahmen mit dem Werkzeug „Tisch-Bildschirm“ (erscheint mit dem ersten Zuschauer).
-     Offen: Fortschrittsuhren und Zugleiste drehen sich nicht mit; Ausschnitt kommt nicht mit in den Export.
+     Seit #215 „Lesbar von“ je Gerät: Figuren, Blasen, Zugleiste, Uhren und gezeigte Bilder stehen für die gewählte Kante richtig herum.
+     Offen: Ausschnitt kommt nicht mit in den Export.
 208. ✓ **[+] Monster aus Text einfügen:** Werteblock aus dem eigenen Buch oder PDF ins Textfeld kopieren, daraus wird ein ausgefüllter eigener
      Eintrag: RK, TP, Bewegung, Attribute, Rettungen, Sinne, Abwehr, Angriffe mit Zusatzwirkung, Aufladung, Mehrfachangriff,
      legendäre Aktionen. D&D 5e deutsch und englisch, dazu die Kurzform von Shadowdark. Der vorhandene Editor zeigt das Ergebnis vor dem
@@ -932,13 +933,13 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      Dazu „heute nicht dabei“: Proben an alle, Gruppeninitiative und Rast übergehen den Charakter, die Belohnung fragt nach. Geflüstertes
      und Handouts des Besitzers bleiben ihm. Mit `security-reviewer`. (eigener Vorschlag) `SP` `SI`
      Gilt je Spieler (alle seine Charaktere und Figuren), Auswahl „Heute“ auf seiner Karte. Kasse aufteilen und Steigerungsphase zählen ihn weiter mit.
-     Der Vertreter folgt aufs nächste Stockwerk, sobald alle von ihm geführten Figuren dort sind. Offen: endet nicht von selbst mit dem Abend.
+     Der Vertreter folgt aufs nächste Stockwerk, sobald alle von ihm geführten Figuren dort sind. Endet seit #215 von selbst mit dem Abend.
 210. ✓ **[+] NSC im Gespräch:** Spricht eine Figur, erscheint der Text kurz als Sprechblase über ihr; auf Knopfdruck zeigt die SL ihn stattdessen groß
      mit Porträt und Namen unten im Bild. Schnellwechsel zwischen den NSC der Szene. Der Knopf „NSC“ in den Tabellen legt auf Wunsch gleich
      Bogen und Figur an. Verborgene Figuren, Decknamen, Sprachen und Teilgruppen gelten wie im Protokoll; je Gerät abschaltbar.
      (Owlbear Theatre!, offen aus #152) `PR` `TA` `KA`
      Umgesetzt: NSC-Leiste mit „Groß zeigen“ über dem Chatfeld, Blasen auch für Spielercharaktere, Schalter unter „Dieses Gerät“.
-     Offen: Das Gesprächsbild dreht sich auf dem Tisch-Bildschirm nicht mit.
+     Auf dem Tisch-Bildschirm folgt das Gesprächsbild seit #215 der Leserichtung.
 211. ✓ **[+] Massen-Heilung:** 700 TP frei auf beliebig viele Figuren verteilen: Punkte je Figur mit Restanzeige, „gleichmäßig“ und „bis voll“,
      ein Schritt im Protokoll, der sich zurücknehmen lässt. Dieselbe Verteilung für „Göttliche Macht: Leben bewahren“ (5 × Klerikerstufe,
      höchstens bis zur Hälfte der TP, 9 m); Untote und Konstrukte sind ausgenommen. (offen aus #195, #202) `AN` `PR`
@@ -962,8 +963,10 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      Umgesetzt: Führt eine Figur, rastet sie ein, sonst das gegriffene Objekt. Lichter gehen im Menü an und aus, Verstecken und Sperren lassen
      sie unberührt. Türen reagieren auf den Finger erst beim Loslassen, damit langes Drücken das Menü öffnet.
      Offen: Türen, Wände, Regionen und Kartennotizen in der Auswahl; gemeinsames Drehen und Skalieren.
-215. **[+] Version 1.3:** Probeabend im selben Raum: Tisch-Bildschirm, echte Würfel, ein fehlender Spieler, eingefügtes Monster; dazu
+215. ✓ **[+] Version 1.3:** Probeabend im selben Raum: Tisch-Bildschirm, echte Würfel, ein fehlender Spieler, eingefügtes Monster; dazu
      kurzer Durchgang der übrigen Systeme. Funde beheben, Änderungsliste, Wiki, Vorschau neu veröffentlichen. Als Letztes. `OB`
+     Umgesetzt: Kampfabend am echten Server mit SL am Laptop, drei Handys und gedrehtem Tisch-Bildschirm; der Vertreter würfelt mit echten
+     Würfeln, rast, schlägt tollkühn zu und verteilt „Leben bewahren“. Fünf Funde behoben (`docs/QA.md`, 105–109).
 
 ### Parallel bauen (Phase 12)
 

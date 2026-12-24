@@ -58,6 +58,8 @@ describe('Sprechblasen', () => {
     expect(corner.below).toBe(true);
     expect(corner.x).toBeGreaterThanOrEqual(0);
     expect(placeBubble({ x: -500, y: 300, r: 20 }, box, screen).x).toBeLessThan(-500);
+    // Reicht die Zugleiste bis dorthin, steht sie ebenfalls darunter.
+    expect(placeBubble({ x: 400, y: 300, r: 20 }, box, screen, 290).below).toBe(true);
   });
 });
 
