@@ -99,6 +99,15 @@ async function setup() {
 }
 
 describe('Gestalt annehmen', () => {
+  it('Spieler bekommen nur Tiere des Regelstands', async () => {
+    const { a, g, sheet, take, run } = await setup();
+    await run(g, { type: 'edition.set', edition: '2024' });
+    await take(a, 'srd-m-wolf');
+    expect(sheet().form).toBeUndefined();
+    await take(a, 'srd24-m-wolf');
+    expect(sheet().form?.name).toBe('Wolf');
+  });
+
   it('Tiergestalt: Werte, Bild und Größe wechseln, Nutzung verbraucht, zurück wie vorher', async () => {
     const { a, ada, sheet, token, take, run } = await setup();
     const before = { sheet: sheet(), token: token() };

@@ -10,6 +10,7 @@ import {
   type CompendiumEntry,
   type FormMode,
 } from '@vtt/shared';
+import { editionOf } from '../lib/edition';
 import { useGame } from '../lib/store';
 import { send } from '../lib/socket';
 import { entryName, filterEntries } from '../lib/compendium';
@@ -57,6 +58,7 @@ function ActiveForm({ c, editable }: { c: Character; editable: boolean }) {
 export function SheetForm({ c, editable }: { c: Character; editable: boolean }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const custom = useGame((s) => s.compendium);
+  const edition = useGame(editionOf);
   const own = formModes(c);
   const modes: readonly FormMode[] = isGm ? FORM_MODES : own;
   const [picked, setMode] = useState<FormMode | null>(null);
@@ -66,9 +68,9 @@ export function SheetForm({ c, editable }: { c: Character; editable: boolean }) 
   if (c.form) return <ActiveForm c={c} editable={editable} />;
   const mode = picked && modes.includes(picked) ? picked : (own[0] ?? modes.at(-1));
   if (!editable || !mode || c.templateId !== FORM_TEMPLATE) return null;
-  const options = filterEntries(isGm ? Object.values(custom) : NO_ENTRIES, 'monster', '').filter(
-    (e) => e.monster && (isGm || mayTakeForm(c, e, mode)),
-  );
+  const options = filterEntries(isGm ? Object.values(custom) : NO_ENTRIES, 'monster', '', {
+    edition,
+  }).filter((e) => e.monster && (isGm || mayTakeForm(c, e, mode)));
   const chosen = options.find((e) => e.id === form) ?? options[0];
   // Wirker der Verwandlung: Spieler immer selbst, die SL wählt (leer = ohne Dauer).
   const casters = Object.values(sheets).filter((x) => x.templateId === FORM_TEMPLATE);

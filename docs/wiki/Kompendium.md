@@ -6,7 +6,7 @@ plus eigene Inhalte für **Call of Cthulhu**, **Delta Green** und **Shadowdark**
 3–5 Rituale/Zauber; Shadowdark dazu 23 eigene Zauber der Stufen 2–5)
 und **Mörk Borg** (12 Gegner mit Moral und Rüstungsstufe, Waffen, Rüstungen, Ausrüstung, 12 Kräfte). Dazu kommen eigene Einträge der Spielleitung.
 
-**Regelstand 2024:** Dazu kommen 124 geänderte und 22 neue Zauber sowie 88 geänderte und 19 neue Gegenstände aus dem SRD 5.2.1. Was dort gleich geblieben ist, gilt in beiden Ständen und steht nur einmal da. Monster gibt es bisher nur in der Fassung des SRD 5.1.
+**Regelstand 2024:** Dazu kommen 124 geänderte und 22 neue Zauber sowie 88 geänderte und 19 neue Gegenstände aus dem SRD 5.2.1. Was dort gleich geblieben ist, gilt in beiden Ständen und steht nur einmal da. Monster stehen je Stand vollständig da: 330 aus dem SRD 5.2.1 mit eigenem Initiativebonus, Zusatzwirkungen und Zaubern. Umbenannte finden sich auch unter dem alten Namen.
 
 Bei **englischer Oberfläche** erscheinen alle eingebauten Einträge auf Englisch (Texte, Werteblock, Bogen beim Setzen;
 Entfernungen dann in Fuß). Eigene Einträge bleiben, wie die SL sie schrieb.
@@ -17,7 +17,7 @@ Entfernungen dann in Fuß). Eigene Einträge bleiben, wie die SL sie schrieb.
 - **System** wählen: Alle Systeme, D&D 5e, Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg. Eigene Einträge bleiben
   immer sichtbar. Einträge des **Systems des Abenteuers** stehen oben (D&D-Goblin vor Shadowdark-Goblin):
   das ist die häufigste Bogenvorlage der Spielercharaktere (ohne solche die der übrigen Bögen).
-- **Regelstand** (D&D 5e, Gegenstände und Zauber): zeigt, was im [Regelstand des Abenteuers](Spielleitung.md#regelstand-2014-oder-2024) gilt. Der andere Stand oder **Beide Regelstände** bleiben wählbar, die Marke `2014` bzw. `2024` nennt dann die Fassung.
+- **Regelstand** (D&D 5e): zeigt, was im [Regelstand des Abenteuers](Spielleitung.md#regelstand-2014-oder-2024) gilt. Der andere Stand oder **Beide Regelstände** bleiben wählbar, die Marke `2014` bzw. `2024` nennt dann die Fassung.
   Suche (Strg+K), Verweise `[[Name]]`, Beutetabellen, Schriftrollen, Stäbe, Läden, Erstellung und Aufstieg nehmen von selbst die Fassung des Abenteuers. Was schon im Bogen steht, bleibt, wie es ist.
 - Suchfeld: Name (deutsch oder englisch), Typ oder Herausforderungsgrad, z. B. `untoter`, `owl`, `hg 1/4`.
   Groß-/Kleinschreibung und Umlaute egal (`eulenbar` findet „Eulenbär“).

@@ -24,6 +24,7 @@ const base: DungeonOptions = {
   extent: 'medium',
   rooms: 8,
   system: 'dnd5e',
+  edition: '2014',
   level: 3,
   size: 4,
   secrets: true,
@@ -120,15 +121,20 @@ describe('Zufallsverlies', () => {
   });
 
   it('Begegnungen passen zur Stufe: Endgegner schwer, sonst leicht bis mittel', () => {
-    for (const system of ['dnd5e', 'shadowdark'] as const)
+    for (const [system, edition] of [
+      ['dnd5e', '2014'],
+      ['dnd5e', '2024'],
+      ['shadowdark', '2014'],
+    ] as const)
       for (const level of [1, 5, 11])
         for (const seed of SEEDS.slice(0, 8)) {
-          const party = { system, level, size: 4 };
+          const party = { system, edition, level, size: 4 };
           const found = dungeon({ seed, ...party }).spots.filter((s) => s.kind === 'encounter');
           expect(found.length).toBeGreaterThan(0);
           for (const s of found) {
             const entry = BUILTIN_ENTRIES.find((e) => e.id === s.groups[0]!.entryId)!;
             expect(entry.system).toBe(system);
+            expect(entry.edition ?? edition).toBe(edition);
             if (system !== 'dnd5e') continue;
             const d = rateMonsters(entry, s.groups[0]!.count, party);
             expect(s.boss ? ['hard'] : ['easy', 'medium']).toContain(d);

@@ -1,5 +1,4 @@
 import {
-  COMPANION_FORMS,
   EMPTY_COMBAT,
   MAX_COMBATANTS,
   MAX_COMPANIONS,
@@ -8,6 +7,7 @@ import {
   formationOffsets,
   rollDice,
   canSummon,
+  companionForms,
   summonCount,
   summonDef,
   summonEndsWithCombat,
@@ -84,7 +84,7 @@ function casterToken(ctx: SummonCtx, as: string): Token {
 
 /** Gestalt prüfen: Spieler nur die Liste des Zaubers, SL jedes Monster. */
 function checkForm(ctx: SummonCtx, key: SummonKey, entryId: string | undefined): string | null {
-  const forms = SUMMONS[key].forms;
+  const { forms } = summonDef(editionOf(ctx), key);
   if (forms.length === 0) return null;
   if (!entryId || (!isGm(ctx) && !forms.includes(entryId))) throw new ActionError('summonForm');
   return entryId;
@@ -351,7 +351,8 @@ function addCompanion(ctx: SummonCtx, msg: Extract<SummonMessage, { type: 'compa
   if (!parent || (!isGm(ctx) && !owns(ctx.viewer, parent.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   if (parent.companionOf) throw new ActionError('summonForm');
-  if (!isGm(ctx) && !COMPANION_FORMS.includes(msg.entryId)) throw new ActionError('summonForm');
+  if (!isGm(ctx) && !companionForms(editionOf(ctx)).includes(msg.entryId))
+    throw new ActionError('summonForm');
   const n = db
     .prepare('SELECT COUNT(*) AS n FROM characters WHERE adventure_id = ? AND companion_of = ?')
     .get(advId, parent.id) as { n: number };

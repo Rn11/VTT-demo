@@ -114,6 +114,11 @@ export interface EditionRules {
   layOnHands: 'action' | 'bonus';
   /** Eine kurze Rast bringt nur eine Nutzung zurück (Kampfrausch, Durchatmen, Göttliche Macht …). */
   shortRestOne: boolean;
+  /**
+   * Schwierigkeit einer Begegnung: angepasste EP (Aufschlag für mehrere Monster) gegen Schwellen
+   * oder reine EP gegen das Budget der Gruppe.
+   */
+  encounter: 'thresholds' | 'budget';
   /** Geführte Erstellung: Attributsboni kommen vom Volk oder vom Hintergrund (samt Herkunftstalent). */
   creation: 'species' | 'background';
   /** Talente aus der Liste des SRD wählbar (feats-2024.ts). */
@@ -180,6 +185,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     createdSlotLevel: [1, 1, 1, 1, 1],
     layOnHands: 'action',
     shortRestOne: false,
+    encounter: 'thresholds',
     creation: 'species',
     featList: false,
     halfCasterUp: false,
@@ -253,6 +259,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     createdSlotLevel: [2, 3, 5, 7, 9],
     layOnHands: 'bonus',
     shortRestOne: true,
+    encounter: 'budget',
     creation: 'background',
     featList: true,
     halfCasterUp: true,

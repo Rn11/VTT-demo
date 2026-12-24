@@ -4,6 +4,7 @@ import {
   crXp,
   encounterMultiplier,
   formationOffsets,
+  partyBudget,
   partyThresholds,
   rateEncounter,
 } from '../src';
@@ -37,16 +38,42 @@ describe('Begegnungen: Schwierigkeit (D&D 5e)', () => {
 
   it('bewertet Beispiel aus dem Regelwerk: 4 SC Stufe 3 gegen 4 Goblins', () => {
     // 4 × 50 EP = 200, ×2 = 400 → über leicht (300), unter mittel (600)
-    const r = rateEncounter(['1/4', '1/4', '1/4', '1/4'], [3, 3, 3, 3]);
+    const r = rateEncounter('2014', ['1/4', '1/4', '1/4', '1/4'], [3, 3, 3, 3]);
     expect(r).toMatchObject({ xp: 200, adjusted: 400, multiplier: 2, difficulty: 'easy' });
-    expect(rateEncounter(['5'], [3, 3, 3, 3])?.difficulty).toBe('deadly');
-    expect(rateEncounter(['1/8'], [5, 5, 5, 5])?.difficulty).toBe('trivial');
+    expect(rateEncounter('2014', ['5'], [3, 3, 3, 3])?.difficulty).toBe('deadly');
+    expect(rateEncounter('2014', ['1/8'], [5, 5, 5, 5])?.difficulty).toBe('trivial');
   });
 
   it('ohne Gruppe oder mit unbekanntem Grad keine Bewertung', () => {
-    expect(rateEncounter(['1'], [])).toBeNull();
-    expect(rateEncounter([], [1])).toBeNull();
-    expect(rateEncounter(['1', 'x'], [1])).toBeNull();
+    expect(rateEncounter('2014', ['1'], [])).toBeNull();
+    expect(rateEncounter('2014', [], [1])).toBeNull();
+    expect(rateEncounter('2014', ['1', 'x'], [1])).toBeNull();
+  });
+});
+
+describe('Begegnungen: EP-Budget 2024 (SRD 5.2.1)', () => {
+  it('summiert das Budget der Gruppe', () => {
+    // Beispiel im SRD: vier Charaktere der 1. Stufe, niedrige Schwierigkeit = 200 EP
+    expect(partyBudget([1, 1, 1, 1])).toEqual([200, 300, 400]);
+    expect(partyBudget([0, 25])).toEqual([50 + 6400, 75 + 13200, 100 + 22000]);
+  });
+
+  it('rechnet ohne Aufschlag für mehrere Monster', () => {
+    const r = rateEncounter('2024', ['1/4', '1/4', '1/4', '1/4'], [3, 3, 3, 3]);
+    expect(r).toEqual({
+      ...{ xp: 200, adjusted: 200, multiplier: 1 },
+      ...{ thresholds: [600, 900, 1600], difficulty: 'trivial' },
+    });
+  });
+
+  it('wählt das kleinste Budget, in das die Begegnung passt', () => {
+    const party = [1, 1, 1, 1];
+    const rate = (...crs: string[]) => rateEncounter('2024', crs, party)?.difficulty;
+    expect(rate('1/8')).toBe('trivial');
+    expect(rate('1')).toBe('easy');
+    expect(rate('1', '1/4')).toBe('medium');
+    expect(rate('1', '1')).toBe('hard');
+    expect(rate('2')).toBe('deadly');
   });
 });
 

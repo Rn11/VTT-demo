@@ -1,5 +1,6 @@
 import {
   SENSES,
+  inEdition,
   FORM_TEMPLATE,
   POLYMORPH_SECONDS,
   endForm,
@@ -246,9 +247,9 @@ function formCaster(
 function take(ctx: FormCtx, c: Character, msg: Extract<FormMessage, { type: 'form.take' }>): void {
   const { db, advId } = ctx;
   const found = findEntry(db, advId, msg.entryId);
+  const allowed = found && inEdition(found, editionOf(ctx)) && mayTakeForm(c, found, msg.mode);
   // Gleiche Antwort für fremde und unerlaubte Monster: Spieler erfahren nichts über SL-Einträge.
-  if (ctx.viewer.role !== 'gm' && !(found && mayTakeForm(c, found, msg.mode)))
-    throw new ActionError('formNotAllowed');
+  if (ctx.viewer.role !== 'gm' && !allowed) throw new ActionError('formNotAllowed');
   if (!found) throw new ActionError('notFound', { what: 'compendium' });
   if (!found.monster) throw new ActionError('notAMonster');
   if (c.templateId !== FORM_TEMPLATE) throw new ActionError('formUnsupported');

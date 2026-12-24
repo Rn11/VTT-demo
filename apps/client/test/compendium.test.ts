@@ -14,6 +14,14 @@ describe('Kompendium-Liste nach Regelstand', () => {
     ]);
   });
 
+  it('Monster je Regelstand, umbenannte auch unter dem alten Namen', () => {
+    const monsters = (query: string, edition: '2014' | '2024') =>
+      filterEntries([], 'monster', query, { edition }).map((e) => e.id);
+    expect(monsters('Aboleth', '2014')).toEqual(['srd-m-aboleth']);
+    expect(monsters('Aboleth', '2024')).toEqual(['srd24-m-aboleth']);
+    expect(monsters('Käferschwarm', '2024')).toEqual(['srd24-m-swarm-of-insects']);
+  });
+
   it('Gemeinsames steht in beiden, Neues nur in 2024', () => {
     for (const edition of ['2014', '2024'] as const)
       expect(ids('Segnen', { edition })).toContain('srd-s-bless');

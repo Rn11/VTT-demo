@@ -7,12 +7,14 @@ import { SRD_ENTRIES, srdItem, srdSpell } from './srd';
 import { SRD_EN } from './srd-en';
 import { itemMeta, type SpellRow } from './srd-items';
 import { ITEM_KEYS_2024, ITEM_ROWS_2024, WEAPONS_2024 } from './srd-items-2024';
+import { MONSTER_ROWS_2024, monster2024 } from './srd-monsters-2024';
 import { SPELL_SCHOOLS, spellMetaEn } from './srd-spells';
 import { NEW_SPELLS, SPELLS_ONLY_2014, SPELL_PATCHES, type SrdSpellPatch } from './srd-spells-2024';
 
 /**
  * Einträge nur für den Regelstand 2024 (SRD 5.2.1, CC BY 4.0; Nennung siehe srd.ts): geänderte und
- * neue Zauber, Waffen und magische Gegenstände. Was hier fehlt, gilt aus dem SRD 5.1 weiter.
+ * neue Zauber, Waffen und magische Gegenstände, dazu alle Monster. Zauber und Gegenstände, die hier
+ * fehlen, gelten aus dem SRD 5.1 weiter; seine Monster gelten nur 2014.
  */
 
 type Built = readonly [entry: CompendiumEntry, en: EntryEn];
@@ -113,7 +115,20 @@ const STAVES: readonly Built[] = SRD_ENTRIES.flatMap((e): Built[] => {
   return [[{ ...e, id: `srd24-i-${key}`, edition: '2024', spells }, base(e.id).en]];
 });
 
-const ALL = [...ITEMS, ...STAVES, ...SPELLS];
+/** Früherer Name am selben Schlüssel („Schläger“ → „Zäher“), damit die Suche ihn noch findet. */
+function formerNames(e: CompendiumEntry): string[] {
+  const old = BASE.get(`srd-m-${srdKeyOf(e.id)}`);
+  const now = [e.name, e.nameEn].map((n) => n.toLowerCase());
+  return old ? [old.name, old.nameEn].filter((n) => !now.includes(n.toLowerCase())) : [];
+}
+
+const MONSTERS: readonly Built[] = MONSTER_ROWS_2024.map((r): Built => {
+  const [e, en] = monster2024(r);
+  const aliases = [...(r.aliases ?? []), ...formerNames(e)];
+  return [aliases.length ? { ...e, aliases } : e, en];
+});
+
+const ALL = [...ITEMS, ...STAVES, ...SPELLS, ...MONSTERS];
 
 const REPLACED: ReadonlySet<string> = new Set([
   ...[...SPELLS_ONLY_2014].map((k) => `srd-s-${k}`),
@@ -126,5 +141,5 @@ export const SRD_EN_2024: ReadonlyMap<string, EntryEn> = new Map(ALL.map(([e, en
 
 /** Einträge des SRD 5.1; was 2024 ersetzt oder gestrichen ist, trägt den Regelstand 2014. */
 export const SRD_ENTRIES_2014: readonly CompendiumEntry[] = SRD_ENTRIES.map((e) =>
-  REPLACED.has(e.id) ? { ...e, edition: '2014' } : e,
+  REPLACED.has(e.id) || e.monster ? { ...e, edition: '2014' } : e,
 );

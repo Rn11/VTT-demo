@@ -158,7 +158,10 @@ export function multiattackPlan(values: Values, attackLabels: readonly string[])
   const first = (m[1]!.split(/[.;]/)[0] ?? '').split(/\s+(?:oder|or)\s+/i)[0] ?? '';
   const plan: string[] = [];
   for (const part of first.split(/\s+(?:und|and)\s+|,\s*/i)) {
-    const label = attackLabels.find((l) => nameMatches(l, part));
+    // Voller Name zuerst: „Nekrotischer Bogen“ und „Nekrotisches Schwert“ haben denselben Stamm.
+    const label =
+      attackLabels.find((l) => part.toLowerCase().includes(abilityKey(l).toLowerCase())) ??
+      attackLabels.find((l) => nameMatches(l, part));
     if (!label) continue;
     const words = part.toLowerCase().match(/[a-zäöüß]+|\d+/g) ?? [];
     const n = words.reduce<number | null>(

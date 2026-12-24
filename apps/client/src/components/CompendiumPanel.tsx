@@ -128,11 +128,11 @@ export function CompendiumPanel() {
   // Kreaturenart und HG gibt es nur bei D&D-Werten.
   const filterable = kind === 'monster' && (system === 'all' || system === 'dnd5e');
   const activeFilter = filterable ? monsterFilter : NO_FILTER;
-  // Regelstand: folgt dem Abenteuer, bis jemand anders wählt. Monster gibt es bisher nur in einer Fassung.
+  // Regelstand: folgt dem Abenteuer, bis jemand anders wählt.
   const advEdition = useGame(editionOf);
   const [pickedEdition, setEdition] = useState<Edition | 'all' | null>(null);
   const edition = pickedEdition ?? advEdition;
-  const editionable = kind !== 'monster' && (system === 'all' || system === 'dnd5e');
+  const editionable = system === 'all' || system === 'dnd5e';
   // System des Abenteuers (aus den Bögen): dessen Einträge stehen oben, nichts wird ausgeblendet.
   const characters = useGame((s) => s.characters);
   const advSystem = useMemo(() => adventureSystem(Object.values(characters)), [characters]);

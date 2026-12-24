@@ -1059,7 +1059,7 @@ export const de = {
   edition2014Rest:
     'Eine lange Rast bringt nur die Hälfte der Trefferwürfel zurück; Hunger wirkt nach 3 + KO-Modifikator Tagen.',
   edition2024Compendium:
-    'Kompendium, Schriftrollen, Läden und neue Zauber nehmen die Fassung des SRD 5.2.1.',
+    'Kompendium samt Monstern, Schriftrollen, Läden und neue Zauber nehmen die Fassung des SRD 5.2.1.',
   edition2014Compendium:
     'Kompendium, Schriftrollen, Läden und neue Zauber nehmen die Fassung des SRD 5.1.',
   editionKeeps:
@@ -3641,6 +3641,8 @@ export const de = {
   encounterXp: '{xp} EP (angepasst {adjusted})',
   encounterThresholds:
     'Schwellen der Gruppe: leicht {easy}, mittel {medium}, schwer {hard}, tödlich {deadly}',
+  encounterXp2024: '{xp} EP',
+  encounterThresholds2024: 'EP-Budget der Gruppe: niedrig {easy}, moderat {medium}, hoch {hard}',
   encounterParty: 'Gruppe: {n} SC (Stufe {levels})',
   encounterPartyManual: 'Keine D&D-Charaktere. Gruppe:',
   encounterPartySize: 'Anzahl SC',
@@ -3650,6 +3652,10 @@ export const de = {
   difficulty_medium: 'Mittel',
   difficulty_hard: 'Schwer',
   difficulty_deadly: 'Tödlich',
+  difficulty_easy2024: 'Niedrig',
+  difficulty_medium2024: 'Moderat',
+  difficulty_hard2024: 'Hoch',
+  difficulty_deadly2024: 'Über dem Budget',
   chargenOpen: '✨ Geführt erstellen (D&D 5e)',
   chargenTitle: 'Charakter erstellen (D&D 5e)',
   chargenStepSpecies: 'Volk',

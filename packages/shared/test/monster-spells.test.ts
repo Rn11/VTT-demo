@@ -40,7 +40,9 @@ const cast = (text: string) =>
 
 describe('Zauber der SRD-Monster', () => {
   const casters = BUILTIN_ENTRIES.filter((e) =>
-    e.monster?.traits.some((t) => /zauberwirken/i.test(t.name)),
+    [...(e.monster?.traits ?? []), ...(e.monster?.actions ?? [])].some((t) =>
+      /^zauberwirken/i.test(t.name),
+    ),
   );
 
   const tables = EDITIONS.flatMap((x) => casters.map((e) => [e.name, x, e] as const));
@@ -53,7 +55,12 @@ describe('Zauber der SRD-Monster', () => {
       expect(en.unknown).toEqual([]);
       expect(en.values).toEqual(de.values);
       const facts = (list: SheetItem[]) => list.map((i) => [i.level, i.uses, i.atWill, i.save]);
-      expect(facts(en.items)).toEqual(facts(de.items));
+      // Seit 2024 stehen die Zauber je Sprache alphabetisch, die Reihenfolge weicht also ab.
+      const sorted = (list: SheetItem[]) =>
+        facts(list)
+          .map((f) => JSON.stringify(f))
+          .sort();
+      expect(sorted(en.items)).toEqual(sorted(de.items));
     },
   );
 
