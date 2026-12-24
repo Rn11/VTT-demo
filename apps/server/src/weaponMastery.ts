@@ -292,12 +292,13 @@ function cleave(ctx: CasterCtx, { c, msg, features, target }: Hit, secondId?: st
       ...(melee ? { range: { melee } } : {}),
     },
   };
-  ctx.tryAttack(roll);
   const combat = ctx.currentCombat();
   const self = combat.active
     ? speakerCombatant({ ...ctx, combat, isGm: ctx.viewer.role === 'gm' }, c.id)
     : undefined;
   if (self?.cleaved) throw new ActionError('cleaveUsed');
+  // Fragt auch nach echten Würfeln, bevor etwas gebucht ist.
+  ctx.tryAttack(roll);
   if (self) ctx.commitCombat(patched(combat, self.id, { cleaved: true }));
   ctx.attack(roll);
 }

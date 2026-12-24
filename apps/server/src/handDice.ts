@@ -44,6 +44,11 @@ export class Hand {
 
   constructor(private readonly msg: HandMessage) {}
 
+  /** Dieselbe Frage vorab stellen und prüfen, ohne die Augen zu verbrauchen. */
+  probe(): Hand {
+    return new Hand(this.msg);
+  }
+
   /** Eingetragene Augen; null = Server würfelt. Wirft `HandAsk`, wenn sie noch fehlen. */
   take(parts: readonly HandPart[], name?: string): HandThrow[] | null {
     if (!this.open || !handAsks(parts)) return null;
@@ -61,6 +66,20 @@ export class Hand {
     if (!read) throw new ActionError('handDice');
     return read;
   }
+}
+
+/**
+ * Zusatzschaden an einem Treffer. `known` = Würfel, die der Werfende kennt; was am Ziel hängt
+ * (Untote), wirft der Server dazu, sonst verriete die abbrechbare Frage dessen Art.
+ */
+export function throwExtra(
+  hand: Hand | undefined,
+  { known, expression, name }: { known: string; expression: string; name: string },
+  rng: Rng,
+): RollResult {
+  const own = hand?.take([{ part: 'roll', expression: known }], name) ?? null;
+  const roll = rollDice(expression, partRng(own, 0, rng));
+  return own ? byHand(roll) : roll;
 }
 
 /** Einen Ausdruck würfeln: mit den Augen vom Tisch, sonst der Server. */

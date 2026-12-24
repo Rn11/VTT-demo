@@ -2429,6 +2429,9 @@ export const en: Dict = {
   handSearch: 'Search',
   handAttempt: 'Attempt',
   handDisarm: 'Disarm',
+  handCleave: 'Cleave',
+  handSneak: 'Sneak Attack',
+  handSmite: 'Divine Smite',
   handServerAll: 'All {n} by the server',
   gmDice: 'Enter my own rolls',
   gmDiceHint:
