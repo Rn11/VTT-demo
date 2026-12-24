@@ -1,4 +1,11 @@
-import { normalizeEdition, type Edition } from '@vtt/shared';
+import {
+  normalizeEdition,
+  type Edition,
+  EFFECT_TEMPLATES_MAX,
+  normalizeEffects,
+  type EffectTemplate,
+  type TokenEffect,
+} from '@vtt/shared';
 import type {
   Adventure,
   Asset,
@@ -15,6 +22,8 @@ import type {
   HandoutVisibility,
   Message,
   Note,
+  LoreEntry,
+  LoreRemark,
   PlayerNote,
   Player,
   QuickRoll,
@@ -145,6 +154,7 @@ export interface AdventureRow {
   offers: ItemOffer[];
   shops: Shop[];
   plan: PlanStep[];
+  effectTemplates: EffectTemplate[];
   quests: Quest[];
   schedule: Session | null;
   sessionPoll: SessionPoll | null;
@@ -175,6 +185,10 @@ export function toAdventureRow(r: Row): AdventureRow {
     offers: normalizeOffers(parseJson<unknown>(r.item_offers, [])),
     shops: normalizeShops(parseJson<unknown>(r.shops, [])),
     plan: normalizePlan(parseJson<unknown>(r.plan, [])),
+    effectTemplates: normalizeEffects(
+      parseJson<unknown>(r.effect_templates, []),
+      EFFECT_TEMPLATES_MAX,
+    ),
     quests: normalizeQuests(parseJson<unknown>(r.quests, [])),
     schedule: upcomingSession(normalizeSession(parseJson<unknown>(r.schedule, null)), Date.now()),
     sessionPoll: normalizeSessionPoll(parseJson<unknown>(r.session_poll, null)),
@@ -287,6 +301,7 @@ export const toToken = (r: Row): Token => ({
   tremorsense: Number(r.tremorsense ?? 0),
   truesight: Number(r.truesight ?? 0),
   ...buffsField(r.buffs),
+  ...effectsField(r.effects),
   ...areasField(r.areas),
   ...summonField(r.summon),
   ...(r.carrier ? { carrier: str(r.carrier) } : {}),
@@ -340,6 +355,12 @@ function summonField(raw: unknown): { summon?: TokenSummon } {
 function buffsField(raw: unknown): { buffs?: TokenBuff[] } {
   const buffs = parseJson<TokenBuff[]>(raw, []);
   return Array.isArray(buffs) && buffs.length ? { buffs } : {};
+}
+
+/** Eigene Effekte nur mitschicken, wenn vorhanden. */
+function effectsField(raw: unknown): { effects?: TokenEffect[] } {
+  const effects = normalizeEffects(parseJson<unknown>(raw, []));
+  return effects.length ? { effects } : {};
 }
 
 export const toHandout = (r: Row): Handout => ({
@@ -419,6 +440,19 @@ export const toJournal = (r: Row): JournalEntry => ({
   body: str(r.body),
   editedBy: str(r.edited_by),
   updatedAt: Number(r.updated_at),
+});
+
+export const toLore = (r: Row): LoreEntry => ({
+  id: str(r.id),
+  kind: r.kind === 'place' ? 'place' : 'person',
+  name: str(r.name),
+  line: str(r.line),
+  assetId: r.asset_id ? str(r.asset_id) : null,
+  placeId: r.place_id ? str(r.place_id) : null,
+  day: r.day === null ? null : Number(r.day),
+  gmText: str(r.gm_text),
+  shown: Boolean(r.shown),
+  remarks: parseJson<LoreRemark[]>(r.remarks, []),
 });
 
 export const toPlayerNote = (r: Row): PlayerNote => ({
@@ -653,6 +687,7 @@ export interface AdventureData {
   journal: JournalEntry[];
   /** Private Texte der Spieler: nur über `visibleEntity` weitergeben, nie exportieren. */
   playerNotes: PlayerNote[];
+  lore: LoreEntry[];
   compendium: CompendiumEntry[];
   encounters: Encounter[];
   prefabs: Prefab[];
@@ -712,6 +747,7 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
     playerNotes: all(
       'SELECT * FROM player_notes WHERE adventure_id = ? ORDER BY updated_at DESC',
     ).map(toPlayerNote),
+    lore: all('SELECT * FROM lore WHERE adventure_id = ? ORDER BY rowid').map(toLore),
     compendium: all('SELECT * FROM compendium WHERE adventure_id = ? ORDER BY rowid').map(
       toCompendium,
     ),

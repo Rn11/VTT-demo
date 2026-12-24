@@ -1835,6 +1835,27 @@ button.clock-face {
   border-radius: 4px;
   border: 1px solid var(--line);
 }
+/* Personen und Orte */
+.lore-name {
+  font-weight: 700;
+  text-align: left;
+}
+.lore-view img {
+  max-height: 40vh;
+  object-fit: contain;
+}
+.lore-remarks {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.lore-gm {
+  border-left: 3px solid var(--gold-lo);
+  padding-left: 10px;
+}
 .visibility {
   margin-top: 6px;
   display: flex;
@@ -2891,6 +2912,36 @@ input.init-badge:focus {
 .effect-fields .field.grow {
   flex: 1;
   min-width: 8rem;
+}
+/* Folgen eigener Effekte */
+.effect-form input.short:not([type='checkbox']):not([type='range']) {
+  width: 7rem;
+}
+.effect-form input[aria-invalid='true'] {
+  outline: 2px solid var(--crimson);
+}
+.effect-mods {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.effect-mods .dmg-type {
+  align-self: flex-end;
+}
+.effect-templates,
+.token-effects .effects,
+.selected-token-chip .effects {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.token-effects .effect-form {
+  margin-left: 0;
 }
 .with-unit {
   display: inline-flex;

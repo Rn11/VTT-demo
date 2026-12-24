@@ -1,3 +1,4 @@
+import { withEffects } from './effects';
 import { editionOf } from './repo';
 import {
   EXHAUSTION_DEAD,
@@ -48,7 +49,10 @@ export function rollForcedMarch(
     if (level >= EXHAUSTION_DEAD) break;
     // Neue Stufen erschweren schon den nächsten Wurf.
     const now = { ...c, values: { ...c.values, exhaustion: level } };
-    const { total } = rollDice(saveExpression(edition, now, 'con') + aura, rng);
+    const { total } = rollDice(
+      withEffects(ctx, c.id, 'save', saveExpression(edition, now, 'con') + aura),
+      rng,
+    );
     const ok = total >= dc;
     if (!ok) level += 1;
     rolls.push(`${total}/${dc} ${ok ? '✓' : '✗'}`);

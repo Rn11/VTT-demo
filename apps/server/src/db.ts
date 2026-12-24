@@ -165,6 +165,20 @@ CREATE TABLE IF NOT EXISTS player_notes (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_player_notes_player ON player_notes(player_id);
+CREATE TABLE IF NOT EXISTS lore (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  line TEXT NOT NULL DEFAULT '',
+  asset_id TEXT,
+  place_id TEXT,
+  day INTEGER,
+  gm_text TEXT NOT NULL DEFAULT '',
+  shown INTEGER NOT NULL DEFAULT 0,
+  remarks TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS idx_lore_adventure ON lore(adventure_id);
 CREATE TABLE IF NOT EXISTS decks (
   id TEXT PRIMARY KEY,
   adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
@@ -429,6 +443,9 @@ function migrate(db: Db): void {
   ensureColumn(db, 'adventures', 'item_offers', "item_offers TEXT NOT NULL DEFAULT '[]'");
   // Händler samt Sortiment (shops.ts).
   ensureColumn(db, 'adventures', 'shops', "shops TEXT NOT NULL DEFAULT '[]'");
+  // Eigene Effekte an Figuren und ihre Vorlagen (effects.ts).
+  ensureColumn(db, 'tokens', 'effects', "effects TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'adventures', 'effect_templates', "effect_templates TEXT NOT NULL DEFAULT '[]'");
   // Ablaufplan der SL und Aufgaben der Gruppe (plan.ts).
   ensureColumn(db, 'adventures', 'plan', "plan TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'quests', "quests TEXT NOT NULL DEFAULT '[]'");

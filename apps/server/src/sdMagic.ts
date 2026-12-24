@@ -30,6 +30,7 @@ import {
   type SpellCheck,
 } from '@vtt/shared';
 import { throwDice, type Hand } from './handDice';
+import { withEffects } from './effects';
 import { ActionError, type NewMessage } from './actions';
 import { startConcentration } from './concentration';
 import { planHeal } from './heal';
@@ -204,7 +205,11 @@ export function castSpellCheck(ctx: CastCtx, msg: CheckMessage): void {
     ...(msg.hidden ? { hidden: true } : {}),
   };
   const mode: Advantage = msg.advantage ?? 'normal';
-  const roll = throwDice(ctx.hand, sdCastExpression(c, mode), ctx.rng);
+  const roll = throwDice(
+    ctx.hand,
+    withEffects(ctx, msg.as, 'check', sdCastExpression(c, mode)),
+    ctx.rng,
+  );
   const hidden = Boolean(msg.hidden);
   // Die Rolle zerfällt so oder so.
   const reader = scroll

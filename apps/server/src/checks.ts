@@ -19,14 +19,14 @@ import {
   checkInfo,
   hasCheck,
   checkOutcome,
-  checkRoll,
   isSanityCheck,
   validSanityLoss,
 } from '@vtt/shared';
+import { checkWithEffects } from './effects';
 import { partRng, partThrows, type Hand } from './handDice';
 import type { Db } from './db';
 import { ActionError } from './actions';
-import { getOne, toCharacter, toMessage, editionOf } from './repo';
+import { getOne, toCharacter, toMessage } from './repo';
 import type { Rooms } from './rooms';
 import { visibleMessage, type Viewer } from './visibility';
 import { owns } from './standIn';
@@ -157,7 +157,7 @@ export function rollChecks(
     // Bogen inzwischen gelöscht oder umgestellt: Eintrag bleibt offen.
     const plan =
       c && c.templateId === check.templateId
-        ? checkRoll(editionOf(ctx), c, check.field, mode, check.tens)
+        ? checkWithEffects(ctx, c, check.field, mode, check.tens)
         : null;
     if (!plan) return x;
     const adapted = !!check.sanity && isAdapted(c!, check.stress);

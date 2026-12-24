@@ -572,6 +572,7 @@ export class TokenView {
       ...tok.conditions.map((c) => CONDITION_ICONS[c]),
       // Dauerwirkungen (Segnen, Hast …): je Art ein Symbol.
       ...new Set((tok.buffs ?? []).map((b) => BUFFS[b.key].icon)),
+      ...new Set((tok.effects ?? []).map((e) => e.icon)),
     ];
     if (tok.locked) icons.push('🔒');
     this.drawBadges(visibleBadges(icons), r, rim, grid);

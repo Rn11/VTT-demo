@@ -24,6 +24,7 @@ const state = (me: Me, patch: object = {}): SearchState =>
     quests: [],
     journal: {},
     playerNotes: {},
+    lore: {},
     rollTables: { t1: { id: 't1', name: 'Gerüchte', rows: [] } },
     compendium: {},
     ...patch,

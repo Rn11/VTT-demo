@@ -19,6 +19,7 @@ import {
   buffSaveTerm,
 } from '@vtt/shared';
 import { throwDice, type Hand } from './handDice';
+import { withEffects } from './effects';
 import type { Db } from './db';
 import { defenseField } from './damage';
 import { getOne, toCharacter, toMessage, toScene, toToken, editionOf } from './repo';
@@ -221,9 +222,14 @@ export function rollSaves(
     const adv = dodge || buffSaveAdvantage(tok?.buffs, save.ability);
     const roll = throwDice(
       hand,
-      saveExpression(editionOf(ctx), c ?? null, save.ability, saveMode(adv, x.mode)) +
-        buffSaveTerm(tok?.buffs, save.ability) +
-        auraSaveTerm(ctx, x.tokenId),
+      withEffects(
+        ctx,
+        x.tokenId,
+        'save',
+        saveExpression(editionOf(ctx), c ?? null, save.ability, saveMode(adv, x.mode)) +
+          buffSaveTerm(tok?.buffs, save.ability) +
+          auraSaveTerm(ctx, x.tokenId),
+      ),
       rng,
       x.name,
     );

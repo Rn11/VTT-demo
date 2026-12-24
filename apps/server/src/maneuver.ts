@@ -32,6 +32,7 @@ import {
 } from '@vtt/shared';
 import { carryAlong, liftAlong, setCarrier, type CarryCtx } from './carry';
 import { throwDice, type Hand } from './handDice';
+import { withEffects } from './effects';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError, type NewMessage } from './actions';
 import type { FigureRef } from './audience';
@@ -208,10 +209,15 @@ function resists(ctx: CombatCtx, def: Roller, target: Token, dc: number, secret:
     (a === 'dex' && dodge) || buffSaveAdvantage(target.buffs, a) ? ADVANTAGE_WORTH : 0;
   const worth = (a: SaveAbility) => saveModifier(sheet, a) + edge(a);
   const ability: SaveAbility = worth('dex') > worth('str') ? 'dex' : 'str';
-  const expression =
+  const own = { db: ctx.db, advId: ctx.adv.id };
+  const expression = withEffects(
+    own,
+    target.id,
+    'save',
     saveExpression(ctx.adv.edition, sheet, ability, edge(ability) ? 'advantage' : 'normal') +
-    buffSaveTerm(target.buffs, ability) +
-    auraSaveTerm({ db: ctx.db, advId: ctx.adv.id }, target.id);
+      buffSaveTerm(target.buffs, ability) +
+      auraSaveTerm(own, target.id),
+  );
   const npc = !target.ownerPlayerId && !sheet?.ownerPlayerId;
   return postRoll(ctx, def, ability, expression, secret || npc, npc) >= dc;
 }

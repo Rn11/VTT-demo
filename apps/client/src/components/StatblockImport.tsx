@@ -1,16 +1,46 @@
 import { useState, type FormEvent } from 'react';
 import {
   STATBLOCK_MAX_LENGTH,
+  parseItemText,
+  parseSpellText,
   parseStatblock,
+  type CompendiumData,
   type CompendiumEntry,
+  type CompendiumKind,
+  type EntryGap,
   type StatblockGap,
-  type StatblockResult,
 } from '@vtt/shared';
 import { t, type TextKey } from '../i18n';
 import { CompendiumEditor } from './CompendiumEditor';
 import { Modal } from './ui';
 
-const GAP_LABEL: Record<StatblockGap, TextKey> = {
+interface TextResult {
+  entry: CompendiumData;
+  missing: readonly (StatblockGap | EntryGap)[];
+  unknown: readonly string[];
+}
+
+/** Was eingefügt werden kann: je Art eigener Leser und eigene Hinweise. */
+const READERS: Record<
+  CompendiumKind,
+  { read: (text: string) => TextResult | null; label: TextKey; hint: TextKey; failed: TextKey }
+> = {
+  monster: {
+    read: parseStatblock,
+    label: 'statblockText',
+    hint: 'statblockHint',
+    failed: 'statblockFailed',
+  },
+  spell: {
+    read: parseSpellText,
+    label: 'compText',
+    hint: 'spellTextHint',
+    failed: 'spellTextFailed',
+  },
+  item: { read: parseItemText, label: 'compText', hint: 'itemTextHint', failed: 'itemTextFailed' },
+};
+
+const GAP_LABEL: Record<StatblockGap | EntryGap, TextKey> = {
   name: 'name',
   type: 'compType',
   ac: 'compAc',
@@ -20,13 +50,17 @@ const GAP_LABEL: Record<StatblockGap, TextKey> = {
   cr: 'compCr',
   level: 'compLevelShort',
   actions: 'compActions',
+  school: 'entryTextSchool',
+  range: 'entryTextRange',
+  duration: 'entryTextDuration',
+  rarity: 'entryTextRarity',
 };
 
 /** So viele nicht zugeordnete Zeilen stehen im Hinweis; alle stehen in der Beschreibung. */
 const UNKNOWN_SHOWN = 6;
 
 /** Hinweis über dem Editor: was fehlt, was übrig blieb. */
-function ImportNote({ result, onBack }: { result: StatblockResult; onBack: () => void }) {
+function ImportNote({ result, onBack }: { result: TextResult; onBack: () => void }) {
   const { missing, unknown } = result;
   return (
     <div className="statblock-note stack" role="status" data-testid="statblock-note">
@@ -54,11 +88,12 @@ function ImportNote({ result, onBack }: { result: StatblockResult; onBack: () =>
   );
 }
 
-/** Werteblock einfügen, auslesen und im Editor prüfen; gespeichert wird erst dort. */
-export function StatblockImport({ onClose }: { onClose: () => void }) {
+/** Werteblock, Zauber oder Gegenstand einfügen, auslesen und im Editor prüfen; gespeichert wird erst dort. */
+export function StatblockImport({ kind, onClose }: { kind: CompendiumKind; onClose: () => void }) {
+  const reader = READERS[kind];
   const [text, setText] = useState('');
   const [failed, setFailed] = useState(false);
-  const [result, setResult] = useState<StatblockResult | null>(null);
+  const [result, setResult] = useState<TextResult | null>(null);
 
   if (result) {
     const entry: CompendiumEntry = { ...result.entry, id: '', source: 'custom' };
@@ -73,7 +108,7 @@ export function StatblockImport({ onClose }: { onClose: () => void }) {
 
   const read = (e: FormEvent) => {
     e.preventDefault();
-    const found = parseStatblock(text);
+    const found = reader.read(text);
     setFailed(!found);
     setResult(found);
   };
@@ -81,7 +116,7 @@ export function StatblockImport({ onClose }: { onClose: () => void }) {
     <Modal title={t('statblockImport')} onClose={onClose}>
       <form className="stack" onSubmit={read}>
         <label>
-          {t('statblockText')}
+          {t(reader.label)}
           <textarea
             rows={14}
             value={text}
@@ -93,10 +128,10 @@ export function StatblockImport({ onClose }: { onClose: () => void }) {
             }}
           />
         </label>
-        <p className="muted small">{t('statblockHint')}</p>
+        <p className="muted small">{t(reader.hint)}</p>
         {failed && (
           <p className="error-text" role="alert">
-            {t('statblockFailed')}
+            {t(reader.failed)}
           </p>
         )}
         <div className="row end">

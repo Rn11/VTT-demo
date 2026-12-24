@@ -40,6 +40,7 @@ import type { Deck } from './decks';
 import type { Encounter } from './encounters';
 import type { Prefab } from './prefabs';
 import type { JournalEntry } from './journal';
+import type { LoreEntry } from './lore';
 import type { PlayerNote } from './playerNotes';
 import type { CompendiumEntry } from './compendium';
 import type { AttackResult, AttackRider } from './attack';
@@ -53,6 +54,7 @@ import type { AttackRange } from './range';
 import type { PercentAttack, PercentWeapon } from './percentWeapons';
 import type { ActionCost } from './economy';
 import type { TokenBuff } from './buffs';
+import type { EffectTemplate, TokenEffect } from './effects';
 import type { SpellArea } from './areas';
 import type { TokenSummon } from './summons';
 import type { CharacterForm } from './forms';
@@ -227,6 +229,8 @@ export interface Token {
   locked: boolean;
   /** Dauerwirkungen von Zaubern (Segnen, Hast …); fehlt = keine. */
   buffs?: TokenBuff[];
+  /** Eigene Effekte der SL, die mitrechnen; fehlt = keine. */
+  effects?: TokenEffect[];
   /** Auren, die mit der Figur wandern (siehe areas.ts); fehlt = keine. */
   areas?: SpellArea[];
   /** Beschworene Figur (Vertrauter, Tiere, Spirituelle Waffe); fehlt = keine. */
@@ -699,6 +703,8 @@ export interface Snapshot {
   journal: JournalEntry[];
   /** Eigene Notizen (Spieler: nur ihre; SL: nur geteilte). */
   playerNotes: PlayerNote[];
+  /** Personen und Orte. */
+  lore: LoreEntry[];
   /** Eigene Kompendium-Einträge (Spieler: nur Gegenstände und Zauber). */
   compendium: CompendiumEntry[];
   /** Vorbereitete Begegnungen (nur Spielleitung). */
@@ -724,6 +730,8 @@ export interface Snapshot {
   quests: Quest[];
   /** Ablaufplan (nur SL). */
   plan?: PlanStep[];
+  /** Vorlagen für eigene Effekte (nur SL). */
+  effectTemplates?: EffectTemplate[];
   /** Linien und Schleier (alle sehen dieselbe Liste, ohne Verfasser). */
   boundaries: Boundary[];
   /** Eigene Bogen-Vorlagen: nur der Aufbau, keine Werte (alle sehen sie). */
@@ -765,6 +773,7 @@ export interface EntityMap {
   deck: Deck;
   journal: JournalEntry;
   playerNote: PlayerNote;
+  lore: LoreEntry;
   compendium: CompendiumEntry;
   encounter: Encounter;
   prefab: Prefab;
@@ -822,6 +831,8 @@ export type ServerMessage =
   | { type: 'quests'; state: Quest[] }
   /** Ablaufplan, nur an die SL. */
   | { type: 'plan'; state: PlanStep[] }
+  /** Vorlagen für eigene Effekte, nur an die SL. */
+  | { type: 'effectTemplates'; state: EffectTemplate[] }
   | { type: 'boundaries'; state: Boundary[] }
   | { type: 'sheetTemplates'; state: SheetTemplate[] }
   /** Offene X-Karte, nur an die SL (auch in ihrer Spieleransicht). */

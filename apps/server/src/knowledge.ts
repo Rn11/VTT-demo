@@ -15,6 +15,7 @@ import {
   type Stance,
   type Token,
   type TokenKnowledge,
+  effectAc,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { getAdventure, getOne, toAdventure, toCharacter, toToken } from './repo';
@@ -98,7 +99,9 @@ export function knownToken(
     ...(knowledge.image ? {} : { assetId: null }),
     ...down,
     ...(health ? { health } : {}),
-    ...(ac === null ? {} : { ac: ac + buffAc(open.buffs) }),
+    ...(ac === null
+      ? {}
+      : { ac: ac + buffAc(open.buffs) + effectAc(t.effects?.filter((e) => !e.hidden)) }),
     ...(defenses ? { defenses } : {}),
   };
 }
