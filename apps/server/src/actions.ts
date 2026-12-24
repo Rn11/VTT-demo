@@ -2216,8 +2216,9 @@ function runAction(
       if (plan.combatant.disengage) return;
       // Jede Teilstrecke für sich: wer die Reichweite verlässt, provoziert (auch bei Rückkehr).
       for (let i = 1; i < points.length; i++)
-        for (const foe of opportunityThreats(mctx, sc, t, points[i - 1]!, points[i]!))
-          if (foe.id !== seat?.id) addMessage(ctx, opportunityMessage(mctx, foe, moved), true);
+        for (const threat of opportunityThreats(mctx, sc, t, points[i - 1]!, points[i]!))
+          if (threat.foe.id !== seat?.id)
+            addMessage(ctx, opportunityMessage(mctx, threat, moved), true);
       return;
     }
     case 'token.elevate': {
@@ -2252,8 +2253,8 @@ function runAction(
       if (plan.combatant.disengage) return;
       // Aus der Reichweite aufsteigen provoziert wie Weglaufen.
       const to = { x: t.x, y: t.y, elevation: msg.elevation };
-      for (const foe of opportunityThreats(mctx, sc, t, t, to))
-        addMessage(ctx, opportunityMessage(mctx, foe, after), true);
+      for (const threat of opportunityThreats(mctx, sc, t, t, to))
+        addMessage(ctx, opportunityMessage(mctx, threat, after), true);
       return;
     }
     case 'token.mount': {

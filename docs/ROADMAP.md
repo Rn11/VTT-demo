@@ -1036,9 +1036,12 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
 224. **[+] Echte Würfel überall:** Eintragen gilt auch für Kampfvergleiche in Call of Cthulhu und Delta Green, Stabilitätswurf samt Verlust,
      Packen, Verstecken, Schlösser und Fallen. Nachfragen verraten weder SG noch Ergebnis der Gegenseite. Die SL trägt auf Wunsch ihre
      eigenen Würfe ein, je Wurf abwählbar. Mit `security-reviewer`. (offen aus #206) `WÜ` `AN`
-225. **[+] Reichweite im Nahkampf:** Gelegenheitsangriffe erkennen 3 m und mehr (Peitsche, Stangenwaffen, große Monster), gemessen ab der
+225. ✓ **[+] Reichweite im Nahkampf:** Gelegenheitsangriffe erkennen 3 m und mehr (Peitsche, Stangenwaffen, große Monster), gemessen ab der
      verlassenen Reichweite des einzelnen Angriffs; die Reichweite zeigt sich dezent beim Ziehen der Figur, für Spieler nur die eigene.
-     Bisher zählt nur direkt daneben. (offen im Wiki, Kampf) `KF`
+     Bisher zählt nur direkt daneben. `KF`
+     Umgesetzt: jede Reichweite eines Bogens zählt für sich (`shared/src/reach.ts`), der Knopf nimmt den passenden Angriff, nichts durch
+     Wände; Rahmen beim Ziehen im Kampf, für die SL dazu die Gegner in Reichweite. Neu im Kompendium: Peitsche, Glefe, Hellebarde, Pike,
+     Lanze. Offen: Nachteil der Lanze gegen Ziele direkt daneben.
 226. **[+] Version 1.4:** Probeabend mit den Regeln von 2024 am echten Server: die SL bereitet ihn nur aus eigenen Karten vor, Spieler erstellen
      ihre Charaktere geführt, ein zaubernder Gegner, private Notizen; dazu ein Kampf in Call of Cthulhu mit echten Würfeln und ein bestehendes
      Abenteuer mit 2014 als Gegenprobe. Funde beheben, Änderungsliste, Wiki, Vorschau neu veröffentlichen. Als Letztes. `OB`

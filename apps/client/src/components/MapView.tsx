@@ -124,6 +124,8 @@ import { BelowLayer } from './map/BelowLayer';
 import { belowView } from '../lib/below';
 import { FloorBar } from './Floors';
 import { LassoLayer } from './map/LassoLayer';
+import { ReachLayer } from './map/ReachLayer';
+import { reachZones } from '../lib/reachZones';
 import { TableFrameLayer } from './map/TableFrameLayer';
 import type { MapArea } from './map/TableScreenTools';
 import {
@@ -359,6 +361,8 @@ class MapRenderer {
   /** Zuletzt abgeglittener Pfad je Figur (Zähler aus dem Store). */
   private pathsSeen = new Map<string, number>();
   private measureLayer = new MeasureLayer();
+  /** Nahkampfreichweite beim Ziehen im Kampf. */
+  private reach = new ReachLayer();
   /** Startpunkt des Lineals (Kartenkoordinaten). */
   private ruler: { x: number; y: number } | null = null;
   private draw = new DrawController();
@@ -430,6 +434,7 @@ class MapRenderer {
       this.walls.root,
       this.doors.root,
       this.uses.root,
+      this.reach.root,
       this.measureLayer.root,
       this.picks.root,
       this.propTool.root,
@@ -1736,6 +1741,7 @@ class MapRenderer {
     this.pan = null;
     this.ruler = null;
     this.measureLayer.hide();
+    this.reach.hide();
     this.stopSharedRuler();
     this.draw.up();
     this.fogEditor.up();
@@ -1896,6 +1902,7 @@ class MapRenderer {
     this.longPress.cancel();
     this.drag = null;
     this.measureLayer.hide();
+    this.reach.hide();
     this.picks.release();
     this.placeGroup([...d.group, ...d.carried], d.from);
     const view = this.tokens.get(d.id);
@@ -1915,6 +1922,7 @@ class MapRenderer {
       this.world.scale.x,
       this.groupBudget(d.group, points),
     );
+    this.reach.show(reachZones(s, scene, d.id, d.from, d.ok), scene.gridSize, this.world.scale.x);
   }
 
   /** Restbewegung der Figur am Zug, falls sie mitgezogen wird. */
@@ -2310,6 +2318,7 @@ class MapRenderer {
     this.align.destroy();
     this.scan.destroy();
     this.measureLayer.destroy();
+    this.reach.destroy();
     this.draw.destroy();
     this.pings.destroy();
     this.trail.destroy();
