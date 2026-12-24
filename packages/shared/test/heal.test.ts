@@ -41,8 +41,10 @@ describe('isHealing', () => {
     const found = BUILTIN_ENTRIES.filter(
       (e) => e.kind !== 'monster' && isHealing({ name: e.name, note: e.text, roll: e.roll }),
     ).map((e) => e.name);
-    expect(found.sort()).toMatchInlineSnapshot(`
+    // Beide Regelstände: Namen mit zwei Fassungen zählen einmal.
+    expect([...new Set(found)].sort()).toMatchInlineSnapshot(`
       [
+        "Anhänger der Gesundheit",
         "Gebet der Heilung",
         "Geliehener Atem",
         "Goldener Regen",

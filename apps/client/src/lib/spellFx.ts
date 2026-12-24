@@ -100,8 +100,8 @@ function healCues(prev: FxView, next: FxView): FxCue[] {
 }
 
 /**
- * Schadensart einer Fläche; Spieler kennen die Wirkung nicht, nur den (sichtbaren) Zaubernamen. Für
- * die Farbe genügt die Fassung von 2014.
+ * Schadensart einer Fläche; Spieler kennen die Wirkung nicht, nur den (sichtbaren) Zaubernamen. Die
+ * Farbe folgt der Fassung von 2014 (nur die Klingenbarriere wiche 2024 ab).
  */
 function areaKind(a: SpellArea): FxKind {
   const type = a.effect?.damageType ?? areaForSpell(DEFAULT_EDITION, a.name)?.damage?.type;

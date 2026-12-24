@@ -135,6 +135,16 @@ describe('Beschwörungen', () => {
     const gone = g.next(removed('token', weapon.id));
     g.send({ type: 'character.update', id: ada.id, conditions: [] });
     await gone;
+    // „Tiere beschwören“ setzt 2024 keine Tiere mehr.
+    const refused = a.next((m) => m.type === 'error' && m.code === 'summonForm');
+    a.send({
+      type: 'summon.cast',
+      label: 'Tiere beschwören',
+      as: ada.id,
+      summon: 'conjureAnimals',
+      entryId: 'srd-m-wolf',
+    });
+    await refused;
   });
 
   it('Tiere beschwören: acht Wölfe, enden mit der Konzentration', async () => {

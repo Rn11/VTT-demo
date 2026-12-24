@@ -270,7 +270,10 @@ export function CompendiumPanel() {
                       </span>
                     )}
                     {e.edition && edition !== advEdition && (
-                      <span className="badge edition" title={t('editionName', { edition: e.edition })}>
+                      <span
+                        className="badge edition"
+                        title={t('editionName', { edition: e.edition })}
+                      >
                         {e.edition}
                       </span>
                     )}

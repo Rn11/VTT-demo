@@ -108,6 +108,10 @@ const SUMMON_CHANGES: Record<Edition, Partial<Record<SummonKey, Partial<SummonDe
   '2024': { conjureAnimals: null, spiritualWeapon: { concentration: true } },
 };
 
+/** Setzt der Zauber in diesem Regelstand Figuren? */
+export const canSummon = (edition: Edition, key: SummonKey): boolean =>
+  SUMMON_CHANGES[edition][key] !== null;
+
 /** Beschwörung mit den Werten des Regelstands. */
 export const summonDef = (edition: Edition, key: SummonKey): SummonDef => ({
   ...SUMMONS[key],
@@ -118,7 +122,7 @@ export const summonDef = (edition: Edition, key: SummonKey): SummonDef => ({
 export function summonForSpell(edition: Edition, name: string): SummonKey | null {
   const n = baseName(name);
   const key = SUMMON_KEYS.find((k) => SUMMONS[k].name.test(n));
-  return key && SUMMON_CHANGES[edition][key] !== null ? key : null;
+  return key && canSummon(edition, key) ? key : null;
 }
 
 /** Tiere beschwören: Anzahl je HG (Grundgrad). */

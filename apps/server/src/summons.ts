@@ -7,6 +7,7 @@ import {
   SUMMONS,
   formationOffsets,
   rollDice,
+  canSummon,
   summonCount,
   summonDef,
   summonEndsWithCombat,
@@ -187,7 +188,9 @@ function joinCombat(
 
 export function castSummon(ctx: SummonCtx, msg: CastMessage): void {
   const name = ctx.speaker(msg.as);
-  const def = summonDef(editionOf(ctx), msg.summon);
+  const edition = editionOf(ctx);
+  if (!canSummon(edition, msg.summon)) throw new ActionError('summonForm');
+  const def = summonDef(edition, msg.summon);
   const entryId = checkForm(ctx, msg.summon, msg.entryId);
   const entry = entryId ? findEntry(ctx.db, ctx.advId, entryId) : null;
   if (entryId && entry?.kind !== 'monster') throw new ActionError('notAMonster');
