@@ -1,4 +1,5 @@
 import {
+  mapLookImages,
   DRAWING_MAX_PER_SCENE,
   LOOT_MAX,
   MAX_DOORS,
@@ -27,6 +28,7 @@ import {
   type Wall,
 } from '@vtt/shared';
 import { linkCarriers } from './carry';
+import { looksColumn, renameLooks } from './looks';
 import { newId, tx } from './db';
 import { noteLoot } from './history';
 import { importedKnowledge } from './knowledge';
@@ -114,6 +116,14 @@ function placeTokens(ctx: PrefabCtx, spot: Spot, data: PrefabData) {
       conditions: JSON.stringify(t.conditions ?? []),
       locked: bool(t.locked),
       rideable: bool(!!t.rideable),
+      looks: looksColumn(
+        t.looks &&
+          renameLooks(
+            mapLookImages(t.looks, (id) => liveAsset(ctx, id, 'image')),
+            name,
+            freshName,
+          ),
+      ),
       light: t.light ?? 0,
       burn: t.burn ? JSON.stringify(t.burn) : null,
       darkvision: t.darkvision ?? 0,

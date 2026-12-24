@@ -11,6 +11,8 @@ import { countThings, toggleThing } from '../../lib/mapThings';
 import { copyToClipboard } from '../../lib/tokenClipboard';
 import { Icon, type IconName } from '../Icon';
 import { confirmDelete } from '../ui';
+import { assetUrl } from '../../lib/api';
+import { lookChoices } from '../../lib/looks';
 
 /** Abstand zum Rand des Kartenfelds und (Touch) zum Finger. */
 const EDGE_PX = 6;
@@ -38,6 +40,7 @@ const ENTRIES: Record<MapMenuAction, { label: TextKey; icon: IconName }> = {
   doorClose: { label: 'doorClose', icon: 'door' },
   doorReveal: { label: 'doorReveal', icon: 'eye' },
   delete: { label: 'delete', icon: 'trash' },
+  look: { label: 'mapMenuLook', icon: 'shuffle' },
   mount: { label: 'mapMenuMount', icon: 'horseshoe' },
   putOn: { label: 'mapMenuPutOn', icon: 'horseshoe' },
   carry: { label: 'mapMenuCarry', icon: 'people' },
@@ -144,9 +147,36 @@ export function MapMenu({ handlers }: { handlers: MapMenuHandlers }) {
   return menu && <OpenMenu key={`${menu.x}|${menu.y}`} menu={menu} handlers={handlers} />;
 }
 
+/** Zweite Seite des Menüs: Bilder der gedrückten Figur. */
+function LookItems({ tokenId, onDone }: { tokenId: string; onDone: () => void }) {
+  const token = useGame((s) => s.tokens[tokenId]);
+  const portrait = useGame((s) => s.characters[token?.characterId ?? '']?.portrait ?? null);
+  return lookChoices(token, portrait).map(({ id, label, assetId, active }) => (
+    <button
+      key={id ?? ''}
+      type="button"
+      role="menuitemradio"
+      aria-checked={active}
+      onClick={() => {
+        if (!active) send({ type: 'token.look', id: tokenId, look: id });
+        onDone();
+      }}
+    >
+      {assetId ? (
+        <img src={assetUrl(assetId, true)} alt="" className="look-thumb" />
+      ) : (
+        <span className="look-thumb" />
+      )}
+      {label ?? t('lookBase')}
+      {active && ' ✓'}
+    </button>
+  ));
+}
+
 function OpenMenu({ menu, handlers }: { menu: Menu; handlers: MapMenuHandlers }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useMapMenu((s) => s.close);
+  const [looking, setLooking] = useState(false);
   const countOf = (action: MapMenuAction): number => {
     if (action === 'putOn') return menu.ride.mount.length;
     if (action === 'dismount') return menu.ride.dismount.length;
@@ -175,7 +205,7 @@ function OpenMenu({ menu, handlers }: { menu: Menu; handlers: MapMenuHandlers })
       top: fit(menu.y, el.offsetHeight, field.clientHeight),
     });
     el.querySelector('button')?.focus({ preventScroll: true });
-  }, [menu, gap]);
+  }, [menu, gap, looking]);
 
   // Nach dem Schließen bekommt das vorher benutzte Element den Fokus zurück.
   const [opener] = useState(() => document.activeElement);
@@ -223,12 +253,14 @@ function OpenMenu({ menu, handlers }: { menu: Menu; handlers: MapMenuHandlers })
       onKeyDown={onKeyDown}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {menu.actions.map((action) => (
+      {looking && menu.tokenId && <LookItems tokenId={menu.tokenId} onDone={close} />}
+      {(looking ? [] : menu.actions).map((action) => (
         <button
           key={action}
           type="button"
           role="menuitem"
           onClick={() => {
+            if (action === 'look') return setLooking(true);
             run(action, menu, handlers);
             close();
           }}
