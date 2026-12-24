@@ -76,6 +76,24 @@ describe('Folgen eines Treffers ohne Rettungswurf', { timeout: 30_000 }, () => {
     expect(orc(x.g)).not.toHaveProperty('holds');
   });
 
+  it('hält nicht mehr Ziele, als der Werteblock nennt', async () => {
+    const x = await setup();
+    const effect: OnHitEffect = { conditions: ['grappled'], escapeDc: 14, maxHeld: 1 };
+    await bite(x, effect);
+    const strike = () => {
+      dice.push(19);
+      const attack = { targetIds: [x.friend.token], damage: '1', hitEffect: effect };
+      return x.attack(x.g, x.orc, x.friend, { attack }, () => true);
+    };
+    await strike();
+    await x.g.settle(0);
+    expect(orc(x.g).grapples).toEqual([x.held.token]);
+    expect(latest(x.g).token(x.friend.token)?.conditions ?? []).toEqual([]);
+    expect(
+      x.a.messages.some((m) => m.type === 'message' && m.item.i18n?.key === 'logGripFull'),
+    ).toBe(true);
+  });
+
   it('fällt der Packende auf 0 TP, ist der Gepackte frei', async () => {
     const x = await setup();
     await bite(x, { conditions: ['grappled', 'restrained'], escapeDc: 14 });

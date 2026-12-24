@@ -1,6 +1,8 @@
 import {
   editLooks,
+  LOOKS_MAX,
   mapLookImages,
+  patchLook,
   wearLook,
   type ClientMessage,
   type Combatant,
@@ -81,6 +83,24 @@ export function switchLook(ctx: LookCtx, t: Token, look: string | null): void {
   requireOwnShape(ctx.db, t);
   store(ctx.db, t, list, look);
   announce(ctx, t.id);
+}
+
+type LookChange = Extract<
+  ClientMessage,
+  { type: 'token.look.add' | 'token.look.edit' | 'token.look.remove' }
+>;
+
+/** Heutige Liste mit einer einzelnen Änderung. */
+export function changedLooks(t: Token, change: LookChange): LookInput[] {
+  const list = t.looks?.list ?? [];
+  if (change.type === 'token.look.add') {
+    if (list.length >= LOOKS_MAX - 1) throw new ActionError('invalidInput');
+    return [...list, { label: change.label, assetId: null }];
+  }
+  if (!list.some((l) => l.id === change.look)) throw new ActionError('notFound', { what: 'image' });
+  return change.type === 'token.look.remove'
+    ? list.filter((l) => l.id !== change.look)
+    : list.map((l) => (l.id === change.look ? patchLook(l, change.patch) : l));
 }
 
 /** Weitere Bilder festlegen; fällt das gezeigte weg, gilt wieder das Grundbild. */

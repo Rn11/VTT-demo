@@ -310,6 +310,9 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'token.elevate':
     case 'token.look':
     case 'token.looks':
+    case 'token.look.add':
+    case 'token.look.edit':
+    case 'token.look.remove':
     case 'floor.token':
       return tokenScene(msg.id);
     case 'token.update':
