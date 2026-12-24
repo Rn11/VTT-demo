@@ -123,8 +123,10 @@ const HALF =
 /** Schreibweise von 2024: „… Misserfolg: 28 (8W6) Feuer. Erfolg: Halber Schaden.“ */
 const ON_FAIL = /(?:Misserfolg|Failure)\s*:/;
 const ON_SUCCESS = /(?<!\p{L})(?:Erfolg|Success)\s*:/u;
-/** Strengere Folge eines deutlichen Misserfolgs: ansagen, nicht automatisch. */
-const FAIL_BY = /(?:Misserfolg um|Failure by)\s/;
+/** Strengere Folge eines deutlichen oder zweiten Misserfolgs: ansagen, nicht automatisch. */
+const WORSE_FAIL = /(?:Misserfolg um|Failure by)\s|(?:Zweiter Misserfolg|Second Failure)\s*:/;
+/** „Wenn das Ziel höchstens 20 Trefferpunkte hat, …“ trifft nicht jeden, der scheitert. */
+const BY_HP = /(?:Wenn|If)\s[^.]*(?:Trefferpunkte|Hit Points)[^.]*\./g;
 /** Gilt bei jedem Ausgang: gehört weder zum Misserfolg noch zum Erfolg. */
 const EITHER_WAY = /(?:Erfolg oder Misserfolg|Misserfolg oder Erfolg|Failure or Success)\s*:/;
 
@@ -134,7 +136,7 @@ function saveOutcomes(text: string): { fail: string; success: string } | null {
   const at = ON_FAIL.exec(own);
   if (!at) return null;
   const [fail = '', success = ''] = own.slice(at.index + at[0].length).split(ON_SUCCESS);
-  return { fail: fail.split(FAIL_BY)[0]!, success };
+  return { fail: fail.split(WORSE_FAIL)[0]!.replace(BY_HP, ''), success };
 }
 
 /** SG direkt am Rettungswurf; „Flucht-SG 14“ davor zählt nicht. */

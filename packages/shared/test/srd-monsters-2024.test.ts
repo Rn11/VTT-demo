@@ -13,6 +13,7 @@ import {
   monsterSheetValues,
   monsterSize,
   multiattackPlan,
+  parseSave,
   rechargeMin,
   srdEntry,
   srdKeyOf,
@@ -28,6 +29,12 @@ const now = (key: string): CompendiumEntry => {
 };
 const rolls = (e: CompendiumEntry) => monsterQuickRolls(e.monster!);
 const roll = (key: string, label: string) => rolls(now(key)).find((q) => q.label.includes(label));
+const actionText = (key: string, name: string) => {
+  const { actions, traits } = now(key).monster!;
+  const action = [...actions, ...traits].find((a) => a.name.startsWith(name));
+  if (!action) throw new Error(`fehlt: ${key} ${name}`);
+  return action.text;
+};
 const values = (e: CompendiumEntry) => monsterSheetValues(e.monster!, 'HG');
 const plan = (e: CompendiumEntry) => {
   const labels = rolls(e)
@@ -100,6 +107,16 @@ describe('Monster im Regelstand 2024 (SRD 5.2.1)', () => {
         expect.soft(q?.save?.dc, `${e.id} ${a.name}`).toBeGreaterThan(0);
         expect.soft(rechargeMin(q?.label ?? ''), e.id).toBe(rechargeMin(a.name));
       }
+  });
+
+  it('lösen nur aus, was schon der erste Misserfolg jedem Ziel bringt', () => {
+    const saveOf = (key: string, name: string) => parseSave(actionText(key, name));
+    // Zweiter Misserfolg: gelähmt bzw. bewusstlos.
+    expect(saveOf('adult-silver-dragon', 'Lähmender Odem')?.condition).toBeUndefined();
+    expect(saveOf('adult-brass-dragon', 'Schlafodem')?.condition).toBeUndefined();
+    // Bewusstlos nur bei höchstens 20 TP.
+    expect(saveOf('incubus', 'Albtraum')?.condition).toBeUndefined();
+    expect(saveOf('basilisk', 'Versteinernder Blick')?.condition).toBe('restrained');
   });
 
   it('stehen auch unter dem alten Namen in der Suche', () => {
