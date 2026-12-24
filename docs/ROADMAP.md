@@ -1072,8 +1072,8 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      Umgesetzt: Zwei hineingezogene Karten, zwei am Tisch erstellte Helden bis Stufe 5, Kampf gegen Schreckenswolf, Magier und Riesenkrokodil,
      Cthulhu mit Würfeln vom Tisch, Datenbank von 1.3 übernommen. Funde: `docs/QA.md`, 110–120. Treffer lösen Zustände
      jetzt selbst aus (`shared/src/hit-effect.ts`, `server/src/hitEffect.ts`).
-     Offen: Nur neu gesetzte Monster bringen die Folgen mit; wie viele Ziele ein Monster zugleich hält, zählt niemand; Schild nach
-     dem Treffer nimmt die Folge nicht zurück; „Jünger des Lebens“ rechnet die Heilung nicht hoch.
+     Offen: Nur neu gesetzte Monster bringen die Folgen mit; wie viele Ziele ein Monster zugleich hält, zählt niemand; „Jünger des
+     Lebens“ rechnet die Heilung nicht hoch.
 
 ### Parallel bauen (Phase 13)
 
