@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import {
   CUNNING_RULES,
   cunningCost,
@@ -138,32 +138,34 @@ export function StrikeButtons({ messageId, attack }: { messageId: string; attack
       ...(feature === 'smite' ? (free ? { free: true } : { slot }) : {}),
       ...(feature === 'sneak' && picks.length ? { cunning: [...picks] } : {}),
     });
+  const cunningBoxes = cunning.map((k) => (
+    <label key={k} className="inline small" title={t(`cunningHint_${k}`)}>
+      <input
+        type="checkbox"
+        checked={picks.includes(k)}
+        disabled={!picks.includes(k) && !mayPick(k)}
+        data-testid={`cunning-${k}`}
+        onChange={() => toggle(k)}
+      />
+      {t(`cunning_${k}`)} ({diceExpr(`-${CUNNING_RULES[k].cost}d6`)})
+    </label>
+  ));
   return (
     <div className="reaction-offers" data-testid="strike-features">
       {open.map((feature) => (
-        <button
-          key={feature}
-          type="button"
-          className="small"
-          data-testid={`strike-${feature}`}
-          title={t(editionText(`${NAME[feature]}Hint` as TextKey, edition))}
-          onClick={() => strike(feature)}
-        >
-          {feature === 'sneak' ? '🗡' : '✨'} {t(editionText(NAME[feature], edition))}
-          {feature === 'sneak' && ` ${diceExpr(`+${dice}d6`)}`}
-        </button>
-      ))}
-      {cunning.map((k) => (
-        <label key={k} className="inline small" title={t(`cunningHint_${k}`)}>
-          <input
-            type="checkbox"
-            checked={picks.includes(k)}
-            disabled={!picks.includes(k) && !mayPick(k)}
-            data-testid={`cunning-${k}`}
-            onChange={() => toggle(k)}
-          />
-          {t(`cunning_${k}`)} ({diceExpr(`-${CUNNING_RULES[k].cost}d6`)})
-        </label>
+        <Fragment key={feature}>
+          <button
+            type="button"
+            className="small"
+            data-testid={`strike-${feature}`}
+            title={t(editionText(`${NAME[feature]}Hint` as TextKey, edition))}
+            onClick={() => strike(feature)}
+          >
+            {feature === 'sneak' ? '🗡' : '✨'} {t(editionText(NAME[feature], edition))}
+            {feature === 'sneak' && ` ${diceExpr(`+${dice}d6`)}`}
+          </button>
+          {feature === 'sneak' && cunningBoxes}
+        </Fragment>
       ))}
       {open.includes('smite') && (
         <select
