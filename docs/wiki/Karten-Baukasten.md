@@ -81,8 +81,10 @@ weichen höchstens ein Viertelfeld davon ab.
 
 ## Dungeondraft-Karten importieren (.dd2vtt/.uvtt)
 
-Im Reiter **Szene** → **🗺️ Dungeondraft-Karte importieren** eine Datei im Universal-VTT-Format wählen
-(Dungeondraft `.dd2vtt`, Dungeon Alchemist/andere `.uvtt`, DungeonFog `.df2vtt`). Daraus entsteht eine neue Szene:
+Datei auf den Tisch ziehen oder im Reiter **Szene** → **🗺️ Karten als Szenen hinzufügen** wählen, auch mehrere und
+gemischt mit Bildern ([mehr dazu](Spielleitung.md#karten-auf-den-tisch-ziehen)). Gelesen wird das Universal-VTT-Format
+(Dungeondraft `.dd2vtt`, Dungeon Alchemist/andere `.uvtt`, DungeonFog `.df2vtt`). Je Datei entsteht eine neue Szene, für
+Spieler zunächst verborgen:
 
 - **Kartenbild und Raster** (Pixel je Feld aus der Datei).
 - **Wände** aus den Sichtlinien (auch die von Objekten); Ecken auf einer Geraden werden zusammengefasst.

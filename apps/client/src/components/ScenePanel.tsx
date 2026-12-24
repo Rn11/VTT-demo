@@ -32,7 +32,8 @@ import { PrefabsPanel } from './PrefabsPanel';
 import { SceneCopyForm } from './SceneCopyForm';
 import { SceneSky } from './SceneSky';
 import { SceneMoodSettings } from './SceneMoodSettings';
-import { UvttImport } from './UvttImport';
+import { MapFilesButton } from './FileDrop';
+import { openSetup } from '../lib/fileDrop';
 
 const MapBuilder = lazy(() =>
   import('./builder/MapBuilder').then((m) => ({ default: m.MapBuilder })),
@@ -165,7 +166,7 @@ function Scenes() {
       <button type="button" className="secondary" onClick={() => setBuilding(true)}>
         🧱 {t('mapBuilder')}
       </button>
-      <UvttImport />
+      <MapFilesButton />
       {building && (
         <Suspense fallback={null}>
           <MapBuilder onClose={() => setBuilding(false)} />
@@ -199,6 +200,11 @@ function SceneSettings() {
           value={scene.mapAssetId}
           onChange={(id) => send({ type: 'scene.update', id: scene.id, mapAssetId: id })}
         />
+        {scene.mapAssetId && (
+          <button type="button" className="secondary" onClick={() => openSetup([scene.id])}>
+            {t('sceneSetup')}
+          </button>
+        )}
         <label className="check">
           <input
             type="checkbox"

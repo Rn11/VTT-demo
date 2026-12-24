@@ -11,6 +11,8 @@ const GRID_EDGE = 2048;
 const WALL_EDGE = 1600;
 /** Ein Feld wird zum Suchen der Wände höchstens so groß (Pixel). */
 const WALL_CELL = 40;
+/** Übliche Feldgröße fertiger Karten (Pixel). */
+const USUAL_GRID = 70;
 /** Kurz warten, damit „Suche …“ erscheint, bevor die Rechnung den Browser beschäftigt. */
 const PAINT_MS = 30;
 
@@ -79,18 +81,34 @@ export function stopScan(): void {
   loaded = null;
 }
 
-async function imageOf(scene: Scene, key: string): Promise<HTMLImageElement> {
-  if (loaded?.key === key) return loaded.image;
+type MapImage = Pick<Scene, 'mapWidth' | 'mapHeight'> & { mapAssetId: string };
+
+/** Kartenbild, höchstens so groß, wie die Suche es braucht. */
+export function scanImageUrl({ mapAssetId, mapWidth, mapHeight }: MapImage): string {
   const params = new URLSearchParams();
-  if (Math.max(scene.mapWidth, scene.mapHeight) > GRID_EDGE) params.set('max', String(GRID_EDGE));
+  if (Math.max(mapWidth, mapHeight) > GRID_EDGE) params.set('max', String(GRID_EDGE));
+  return withQuery(assetUrl(mapAssetId), params);
+}
+
+async function loadImage(map: MapImage): Promise<HTMLImageElement> {
   const image = new Image();
-  image.src = withQuery(assetUrl(scene.mapAssetId!), params);
+  image.src = scanImageUrl(map);
   await image.decode();
   return image;
 }
 
+/** Wahrscheinlichstes Raster eines Kartenbilds, das noch keine Szene hat; null = keins erkennbar. */
+export async function suggestGrid(map: MapImage): Promise<GridPlacement | null> {
+  const image = await loadImage(map);
+  return gridsIn(image, { ...map, gridType: 'square', gridSize: USUAL_GRID })[0] ?? null;
+}
+
 /** Kartenbild verkleinert als Graustufen; `scale` = Bildpixel je Kartenpixel. */
-function sample(image: HTMLImageElement, scene: Scene, scale: number): Gray {
+function sample(
+  image: HTMLImageElement,
+  scene: Pick<Scene, 'mapWidth' | 'mapHeight'>,
+  scale: number,
+): Gray {
   const w = Math.max(1, Math.round(scene.mapWidth * scale));
   const h = Math.max(1, Math.round(scene.mapHeight * scale));
   const canvas = document.createElement('canvas');
@@ -103,7 +121,10 @@ function sample(image: HTMLImageElement, scene: Scene, scale: number): Gray {
   return toGray(ctx.getImageData(0, 0, w, h).data, w, h);
 }
 
-function gridsIn(image: HTMLImageElement, scene: Scene): GridPlacement[] {
+function gridsIn(
+  image: HTMLImageElement,
+  scene: Pick<Scene, 'mapWidth' | 'mapHeight' | 'gridType' | 'gridSize'>,
+): GridPlacement[] {
   // Gesucht werden nur Quadrate.
   if (scene.gridType === 'hex') return [];
   const long = Math.max(scene.mapWidth, scene.mapHeight);
@@ -132,7 +153,10 @@ export async function scanMap(
   });
   try {
     const known = loaded?.key === key || useMapScan.getState().grids.length > 0;
-    const image = await imageOf(scene, key);
+    const image =
+      loaded?.key === key
+        ? loaded.image
+        : await loadImage({ ...scene, mapAssetId: scene.mapAssetId! });
     await new Promise((done) => setTimeout(done, PAINT_MS));
     if (mine !== run) return;
     loaded = { key, image };

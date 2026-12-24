@@ -138,6 +138,8 @@ describe('UVTT-Import', () => {
     const scene = c.state.scenes.find((s) => s.id === r.json.sceneId)!;
     const tokens = c.state.tokens.filter((t) => t.sceneId === r.json.sceneId);
     c.close();
+    // Spieler sehen die neue Karte erst, wenn die SL sie zeigt.
+    expect(c.state.adventure.activeSceneId).toBeNull();
     expect(scene.name).toBe('Gruft');
     expect([scene.mapWidth, scene.mapHeight, scene.gridSize]).toEqual([400, 300, 100]);
     expect(scene.walls).toHaveLength(6);

@@ -70,6 +70,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { JournalPanel } from '../components/JournalPanel';
 import { CompendiumPanel } from '../components/CompendiumPanel';
 import { CompendiumDrop } from '../components/CompendiumDrop';
+import { FileDrop } from '../components/FileDrop';
 
 type Tab = SidebarTab;
 
@@ -526,6 +527,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   // „Nur Karte“ gehört zur Zuschauerrolle; die Spieleransicht hat ihre eigene Leiste.
   const spectator = useGame((s) => s.me?.spectator === true);
   const preview = useGame((s) => s.me?.preview);
+  const isGm = useGame((s) => s.me?.role === 'gm');
   const [wide, setWide] = useState(false);
   const [tableSetup, setTableSetup] = useState(false);
   const device = useTableDevice((s) => s.device);
@@ -609,6 +611,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
       )}
       {tableSetup && spectator && <TableScreenDialog onClose={() => setTableSetup(false)} />}
       <CompendiumDrop />
+      {isGm && <FileDrop />}
       <Facing>
         <StageOverlay />
       </Facing>

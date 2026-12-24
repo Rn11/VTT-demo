@@ -81,7 +81,15 @@ export type PropPatch = z.infer<typeof patchSchema>;
 /** Alle nur für die Spielleitung, außer `prop.use`. */
 export const propMessages = [
   /** Neues Objekt; Größe nach dem Seitenverhältnis des Bilds. */
-  z.object({ type: z.literal('prop.add'), sceneId: id, assetId: id, x: coord, y: coord }),
+  z.object({
+    type: z.literal('prop.add'),
+    sceneId: id,
+    assetId: id,
+    x: coord,
+    y: coord,
+    /** Vorgabe: Spieler sehen das neue Objekt. */
+    visible: z.boolean().optional(),
+  }),
   z.object({ type: z.literal('prop.copy'), sceneId: id, id }),
   z.object({ type: z.literal('prop.update'), sceneId: id, id, patch: patchSchema }),
   /** Im Stapel ganz nach vorn oder hinten. */
