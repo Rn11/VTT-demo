@@ -1,4 +1,5 @@
 import {
+  withComputed,
   normalizeEdition,
   type Edition,
   EFFECT_TEMPLATES_MAX,
@@ -387,7 +388,7 @@ export const toCharacter = (r: Row): Character => ({
   id: str(r.id),
   name: str(r.name),
   templateId: str(r.template_id),
-  values: parseJson<Character['values']>(r.data, {}),
+  values: withComputed(str(r.template_id), parseJson<Character['values']>(r.data, {})),
   custom: parseJson<CustomField[]>(r.custom, []),
   quickRolls: parseJson<QuickRoll[]>(r.quick_rolls, []),
   items: parseJson<SheetItem[]>(r.items, []),

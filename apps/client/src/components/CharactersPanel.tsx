@@ -22,6 +22,8 @@ import {
   fieldBonus,
   fieldRollExpression,
   fieldRollTarget,
+  fillRoll,
+  usesOwnValue,
   getTemplate,
   signed,
   type SheetField,
@@ -32,6 +34,7 @@ import { editionOf, editionText } from '../lib/edition';
 import { useGame } from '../lib/store';
 import { macroDragProps } from '../lib/macroDrag';
 import { checkMacro } from '../lib/macros';
+import { formulaText, selectOptions } from '../lib/templateRefs';
 import { useReveal } from '../lib/reveal';
 import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
@@ -79,6 +82,7 @@ function Field({
   value,
   values,
   editable,
+  formula,
   onSave,
   onRoll,
   boost = 0,
@@ -95,6 +99,8 @@ function Field({
   /** Steigerungshaken neben dem Wert. */
   tick?: ReactNode;
   editable: boolean;
+  /** Hinweis bei berechneten Feldern: nur ansehen. */
+  formula: string | undefined;
   onSave: (v: Value) => void;
   onRoll: (expr: string, target: number | null) => void;
 }) {
@@ -113,7 +119,7 @@ function Field({
   const bonus = raw === null ? null : raw + boost;
   const expr =
     boost && bonus !== null && field.roll
-      ? field.roll.replace('@', String(bonus)).replace('+-', '-')
+      ? fillRoll(field.roll, bonus, values)
       : fieldRollExpression(field, local, values);
   const target = fieldRollTarget(field, local);
   const magic = boost !== 0 && bonus !== null;
@@ -153,6 +159,25 @@ function Field({
         }}
       />
     );
+  } else if (field.type === 'select') {
+    input = (
+      <select
+        id={id}
+        value={String(local)}
+        disabled={!editable}
+        onChange={(e) => {
+          setLocal(e.target.value);
+          onSave(e.target.value);
+        }}
+      >
+        <option value="">–</option>
+        {selectOptions(field, String(local)).map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    );
   } else {
     input = (
       <input
@@ -160,7 +185,8 @@ function Field({
         type="text"
         inputMode={field.type === 'number' ? 'numeric' : undefined}
         value={String(local)}
-        disabled={!editable}
+        disabled={!editable || formula !== undefined}
+        title={formula}
         onChange={(e) => setLocal(e.target.value)}
         onBlur={commit}
         placeholder={field.base && raw !== null ? signed(raw) : undefined}
@@ -204,7 +230,7 @@ function Field({
 /** Magischer Zuschlag eines Feldes: wirksamer minus gespeicherter Bonus, mit Quellen. */
 function magicBoost(c: Character, f: SheetField): { boost?: number; boostFrom?: string } {
   const eff = magicValues(c);
-  if (eff === c.values || !f.roll?.includes('@')) return {};
+  if (eff === c.values || !usesOwnValue(f.roll)) return {};
   const boost =
     (fieldBonus(f, eff[f.key], eff) ?? 0) - (fieldBonus(f, c.values[f.key], c.values) ?? 0);
   if (!boost) return {};
@@ -235,6 +261,8 @@ export function Sheet({ c }: { c: Character }) {
 
   const save = (key: string, v: Value) =>
     send({ type: 'character.update', id: c.id, values: { [key]: v } });
+  const formulaHint = (field: SheetField) =>
+    field.formula && t('formulaHint', { formula: formulaText(c.templateId, field.formula) });
   const roll = (field: SheetField) => (expr: string, target: number | null) => {
     const usesTens = tens !== 0 && allowsTens(c.templateId, field.key);
     send({
@@ -359,6 +387,7 @@ export function Sheet({ c }: { c: Character }) {
                   field={f}
                   values={c.values}
                   editable={editable}
+                  formula={formulaHint(f)}
                   onSave={save}
                 />
               ) : (
@@ -373,6 +402,7 @@ export function Sheet({ c }: { c: Character }) {
                     editable &&
                     (isGm || f.key !== luckOf(c.templateId) || f.key === 'omens' || holdsLuck(c))
                   }
+                  formula={formulaHint(f)}
                   onSave={(v) => save(f.key, v)}
                   onRoll={roll(f)}
                   {...magicBoost(c, f)}

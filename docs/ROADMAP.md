@@ -1143,10 +1143,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
 234. **[+] Texte einlesen:** Markdown-Dateien (auch mehrere oder ein ZIP, etwa aus Obsidian) werden Notizen, Handouts oder Personen und Orte;
      Ordner bleiben Ordner, `[[Name]]` wird zum Verweis, unbekannte Verweise bleiben Text. Alles landet zuerst verdeckt. Rückweg: Notizen als
      Markdown sichern. Grenzen für Größe und Zahl, mit `security-reviewer`. Nach #230. (Foundry-Module für Obsidian) `LI`
-235. **[+] Berechnete Felder in eigenen Vorlagen:** Eine Zahl ergibt sich aus anderen Feldern (`@{Stärke}/2 + 3`, abrunden, kleinster und größter
+235. ✓ **[+] Berechnete Felder in eigenen Vorlagen:** Eine Zahl ergibt sich aus anderen Feldern (`@{Stärke}/2 + 3`, abrunden, kleinster und größter
      Wert), Würfe nehmen mehrere Felder (`W20 + @{Kampf} + @{Stärke}`), dazu Auswahlfelder. Eigener kleiner Rechner in
      `packages/shared`, kein `eval`; Kreisbezüge meldet der Editor. Bisher kennt ein Wurf nur sein eigenes Feld. (Roll20-Bögen,
      Wunschlisten: Bögen selbst bauen) `BO`
+     Umgesetzt: `shared/src/formula.ts` (Rechner), `computed.ts` (Reihenfolge, Kreise). Gerechnet wird beim Lesen des Bogens (`toCharacter`),
+     auch das Maximum von Balken; Formeln speichern Schlüssel, der Editor zeigt Bezeichnungen. Auswahl zählt die Zahl am Ende („Geübt = 2“).
+     Offen: Bedingungen (wenn … dann), Verweise auf Inventar.
 236. **[+] Echte Würfel, Rest:** Eintragen auch für Wiederwürfe mit Inspiration und Glücksmarke, Forcieren, Folgewürfe in Call of Cthulhu und Delta
      Green, Reaktionen, Trefferwürfel und TP beim Aufstieg. Keine Nachfrage verrät einen Ausgang. Mit `security-reviewer`.
      (offen aus #224) `WÜ` `AN`
