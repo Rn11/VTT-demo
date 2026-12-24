@@ -55,6 +55,13 @@ import {
   combatTurnKey,
   isOnTurn,
   rageTerm,
+  sacredTerm,
+  strengthMelee,
+  brutalTerm,
+  combatantOfToken,
+  IMPROVED_SMITE_DICE,
+  IMPROVED_SMITE_LEVEL,
+  IMPROVED_SMITE_TYPE,
   sneakDice,
   weaponByLabel,
   STUN_LEVEL,
@@ -146,18 +153,22 @@ export function resolveAttack(
   });
   // Feinde daneben: nur Figuren, die der Werfer sieht (verrät sonst Figuren in Nebel/Dunkelheit).
   const seen = (t: Token) => visibleEntity(ctx.viewer, 'token', t, vis) !== null;
-  const situation = attackSituation(ctx, scene, as, tokens, req, seen);
+  const sheet = sheetOf(ctx, as);
+  const weapon = weaponByLabel(sheet?.items ?? [], req.label);
+  const situation = attackSituation(ctx, scene, as, tokens, req, seen, (ranged) =>
+    Boolean(
+      sheet && strengthMelee(sheet, weapon, ranged) && recklessNow(ctx, ctx.combat, sheet.id),
+    ),
+  );
   const advantage = situation.sources.length
     ? {
         mode: combineAdvantage(expressionAdvantage(expression), situation.sources),
         sources: situation.sources,
       }
     : undefined;
-  // Segnen/Verderben des Angreifers: ±1W4 auf den Angriffswurf.
-  const buffed = expression + buffRollTerm(buffsOf(ctx, as));
+  // Segnen/Verderben des Angreifers: ±1W4 auf den Angriffswurf; Geheiligte Waffe: + Charisma.
+  const buffed = expression + buffRollTerm(buffsOf(ctx, as)) + sacredTerm(sheet, weapon);
   const attackExpr = advantage ? withAdvantage(buffed, advantage.mode) : buffed;
-  const sheet = sheetOf(ctx, as);
-  const weapon = weaponByLabel(sheet?.items ?? [], req.label);
   const base = req.damage && req.damage + rageTerm(sheet, weapon, situation.kind === 'ranged');
   const dice = handSources(
     hand,
@@ -206,27 +217,33 @@ export function resolveAttack(
   const mode = advantage?.mode ?? expressionAdvantage(expression);
   const features =
     base && sheet && die !== null && tokens.length === 1
-      ? attackFeatures(ctx, sheet, { weapon, label: req.label }, situation.kind, mode, () =>
-          isFlanked(ctx, scene, as, tokens[0]!, seen),
+      ? attackFeatures(
+          ctx,
+          sheet,
+          { weapon, label: req.label, damage: base },
+          situation.kind,
+          mode,
+          () => isFlanked(ctx, scene, as, tokens[0]!, seen),
         )
       : null;
   // Ohne echten W20 greift kein Vorteil/Nachteil.
   const shown = die === null ? undefined : advantage;
   const damageType = req.damage ? req.damageType : undefined;
+  const settled: AttackResult = {
+    targets,
+    damage,
+    crit,
+    ...(damageType ? { damageType } : {}),
+    ...(shown ? { advantage: shown } : {}),
+    ...(situation.kind ? { kind: situation.kind } : {}),
+    ...(features ? { features } : {}),
+  };
   return {
     roll,
     used: situation.used,
     autoCrit: situation.autoCrit,
     ...(base ? { damage: base } : {}),
-    attack: {
-      targets,
-      damage,
-      crit,
-      ...(damageType ? { damageType } : {}),
-      ...(shown ? { advantage: shown } : {}),
-      ...(situation.kind ? { kind: situation.kind } : {}),
-      ...(features ? { features } : {}),
-    },
+    attack: damage ? withAutoExtras(ctx, settled, rng) : settled,
   };
 }
 
@@ -240,7 +257,11 @@ function sheetOf(ctx: DbCtx, as: string | null | undefined): Character | null {
 function attackFeatures(
   ctx: AttackCtx,
   sheet: Character,
-  { weapon, label }: { weapon: SheetItem | null; label: string | undefined },
+  {
+    weapon,
+    label,
+    damage,
+  }: { weapon: SheetItem | null; label: string | undefined; damage: string },
   kind: AttackKind | null,
   mode: Advantage,
   flanks: () => boolean,
@@ -255,18 +276,69 @@ function attackFeatures(
   const smite = melee && classLevel(sheet, 'paladin') >= SMITE_LEVEL;
   const stun = (melee || unarmed) && monkLevel(sheet) >= STUN_LEVEL;
   const empower = !!spellByLabel(sheet, label) && knownMetamagic(sheet).includes('empowered');
-  if (!sneak && !smite && !stun && !empower) return null;
+  const brutal = melee ? brutalTerm(sheet, damage) : null;
+  const radiant = melee && classLevel(sheet, 'paladin') >= IMPROVED_SMITE_LEVEL;
+  if (!sneak && !smite && !stun && !empower && !brutal && !radiant) return null;
   return {
     as: sheet.id,
     owner: sheet.ownerPlayerId,
     ...(sneak ? { sneak } : {}),
     ...(flanked ? { flanked } : {}),
     ...(smite ? { smite } : {}),
+    ...(brutal ? { brutal } : {}),
+    ...(radiant ? { radiant } : {}),
     ...(stun ? { stun } : {}),
     ...(empower ? { empower } : {}),
     ...(combat?.active ? { round: combat.round, turn: combatTurnKey(combat) } : {}),
     ...(combat && onTurn(ctx, combat, sheet.id) ? { ownTurn: true } : {}),
   };
+}
+
+/**
+ * Merkmale, die ohne Knopf wirken: Verbessertes göttliches Niederstrecken an jedem Treffer, Brutaler
+ * kritischer Treffer nur bei „kritisch“ (seine Würfel verdoppeln sich nicht).
+ */
+function withAutoExtras(ctx: DbCtx, attack: AttackResult, rng: Rng): AttackResult {
+  const { features, crit, damageType, targets } = attack;
+  const [target] = targets;
+  const old = attack.extras ?? [];
+  const missing = (feature: AttackExtra['feature']) => !old.some((x) => x.feature === feature);
+  const token =
+    features?.radiant && target
+      ? getOne(ctx.db, 'tokens', toToken, target.tokenId, ctx.advId)
+      : undefined;
+  const added: AttackExtra[] = [
+    ...(features?.brutal && crit && missing('brutal')
+      ? [
+          {
+            feature: 'brutal' as const,
+            dice: features.brutal,
+            roll: rollDice(features.brutal, rng),
+            ...(damageType ? { damageType } : {}),
+            ...(target?.defense ? { defense: target.defense } : {}),
+          },
+        ]
+      : []),
+    ...(features?.radiant && missing('radiant')
+      ? [
+          {
+            feature: 'radiant' as const,
+            dice: IMPROVED_SMITE_DICE,
+            roll: rollDamage(IMPROVED_SMITE_DICE, crit, rng),
+            damageType: IMPROVED_SMITE_TYPE,
+            ...(token ? defenseField(ctx.db, ctx.advId, token, IMPROVED_SMITE_TYPE) : {}),
+          },
+        ]
+      : []),
+  ];
+  return added.length ? { ...attack, extras: [...old, ...added] } : attack;
+}
+
+/** Greift der Bogen in diesem eigenen Zug tollkühn an? */
+export function recklessNow(ctx: DbCtx, combat: Combat | undefined, sheetId: string): boolean {
+  if (!combat?.active) return false;
+  const c = speakerCombatant({ db: ctx.db, advId: ctx.advId, combat, isGm: false }, sheetId);
+  return !!c?.reckless && isOnTurn(combat, c);
 }
 
 /** Ist der Bogen im laufenden Kampf gerade am Zug? */
@@ -334,13 +406,14 @@ export function reevaluateAttack(
   const sameMark = mark === markTerm(ctx, note.as, tokens, attack.targets);
   if (attack.damage && attack.crit === crit && sameMark) return { ...attack, targets };
   const expression = note.damage + mark;
-  return {
+  const next: AttackResult = {
     ...attack,
     targets,
     crit,
     damage: rollDamage(expression, crit, rng),
     ...(attack.crit === crit ? {} : rerolledExtras(attack, crit, rng)),
   };
+  return withAutoExtras(ctx, next, rng);
 }
 
 /** Kritisch geworden oder nicht mehr: Würfel der Klassenmerkmale neu werfen. */
@@ -350,7 +423,9 @@ export function rerolledExtras(
   rng: Rng,
 ): { extras?: AttackExtra[] } {
   if (!extras) return {};
-  return { extras: extras.map((x) => ({ ...x, roll: rollDamage(x.dice, crit, rng) })) };
+  // Der brutale kritische Treffer gehört zum „kritisch“ und kommt sonst neu dazu.
+  const kept = extras.filter((x) => x.feature !== 'brutal');
+  return { extras: kept.map((x) => ({ ...x, roll: rollDamage(x.dice, crit, rng) })) };
 }
 
 type DbCtx = Pick<AttackCtx, 'db' | 'advId'>;
@@ -511,6 +586,8 @@ function attackSituation(
   targets: readonly Token[],
   req: AttackRequest,
   seen: (t: Token) => boolean,
+  /** Tollkühner Angriff mit dieser Waffe (im Fernkampf nie). */
+  reckless: (ranged: boolean) => boolean,
 ): {
   sources: AttackAdvantage['sources'];
   autoCrit: boolean;
@@ -569,6 +646,9 @@ function attackSituation(
     );
   if (combat && target && dodging(combat, target))
     sources.push({ reason: 'dodge', effect: 'disadvantage' });
+  if (reckless(kind === 'ranged')) sources.push({ reason: 'reckless', effect: 'advantage' });
+  if (combat?.active && target && combatantOfToken(combat, target)?.reckless)
+    sources.push({ reason: 'recklessTarget', effect: 'advantage' });
   if (helpers.length) sources.push({ reason: 'help', effect: 'advantage' });
   if (exhaustionDisadvantage(self.exhaustion, 'attack'))
     sources.push({ reason: 'exhaustion', effect: 'disadvantage' });

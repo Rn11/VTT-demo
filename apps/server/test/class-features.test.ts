@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Character, ClientMessage, Combat, Message, SheetItem, Token } from '@vtt/shared';
+import { reevaluateAttack } from '../src/attack';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -433,5 +434,182 @@ describe('Kampfstil Schutz', { timeout: 30_000 }, () => {
     expect(guardState.reaction).toBeTruthy();
     expect(me().reaction).toBeFalsy();
     expect(await run(b, cast)).toBe('reactionExpired');
+  });
+});
+
+const HOLD = item({ kind: 'ability', name: 'Festhalten', level: 2, concentration: true });
+
+describe('Kampfrausch und Zauber', { timeout: 30_000 }, () => {
+  it('sperrt Zauber aus dem Bogen, aus Gegenständen und bereitgehaltene, sonst nichts', async () => {
+    const { g, a, b, held, orc, use, run } = await setup({
+      values: { class: 'Barbar 5 / Magier 3', slotMax2: 2 },
+      items: [AXE, HOLD],
+    });
+    const spell = (extra: object = {}): ClientMessage =>
+      ({
+        type: 'dice.roll',
+        expression: '1d8',
+        label: 'Festhalten',
+        as: held.id,
+        ...extra,
+      }) as never;
+    const save: ClientMessage = {
+      type: 'spell.cast',
+      label: 'Festhalten (Grad 3)',
+      as: held.id,
+      targetIds: [orc.token],
+      ability: 'wis',
+      dc: 12,
+      half: false,
+    };
+    expect(await run(a, spell({ concentration: true }))).toBeNull();
+    expect(latest(g).char(held.id).conditions).toContain('concentrating');
+    expect(await use(a, 'rage')).toBeNull();
+    expect(latest(g).char(held.id).conditions).not.toContain('concentrating');
+
+    expect(await run(a, spell())).toBe('rageSpell');
+    expect(await run(a, save)).toBe('rageSpell');
+    expect(await run(a, { ...save, label: `${save.label} ⚔` })).toBe('rageSpell');
+    expect(await run(a, spell({ label: 'Stab', use: { item: 'Stab', spell: 'Licht' } }))).toBe(
+      'rageSpell',
+    );
+    expect(
+      await run(a, {
+        type: 'spell.buff',
+        label: 'Segnen',
+        as: held.id,
+        buff: 'bless',
+        targetIds: [held.token],
+      }),
+    ).toBe('rageSpell');
+    // Schaden eines schon gewirkten Zaubers und Waffen gehen weiter.
+    expect(await run(a, spell({ label: 'Festhalten ⚔' }))).toBeNull();
+    expect(await run(a, spell({ label: 'Streitaxt' }))).toBeNull();
+    // Fremde erfahren nichts vom Kampfrausch.
+    expect(await run(b, spell())).not.toBe('rageSpell');
+
+    expect(await use(a, 'rageEnd')).toBeNull();
+    expect(await run(a, spell())).toBeNull();
+  });
+});
+
+describe('Tollkühner Angriff', { timeout: 30_000 }, () => {
+  const RECKLESS = { values: { class: 'Barbar 2' }, items: [AXE, RAPIER] };
+  const any = () => true;
+
+  it('Vorteil mit Stärke im eigenen Zug, Vorteil gegen einen bis zum nächsten Zug', async () => {
+    const { g, a, held, orc, attack, use, next, me } = await setup(RECKLESS);
+    expect(await use(a, 'reckless')).toBeNull();
+    expect(await use(a, 'reckless')).toBe('recklessLate');
+    const axe = await attack(a, held, orc, { label: 'Streitaxt', cost: 'attack' }, any);
+    expect(axe.attack!.advantage).toEqual({
+      mode: 'advantage',
+      sources: [{ reason: 'reckless', effect: 'advantage' }],
+    });
+    // Ohne passende Waffe kein Vorteil.
+    const fist = await attack(g, held, orc, { label: 'Faust' }, any);
+    expect(fist.attack!.advantage).toBeUndefined();
+
+    await next();
+    const back = await attack(g, orc, held, { as: orc.token }, any);
+    expect(back.attack!.advantage).toMatchObject({
+      mode: 'advantage',
+      sources: [{ reason: 'recklessTarget' }],
+    });
+    // Gelegenheitsangriff im fremden Zug: kein Vorteil für einen selbst.
+    const late = await attack(g, held, orc, { label: 'Streitaxt' }, any);
+    expect(late.attack!.advantage).toBeUndefined();
+    await next();
+    await next();
+    expect(me().reckless).toBeUndefined();
+  });
+
+  it('nur vor dem ersten Angriff, nur im eigenen Zug', async () => {
+    const { a, held, orc, attack, use, next } = await setup(RECKLESS);
+    await attack(a, held, orc, { label: 'Streitaxt', cost: 'attack' }, any);
+    expect(await use(a, 'reckless')).toBe('recklessLate');
+    await next();
+    expect(await use(a, 'reckless')).toBe('featureTurn');
+  });
+
+  it('erst ab Stufe 2', async () => {
+    const { a, use } = await setup(BARBARIAN);
+    expect(await use(a, 'reckless')).toBe('featureMissing');
+  });
+
+  it('zählt auch beim Waffenwurf ohne Ziel', async () => {
+    const { a, held, use } = await setup(RECKLESS);
+    await use(a, 'reckless');
+    const m = await a.act(
+      {
+        type: 'dice.roll',
+        expression: 'd20+5',
+        label: 'Streitaxt',
+        as: held.id,
+        rollKind: 'attack',
+      },
+      (x) => x.type === 'message' && !!x.item.roll,
+    );
+    expect(m.type === 'message' && m.item.roll!.expression).toBe('2d20kh1+5');
+  });
+});
+
+describe('Zusatzwürfel ohne Knopf', { timeout: 30_000 }, () => {
+  const outcome = (want: string) => (m: Message) => m.attack!.targets[0]!.outcome === want;
+
+  it('Brutaler kritischer Treffer: nur kritisch, Würfel nicht verdoppelt', async () => {
+    const { g, held, orc, attack } = await setup({ values: { class: 'Barbar 13' }, items: [AXE] });
+    const axe = { label: 'Streitaxt' };
+    const hit = await attack(g, held, orc, axe);
+    expect(hit.attack!.extras).toBeUndefined();
+    const crit = await attack(g, held, orc, axe, outcome('crit'));
+    expect(crit.attack!.damage!.expression).toBe('2d8+3');
+    expect(crit.attack!.extras).toMatchObject([
+      { feature: 'brutal', dice: '2d8', damageType: 'slashing', roll: { expression: '2d8' } },
+    ]);
+  });
+
+  it('Verbessertes Niederstrecken: an jedem Nahkampftreffer, nie daneben, neben dem Zauberplatz', async () => {
+    const { g, a, b, held, orc, attack, strike } = await setup({
+      values: { class: 'Paladin 11', slotMax1: 2 },
+      items: [AXE],
+    });
+    const axe = { label: 'Streitaxt' };
+    const hit = await attack(g, held, orc, axe);
+    const radiant = { feature: 'radiant', dice: '1d8', damageType: 'radiant' };
+    expect(hit.attack!.extras).toMatchObject([radiant]);
+    expect(await strike(a, hit.id, 'smite')).toBeNull();
+    expect(latest(b).message(hit.id)!.attack!.extras).toMatchObject([
+      radiant,
+      { feature: 'smite' },
+    ]);
+    const crit = await attack(g, held, orc, axe, outcome('crit'));
+    expect(crit.attack!.extras![0]!.roll.expression).toBe('2d8');
+    const miss = await attack(g, held, orc, { ...axe, expression: 'd20-15' }, outcome('miss'));
+    expect(miss.attack!.extras).toBeUndefined();
+    const fist = await attack(g, held, orc, { label: 'Faust' });
+    expect(fist.attack!.extras).toBeUndefined();
+  });
+
+  it('nach dem Wiederwurf vom Fehlschlag zum Treffer kommen die Würfel dazu', () => {
+    const ctx = { db: srv.db, advId: 'keins' };
+    const roll = { expression: 'd20+9', terms: [], total: 25 };
+    const missed = {
+      targets: [{ tokenId: 't', name: 'Ork', ac: 10, outcome: 'miss' as const }],
+      damage: null,
+      crit: false,
+      features: { as: 'x', owner: null, brutal: '1d8', radiant: true },
+    };
+    const again = reevaluateAttack(ctx, missed, roll, { as: 'x', damage: '1d8+3' }, () => 4);
+    expect(again.damage?.total).toBe(7);
+    expect(again.extras?.map((x) => x.feature)).toEqual(['radiant']);
+    // Kritisch → normal: Der brutale Zusatzwürfel fällt weg.
+    const crit = {
+      ...again,
+      crit: true,
+      extras: [{ ...again.extras![0]!, feature: 'brutal' as const }],
+    };
+    const normal = reevaluateAttack(ctx, crit, roll, { as: 'x', damage: '1d8+3' }, () => 4);
+    expect(normal.extras?.map((x) => x.feature)).toEqual(['radiant']);
   });
 });

@@ -1,10 +1,12 @@
+import { computeAc } from './armor';
 import { classLevel } from './class-features';
+import { formatTerm, parseDice } from './dice';
 import { abilityModifier, fieldNumber, signed } from './sheets';
 import type { Character, QuickRoll, SheetItem } from './types';
 
 /**
  * Mönch (D&D 5e, SRD 5.1): waffenloser Schlag mit Kampfkunstwürfel, Ki-Aktionen und
- * Betäubender Schlag. Ausführung: server/casterFeatures.ts.
+ * Betäubender Schlag, Kampfkunst mit Mönchswaffen (weapons.ts). Ausführung: server/casterFeatures.ts.
  */
 
 type Sheet = Pick<Character, 'templateId' | 'values'>;
@@ -23,6 +25,43 @@ export const monkLevel = (c: Sheet): number => classLevel(c, 'monk');
 /** Kampfkunstwürfel nach Mönchsstufe. */
 export const martialDie = (level: number): number =>
   level >= 17 ? 10 : level >= 11 ? 8 : level >= 5 ? 6 : 4;
+
+/** Einfache Nahkampfwaffen ohne „zweihändig“ und das Kurzschwert (SRD 5.1), auch magisch (+1). */
+const MONK_WEAPON =
+  /^(kurzschwert|shortsword|knüppel|club|dolch|dagger|beil|handbeil|handaxe|wurfspeer|javelin|leichter hammer|light hammer|streitkolben|mace|kampfstab|quarterstaff|sichel|sickle|speer|spear)(\s*\+\d)?$/i;
+const SIMPLE_MELEE = /einfache nahkampfwaffe|simple melee weapon/i;
+const UNWIELDY = /zweihändig|two-handed|\bschwer\b|\bheavy\b/i;
+
+export const isMonkWeapon = (it: Pick<SheetItem, 'name' | 'note' | 'weapon'>): boolean =>
+  !!it.weapon &&
+  it.weapon !== 'dex' &&
+  !UNWIELDY.test(it.note) &&
+  (SIMPLE_MELEE.test(it.note) || MONK_WEAPON.test(it.name.trim()));
+
+/** Führt der Mönch diese Waffe mit Kampfkunst? Nur ohne Rüstung und Schild. */
+export function usesMartialArts(
+  c: Sheet & { items?: readonly SheetItem[] },
+  it: Pick<SheetItem, 'name' | 'note' | 'weapon'>,
+): boolean {
+  if (monkLevel(c) <= 0 || !isMonkWeapon(it)) return false;
+  const { armor, shield } = computeAc({ ...c, items: [...(c.items ?? [])] });
+  return !armor && !shield;
+}
+
+/** Kampfkunstwürfel statt des Waffenwürfels, wenn er größer ist. */
+export function martialDice(c: Sheet, roll: string): string {
+  const die = martialDie(monkLevel(c));
+  const terms = parseDice(roll);
+  const at = terms.findIndex((t) => t.type === 'dice');
+  return terms
+    .map((t, i) =>
+      formatTerm(
+        i === at && t.type === 'dice' && t.count === 1 && t.sides < die ? { ...t, sides: die } : t,
+        i === 0,
+      ),
+    )
+    .join('');
+}
 
 const mod = (c: Sheet, key: string): number => abilityModifier(fieldNumber(c.values[key]) ?? 10);
 

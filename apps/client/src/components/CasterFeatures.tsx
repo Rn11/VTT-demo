@@ -14,7 +14,12 @@ import {
   spellSlots,
   turnedKinds,
   type CasterAction,
+  canSanctify,
+  sacredRounds,
+  sacredWeapons,
+  SACRED_BLADE_KEY,
   type Character,
+  type RecoveryPool,
   type Turning,
 } from '@vtt/shared';
 import { attackTargets } from '../lib/attack';
@@ -29,7 +34,11 @@ const FLURRY_TARGETS = 2;
 const TURNINGS = ['turnUndead', 'turnUnholy'] as const satisfies readonly Turning[];
 const turningsOf = (c: Character) => TURNINGS.filter((x) => turnedKinds(c, x).length > 0);
 
-const activate = (c: Character, action: CasterAction, extra: { slots?: number[] } = {}) =>
+const activate = (
+  c: Character,
+  action: CasterAction,
+  extra: { slots?: number[]; weapon?: string } = {},
+) =>
   send({
     type: 'caster.use',
     as: c.id,
@@ -42,7 +51,8 @@ const activate = (c: Character, action: CasterAction, extra: { slots?: number[] 
   });
 
 export const hasCasterFeatures = (c: Character): boolean =>
-  !c.form && (poolMax(c, 'ki') > 0 || poolMax(c, 'sorcery') > 0 || turningsOf(c).length > 0);
+  !c.form &&
+  (poolMax(c, 'ki') > 0 || poolMax(c, 'sorcery') > 0 || turningsOf(c).length > 0 || canSanctify(c));
 
 function KiButtons({ c }: { c: Character }) {
   const left = poolLeft(c, 'ki');
@@ -82,6 +92,51 @@ function TurnButtons({ c }: { c: Character }) {
       <span className="muted"> ({left})</span>
     </button>
   ));
+}
+
+/** Geheiligte Waffe: Waffe wählen (bei mehreren) und heiligen; danach die Restdauer. */
+function SacredWeapon({ c }: { c: Character }) {
+  const [picked, setPicked] = useState('');
+  const names = [...new Set(sacredWeapons(c.items).map((it) => it.name))];
+  const weapon = names.find((n) => n === picked) ?? names[0];
+  const left = poolLeft(c, 'channel');
+  const rounds = sacredRounds(c.values);
+  if (rounds > 0)
+    return (
+      <span className="muted small" data-testid="sacred-on">
+        ⚔ {t('casterSacredOn', { weapon: String(c.values[SACRED_BLADE_KEY] ?? ''), n: rounds })}
+      </span>
+    );
+  if (!weapon) return null;
+  return (
+    <span className="caster-row">
+      <button
+        type="button"
+        className="small"
+        data-testid="caster-sacredWeapon"
+        title={t('caster_sacredWeaponHint')}
+        disabled={left < 1}
+        onClick={() => activate(c, 'sacredWeapon', { weapon })}
+      >
+        ⚔ {t('caster_sacredWeapon')}
+        <span className="muted"> ({left})</span>
+      </button>
+      {names.length > 1 && (
+        <select
+          value={weapon}
+          aria-label={t('casterSacredPick')}
+          data-testid="sacred-pick"
+          onChange={(e) => setPicked(e.target.value)}
+        >
+          {names.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      )}
+    </span>
+  );
 }
 
 /** Zauberpunkte und Zauberplätze ineinander umwandeln. */
@@ -186,29 +241,37 @@ export function CasterFeatures({ c }: { c: Character }) {
   return (
     <>
       <TurnButtons c={c} />
+      {canSanctify(c) && <SacredWeapon c={c} />}
       {poolMax(c, 'ki') > 0 && <KiButtons c={c} />}
       {poolMax(c, 'sorcery') > 0 && <Sorcery c={c} />}
     </>
   );
 }
 
-export const canRecoverNow = (c: Character): boolean =>
-  !c.form && poolLeft(c, 'recovery') > 0 && recoverable(c).length > 0;
+export const canRecoverNow = (c: Character, pool: RecoveryPool): boolean =>
+  !c.form && poolLeft(c, pool) > 0 && recoverable(c, pool).length > 0;
 
-/** Arkane Erholung: verbrauchte Plätze antippen, bis die Grade aufgebraucht sind. */
-export function ArcaneRecovery({ c }: { c: Character }) {
+const RECOVERY_TEXT = { recovery: 'casterRecovery', natural: 'casterRecoveryNatural' } as const;
+
+/** Arkane bzw. Natürliche Erholung: verbrauchte Plätze antippen, bis die Grade aufgebraucht sind. */
+export function SlotRecovery({ c, pool }: { c: Character; pool: RecoveryPool }) {
   const [picked, setPicked] = useState<readonly string[]>([]);
-  if (!canRecoverNow(c)) return null;
-  const slots = recoverable(c).flatMap(({ level, spent }) =>
+  if (!canRecoverNow(c, pool)) return null;
+  const slots = recoverable(c, pool).flatMap(({ level, spent }) =>
     Array.from({ length: spent }, (_, i) => ({ level, key: `${level}-${i}` })),
   );
   const chosen = slots.filter((s) => picked.includes(s.key));
   const sum = chosen.reduce((n, s) => n + s.level, 0);
-  const budget = recoveryBudget(c);
+  const budget = recoveryBudget(c, pool);
   return (
-    <div className="caster-row" data-testid="caster-recovery">
+    <div
+      className="caster-row"
+      role="group"
+      aria-label={t(RECOVERY_TEXT[pool], { sum, n: budget })}
+      data-testid={`caster-${pool}`}
+    >
       <span className="muted small" title={t('casterRecoveryHint')}>
-        {t('casterRecovery', { sum, n: budget })}
+        {t(RECOVERY_TEXT[pool], { sum, n: budget })}
       </span>
       {slots.map((s) => {
         const on = chosen.includes(s);
@@ -233,7 +296,7 @@ export function ArcaneRecovery({ c }: { c: Character }) {
         data-testid="caster-recover"
         disabled={!chosen.length}
         onClick={() => {
-          activate(c, 'recovery', { slots: chosen.map((s) => s.level) });
+          activate(c, pool, { slots: chosen.map((s) => s.level) });
           setPicked([]);
         }}
       >

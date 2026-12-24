@@ -17,7 +17,12 @@ import { diceExpr, lang, t, type TextKey } from '../i18n';
 import { DefenseTag, damageTypeName } from './DamageType';
 import { RolledDie } from './DieIcon';
 
-const NAME: Record<StrikeFeature, TextKey> = { sneak: 'strikeSneak', smite: 'strikeSmite' };
+const NAME: Record<AttackExtra['feature'], TextKey> = {
+  sneak: 'strikeSneak',
+  smite: 'strikeSmite',
+  brutal: 'strikeBrutal',
+  radiant: 'strikeRadiant',
+};
 
 /** Eingesetztes Merkmal mit seinen Würfeln. */
 export function ExtraDamage({ x }: { x: AttackExtra }) {

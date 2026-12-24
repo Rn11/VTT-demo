@@ -17,8 +17,12 @@ export const SPELL_LIGHTS = [
   'continualFlame',
   'produceFlame',
   'fireShield',
+  'sacredWeapon',
 ] as const;
 export type SpellLight = (typeof SPELL_LIGHTS)[number];
+/** Vom Bogen gewirkt; die Geheiligte Waffe entsteht nur über `caster.use`. */
+export type CastLight = Exclude<SpellLight, 'sacredWeapon'>;
+const CAST_LIGHTS = SPELL_LIGHTS.filter((s): s is CastLight => s !== 'sacredWeapon');
 export const BURN_SOURCES = [...ITEM_LIGHTS, ...SPELL_LIGHTS] as const;
 export type BurnSource = (typeof BURN_SOURCES)[number];
 /** Spielzeit, echte Zeit (läuft nur am besetzten Tisch, nicht bei Pause) oder unbegrenzt. */
@@ -76,6 +80,7 @@ const SPECS: Readonly<Record<BurnSource, BurnSpec>> = {
   continualFlame: { light: 4, seconds: HOUR },
   produceFlame: { light: 2, seconds: 10 * MINUTE },
   fireShield: { light: 2, seconds: 10 * MINUTE },
+  sacredWeapon: { light: 4, seconds: MINUTE },
 };
 /** Shadowdark: „nah“ bzw. doppelt so weit, jede Füllung brennt eine Stunde. */
 const SHADOWDARK_SPECS: typeof SPECS = {
@@ -86,15 +91,20 @@ const SHADOWDARK_SPECS: typeof SPECS = {
 };
 
 /** Zauber leuchtet nur am Wirker selbst. */
-export const SELF_LIGHTS: ReadonlySet<SpellLight> = new Set(['produceFlame', 'fireShield']);
+export const SELF_LIGHTS: ReadonlySet<SpellLight> = new Set([
+  'produceFlame',
+  'fireShield',
+  'sacredWeapon',
+]);
 /** Erneutes Wirken beendet das vorige Licht desselben Wirkers. */
 export const SINGLE_LIGHTS: ReadonlySet<SpellLight> = new Set([
   'light',
   'produceFlame',
   'fireShield',
+  'sacredWeapon',
 ]);
 
-const SPELL_NAMES: Readonly<Record<SpellLight, RegExp>> = {
+const SPELL_NAMES: Readonly<Record<CastLight, RegExp>> = {
   light: /^(licht|light)$/,
   daylight: /^(tageslicht|daylight)$/,
   continualFlame: /^(dauerhafte flamme|ewige flamme|continual flame)$/,
@@ -103,11 +113,11 @@ const SPELL_NAMES: Readonly<Record<SpellLight, RegExp>> = {
 };
 
 /** Licht-Zauber zum Namen des Eintrags im Bogen; null = keiner oder anderes Regelsystem. */
-export function lightForSpell(name: string, templateId: string): SpellLight | null {
+export function lightForSpell(name: string, templateId: string): CastLight | null {
   const n = spellBaseName(name);
   if (isShadowdark(templateId)) return SPELL_NAMES.light.test(n) ? 'light' : null;
   if (templateId !== 'dnd5e') return null;
-  return SPELL_LIGHTS.find((s) => SPELL_NAMES[s].test(n)) ?? null;
+  return CAST_LIGHTS.find((s) => SPELL_NAMES[s].test(n)) ?? null;
 }
 
 const isShadowdark = (templateId: string | null): boolean => templateId === 'shadowdark';

@@ -10,7 +10,7 @@ import {
   type ItemUse,
   type ActionCost,
   type BuffKey,
-  type SpellLight,
+  type CastLight,
   type Token,
 } from '@vtt/shared';
 import { withMeta } from './metamagic';
@@ -101,7 +101,7 @@ export function castBuff(o: BuffOptions): boolean {
 /** Licht-Zauber: Die Figur leuchtet, bis die Dauer abläuft. */
 export function castLight(
   o: Omit<BuffOptions, 'buff' | 'targetIds'> & {
-    light: SpellLight;
+    light: CastLight;
     targetId: string;
   },
 ): boolean {

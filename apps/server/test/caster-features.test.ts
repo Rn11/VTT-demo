@@ -521,3 +521,90 @@ describe('Metamagie', { timeout: 30_000 }, () => {
     expect(latest(g).message(quiet.id)!.reactions ?? null).toBeNull();
   });
 });
+
+describe('Natürliche Erholung', { timeout: 30_000 }, () => {
+  it('nur mit Zirkel des Landes, eigener Zähler', async () => {
+    const values = { slotMax1: 4, slot1: 1 };
+    const { g, a, use, run, sheet } = await setup({
+      values: { ...values, class: 'Druide (Zirkel des Landes) 3' },
+      items: [],
+    });
+    await run(g, { type: 'combat.end' });
+    expect(await use(a, 'recovery', { slots: [1] })).toBe('featureMissing');
+    expect(await use(a, 'natural', { slots: [1, 1, 1] })).toBe('recoverySlots');
+    expect(await use(a, 'natural', { slots: [1, 1] })).toBeNull();
+    expect(sheet().values['slot1']).toBe(3);
+    expect(uses(sheet(), 'Natürliche Erholung')).toBe(0);
+    expect(await use(a, 'natural', { slots: [1] })).toBe('noUses');
+  });
+});
+
+describe('Geheiligte Waffe', { timeout: 30_000 }, () => {
+  const blade = (name: string) => item({ name, roll: '1d8', weapon: 'str' });
+  const DEVOTED = {
+    values: { class: 'Paladin (Eid der Hingabe) 3', cha: 16 },
+    items: [blade('Speer'), { ...blade('Langschwert'), equipped: true }],
+  };
+
+  it('kostet Aktion und Göttliche Macht, trifft besser und leuchtet; endet mit dem Kampf', async () => {
+    const { g, a, held, orc, use, run, attack, me, sheet } = await setup(DEVOTED);
+    expect(await use(a, 'sacredWeapon', { weapon: 'Keule' })).toBe('sacredWeapon');
+    expect(await use(a, 'sacredWeapon')).toBeNull();
+    expect(me().action).toBeTruthy();
+    expect(uses(sheet(), 'Göttliche Macht fokussieren')).toBe(0);
+    expect(sheet().values).toMatchObject({ sacredWeapon: 10, sacredBlade: 'Langschwert' });
+    expect(latest(g).token(held.token)).toMatchObject({
+      light: 4,
+      burn: { source: 'sacredWeapon' },
+    });
+    const with_ = await attack(g, held, orc, { label: 'Langschwert' }, () => true);
+    expect(with_.roll!.expression).toBe('d20+15+3');
+    const other = await attack(g, held, orc, { label: 'Speer' }, () => true);
+    expect(other.roll!.expression).toBe('d20+15');
+
+    await run(g, { type: 'combat.end' });
+    expect(sheet().values['sacredWeapon']).toBe(0);
+    expect(latest(g).token(held.token).light).toBe(0);
+    expect(latest(g).token(held.token).burn).toBeUndefined();
+  });
+
+  it('zählt je eigenem Zug herunter, endet bei 0 TP und bei der Rast', async () => {
+    const { g, a, held, use, run, sheet } = await setup(DEVOTED);
+    await use(a, 'sacredWeapon');
+    for (let i = 0; i < 3; i++) await run(g, { type: 'combat.next' });
+    expect(sheet().values['sacredWeapon']).toBe(9);
+    await run(g, { type: 'token.hpDelta', ids: [held.token], delta: -60 });
+    expect(sheet().values['sacredWeapon']).toBe(0);
+    expect(latest(g).token(held.token).light).toBe(0);
+
+    await run(g, { type: 'token.hpDelta', ids: [held.token], delta: 60 });
+    await run(g, { type: 'combat.end' });
+    await run(g, { type: 'character.rest', id: held.id, kind: 'long' });
+    expect(await use(a, 'sacredWeapon')).toBeNull();
+    await run(a, { type: 'character.rest', id: held.id, kind: 'short' });
+    expect(sheet().values['sacredWeapon']).toBe(0);
+    expect(latest(g).token(held.token).light).toBe(0);
+  });
+
+  it('endet bewusstlos zu Beginn des eigenen Zugs', async () => {
+    const { g, a, held, use, run, sheet } = await setup(DEVOTED);
+    await use(a, 'sacredWeapon');
+    await run(g, { type: 'character.update', id: held.id, conditions: ['unconscious'] });
+    for (let i = 0; i < 3; i++) await run(g, { type: 'combat.next' });
+    expect(sheet().values['sacredWeapon']).toBe(0);
+  });
+
+  it('nur mit Eid der Hingabe; Spieler tragen sie sich nicht selbst ein', async () => {
+    const { a, held, use, run, sheet } = await setup({
+      ...DEVOTED,
+      values: { class: 'Paladin (Eid der Rache) 3' },
+    });
+    expect(await use(a, 'sacredWeapon')).toBe('featureMissing');
+    await run(a, {
+      type: 'character.update',
+      id: held.id,
+      values: { sacredWeapon: 10, sacredBlade: 'Langschwert' },
+    });
+    expect(sheet().values['sacredWeapon']).toBeFalsy();
+  });
+});

@@ -11,6 +11,7 @@ import { MAGE_ARMOR_KEY, computeAc } from './armor';
 import { DEATH_TIMER_KEY } from './sd-dying';
 import { restSpell } from './sd-magic';
 import { RAGE_KEY, clearedRage } from './rage';
+import { SACRED_KEY, clearedSacred } from './sacred-weapon';
 import { hungerDays, restsHungry } from './hunger';
 import { BARDIC_KEY, bardicOnShortRest, clearedBardic } from './bardic';
 
@@ -183,10 +184,11 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
       : it,
   );
   const dnd = HIT_DICE_TEMPLATES.has(c.templateId);
-  // Ein gehaltener Inspirationswürfel hält nur 10 Minuten, der Kampfrausch eine.
+  // Ein gehaltener Inspirationswürfel hält nur 10 Minuten, Kampfrausch und Geheiligte Waffe eine.
   const faded = {
     ...(c.values[BARDIC_KEY] ? clearedBardic : {}),
     ...(c.values[RAGE_KEY] ? clearedRage : {}),
+    ...(c.values[SACRED_KEY] ? clearedSacred : {}),
   };
   if (kind === 'short') {
     const pact = { ...(dnd ? pactRefill(c.values) : {}), ...faded };

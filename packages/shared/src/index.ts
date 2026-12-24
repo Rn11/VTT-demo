@@ -84,6 +84,8 @@ export * from './class-features';
 export * from './caster-features';
 export * from './metamagic';
 export * from './monk';
+export * from './melee';
+export * from './sacred-weapon';
 export * from './rage';
 export * from './fighting-styles';
 export * from './sd-magic';
