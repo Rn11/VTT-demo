@@ -15,6 +15,7 @@ import type {
   CalendarData,
   GameTime,
   EntityKind,
+  LoreEntry,
   PlayerNote,
   Handout,
   Me,
@@ -207,6 +208,7 @@ export interface GameState {
   journal: Rec<JournalEntry>;
   /** Eigene Notizen (SL: von Spielern geteilte). */
   playerNotes: Rec<PlayerNote>;
+  lore: Rec<LoreEntry>;
   compendium: Rec<CompendiumEntry>;
   encounters: Rec<Encounter>;
   /** Bausteine (nur SL). */
@@ -267,6 +269,8 @@ export interface GameState {
   handAsks: DiceAsk[];
   /** Handouts, die seit dem letzten Öffnen des Reiters neu sichtbar wurden. */
   unseenHandouts: string[];
+  /** Personen und Orte, die seit dem letzten Öffnen des Tagebuchs aufgedeckt wurden. */
+  unseenLore: string[];
   /** SL: offener Vorschlag aus einer Zufallstabelle (noch nicht übernommen). */
   tableResult: TableProposal | null;
   /** Letzter Beutewurf fürs Beutefenster (getrennt: Ein offener Vorschlag bleibt stehen). */
@@ -368,6 +372,7 @@ export interface GameState {
   /** Fehler aus REST-Aufrufen als Hinweis anzeigen. */
   pushError(text: string): void;
   markHandoutsSeen(): void;
+  markLoreSeen(): void;
   /** Bühne nur bei mir schließen. */
   /** Gesprächsbild schließen (nur dieses, nicht ein inzwischen neues). */
   endTalk(messageId: string): void;
@@ -436,6 +441,7 @@ const keyOf: Record<Exclude<EntityKind, 'adventure'>, keyof GameState> = {
   deck: 'decks',
   journal: 'journal',
   playerNote: 'playerNotes',
+  lore: 'lore',
   compendium: 'compendium',
   encounter: 'encounters',
   prefab: 'prefabs',
@@ -461,6 +467,7 @@ const empty = {
   decks: {},
   journal: {},
   playerNotes: {},
+  lore: {},
   compendium: {},
   encounters: {},
   prefabs: {},
@@ -495,6 +502,7 @@ const empty = {
   errors: [],
   handAsks: [],
   unseenHandouts: [],
+  unseenLore: [],
   tableResult: null,
   lootRoll: null,
   gmPlace: null as GameState['gmPlace'],
@@ -566,6 +574,7 @@ const FORGET_ON_SWITCH = {
   tableResult: null,
   lootRoll: null,
   unseenHandouts: [],
+  unseenLore: [],
   ping: null,
   tokenPaths: {},
   moveCounts: {},
@@ -597,6 +606,10 @@ export const useGame = create<GameState>((set, get) => ({
           s.me.role === 'player' && prev.me
             ? s.handouts.filter((h) => !known.has(h.id)).map((h) => h.id)
             : [];
+        const unseenLore =
+          s.me.role === 'player' && prev.me
+            ? (s.lore ?? []).filter((e) => !prev.lore[e.id]).map((e) => e.id)
+            : [];
         const viewSceneId =
           s.me.role === 'gm' && prev.viewSceneId && s.scenes.some((x) => x.id === prev.viewSceneId)
             ? prev.viewSceneId
@@ -619,6 +632,7 @@ export const useGame = create<GameState>((set, get) => ({
           decks: byId(s.decks),
           journal: byId(s.journal),
           playerNotes: byId(s.playerNotes ?? []),
+          lore: byId(s.lore ?? []),
           compendium: byId(s.compendium),
           encounters: byId(s.encounters),
           prefabs: byId(s.prefabs ?? []),
@@ -653,6 +667,7 @@ export const useGame = create<GameState>((set, get) => ({
           stage: null,
           speech: NO_SPEECH,
           unseenHandouts: [...new Set([...prev.unseenHandouts, ...unseen])],
+          unseenLore: [...new Set([...prev.unseenLore, ...unseenLore])],
           ...keptSelection(prev, s.tokens),
         });
         return;
@@ -678,6 +693,8 @@ export const useGame = create<GameState>((set, get) => ({
         if (msg.kind === 'handout' && get().me?.role === 'player' && !current[msg.item.id]) {
           patch.unseenHandouts = [...get().unseenHandouts, msg.item.id];
         }
+        if (msg.kind === 'lore' && get().me?.role === 'player' && !current[msg.item.id])
+          patch.unseenLore = [...get().unseenLore, msg.item.id];
         // Figur hat das gezeigte Stockwerk verlassen: nicht unsichtbar ausgewählt lassen, sonst
         // träfen Schaden und Zauber sie weiter mit.
         if (msg.kind === 'token' && get().selectedTokenIds.includes(msg.item.id)) {
@@ -715,6 +732,7 @@ export const useGame = create<GameState>((set, get) => ({
           );
         if (msg.kind === 'handout')
           patch.unseenHandouts = get().unseenHandouts.filter((h) => h !== msg.id);
+        if (msg.kind === 'lore') patch.unseenLore = get().unseenLore.filter((id) => id !== msg.id);
         set(patch);
         return;
       }
@@ -894,6 +912,7 @@ export const useGame = create<GameState>((set, get) => ({
   dismissError: (id) => set({ errors: get().errors.filter((e) => e.id !== id) }),
   pushError: (text) => set({ errors: [...get().errors.slice(-4), { id: ++errorSeq, text }] }),
   markHandoutsSeen: () => set({ unseenHandouts: [] }),
+  markLoreSeen: () => set({ unseenLore: [] }),
   endTalk: (messageId) =>
     set((s) =>
       s.speech.talk?.messageId === messageId ? { speech: { ...s.speech, talk: null } } : s,

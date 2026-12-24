@@ -5,6 +5,7 @@ import type { IconName } from '../components/Icon';
 import { plainText } from './markdown';
 import { editionOf } from './edition';
 import { RULE_GROUP_LABEL, rulesFor, rulesSystem } from './rules';
+import { LORE_ICON, LORE_LABEL } from './lore';
 import { QUEST_LABEL } from './sessionPlan';
 import type { GameState } from './store';
 import { realOwner } from './standIn';
@@ -24,6 +25,7 @@ export type HitKind =
   | 'pin'
   | 'quest'
   | 'journal'
+  | 'lore'
   | 'playerNote'
   | 'table'
   | 'rule'
@@ -59,6 +61,7 @@ const KIND_ORDER: HitKind[] = [
   'pin',
   'quest',
   'journal',
+  'lore',
   'playerNote',
   'table',
   'rule',
@@ -72,6 +75,7 @@ const FORMATTED: ReadonlySet<HitKind> = new Set([
   'pin',
   'quest',
   'journal',
+  'lore',
   'playerNote',
   'rule',
 ]);
@@ -125,6 +129,7 @@ export const SEARCH_SLICES = [
   'notes',
   'quests',
   'journal',
+  'lore',
   'playerNotes',
   'rollTables',
   'compendium',
@@ -215,6 +220,15 @@ function ownDocs(s: SearchState): Doc[] {
       extra: '',
       body: j.body,
     })),
+    ...Object.values(s.lore).map((e): Doc => ({
+      kind: 'lore',
+      id: e.id,
+      title: e.name,
+      label: LORE_LABEL[e.kind],
+      icon: LORE_ICON[e.kind],
+      extra: (e.placeId && s.lore[e.placeId]?.name) || '',
+      body: [e.line, ...e.remarks.map((r) => r.text), e.gmText].filter(Boolean).join('\n'),
+    })),
     ...Object.values(s.playerNotes).map((n): Doc => ({
       kind: 'playerNote',
       id: n.id,
@@ -301,6 +315,7 @@ const LINK_ORDER: HitKind[] = [
   'quest',
   'pin',
   'playerNote',
+  'lore',
   'compendium',
 ];
 

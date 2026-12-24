@@ -9,6 +9,7 @@ import {
   type CompendiumEntry,
   type Handout,
   type JournalEntry,
+  type LoreEntry,
   type Pin,
   type Quest,
 } from '@vtt/shared';
@@ -17,10 +18,10 @@ import { getAdventure, parseJson, toCompendium, toHandout, toPlayer } from './re
 import { playerSceneOf, seesHandout, type Viewer } from './visibility';
 
 /**
- * Verweise `[[Name]]` in Texten der SL (Handout, Kartennotiz, Kalender, Aufgabe, Bühne): Ein Spieler bekommt
+ * Verweise `[[Name]]` in Texten der SL (Handout, Kartennotiz, Kalender, Aufgabe, Bühne, Personen und Orte): Ein Spieler bekommt
  * sie nur, wenn er das Ziel sieht. Sonst kommt nur der angezeigte Text an, gleich ob es das Ziel
  * nicht gibt oder ob es verborgen ist. Szenen, Tabellen, Notizen, Monster und NSC sind für Spieler
- * nie Ziele; Kartennotizen nur aufgedeckte auf ihrer Szene, Aufgaben nur freigegebene. Das Tagebuch
+ * nie Ziele; Kartennotizen nur aufgedeckte auf ihrer Szene, Aufgaben, Personen und Orte nur freigegebene. Das Tagebuch
  * bleibt wörtlich: Alle schreiben mit und lesen, was getippt wurde. Chat: siehe `chat`.
  */
 
@@ -72,6 +73,7 @@ export interface RefSource {
   handouts: readonly (HandoutName & { id: string })[];
   characters: readonly Pick<Character, 'id' | 'name' | 'ownerPlayerId'>[];
   journal: readonly Pick<JournalEntry, 'id' | 'title'>[];
+  lore: readonly Pick<LoreEntry, 'id' | 'name' | 'shown'>[];
   compendium: readonly CompendiumEntry[];
   scenes: readonly {
     id: string;
@@ -102,6 +104,7 @@ export const refNames = (s: RefSource): RefNames => ({
     ...s.journal.map((j) => refKey(j.title)),
     ...entryKeys(s.compendium, false),
     ...s.quests.filter((q) => q.shown).map((q) => refKey(q.title)),
+    ...s.lore.filter((e) => e.shown).map((e) => refKey(e.name)),
   ]),
   hidden: new Set([
     ...s.characters.filter((c) => c.ownerPlayerId === null).map((c) => refKey(c.name)),
@@ -109,6 +112,7 @@ export const refNames = (s: RefSource): RefNames => ({
     ...s.notes.map((n) => refKey(n.title)),
     ...entryKeys(s.compendium, true),
     ...s.quests.filter((q) => !q.shown).map((q) => refKey(q.title)),
+    ...s.lore.filter((e) => !e.shown).map((e) => refKey(e.name)),
     ...pinNames(s, false).map((p) => p.key),
   ]),
 });
@@ -139,6 +143,10 @@ export function loadRefSource(db: Db, adventureId: string): RefSource {
       named,
     ),
     notes: all('SELECT id, title FROM notes WHERE adventure_id = ? ORDER BY id').map(titled),
+    lore: all('SELECT id, name, shown FROM lore WHERE adventure_id = ? ORDER BY id').map((r) => ({
+      ...named(r),
+      shown: Boolean(r.shown),
+    })),
     quests: adventure?.quests ?? [],
     players: all('SELECT * FROM players WHERE adventure_id = ? ORDER BY id').map(toPlayer),
     activeSceneId: adventure?.activeSceneId ?? null,

@@ -102,6 +102,8 @@ export function requiredRight(msg: {
     case 'journal.create':
     case 'journal.update':
     case 'journal.delete':
+    case 'lore.remark':
+    case 'lore.unremark':
       return 'journal';
     case 'dice.roll':
     case 'percent.attack':

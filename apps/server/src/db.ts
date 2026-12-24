@@ -165,6 +165,20 @@ CREATE TABLE IF NOT EXISTS player_notes (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_player_notes_player ON player_notes(player_id);
+CREATE TABLE IF NOT EXISTS lore (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  line TEXT NOT NULL DEFAULT '',
+  asset_id TEXT,
+  place_id TEXT,
+  day INTEGER,
+  gm_text TEXT NOT NULL DEFAULT '',
+  shown INTEGER NOT NULL DEFAULT 0,
+  remarks TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS idx_lore_adventure ON lore(adventure_id);
 CREATE TABLE IF NOT EXISTS decks (
   id TEXT PRIMARY KEY,
   adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,

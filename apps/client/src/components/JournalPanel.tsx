@@ -11,6 +11,7 @@ import { t } from '../i18n';
 import { FormattedField } from './FormattedField';
 import { FormattedText } from './FormattedText';
 import { useReveal, scrollToItem } from '../lib/reveal';
+import { Lore } from './Lore';
 import { Quests } from './Quests';
 import { Section, confirmDelete } from './ui';
 
@@ -117,11 +118,13 @@ function RecapButton() {
 /** Gemeinsames Tagebuch: alle am Tisch schreiben mit (Questlog, Hinweise, Namen). */
 export function JournalPanel() {
   const mayWrite = useAllowed('journal');
-  useReveal('journal', scrollToItem);
+  const [openLore, setOpenLore] = useState<string | null>(null);
+  useReveal('journal', (id) => (useGame.getState().lore[id] ? setOpenLore(id) : scrollToItem(id)));
   const entries = Object.values(useGame((s) => s.journal)).sort(byTitle);
   return (
     <div className="panel">
       <Quests />
+      <Lore open={openLore} setOpen={setOpenLore} />
       <Section
         title={t('tabJournal')}
         actions={

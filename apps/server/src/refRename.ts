@@ -1,6 +1,10 @@
 import {
   CALENDAR_EVENT_TEXT_MAX,
   JOURNAL_BODY_MAX,
+  LORE_GM_AUTHOR,
+  LORE_GM_TEXT_MAX,
+  LORE_LINE_MAX,
+  LORE_REMARK_MAX,
   PLAYER_NOTE_BODY_MAX,
   PIN_TEXT_MAX,
   QUEST_TEXT_MAX,
@@ -8,18 +12,28 @@ import {
   refKey,
   renameRefs,
   type ClientMessage,
+  type LoreEntry,
   type Pin,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { getAdventure, getOne, toHandout, toJournal, toNote, toPlayerNote, toScene } from './repo';
+import {
+  getAdventure,
+  getOne,
+  toHandout,
+  toJournal,
+  toLore,
+  toNote,
+  toPlayerNote,
+  toScene,
+} from './repo';
 import { rewriteHistoryPins } from './history';
 import { isPublicKey, loadRefSource, type RefSource } from './refs';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 
 /**
- * Umbenennen zieht `[[Name]]` nach: in Handouts, Notizen, Kartennotizen, Kalender, Aufgaben und
- * Tagebuch. Der Chat bleibt, wie er gesprochen wurde.
+ * Umbenennen zieht `[[Name]]` nach: in Handouts, Notizen, Kartennotizen, Kalender, Aufgaben,
+ * Personen und Orten und Tagebuch. Der Chat bleibt, wie er gesprochen wurde.
  *
  * Neue Namen verborgener Ziele dürfen dabei nicht zu Spielern gelangen: In Texten, die sie lesen
  * können, bleibt der alte Name als Beschriftung stehen (den neuen dahinter entfernt refs.ts); das
@@ -42,6 +56,7 @@ function mayRename(msg: ClientMessage): boolean {
     case 'scene.update':
     case 'character.update':
     case 'table.update':
+    case 'lore.update':
       return msg.name !== undefined;
     case 'handout.update':
     case 'note.update':
@@ -84,6 +99,7 @@ function targetsOf(s: RefSource): Target[] {
     ...s.notes.map((x) => target('note', x.id, x.title, false)),
     ...s.journal.map((x) => target('journal', x.id, x.title, true)),
     ...s.rollTables.map((x) => target('table', x.id, x.name, false)),
+    ...s.lore.map((x) => target('lore', x.id, x.name, x.shown)),
     ...s.quests.map((x) => target('quest', x.id, x.title, x.shown)),
     ...s.compendium.flatMap((x) => [
       target('compendium-de', x.id, x.name, x.kind !== 'monster'),
@@ -194,6 +210,26 @@ function renameInPins(ctx: RenameCtx, r: Rename): void {
   }
 }
 
+/** Personen und Orte: `change` liefert die neue Fassung; Spieler zieht `refreshTexts` nach. */
+function renameInLore(ctx: RenameCtx, change: (e: LoreEntry) => LoreEntry): void {
+  const rows = ctx.db.prepare('SELECT * FROM lore WHERE adventure_id = ?').all(ctx.advId);
+  for (const old of (rows as Record<string, unknown>[]).map(toLore)) {
+    const item = change(old);
+    if (JSON.stringify(item) === JSON.stringify(old)) continue;
+    ctx.db
+      .prepare('UPDATE lore SET line = ?, gm_text = ?, remarks = ? WHERE id = ?')
+      .run(item.line, item.gmText, JSON.stringify(item.remarks), item.id);
+    ctx.rooms.sendGm(ctx.advId, { type: 'upsert', kind: 'lore', item });
+  }
+}
+
+const loreRemarks = (e: LoreEntry, r: Rename, byGm: boolean): LoreEntry['remarks'] =>
+  e.remarks.map((x) =>
+    (x.authorId === LORE_GM_AUTHOR) === byGm
+      ? { ...x, text: replaced(x.text, r, byGm && !r.open, LORE_REMARK_MAX) }
+      : x,
+  );
+
 /** Texte, die am Abenteuer selbst hängen: Aufgaben und Kalender. */
 function renameInAdventure(ctx: RenameCtx, r: Rename): void {
   const adv = getAdventure(ctx.db, ctx.advId);
@@ -235,12 +271,19 @@ export function followRenames(ctx: RenameCtx, msg: ClientMessage, run: () => voi
     if (r.journal) {
       renameInJournal(ctx, r);
       renameInPlayerNotes(ctx, r);
+      renameInLore(ctx, (e) => ({ ...e, remarks: loreRemarks(e, r, false) }));
     }
     if (!r.texts || !texts) continue;
     renameInNotes(ctx, r);
     renameInHandouts(ctx, r);
     renameInPins(ctx, r);
     renameInAdventure(ctx, r);
+    renameInLore(ctx, (e) => ({
+      ...e,
+      line: replaced(e.line, r, !r.open, LORE_LINE_MAX),
+      gmText: replaced(e.gmText, r, false, LORE_GM_TEXT_MAX),
+      remarks: loreRemarks(e, r, true),
+    }));
   }
   ctx.rooms.refreshTexts(ctx.advId);
 }

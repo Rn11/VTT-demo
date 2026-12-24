@@ -2,7 +2,7 @@ import { tempOrNull } from './hplink';
 import { looksColumn } from './looks';
 import fs from 'node:fs';
 import path from 'node:path';
-import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
+import { strFromU8, strToU8, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import {
@@ -23,10 +23,14 @@ import {
   isTableDice,
   folderName,
   JOURNAL_BODY_MAX,
+  LORE_GM_AUTHOR,
+  LORE_REMARKS_MAX,
+  MAX_LORE,
+  loreFields,
+  loreRemarkText,
   MAX_DECK_CARDS,
   DECK_CARD_MAX_LENGTH,
   clampFilled,
-  CodedError,
   SCENE_PARTICLES,
   WEATHERS,
   EMPTY_FOG,
@@ -103,17 +107,7 @@ import {
 import type { Db } from './db';
 import { newId, tx } from './db';
 import { importTemplates } from './sheetTemplates';
-import {
-  animationFile,
-  assetPath,
-  insertAssetRow,
-  assetKindForMime,
-  isPdf,
-  pdfPageFile,
-  sniffAnimation,
-  writeImageFiles,
-  writePdfFiles,
-} from './assets';
+import { assetPath, insertAssetRow, assetKindForMime, isPdf, writePdfFiles } from './assets';
 import { ownShapes } from './forms';
 import { importedKnowledge } from './knowledge';
 import { linkCarriers } from './carry';
@@ -126,6 +120,14 @@ import {
   exportToken,
   exportWall,
 } from './exportShapes';
+import {
+  ImportError,
+  packAsset,
+  safeUnzip,
+  unpackImage,
+  zipEntry,
+  type ZipEntries,
+} from './zipFiles';
 import { exportPrefabs, importPrefabs, prefabsExport } from './prefabData';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
@@ -353,6 +355,25 @@ export const exportSchema = z.object({
     )
     .max(MAX_JOURNAL_ENTRIES)
     .default([]),
+  /** Personen und Orte (ältere Exporte ohne). */
+  lore: z
+    .array(
+      z.object({
+        id: idS,
+        ...loreFields,
+        remarks: z
+          .array(
+            z.object({
+              authorId: z.enum(['', LORE_GM_AUTHOR]),
+              author: z.string().max(120),
+              text: loreRemarkText,
+            }),
+          )
+          .max(LORE_REMARKS_MAX),
+      }),
+    )
+    .max(MAX_LORE)
+    .default([]),
   compendium: z
     .array(compendiumDataSchema.extend({ id: idS }))
     .max(COMPENDIUM_MAX)
@@ -428,8 +449,6 @@ export const exportSchema = z.object({
 
 export type ExportData = z.infer<typeof exportSchema>;
 
-export class ImportError extends CodedError {}
-
 /** Stapelreihenfolge aus einer Datei: jede Karte höchstens einmal, alle Indizes gültig. */
 type ImportedRegion = RegionInput & { id: string };
 /** Neue Region-IDs je Szene (alte Szenen-ID → alte Region-ID → neue ID). */
@@ -492,33 +511,8 @@ export function exportAdventure(
   const files: Zippable = {};
   const assets: ExportData['assets'] = [];
   for (const a of rows) {
-    const abs = assetPath(dataDir, a.file);
-    if (!fs.existsSync(abs)) continue;
-    const name = `files/${a.id}${path.extname(a.file)}`;
-    files[name] = [fs.readFileSync(abs), { level: 0 }];
-    const rel = animationFile(a);
-    // Fehlt die bewegte Datei, geht wenigstens das Standbild mit.
-    const moving = rel && fs.existsSync(assetPath(dataDir, rel)) ? rel : null;
-    const animation = moving ? `files/${path.basename(moving)}` : undefined;
-    if (moving && animation)
-      files[animation] = [fs.readFileSync(assetPath(dataDir, moving)), { level: 0 }];
-    const page = a.kind === 'pdf' ? pdfPageFile(a, 1) : null;
-    const cover = page && fs.existsSync(assetPath(dataDir, page)) ? page : null;
-    if (cover)
-      files[`files/${path.basename(cover)}`] = [
-        fs.readFileSync(assetPath(dataDir, cover)),
-        { level: 0 },
-      ];
-    assets.push({
-      id: a.id,
-      kind: a.kind,
-      name: a.name,
-      mime: a.mime,
-      file: name,
-      animation,
-      ...(cover && { cover: `files/${path.basename(cover)}` }),
-      ...(a.tags.length > 0 && { tags: a.tags }),
-    });
+    const packed = packAsset(files, dataDir, a);
+    if (packed) assets.push(packed);
   }
 
   files['adventure.json'] = strToU8(JSON.stringify({ ...content, assets }, null, 2));
@@ -570,6 +564,15 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
     rollTables: data.rollTables.map(({ updatedAt: _u, ...t }) => t),
     clocks: data.clocks.map(({ createdAt: _c, ...c }) => c),
     journal: data.journal.map(({ updatedAt: _u, ...j }) => j),
+    // Wer am neuen Tisch sitzt, ist offen: Anmerkungen der Spieler behalten nur ihren Namen.
+    lore: data.lore.map((e) => ({
+      ...e,
+      remarks: e.remarks.map(({ authorId, author, text }) => ({
+        authorId: authorId === LORE_GM_AUTHOR ? LORE_GM_AUTHOR : '',
+        author,
+        text,
+      })),
+    })),
     compendium: data.compendium.map(({ source: _s, ...e }) => e),
     prefabs: exportPrefabs(db, adventureId),
     encounters: data.encounters.map(({ id, sceneId, name, groups }) => ({
@@ -602,11 +605,6 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
   };
 }
 
-/** Grenzen beim Entpacken: je Datei (größte erlaubte Audiodatei + Puffer) und insgesamt. */
-const IMPORT_MAX_ENTRY = 64 * 1024 * 1024;
-// Bilder/Audio packen kaum: knapp über der Upload-Grenze (500 MB) reicht für echte Exporte.
-const IMPORT_MAX_UNPACKED = 600 * 1024 * 1024;
-
 interface ImportTarget {
   gmId: string;
   advId: string;
@@ -636,22 +634,7 @@ export async function importAdventure(
   zip: Uint8Array,
   inviteToken: string,
 ): Promise<string> {
-  let entries: Record<string, Uint8Array>;
-  let unpacked = 0;
-  let tooLarge = false;
-  try {
-    // Größen aus dem Inhaltsverzeichnis prüfen, bevor etwas entpackt wird (ZIP-Bomben).
-    entries = unzipSync(zip, {
-      filter: (f) => {
-        unpacked += f.originalSize;
-        if (f.originalSize > IMPORT_MAX_ENTRY || unpacked > IMPORT_MAX_UNPACKED) tooLarge = true;
-        return !tooLarge;
-      },
-    });
-  } catch {
-    throw new ImportError('importNotZip');
-  }
-  if (tooLarge) throw new ImportError('importTooLarge');
+  const entries = safeUnzip(zip);
   const raw = entries['adventure.json'];
   if (!raw) throw new ImportError('importMissingJson');
   let parsed: ExportData;
@@ -679,7 +662,7 @@ async function writeImport(
   dataDir: string,
   target: ImportTarget,
   parsed: ExportData,
-  entries: Record<string, Uint8Array>,
+  entries: ZipEntries,
   ids: IdMap,
 ): Promise<void> {
   const { advId } = target;
@@ -687,33 +670,23 @@ async function writeImport(
   // Dateien zuerst schreiben (außerhalb der Transaktion, da asynchron); Bilder werden erneut geprüft.
   const assetRows: AssetRow[] = [];
   for (const a of parsed.assets) {
-    const buf = entries[a.file];
+    const buf = zipEntry(entries, a.file);
     if (!buf) continue;
     if (a.kind === 'image') {
-      const moving = a.animation ? entries[a.animation] : undefined;
-      const data = moving && Buffer.from(moving);
-      const format = data ? await sniffAnimation(data) : null;
-      const row = await writeImageFiles(dataDir, {
-        adventureId: advId,
-        id: newId(),
-        name: a.name,
-        still: Buffer.from(buf),
-        animation: data && format ? { format, data } : null,
-        ...(a.tags && { tags: a.tags }),
-      });
+      const row = await unpackImage(dataDir, advId, entries, a);
+      if (!row) continue;
       remember(a.id, row.id);
       assetRows.push(row);
     } else if (a.kind === 'pdf') {
-      const cover = a.cover ? entries[a.cover] : undefined;
-      const data = Buffer.from(buf);
+      const cover = zipEntry(entries, a.cover);
       // Unlesbares überspringen: Das Handout behält Titel und Text.
-      if (!cover || !isPdf(data)) continue;
+      if (!cover || !isPdf(buf)) continue;
       const row = await writePdfFiles(dataDir, {
         adventureId: advId,
         id: newId(),
         name: a.name,
-        data,
-        cover: Buffer.from(cover),
+        data: buf,
+        cover,
         ...(a.tags && { tags: a.tags }),
       });
       remember(a.id, row.id);
@@ -725,7 +698,7 @@ async function writeImport(
         .extname(a.file)
         .replace(/[^.a-z0-9]/gi, '')
         .slice(0, 6)}`;
-      fs.writeFileSync(assetPath(dataDir, file), Buffer.from(buf));
+      fs.writeFileSync(assetPath(dataDir, file), buf);
       assetRows.push({
         id,
         adventureId: advId,
@@ -963,6 +936,27 @@ export function insertAdventure(
         'INSERT INTO journal (id, adventure_id, title, body, edited_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
       ).run(fresh(j.id), advId, j.title, j.body, j.editedBy, now);
     }
+    // Erst alle Kennungen: Ein Eintrag kann auf einen Ort weiter unten zeigen.
+    const loreIds = new Map(parsed.lore.map((e) => [e.id, newId()]));
+    const placeIds = new Set(parsed.lore.filter((e) => e.kind === 'place').map((e) => e.id));
+    const placeOf = (old: string | null, self: string) =>
+      old && old !== self && placeIds.has(old) ? loreIds.get(old)! : null;
+    for (const e of parsed.lore)
+      db.prepare(
+        'INSERT INTO lore (id, adventure_id, kind, name, line, asset_id, place_id, day, gm_text, shown, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        loreIds.get(e.id)!,
+        advId,
+        e.kind,
+        e.name,
+        e.line,
+        e.assetId && imageFile(e.assetId),
+        placeOf(e.placeId, e.id),
+        e.day,
+        e.gmText,
+        e.shown ? 1 : 0,
+        JSON.stringify(e.remarks.map((r) => ({ id: newId(), ...r }))),
+      );
     for (const { id, ...e } of parsed.compendium) {
       const entry = { ...e, assetId: remap(e.assetId) };
       db.prepare(

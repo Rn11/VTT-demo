@@ -82,30 +82,35 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Handouts, Notizen
 
-| Nachricht           | Richtung | Rechte    | Wirkung                                                                         |
-| ------------------- | -------- | --------- | ------------------------------------------------------------------------------- |
-| `handout.create`    | C→S      | SL        | neues Handout (zunächst `visibility: 'none'`)                                   |
-| `handout.update`    | C→S      | SL        | Titel, Text, Bild, `visibility` (`none`/`all`/`some`), `playerIds`, `folder`    |
-| `handout.delete`    | C→S      | SL        | löscht das Handout                                                              |
-| `stage.show`        | C→S      | SL        | Handout oder Bild zeigen, bei PDFs `page`, `playerIds` (`null` = alle)          |
-| `stage.page`        | C→S      | SL        | PDF auf der Bühne blättern; `n` = Nummer der Bühne                              |
-| `stage.close`       | C→S      | SL        | Bühne schließen                                                                 |
-| `screen.set`        | C→S      | SL        | Tisch-Bildschirm: `turn` (0/90/180/270), `hide` (`none`/`players`/`all`)        |
-| `screen.spot`       | C→S      | SL        | Ausschnitt je Szene: Mitte, `cells` = Breite in Feldern; `null` = ganze Karte   |
-| `screen.frame`      | C→S      | Zuschauer | gezeigte Größe in Kartenpixeln, `real` = echte Größe; `null` = aus              |
-| `tableView`         | S→C      | –         | an SL und Zuschauer (nur Ausschnitt der eigenen Szene), Spieler: nichts         |
-| `tableFrames`       | S→C      | –         | verbundene Tisch-Bildschirme, nur an die SL                                     |
-| `note.create`       | C→S      | SL        | private Notiz, optional einer Szene zugeordnet                                  |
-| `note.update`       | C→S      | SL        | Titel, Text, Szene, `folder`                                                    |
-| `note.delete`       | C→S      | SL        | löscht die Notiz                                                                |
-| `playerNote.create` | C→S      | Spieler   | eigene Notiz, beginnt privat                                                    |
-| `playerNote.update` | C→S      | Verfasser | Titel, Text, `shared` (SL liest mit); Fremdes endet wie Unbekanntes: `notFound` |
-| `playerNote.delete` | C→S      | Verfasser | löscht die eigene Notiz                                                         |
-| `folder.rename`     | C→S      | SL        | Ordner umbenennen/zusammenlegen; `to: ''` löst ihn auf                          |
-| `folder.place`      | C→S      | SL        | Szene/Bogen in Ordner legen, `before`: ID, `null` = Ende, fehlt = nur Ordner    |
-| `pin.save`          | C→S      | SL        | Kartennotiz anlegen/ersetzen; `handoutId` muss zum Abenteuer gehören            |
-| `pin.remove`        | C→S      | SL        | löscht die Kartennotiz                                                          |
-| `pin.reveal`        | C→S      | SL        | alle Notizen der Szene auf-/zudecken (`visible`), auf Wunsch nur ein `icon`     |
+| Nachricht           | Richtung | Rechte    | Wirkung                                                                               |
+| ------------------- | -------- | --------- | ------------------------------------------------------------------------------------- |
+| `handout.create`    | C→S      | SL        | neues Handout (zunächst `visibility: 'none'`)                                         |
+| `handout.update`    | C→S      | SL        | Titel, Text, Bild, `visibility` (`none`/`all`/`some`), `playerIds`, `folder`          |
+| `handout.delete`    | C→S      | SL        | löscht das Handout                                                                    |
+| `stage.show`        | C→S      | SL        | Handout oder Bild zeigen, bei PDFs `page`, `playerIds` (`null` = alle)                |
+| `stage.page`        | C→S      | SL        | PDF auf der Bühne blättern; `n` = Nummer der Bühne                                    |
+| `stage.close`       | C→S      | SL        | Bühne schließen                                                                       |
+| `screen.set`        | C→S      | SL        | Tisch-Bildschirm: `turn` (0/90/180/270), `hide` (`none`/`players`/`all`)              |
+| `screen.spot`       | C→S      | SL        | Ausschnitt je Szene: Mitte, `cells` = Breite in Feldern; `null` = ganze Karte         |
+| `screen.frame`      | C→S      | Zuschauer | gezeigte Größe in Kartenpixeln, `real` = echte Größe; `null` = aus                    |
+| `tableView`         | S→C      | –         | an SL und Zuschauer (nur Ausschnitt der eigenen Szene), Spieler: nichts               |
+| `tableFrames`       | S→C      | –         | verbundene Tisch-Bildschirme, nur an die SL                                           |
+| `note.create`       | C→S      | SL        | private Notiz, optional einer Szene zugeordnet                                        |
+| `note.update`       | C→S      | SL        | Titel, Text, Szene, `folder`                                                          |
+| `note.delete`       | C→S      | SL        | löscht die Notiz                                                                      |
+| `playerNote.create` | C→S      | Spieler   | eigene Notiz, beginnt privat                                                          |
+| `playerNote.update` | C→S      | Verfasser | Titel, Text, `shared` (SL liest mit); Fremdes endet wie Unbekanntes: `notFound`       |
+| `playerNote.delete` | C→S      | Verfasser | löscht die eigene Notiz                                                               |
+| `lore.create`       | C→S      | SL        | Person oder Ort: Bild, Satz, Ort, Spieltag, SL-Teil, `shown`                          |
+| `lore.update`       | C→S      | SL        | einzelne Felder; `placeId` muss ein Ort desselben Abenteuers sein                     |
+| `lore.delete`       | C→S      | SL        | löscht den Eintrag und löst Verknüpfungen auf ihn                                     |
+| `lore.remark`       | C→S      | alle      | Anmerkung (Recht `journal`), mit `remarkId` die eigene ändern; Verdecktes: `notFound` |
+| `lore.unremark`     | C→S      | Verfasser | löscht die eigene Anmerkung, die SL jede                                              |
+| `folder.rename`     | C→S      | SL        | Ordner umbenennen/zusammenlegen; `to: ''` löst ihn auf                                |
+| `folder.place`      | C→S      | SL        | Szene/Bogen in Ordner legen, `before`: ID, `null` = Ende, fehlt = nur Ordner          |
+| `pin.save`          | C→S      | SL        | Kartennotiz anlegen/ersetzen; `handoutId` muss zum Abenteuer gehören                  |
+| `pin.remove`        | C→S      | SL        | löscht die Kartennotiz                                                                |
+| `pin.reveal`        | C→S      | SL        | alle Notizen der Szene auf-/zudecken (`visible`), auf Wunsch nur ein `icon`           |
 
 ### Charaktere und Teilnehmer
 
@@ -280,7 +285,8 @@ oder liefert das vorhandene. Eingebaute Einträge (`srd.ts`) liegen im Code und 
 Konten, Abenteuer anlegen/umbenennen/löschen, Einladungslink erneuern, Beitritt, Datei-Upload, Bibliothek,
 Export/Import, das eigene Porträt (`POST`/`DELETE /api/adventures/:id/characters/:characterId/portrait`, Besitzer und
 SL, `portrait.ts`) und die Charakterdatei (`GET …/characters/:characterId/export` für Besitzer und SL, `POST …/characters/import`
-nur SL, `characterFile.ts`) laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
+nur SL, `characterFile.ts`), dazu eigenes Material (`GET`/`POST …/library-compendium` nur Besitzer, `GET …/compendium/export` und
+`POST …/compendium/import` nur SL, `material.ts`) laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
 `upsert`/`remove`/`snapshot` (z. B. neues `asset`, umbenanntes `adventure`).
 
 ## Neue Nachricht ergänzen

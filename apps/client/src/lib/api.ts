@@ -1,4 +1,12 @@
-import { localizeError, PDF_MIME, type Asset, type GridPlacement } from '@vtt/shared';
+import {
+  localizeError,
+  PDF_MIME,
+  type Asset,
+  type GridPlacement,
+  type LibraryEntry,
+  type MaterialResult,
+  type SameNameChoice,
+} from '@vtt/shared';
 import { lang, t } from '../i18n';
 import { useGame } from './store';
 import { parseServer } from './unknownName';
@@ -127,6 +135,34 @@ export async function importCharacterFile(adventureId: string, file: File): Prom
     form,
   );
   return r.id;
+}
+
+/** Eigenes Material: Einträge der anderen eigenen Abenteuer (nur Besitzer). */
+export async function libraryEntries(adventureId: string): Promise<LibraryEntry[]> {
+  const url = `/api/adventures/${adventureId}/library-compendium`;
+  return (await api.get<{ entries: LibraryEntry[] }>(url)).entries;
+}
+
+export const takeLibraryEntries = (
+  adventureId: string,
+  ids: readonly string[],
+  onSame?: SameNameChoice,
+): Promise<MaterialResult> =>
+  api.post(`/api/adventures/${adventureId}/library-compendium`, { ids, onSame });
+
+/** Alle eigenen Einträge samt Bildern als Datei (nur SL). */
+export const materialFileUrl = (adventureId: string) =>
+  `/api/adventures/${adventureId}/compendium/export`;
+
+export function importMaterialFile(
+  adventureId: string,
+  file: File,
+  onSame?: SameNameChoice,
+): Promise<MaterialResult> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  const url = `/api/adventures/${adventureId}/compendium/import`;
+  return api.post(onSame ? withQuery(url, new URLSearchParams({ onSame })) : url, form);
 }
 
 /** Seite einer PDF als Bild hinterlegen, bevor sie auf die Bühne kommt (nur SL). */

@@ -25,6 +25,7 @@ const ENTITIES = {
   clock: ['Uhr', 'Clock'],
   deck: ['Kartenstapel', 'Deck'],
   journal: ['Tagebucheintrag', 'Journal entry'],
+  lore: ['Eintrag', 'Entry'],
   door: ['Tür', 'Door'],
   area: ['Zauberfläche', 'Spell area'],
   darkZone: ['Dunkelzone', 'Darkness area'],
@@ -721,6 +722,8 @@ const TEXTS = {
   ],
   encounterEmpty: ['Die Begegnung enthält keine Monster.', 'The encounter has no monsters.'],
   tooManyPlayerNotes: ['Du hast zu viele Notizen.', 'You have too many notes.'],
+  tooManyLore: ['Zu viele Personen und Orte.', 'Too many people and places.'],
+  tooManyRemarks: ['Dieser Eintrag hat zu viele Anmerkungen.', 'This entry has too many comments.'],
   tooManyJournal: ['Zu viele Tagebucheinträge.', 'Too many journal entries.'],
   deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],
   tooManyEffectTemplates: ['Zu viele Vorlagen für Effekte.', 'Too many effect templates.'],
@@ -825,6 +828,10 @@ const TEXTS = {
   characterFileInvalid: [
     'Das ist keine gültige Charakterdatei (oder sie stammt aus einer neueren Version).',
     'This is not a valid character file (or it comes from a newer version).',
+  ],
+  materialFileInvalid: [
+    'Das ist keine gültige Kompendium-Datei (oder sie stammt aus einer neueren Version).',
+    'This is not a valid compendium file (or it comes from a newer version).',
   ],
   importNotZip: ['Die Datei ist kein gültiges ZIP-Archiv.', 'The file is not a valid ZIP archive.'],
   importTooLarge: ['Das Archiv ist entpackt zu groß.', 'The archive is too large once unpacked.'],

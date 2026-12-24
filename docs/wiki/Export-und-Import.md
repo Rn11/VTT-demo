@@ -31,6 +31,13 @@ Ein Abenteuer lässt sich als ZIP sichern und in einen anderen Spieltisch laden.
 - Die Datei ist lesbarer Text und lässt sich verändern: Als Spielleitung den Bogen nach dem Laden kurz prüfen. Der Server lehnt Ungültiges ab und wandelt das Porträt neu um.
 - **Drucken** im Bogen öffnet den Druckdialog mit einer schlichten Fassung (nur Ausgefülltes); dort auch als PDF speicherbar.
 
+## Eigene Kompendium-Einträge mitnehmen
+
+Reiter **Kompendium** → **Eigenes Material**: aus den anderen eigenen Abenteuern übernehmen oder als ZIP sichern und einlesen. Mehr unter [Kompendium](Kompendium.md#eigenes-material-aus-anderen-abenteuern).
+
+- Die Datei enthält alle eigenen Einträge, auch Monster, im Klartext, dazu ihre Bilder. Nicht an Spieler weitergeben.
+- Texte aus gekauften Büchern sind nur für die eigene Runde gedacht; die Datei nicht veröffentlichen.
+
 ## Inhalt der ZIP
 
 - `adventure.json` (Format `vtt-adventure`, Version 1):
@@ -40,6 +47,7 @@ Ein Abenteuer lässt sich als ZIP sichern und in einen anderen Spieltisch laden.
   - Spielfiguren (inkl. verdeckter)
   - Bausteine
   - Handouts (Titel, Text, Bild, Sichtbarkeit, Ordner)
+  - Personen und Orte samt SL-Teil und Anmerkungen (vom Verfasser bleibt nur der Name)
   - Zufallstabellen
   - Notizen
   - Charaktere (Werte, eigene Felder, Schnellwürfe, Ordner, Reihenfolge)

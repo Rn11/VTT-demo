@@ -688,6 +688,16 @@ Im Reiter **Tagebuch** schreiben alle am Tisch gemeinsam: Questlog, Hinweise, Na
 Über dem Tagebuch stehen die **Aufgaben** der Gruppe. **+ Neue Aufgabe** legt eine verborgene an; mit **Für Spieler sichtbar** gibst du
 sie frei. Der Stand ist **offen**, **erledigt** oder **gescheitert**. Freigabe und Abschluss stehen im Protokoll. Spieler lesen nur.
 
+### Personen und Orte
+
+Darunter steht das Verzeichnis: wer und wo in eurer Geschichte, mit Bild, Namen und einem Satz. **+ Neue Person oder Ort** legt einen Eintrag an, auf Wunsch mit Ort (ein anderer Eintrag) und Spieltag. **Nur für die Spielleitung** ist dein Teil; ihn bekommen Spieler nie.
+
+- Einträge beginnen verdeckt. Spieler erfahren von ihnen nichts, auch nicht über Suche, Vorschläge oder Verweise. **Für die Spieler aufgedeckt** zeigt sie und nimmt sie wieder weg.
+- Den Ort eines Eintrags lesen Spieler erst, wenn auch der Ort aufgedeckt ist, den Tag nur bei eingeblendeter [Spielzeit](#spielzeit).
+- Direkt vom Tisch: **Vorstellen** steht im Kartenmenü einer Figur ohne Spieler und im Chat neben den NSC. Es deckt den Eintrag mit diesem Namen auf oder legt ihn samt Bild an. Bei einem Handout öffnet **Ins Verzeichnis** ein vorbelegtes Fenster.
+- Alle, die im Tagebuch schreiben dürfen, ergänzen **Anmerkungen**. Jeder ändert nur seine eigenen, du kannst jede löschen.
+- Export und Kopie nehmen das Verzeichnis samt Anmerkungen mit.
+
 ## Lineal und Maßstab
 
 Das Lineal steht allen offen, auch Spielern.
@@ -779,24 +789,24 @@ kein Versteck. HTML, Internet-Links und Bilder im Text bleiben normaler Text. Ei
 
 ### Verweise und Würfel im Text
 
-| Eingabe             | Ergebnis                                                                                                                      |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `[[Krypta]]`        | springt zu Szene, Bogen, Handout, Notiz, Tagebuch, Tabelle, Aufgabe, Kartennotiz, Kompendium-Eintrag oder Regelhilfe „Krypta“ |
-| `[[Krypta\|Gruft]]` | dasselbe, angezeigt wird „Gruft“                                                                                              |
-| `[[2W6+3]]`         | Würfelknopf                                                                                                                   |
-| `[[2W6+3\|Feuer]]`  | Würfelknopf mit Beschriftung                                                                                                  |
+| Eingabe             | Ergebnis                                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[[Krypta]]`        | springt zu Szene, Bogen, Handout, Notiz, Tagebuch, Tabelle, Aufgabe, Kartennotiz, Person oder Ort, Kompendium-Eintrag oder Regelhilfe „Krypta“ |
+| `[[Krypta\|Gruft]]` | dasselbe, angezeigt wird „Gruft“                                                                                                               |
+| `[[2W6+3]]`         | Würfelknopf                                                                                                                                    |
+| `[[2W6+3\|Feuer]]`  | Würfelknopf mit Beschriftung                                                                                                                   |
 
 Nach `[[` und den ersten Buchstaben erscheinen Vorschläge. Tragen mehrere Einträge denselben Namen, gilt der erste in der
 Reihenfolge der Tabelle. Rot unterstrichen heißt: kein Eintrag mit diesem Namen. Beides geht auch im **Chat**.
 
-**Umbenennen** zieht Verweise in Handouts, Notizen, Kartennotizen, Kalender, Aufgaben und Tagebuch nach. Sehen nicht alle
+**Umbenennen** zieht Verweise in Handouts, Notizen, Kartennotizen, Kalender, Aufgaben, Personen und Orten und Tagebuch nach. Sehen nicht alle
 Spieler das Ziel, bleibt in ihren Texten der alte Name als Beschriftung stehen, und im Tagebuch ändert sich nichts. Heißt noch
 etwas anderes wie der alte oder der neue Name, bleibt der Verweis, wie er ist. Geschriebenes im Chat ändert sich nie.
 Benennt ein Spieler seinen Charakter um, folgt nur das Tagebuch, deine Texte bleiben.
 
 - **Spieler** bekommen einen Verweis nur, wenn sie das Ziel sehen dürfen. Sonst steht dort bloß der angezeigte Text. Ist der
   Name selbst geheim, schreibe deshalb `[[Name|harmloser Text]]`: Der Name verlässt den Server dann nicht. Szenen, Tabellen,
-  Notizen, Monster und NSC sind für Spieler nie verlinkt, Kartennotizen nur aufgedeckt und auf ihrer Szene, Aufgaben nach der
+  Notizen, Monster und NSC sind für Spieler nie verlinkt, Kartennotizen nur aufgedeckt und auf ihrer Szene, Aufgaben, Personen und Orte nach der
   Freigabe.
 - **Ausnahme Tagebuch:** Dort schreiben und lesen alle denselben Text, auch den Namen vor dem `|`.
 - Würfe aus Notizen und aus noch nicht für alle freigegebenen Texten sind bei dir **verdeckt**.
