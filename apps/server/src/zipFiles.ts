@@ -25,8 +25,10 @@ export function safeUnzip(zip: Uint8Array): ZipEntries {
     // Größen aus dem Inhaltsverzeichnis prüfen, bevor etwas entpackt wird (ZIP-Bomben).
     entries = unzipSync(zip, {
       filter: (f) => {
-        unpacked += f.originalSize;
-        if (f.originalSize > IMPORT_MAX_ENTRY || unpacked > IMPORT_MAX_UNPACKED) tooLarge = true;
+        // Unkomprimiert gespeicherte Dateien kopiert fflate nach `size`, egal was `originalSize` sagt.
+        const size = Math.max(f.originalSize, f.size);
+        unpacked += size;
+        if (size > IMPORT_MAX_ENTRY || unpacked > IMPORT_MAX_UNPACKED) tooLarge = true;
         return !tooLarge;
       },
     });

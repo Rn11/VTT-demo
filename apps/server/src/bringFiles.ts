@@ -8,6 +8,7 @@ import { getAssetRow, type AssetRow } from './repo';
 /** Dateien von woanders in ein Abenteuer holen; was es schon hat, wird wiederverwendet. */
 
 export interface FileSource {
+  has(id: string): boolean;
   /** Gleiche Datei samt bewegter Fassung wie `row`? */
   matches(id: string, row: AssetRow): Promise<boolean>;
   /** Neu ablegen, noch ohne Datenbank; null = gibt es nicht (mehr). */
@@ -51,6 +52,7 @@ export function adventureFiles(db: Db, sourceIds: ReadonlySet<string>): FileSour
       : null;
   };
   return {
+    has: (id) => find(id) !== null,
     matches: async (id, row) => {
       const src = find(id);
       return !!src && sameFile(dataDir, src, row);

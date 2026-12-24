@@ -16,7 +16,7 @@ import {
   type SameNameChoice,
 } from '@vtt/shared';
 import { ActionError } from './actions';
-import { animationFile, assetPath, insertAssetRow, publicAsset } from './assets';
+import { animationFile, assetPath, insertAssetRow, processImage, publicAsset } from './assets';
 import { adventureFiles, bringFiles, dropFiles, type Files, type FileSource } from './bringFiles';
 import { cleanData, customEntries } from './compendium';
 import { dataDirOf, newId, tx, type Db } from './db';
@@ -68,9 +68,10 @@ async function sameEntry(
   source: FileSource,
 ): Promise<boolean> {
   if (!sameText(incoming, dataOf(own))) return false;
-  if (!incoming.assetId || !own.assetId) return incoming.assetId === own.assetId;
-  const row = getAssetRow(db, own.assetId);
-  return !!row && source.matches(incoming.assetId, row);
+  // Ein gelöschtes Bild zählt wie keins.
+  const row = own.assetId ? getAssetRow(db, own.assetId) : null;
+  if (!incoming.assetId || !row) return !incoming.assetId && !row;
+  return source.matches(incoming.assetId, row);
 }
 
 const groupByKey = <T extends CompendiumData>(list: readonly T[]): Map<string, T[]> => {
@@ -82,23 +83,28 @@ const groupByKey = <T extends CompendiumData>(list: readonly T[]): Map<string, T
 /** Wer kommt dazu, wer ersetzt wen? Gleichnamig zählt nur gegenüber schon Vorhandenem. */
 async function planMaterial(
   ctx: MaterialCtx,
-  incoming: readonly CompendiumData[],
+  offered: readonly CompendiumData[],
   source: FileSource,
   onSame: SameNameChoice | undefined,
 ): Promise<Plan> {
   const { db, advId } = ctx;
+  const incoming = offered.map((e) =>
+    e.assetId && !source.has(e.assetId) ? { ...e, assetId: null } : e,
+  );
   const own = groupByKey(customEntries(db, advId));
   const taken = new Set([...own.keys(), ...incoming.map(materialKey)]);
-  const replaced = new Set<string>();
   const plan: Plan = { add: [], replace: [], kept: 0, same: [] };
   for (const [key, list] of groupByKey(incoming)) {
     const mine = own.get(key) ?? [];
+    // Vorhandenes, das genauso hereinkommt oder schon ersetzt ist: nicht (nochmal) überschreiben.
+    const settled = new Set<string>();
     const fresh: CompendiumData[] = [];
     for (const e of list) {
+      const known: string[] = [];
+      for (const x of mine) if (await sameEntry(db, e, x, source)) known.push(x.id);
+      known.forEach((id) => settled.add(id));
       const twice = fresh.some((x) => x.assetId === e.assetId && sameText(x, e));
-      let known = twice;
-      for (const x of mine) known ||= await sameEntry(db, e, x, source);
-      if (known) plan.kept++;
+      if (known.length || twice) plan.kept++;
       else fresh.push(e);
     }
     for (const e of fresh) {
@@ -106,9 +112,9 @@ async function planMaterial(
       else if (!onSame) plan.same.push(e.name);
       else if (onSame === 'keep') plan.kept++;
       else {
-        const target = onSame === 'replace' ? mine.find((x) => !replaced.has(x.id)) : undefined;
+        const target = onSame === 'replace' ? mine.find((x) => !settled.has(x.id)) : undefined;
         if (target) {
-          replaced.add(target.id);
+          settled.add(target.id);
           plan.replace.push({ id: target.id, entry: e });
         } else {
           const name = freeName(e, taken);
@@ -259,7 +265,13 @@ const fileSchema = z.object({
         tags: z.array(z.string()).max(TAGS_MAX).transform(cleanTags).optional(),
       }),
     )
-    .max(COMPENDIUM_MAX),
+    .max(COMPENDIUM_MAX)
+    // Jede Datei nur einmal: Sonst füllte ein kleines Archiv mit tausend Verweisen die Platte.
+    .refine((list) => {
+      const names = list.flatMap((i) => (i.animation ? [i.file, i.animation] : [i.file]));
+      const unique = (all: readonly string[]) => new Set(all).size === all.length;
+      return unique(list.map((i) => i.id)) && unique(names);
+    }),
 });
 type MaterialFile = z.infer<typeof fileSchema>;
 
@@ -285,27 +297,31 @@ export function exportMaterial(db: Db, advId: string): Uint8Array {
   return zipSync(files);
 }
 
-/** Bilder aus dem Archiv; beim Wiedereinlesen im selben Abenteuer findet sich das alte Bild. */
+/** Bilder aus dem Archiv; beim zweiten Einlesen findet sich das Bild vom ersten Mal. */
 function archiveFiles(db: Db, entries: ZipEntries, images: MaterialFile['images']): FileSource {
   const dataDir = dataDirOf(db);
   const byId = new Map(images.map((i) => [i.id, i]));
-  const equal = async (name: string | undefined, rel: string | null): Promise<boolean> => {
-    const packed = zipEntry(entries, name);
+  const equal = async (packed: Buffer | undefined, rel: string | null): Promise<boolean> => {
     if (!packed || !rel) return !packed && !rel;
     const file = assetPath(dataDir, rel);
     if (!fs.existsSync(file) || fs.statSync(file).size !== packed.length) return false;
     return packed.equals(await fs.promises.readFile(file));
   };
+  // Einlesen wandelt Bilder neu um: So sähe die abgelegte Fassung aus.
+  const converted = new Map<string, Promise<Buffer>>();
+  const convert = (id: string, still: Buffer): Promise<Buffer> => {
+    const known = converted.get(id) ?? processImage(still).then((r) => r.data);
+    converted.set(id, known);
+    return known;
+  };
   return {
+    has: (id) => zipEntry(entries, byId.get(id)?.file) !== undefined,
     matches: async (id: string, row: AssetRow) => {
       const image = byId.get(id);
-      return (
-        !!image &&
-        row.kind === 'image' &&
-        row.name === image.name &&
-        (await equal(image.file, row.file)) &&
-        equal(image.animation, animationFile(row))
-      );
+      const still = zipEntry(entries, image?.file);
+      if (!image || !still || row.kind !== 'image' || row.name !== image.name) return false;
+      if (!(await equal(zipEntry(entries, image.animation), animationFile(row)))) return false;
+      return (await equal(still, row.file)) || equal(await convert(id, still), row.file);
     },
     store: async (id, advId) => {
       const image = byId.get(id);

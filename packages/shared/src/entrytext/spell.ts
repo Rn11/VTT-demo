@@ -155,9 +155,14 @@ const classesOf = (line: string): string =>
     .filter((s) => !RITUAL.test(s))
     .join(', ');
 
+/** Die Feldnamen verraten die Sprache auch bei kurzen Texten. */
+const GERMAN_FIELD =
+  /^(?:Zeitaufwand|Zauberzeit|Wirkzeit|Reichweite|Komponenten?|(?:Wirkungs)?dauer)\s*:/im;
+
 export function parseSpellText(input: string): EntryTextResult | null {
   const lines = toLines(input);
-  const lang = detectLang(lines.map((l) => l.text).join('\n'));
+  const plain = lines.map((l) => l.text).join('\n');
+  const lang = GERMAN_FIELD.test(plain) ? 'de' : detectLang(plain);
   const at = headIndex(lines, isLevelLine, 5);
   if (at < 0) return null;
   let line = lines[at]!.text;

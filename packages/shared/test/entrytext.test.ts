@@ -156,6 +156,19 @@ One creature takes 2d6 damage and shivers.`)!;
     });
   });
 
+  it('kurzer deutscher Text ohne Artikel bleibt deutsch', () => {
+    const r = parseSpellText(`Moorsinn
+1. Grad, Erkenntniszauber (Ritual)
+Zeitaufwand: 1 Aktion
+Reichweite: Selbst
+Komponenten: V, G
+Wirkungsdauer: Konzentration, bis zu 10 Minuten
+Du spürst Wasser in 9 m Umkreis.`)!;
+    expect(r.entry.meta).toBe(
+      'Grad 1 · Erkenntnismagie · Ritual, Selbst, Konzentration, 10 Minuten',
+    );
+  });
+
   it('nennt Fehlendes und erkennt Fremdes nicht als Zauber', () => {
     const r = parseSpellText('Evocation cantrip\nIt glows.')!;
     expect(r.missing).toEqual(['name', 'range', 'duration']);
@@ -213,6 +226,13 @@ Wand, rare
 This wand has 7 charges. Each creature nearby must make a DC 15 Dexterity saving throw, taking 4d6 cold damage on a failed save, or half as much on a success.`)!;
     expect(wand.entry).toMatchObject({ uses: 7, roll: '4d6' });
     expect(save(wand)).toMatchObject({ save: { ability: 'dex', half: true, dc: 15 } });
+  });
+
+  it.each([
+    ['Wand, rare', 'It has 7 charges. The wand regains 1d6 + 1 expended charges daily at dawn.'],
+    ['Stab, selten', 'Er hat 7 Ladungen und erhält täglich 1W6 + 1 verbrauchte Ladungen zurück.'],
+  ])('Aufladen ist kein Wurf (%s)', (kind, text) => {
+    expect(parseItemText(`Moorstab\n${kind}\n${text}`)!.entry).toMatchObject({ roll: '', uses: 7 });
   });
 
   it('gesetzte Attribute zählen, Bedingungen nicht', () => {

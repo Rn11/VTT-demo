@@ -77,8 +77,15 @@ const HEAL = new RegExp(
   'iu',
 );
 
+/** „regains 1d6 + 1 expended charges“, „erhält täglich 1W4 Ladungen zurück“: kein Wurf des Eintrags. */
+const RECHARGE = new RegExp(
+  String.raw`(?<![\d+])${DICE}(?!\d)\s+(?:\p{L}+\s+){0,3}(?:charges?|ladung(?:en)?)(?!\p{L})`,
+  'giu',
+);
+
 /** Schadens- bzw. Heilwürfel im Regeltext, die früheste Angabe zählt; keine = ''. */
-export function rollOf(text: string): string {
+export function rollOf(raw: string): string {
+  const text = raw.replace(RECHARGE, '…');
   const damage = DAMAGE.exec(text);
   const heal = HEAL.exec(text);
   const first = heal && (!damage || heal.index < damage.index) ? heal : damage;

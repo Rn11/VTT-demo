@@ -152,6 +152,16 @@ describe('Material aus anderen Abenteuern', () => {
     });
   });
 
+  it('Ersetzen verschont Einträge, die genauso hereinkommen', async () => {
+    const { g, t, create, take, list } = await setup();
+    const same = await create(g, item('Laterne'));
+    const other = await create(g, item('Laterne', { text: 'Leuchtet rot.' }));
+    await create(t, item('Laterne'));
+    const r = await take([other.id, same.id], 'replace');
+    expect(r.json).toEqual({ ...NONE, added: 1, kept: 1 });
+    expect((await list()).map((e) => e.text)).toEqual(['Leuchtet blau.', 'Leuchtet rot.']);
+  });
+
   it('gleicher Name in anderer Art oder anderem System zählt nicht als gleichnamig', async () => {
     const { g, t, create, take } = await setup();
     const spell = await create(g, item('Licht', { kind: 'spell', level: 0, uses: null }));
@@ -167,6 +177,7 @@ describe('Material aus anderen Abenteuern', () => {
     await gm.request('DELETE', `/api/adventures/${from.id}/assets/${assetId}`);
     expect((await take([crab.id])).json.added).toBe(1);
     expect((await list())[0]!.assetId).toBeNull();
+    expect((await take([crab.id])).json).toEqual({ ...NONE, kept: 1 });
   });
 
   it('volles Kompendium: Fehler, nichts übernommen, keine Dateireste', async () => {
@@ -233,6 +244,11 @@ describe('Material als Datei', () => {
     expect((await load(zip!)).json).toEqual({ ...NONE, added: 2 });
     const crab = (await list(to.id)).find((e) => e.name === 'Moorkrabbe')!;
     expect((await gm.get(`/api/assets/${crab.assetId}`)).status).toBe(200);
+
+    // Zweites Einlesen: Das umgewandelte Bild wird wiedererkannt.
+    const there = files(to.id);
+    expect((await load(zip!)).json).toEqual({ ...NONE, kept: 2 });
+    expect(files(to.id)).toBe(there);
   });
 
   it('fragt auch hier bei gleichnamigen', async () => {
@@ -266,6 +282,9 @@ describe('Material als Datei', () => {
       'files/a.webp': strToU8('<svg onload="x">'),
     });
     expect(await code(broken)).toBe('imageUnreadable');
+    // Tausend Verweise auf eine Datei füllten sonst die Platte.
+    const twice = file([], [image, { ...image, id: 'b' }]);
+    expect(await code(pack(twice, { 'files/a.webp': strToU8('x') }))).toBe('materialFileInvalid');
     expect(await list()).toEqual([]);
     expect(files()).toBe(0);
   });
