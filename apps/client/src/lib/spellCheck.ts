@@ -35,7 +35,7 @@ export function castSpellCheck(
 /** D&D 5e: Schriftrolle zu hohen Grades entziffern (Probe auf dem Server). */
 export function readScroll(
   as: string,
-  item: string,
+  scroll: { item: string; spell: string },
   o: { hidden?: boolean; advantage?: Advantage } = {},
 ): boolean {
   const { rollMode, setRollMode } = useGame.getState();
@@ -43,7 +43,7 @@ export function readScroll(
   const sent = send({
     type: 'scroll.read',
     as,
-    item,
+    ...scroll,
     ...(o.hidden ? { hidden: true } : {}),
     ...(mode !== 'normal' ? { advantage: mode } : {}),
   });

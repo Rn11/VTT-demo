@@ -353,7 +353,14 @@ function itemSpellQuickRolls(
     if (!check || !rolls[0]) return rolls;
     // Gleicher Name wie der Zauber: Ein Makro liest erst und wirkt beim nächsten Mal.
     const { expression, dc } = check;
-    return [{ label: rolls[0].label, expression, spellDc: dc, scroll: it.name }];
+    return [
+      {
+        label: rolls[0].label,
+        expression,
+        spellDc: dc,
+        scroll: { item: it.name, spell: check.spell.name },
+      },
+    ];
   });
 }
 

@@ -96,7 +96,9 @@ function SpellRow({ c, it, s, editable }: Props & { s: ItemSpell }) {
             <RollButtons
               label={t('scrollReadButton')}
               testId="scroll-read"
-              onRoll={(advantage) => readScroll(c.id, it.name, { advantage })}
+              onRoll={(advantage) =>
+                readScroll(c.id, { item: it.name, spell: s.name }, { advantage })
+              }
             />
           )}
         </div>

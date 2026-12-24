@@ -6,7 +6,7 @@ import {
   type Message,
   type ServerMessage,
 } from '@vtt/shared';
-import { getOne, toCharacter } from '../src/repo';
+import { getAdventure, getOne, toCharacter } from '../src/repo';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 /** Nächste Würfel des Servers; leer = Zufall. */
@@ -64,8 +64,10 @@ async function setup(values: Character['values'] = {}) {
     values: { class: 'Magier 1', int: 16, ...values },
     items: [{ ...SCROLL, qty: 2 }],
   });
+  const combat = () => getAdventure(srv.db, adv.id)!.combat;
   const scroll = () => getOne(srv.db, 'characters', toCharacter, id, adv.id)!.items[0]!;
-  const read = (c = a) => run(c, { type: 'scroll.read', as: id, item: SCROLL.name });
+  const read = (c = a) =>
+    run(c, { type: 'scroll.read', as: id, item: SCROLL.name, spell: 'Feuerball' });
   const cast = () =>
     run(a, {
       type: 'spell.cast',
@@ -74,11 +76,12 @@ async function setup(values: Character['values'] = {}) {
       ability: 'dex',
       dc: 15,
       half: true,
+      cost: 'action',
       damage: '8d6',
       targetIds: [],
       use: { item: SCROLL.name, spell: 'Feuerball', slot: 3 },
     });
-  return { g, a, b, id, run, scroll, read, cast };
+  return { g, a, b, id, run, combat, scroll, read, cast };
 }
 
 describe('Schriftrolle zu hohen Grades (D&D 5e)', () => {
@@ -116,6 +119,34 @@ describe('Schriftrolle zu hohen Grades (D&D 5e)', () => {
     expect(t.scroll()).toMatchObject({ qty: 2, read: true });
   });
 
+  it('im Kampf kostet der Fehlschlag die Aktion, Inspiration gibt sie zurück', async () => {
+    const t = await setup({ inspiration: true });
+    await t.run(t.g, {
+      type: 'combat.add',
+      entries: [{ name: 'Ada', tokenId: null, characterId: t.id, hidden: false }],
+    });
+    await t.run(t.g, { type: 'combat.start' });
+    const action = () => t.combat().combatants[0]!.action;
+    dice.push(2);
+    const failed = messages(await t.read()).at(-1)!;
+    expect(action()).toBe('other');
+    dice.push(18);
+    await t.run(t.a, { type: 'luck.spend', messageId: failed.id, characterId: t.id });
+    expect(action()).toBeUndefined();
+    expect(errors(await t.cast())).toEqual([]);
+    expect(action()).toBe('other');
+  });
+
+  it('gleich benannte Rollen: Eine leichte öffnet die schwere nicht', async () => {
+    const t = await setup({ class: 'Magier 1' });
+    const easy = { ...SCROLL, spells: [{ ...SCROLL.spells![0]!, name: 'Funke', level: 1 }] };
+    await t.run(t.g, { type: 'character.update', id: t.id, items: [easy, SCROLL] });
+    expect(errors(await t.cast())).toEqual(['scrollCheck']);
+    dice.push(10);
+    expect(errors(await t.read())).toEqual([]);
+    expect(errors(await t.cast())).toEqual([]);
+  });
+
   it('nur am eigenen Bogen; wer den Grad selbst wirkt, braucht keine Probe', async () => {
     const t = await setup({ class: 'Magier 5' });
     expect(errors(await t.read(t.b))).toHaveLength(1);
@@ -130,7 +161,13 @@ describe('Schriftrolle zu hohen Grades (D&D 5e)', () => {
     const asked = (await t.read()).find((m) => m.type === 'dice.ask');
     expect(asked).toMatchObject({ parts: [{ expression: '1d20+3' }] });
     expect(t.scroll()).toMatchObject({ qty: 2 });
-    await t.run(t.a, { type: 'scroll.read', as: t.id, item: SCROLL.name, hand: [12] });
+    await t.run(t.a, {
+      type: 'scroll.read',
+      as: t.id,
+      item: SCROLL.name,
+      spell: 'Feuerball',
+      hand: [12],
+    });
     expect(t.scroll().read).toBe(true);
   });
 });

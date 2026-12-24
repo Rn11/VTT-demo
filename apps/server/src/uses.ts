@@ -82,7 +82,7 @@ export function planUse(
   if (named.length > 0 && !named.some((it) => isReady(c, it)))
     throw new ActionError('spellNotPrepared');
   // Zu hoher Grad: erst die Probe (scroll.ts), dann wirkt die Rolle.
-  const scroll = use.spell === undefined ? null : findScroll(c, use.item);
+  const scroll = use.spell === undefined ? null : findScroll(c, use.item, use.spell);
   if (scroll && scrollCheck(c, scroll)) throw new ActionError('scrollCheck');
   try {
     const spent = spendUse(c, use);

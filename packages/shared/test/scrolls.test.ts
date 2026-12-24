@@ -53,7 +53,7 @@ describe('Schriftrollen lesen (D&D 5e)', () => {
 
   it('der Schnellwurf liest erst und wirkt dann unter demselben Namen', () => {
     const [read, ...rest] = characterQuickRolls(sheet({}));
-    expect(read).toMatchObject({ spellDc: 13, scroll: scroll.name });
+    expect(read).toMatchObject({ spellDc: 13, scroll: { item: scroll.name, spell: 'Feuerball' } });
     expect(rest).toEqual([]);
     const [cast] = characterQuickRolls(sheet({}, [markRead(scroll)]));
     expect(cast).toMatchObject({ label: read!.label, save: { ability: 'dex' } });

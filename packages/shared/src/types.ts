@@ -471,7 +471,7 @@ export interface QuickRoll {
   /** Shadowdark: Der Knopf wirkt den Zauber per Zauberprobe gegen diesen SG. */
   spellDc?: number;
   /** Schriftrolle zu hohen Grades (Gegenstand): Der Knopf würfelt erst die Probe zum Lesen. */
-  scroll?: string;
+  scroll?: { item: string; spell: string };
   /** Aktionsökonomie im Kampf (D&D 5e): Angriff, Aktion, Bonusaktion, Reaktion. */
   cost?: ActionCost;
 }

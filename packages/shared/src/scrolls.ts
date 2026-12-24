@@ -67,9 +67,18 @@ export function scrollCheck(
   };
 }
 
-/** Vorrätige Rolle dieses Namens, die sich gleich wirken lässt, sonst irgendeine vorrätige. */
-export function findScroll(c: Pick<Character, 'items'>, name: string): SheetItem | null {
-  const same = c.items.filter((it) => it.name === name && it.qty > 0 && scrollSpell(it));
+/**
+ * Vorrätige Rolle dieses Namens mit diesem Zauber (gleich benannte können verschiedene tragen):
+ * lieber eine, die sich gleich wirken lässt.
+ */
+export function findScroll(
+  c: Pick<Character, 'items'>,
+  name: string,
+  spell: string,
+): SheetItem | null {
+  const same = c.items.filter(
+    (it) => it.name === name && it.qty > 0 && scrollSpell(it)?.name === spell,
+  );
   return same.find((it) => it.read) ?? same[0] ?? null;
 }
 
@@ -106,6 +115,8 @@ export const scrollMessages = [
     type: z.literal('scroll.read'),
     as: z.string().min(1).max(64),
     item: z.string().min(1).max(80),
+    /** Zauber der Rolle. */
+    spell: z.string().min(1).max(80),
     hidden: z.boolean().optional(),
     advantage: z.enum(['advantage', 'normal', 'disadvantage']).optional(),
     ...handShape,
