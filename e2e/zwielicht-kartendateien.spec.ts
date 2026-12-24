@@ -102,7 +102,8 @@ test('Kartendateien auf den Tisch ziehen, einrichten; Bild wird Figur oder Hando
   const adopt = setup.getByRole('button', { name: 'Wände übernehmen' });
   await expect(adopt).toBeEnabled({ timeout: 20_000 });
   await adopt.click();
-  await setup.getByLabel('Karte mit Nebel zudecken').check();
+  // Der Haken folgt erst der Antwort des Servers: klicken, den Stand prüft das Warten unten.
+  await setup.getByLabel('Karte mit Nebel zudecken').click();
   await setup.getByLabel('Dunkelheit').selectOption('75');
   await setup.getByLabel('Felder in der Breite').fill('14');
   await setup.getByLabel('Felder in der Breite').blur();
