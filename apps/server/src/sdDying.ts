@@ -8,7 +8,6 @@ import {
   deathTimerExpression,
   metersPerCell,
   nameUnknown,
-  rollDice,
   sdDying,
   turnMembers,
   applyAdvantage,
@@ -23,6 +22,7 @@ import {
   type RollResult,
   type Token,
 } from '@vtt/shared';
+import { throwDice, type Hand } from './handDice';
 import { ActionError, type NewMessage } from './actions';
 import { lapseOffers, offerReroll } from './reroll';
 import { resettleStabilize } from './deathsave';
@@ -179,18 +179,18 @@ export function sdAfterUndo(
 }
 
 /** Eine Runde im Sterben: erst die Uhr würfeln, danach W20 und eine Runde weniger. */
-function dyingRound(ctx: ConditionCtx, c: Character, rng: Rng): void {
+function dyingRound(ctx: ConditionCtx, c: Character, rng: Rng, hand?: Hand): void {
   // Von Hand geheilt (Bogen, Figur): wieder wach.
   if ((sheetNumber(c.values['hp']) ?? 0) > 0) return stopDying(ctx, c.id, true);
   const left = deathTimer(c);
   if (left === null) {
-    const roll = rollDice(deathTimerExpression(c), rng);
+    const roll = throwDice(hand, deathTimerExpression(c), rng, c.name);
     const n = Math.max(1, roll.total);
     writeValues(ctx, c.id, { [DEATH_TIMER_KEY]: n });
     postRoll(ctx, c, roll, 'sdDeathTimer', `Sterbeuhr – noch ${n} Runden`, n);
     return;
   }
-  const roll = rollDice('1d20', rng);
+  const roll = throwDice(hand, '1d20', rng, c.name);
   if (roll.total === 20) {
     rise(ctx, c.id);
     postRoll(ctx, c, roll, RISE.i18n.key, RISE.text);
@@ -251,17 +251,24 @@ export function tickDying(ctx: ConditionCtx, combat: Combat, rng: Rng): void {
 }
 
 /** Knopf außerhalb des Kampfs: eine Runde vergeht. */
-export function passDyingRound(ctx: ConditionCtx, c: Character, combat: Combat, rng: Rng): void {
+export function passDyingRound(
+  ctx: ConditionCtx,
+  c: Character,
+  combat: Combat,
+  rng: Rng,
+  hand?: Hand,
+): void {
   if (!sdDying(c)) throw new ActionError('notDying', { name: c.name });
   if (combat.active && combat.combatants.some((x) => sheetIdOf(ctx, x) === c.id))
     throw new ActionError('deathTimerAuto');
-  dyingRound(ctx, c, rng);
+  dyingRound(ctx, c, rng, hand);
 }
 
 export interface AidCtx extends Omit<ConditionCtx, 'post'> {
   viewer: Viewer;
   activeSceneId: string | null;
   rng: Rng;
+  hand?: Hand | undefined;
   post: (m: NewMessage) => Message;
   planAction: (as: string) => () => void;
   /** Misslungenen Versuch für die Glücksmarke merken. */
@@ -312,7 +319,12 @@ export function stabilize(
   const payAction = ctx.planAction(msg.as);
   const mode = msg.advantage ?? 'normal';
   const plan = helper.templateId === SYSTEM ? checkRoll(helper, 'int', mode) : null;
-  const roll = rollDice(plan?.expression ?? applyAdvantage('1d20', mode), ctx.rng);
+  const roll = throwDice(
+    ctx.hand,
+    plan?.expression ?? applyAdvantage('1d20', mode),
+    ctx.rng,
+    helper.name,
+  );
   const outcome = checkOutcome(roll.total, STABILIZE_DC, null);
   // Unbekannte NSC bleiben unbekannt.
   const name = nameUnknown(target) ? '?' : target.name;

@@ -7,7 +7,6 @@ import {
   deathSaveStep,
   deathSavesFromValues,
   deathState,
-  rollDice,
   applyAdvantage,
   effectiveHpMax,
   exhaustionLevel,
@@ -21,6 +20,7 @@ import {
   type Rng,
   type RollResult,
 } from '@vtt/shared';
+import { throwDice, type Hand } from './handDice';
 import { getOne, toCharacter } from './repo';
 import { sheetHasField } from './hplink';
 import { auraSaveTerm } from './areas';
@@ -149,16 +149,19 @@ export function rollDeathSave(
   c: Character,
   rng: Rng,
   sync: (charId: string) => void,
+  hand?: Hand,
 ): void {
   if (!tracksDeathSaves(c)) throw new ActionError('deathSaveNotDying');
   const hp = hpOf(c);
   if (hp === null || hp > 0 || deathState(deathSavesFromValues(c.values)) !== 'dying')
     throw new ActionError('deathSaveNotDying');
   // Erschöpfung ab Stufe 3: Nachteil auch beim Todesrettungswurf.
-  const roll = rollDice(
+  const roll = throwDice(
+    hand,
     applyAdvantage('1d20', exhaustionMode('normal', exhaustionLevel(c.values), 'save')) +
       auraSaveTerm(ctx, c.id),
     rng,
+    c.name,
   );
   const before = deathSavesFromValues(c.values);
   const { step, line } = settleRoll(ctx, c, before, roll, sync);

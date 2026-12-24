@@ -63,6 +63,15 @@ export function spendForRoll(
   as: string | null | undefined,
   use: ItemUse | undefined,
 ): number | null {
+  return planUse(ctx, as, use)?.() ?? null;
+}
+
+/** Verbrauch nur prüfen (wirft ohne Vorrat); das Ergebnis bucht ab. */
+export function planUse(
+  ctx: UsesCtx,
+  as: string | null | undefined,
+  use: ItemUse | undefined,
+): (() => number | null) | null {
   if (!as || !use) return null;
   const c = speakerSheet(ctx, as);
   if (!c) return null;
@@ -72,9 +81,11 @@ export function spendForRoll(
     throw new ActionError('spellNotPrepared');
   try {
     const spent = spendUse(c, use);
-    if (spent.items !== c.items || spent.values !== c.values)
-      save(ctx, c, spent.items, spent.values);
-    return spent.slot ?? null;
+    return () => {
+      if (spent.items !== c.items || spent.values !== c.values)
+        save(ctx, c, spent.items, spent.values);
+      return spent.slot ?? null;
+    };
   } catch (err) {
     if (err instanceof UseError) throw new ActionError(err.code);
     throw err;

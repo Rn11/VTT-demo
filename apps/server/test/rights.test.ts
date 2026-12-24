@@ -83,7 +83,7 @@ describe('Rechte der Spieler', () => {
       rights: { draw: false, ruler: false, ping: false, journal: false, dice: false },
     });
     const adv = itemOf<{ rights: object; inviteToken?: string }>(await told);
-    expect(Object.values(adv.rights)).toEqual([false, false, false, false, false]);
+    expect(Object.values(adv.rights)).toEqual([false, false, false, false, false, false]);
     expect(adv.inviteToken).toBeUndefined();
 
     const blocked: ClientMessage[] = [

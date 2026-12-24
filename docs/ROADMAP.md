@@ -904,11 +904,14 @@ offenen Reste aus Phase 8 bis 11. Das meiste davon kann der Tisch schon. Es fehl
 mit echten Würfeln und Bildschirm, und eigenes Material ohne Abtippen. Reihenfolge = Nutzen am Tisch. Funktion vor Leistung, Effekte dezent. Je Punkt
 ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die Bereiche (Kürzel).
 
-206. **[+] Echte Würfel:** Wer am Tisch selbst würfelt, trägt die Augen ein, statt auf die Automatik zu verzichten (bisher kann die SL das
+206. ✓ **[+] Echte Würfel:** Wer am Tisch selbst würfelt, trägt die Augen ein, statt auf die Automatik zu verzichten (bisher kann die SL das
      Würfeln nur sperren). Schalter der SL für die Gruppe, je Spieler abweichend, Vorgabe aus; dann fragt jeder eigene Wurf nach den Augen
      der einzelnen Würfel, „Server würfelt“ bleibt daneben. Der Server prüft Schalter, Anzahl und Bereich, rechnet Bonus, Treffer und
      Folgen wie sonst; das Protokoll zeigt „von Hand“. Gilt für Probe, Angriff, Schaden, Rettung, Initiative und Todesrettung. Ändert
      die Regel „Würfeln nur auf dem Server“ in `CLAUDE.md`. Mit `security-reviewer`. (Foundry: Eingabe von Hand, Real Dice) `WÜ` `AN`
+     Umgesetzt: als Recht „Echte Würfel“ neben den anderen, Vorgabe aus. Angriff fragt Wurf und Schaden zusammen, sonst verriete die
+     Nachfrage den Treffer. Verdeckte Proben und Folgewürfe wirft weiter der Server. Auch Zauberproben, Sterbeuhr, Erste Hilfe, Mörk Borg.
+     Offen: Kampfvergleiche in Call of Cthulhu und Delta Green, Packen, Verstecken, Schlösser und Fallen, Stabilitätsverlust, Würfe der SL.
 207. ✓ **[+] Tisch-Bildschirm:** Fernseher oder Beamer im selben Raum. Baut auf „Zuschauer“ und „Nur Karte“ auf: Ein Feld lässt sich auf echte
      Größe stellen (einmal am Lineal abgleichen, je Gerät gemerkt, z. B. 2,5 cm für Miniaturen), die Ansicht ist gegen Verschieben gesperrt,
      die SL steuert Ausschnitt und Drehung von ihrem Platz aus. Auf Wunsch ohne Spielerfiguren, wenn Miniaturen darauf stehen.

@@ -245,6 +245,31 @@ describe('Mörk Borg: Angriff der Spieler', () => {
   });
 });
 
+describe('Mörk Borg: echte Würfel', () => {
+  it('Angriff fragt Wurf und Schaden, Abwehr nur den eigenen W20', async () => {
+    const t = await setup();
+    await t.run(t.g, { type: 'rights.update', rights: { ownDice: true } });
+    const ask = (list: ServerMessage[]) => list.flatMap((m) => (m.type === 'dice.ask' ? [m] : []));
+    const attack = ask((await t.swing()).alex)[0]!;
+    expect(attack.parts.map((p) => p.part)).toEqual(['roll', 'damage']);
+    // Nur die Rüstung des Ghuls würfelt der Server.
+    dice.push(2);
+    const hit = last((await t.run(t.a, { ...attack.msg, hand: [11, 5] })).gm);
+    expect(hit.roll).toMatchObject({ total: 12, hand: true });
+    expect(hit.attack!.targets).toMatchObject([{ outcome: 'hit', armor: 2 }]);
+    expect(hit.attack!.damage!.terms[0]).toMatchObject({ rolls: [{ value: 5 }] });
+
+    const announced = last((await t.bite()).gm);
+    const defend = await t.run(t.a, { type: 'mb.defend', messageId: announced.id });
+    expect(ask(defend.alex)[0]!.parts).toHaveLength(1);
+    const done = last((await t.run(t.a, { ...ask(defend.alex)[0]!.msg, hand: [20] })).gm);
+    expect(done).toMatchObject({
+      roll: { hand: true },
+      attack: { targets: [{ outcome: 'miss' }] },
+    });
+  });
+});
+
 describe('Mörk Borg: Abwehr', () => {
   it('SL sagt an, der Spieler wehrt ab; Patzer verdoppelt', async () => {
     const t = await setup({ armorTier: 2 });

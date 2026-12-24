@@ -20,6 +20,7 @@ import { startSfx } from '../lib/sfx';
 import { startAlerts } from '../lib/alertCenter';
 import { startKeepAwake } from '../lib/wakeLock';
 import { Errors } from '../components/Errors';
+import { HandDiceDialog } from '../components/HandDice';
 import { AlertToasts } from '../components/AlertToasts';
 import { AppSettings } from '../components/AppSettings';
 import { ReadabilitySettings } from '../components/ReadabilitySettings';
@@ -612,6 +613,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
       <TableNotes />
       <AlertToasts />
       <RollNote />
+      <HandDiceDialog />
       <Errors />
     </div>
   );

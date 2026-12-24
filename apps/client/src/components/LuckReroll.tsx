@@ -39,13 +39,27 @@ const ICON: Record<LuckUse, string> = {
   gift: '🎁',
 };
 
-/** Hinweis am Wurf: Inspiration, Glücksmarke oder Bardische Inspiration wurde eingesetzt. */
-export function LuckTag({ roll }: { roll: RollResult | null | undefined }) {
-  if (!roll?.luck) return null;
+/** Hinweis am Wurf: Augen echter Würfel, vom Spieler eingetragen. */
+function HandTag({ roll }: { roll: RollResult | null | undefined }) {
+  if (!roll?.hand) return null;
   return (
-    <span className="luck-tag" title={t(LUCK_HINT[roll.luck])} data-testid="luck-used">
-      {ICON[roll.luck]} {t(LUCK_NAME[roll.luck])}
+    <span className="luck-tag" title={t('handTagHint')} data-testid="hand-tag">
+      ✋ {t('handTag')}
     </span>
+  );
+}
+
+/** Hinweise am Wurf: von Hand eingetragen; Inspiration, Glücksmarke oder Bardische Inspiration wurde eingesetzt. */
+export function LuckTag({ roll }: { roll: RollResult | null | undefined }) {
+  return (
+    <>
+      <HandTag roll={roll} />
+      {roll?.luck && (
+        <span className="luck-tag" title={t(LUCK_HINT[roll.luck])} data-testid="luck-used">
+          {ICON[roll.luck]} {t(LUCK_NAME[roll.luck])}
+        </span>
+      )}
+    </>
   );
 }
 
