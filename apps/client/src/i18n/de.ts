@@ -69,6 +69,17 @@ export const de = {
   importHint:
     'Spieler und Protokoll werden nicht mit exportiert. Spieler-Charaktere werden beim Import zu NSC.',
   noAdventures: 'Noch keine Abenteuer. Lege oben eines an.',
+  changePassword: 'Passwort ändern',
+  currentPassword: 'Bisheriges Passwort',
+  newPassword: 'Neues Passwort',
+  repeatPassword: 'Neues Passwort wiederholen',
+  passwordMismatch: 'Die beiden neuen Passwörter sind verschieden.',
+  passwordChanged: 'Passwort geändert. Alle anderen Geräte sind abgemeldet.',
+  passwordChangeHint: 'Danach sind alle anderen Geräte abgemeldet.',
+  logoutOthers: 'Andere Geräte abmelden',
+  logoutOthersDone: 'Alle anderen Geräte sind abgemeldet.',
+  forgotPassword:
+    'Passwort vergessen? Auf dem Server setzt „{command}“ ein neues (Docker: „{docker}“).',
   addGm: 'Weiteres Spielleiter-Konto anlegen',
   gmCreated: 'Konto „{name}“ angelegt.',
 

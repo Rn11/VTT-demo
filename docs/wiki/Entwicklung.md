@@ -17,6 +17,7 @@ npm test          # vitest run
 npm run check     # lint + typecheck + test (das läuft vor jedem PR)
 npm run e2e       # Playwright, baut den Client vorher
 npm run format    # prettier --write .
+npm run passwort  # vergessenes SL-Passwort neu setzen (apps/server/src/passwort.ts)
 npm run wiki:bilder # Wiki-Bilder (docs/wiki/bilder) neu erzeugen, baut den Client vorher
 ```
 

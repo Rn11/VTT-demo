@@ -771,6 +771,7 @@ const TEXTS = {
   loginRequired: ['Bitte als Spielleiter anmelden.', 'Please sign in as game master.'],
   setupDone: ['Die Einrichtung ist bereits abgeschlossen.', 'Setup has already been completed.'],
   wrongLogin: ['Name oder Passwort stimmt nicht.', 'Name or password is incorrect.'],
+  wrongPassword: ['Das bisherige Passwort stimmt nicht.', 'The current password is incorrect.'],
   nameTaken: ['Diesen Namen gibt es schon.', 'This name is already taken.'],
   inviteInvalid: [
     'Dieser Einladungslink ist ungültig oder wurde erneuert.',

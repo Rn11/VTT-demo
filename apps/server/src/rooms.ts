@@ -158,7 +158,12 @@ export interface Conn {
   ws: WebSocket;
   viewer: Viewer;
   adventureId: string;
+  /** Sitzung der SL, über die der Zugang läuft (nie an Clients); fehlt bei Spielern und zweiter SL. */
+  session?: string;
 }
+
+/** Schließcode „Anmeldung beendet“: Der Client versucht es mit seinem aktuellen Cookie noch einmal. */
+const SESSION_ENDED = 4440;
 
 /** So viele Geräusche merkt sich der Server je Abenteuer zum Abbrechen. */
 const SENT_SFX_MAX = 50;
@@ -1171,5 +1176,11 @@ export class Rooms {
   /** Schließt Verbindungen, z. B. wenn ein Abenteuer gelöscht oder der Einladungslink erneuert wurde. */
   closeWhere(adventureId: string, pred: (c: Conn) => boolean, code: number, reason: string): void {
     for (const c of this.connections(adventureId)) if (pred(c)) c.ws.close(code, reason);
+  }
+
+  /** Schließt an allen Tischen Verbindungen, deren Anmeldung nicht mehr gilt. */
+  closeAll(pred: (c: Conn) => boolean): void {
+    for (const id of this.rooms.keys())
+      this.closeWhere(id, pred, SESSION_ENDED, 'Anmeldung beendet');
   }
 }
