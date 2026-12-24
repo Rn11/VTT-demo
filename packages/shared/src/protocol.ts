@@ -104,6 +104,7 @@ import { effectMessages } from './effects';
 import { safetyMessages } from './safety';
 import { sheetTemplateMessages } from './sheet-templates';
 import { carryMessages } from './carry';
+import { lookMessages } from './looks';
 import { heightMessages } from './height';
 import { FLOOR_MAX, FLOOR_MIN, floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
@@ -279,6 +280,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...mapGroupMessages,
   // Reiten, Tragen, Fahrzeuge (siehe carry.ts)
   ...carryMessages,
+  // Weitere Bilder einer Figur (siehe looks.ts)
+  ...lookMessages,
   /** Schaden (< 0) oder Heilung (> 0) auf mehrere Figuren (Spieler: nur eigene); siehe `applyHpDelta`. */
   z.object({
     type: z.literal('token.hpDelta'),
@@ -880,6 +883,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'token.undoMove',
   'token.elevate',
   'token.mount',
+  'token.look',
   'map.ping',
   'map.ruler',
   'map.pointer',

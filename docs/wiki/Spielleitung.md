@@ -14,6 +14,8 @@ Gegenstücke: [Spieler](Spieler.md) · [Charakterbögen](Charakterboegen.md)
 
 Weitere SL-Konten: Auf der Übersicht unten **+ Weiteres Spielleiter-Konto anlegen**, Name und Passwort eintragen, **Anlegen**.
 
+Eigenes Passwort: auf der Übersicht unten **Passwort ändern**; alle anderen Geräte sind danach abgemeldet. **Andere Geräte abmelden** geht auch einzeln. Vergessen: siehe [Fehlersuche](Fehlersuche.md#passwort-vergessen).
+
 Hinweis: Auf einem frisch ins Netz gestellten Server wird die erste Person, die das Konto anlegt, Spielleitung. Lege es sofort an.
 
 ## Abenteuer
@@ -242,6 +244,19 @@ Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 - Im Kampf kosten Steigen und Sinken Bewegung und können Gelegenheitsangriffe auslösen.
 - Wer über dem Boden ist, löst keine Bodenfallen aus und ignoriert schwieriges Gelände.
 - Über [niedrige Wände](#niedrige-wände) sehen und ziehen alle, die mindestens so hoch sind. Wände ohne Höhe reichen bis zur Decke.
+
+### Mehrere Bilder je Figur
+
+Eine Figur kann bis zu acht Bilder haben: Wache wach und schlafend, Kutsche mit offener Tür, Gast mit und ohne Maske.
+
+1. Figur anklicken, im Reiter „Szene“ unter **Weitere Bilder** auf **+ Bild**, Bezeichnung und Bild wählen.
+2. **Name** und **Größe** nur ausfüllen, wenn sie mitwechseln sollen; leer gilt das Grundbild.
+3. Umschalten: Figur rechts anklicken (Touch: lange drücken), **Bild wechseln**, oder **Zeigen** in der Liste.
+
+- Werte, Zustände und Bogen bleiben gleich. Andere Werte bringt [Gestalt wechseln](Charakterboegen.md#gestalt-wechseln-tiergestalt-verwandlung); solange eine Gestalt läuft, lässt sich das Bild nicht wechseln.
+- Wem die Figur gehört, der sieht alle ihre Bilder samt Bezeichnung und schaltet selbst um. Alle anderen Spieler bekommen nur das gezeigte und erfahren nicht, dass es weitere gibt.
+- Änderst du Name, Größe oder Bild oben bei der Figur, gilt das dem gerade gezeigten Bild.
+- Kopien, Bausteine und Export nehmen alle Bilder mit.
 
 ### Wer darf Figuren ziehen
 

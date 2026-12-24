@@ -228,6 +228,7 @@ import { handlePrefab, type PrefabMessage } from './prefabs';
 import { paidTurn, readScroll } from './scroll';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
+import { editShownLook, setLooks, showBase, switchLook, syncCombatName } from './looks';
 import { handleReward, type RewardMessage } from './rewards';
 import { handOverTokens } from './tokenOwner';
 import { placeEntry, renameFolder } from './folders';
@@ -2205,9 +2206,14 @@ function runAction(
         truesight: msg.truesight,
       });
       const linked = autoLink ?? msg.characterId;
+      editShownLook(db, before, msg);
       // Vom Bogen gelöst: eigenes Aussehen zurück; am neuen Bogen gilt dessen Gestalt.
       if (linked !== undefined && linked !== before.characterId && before.characterId)
         undressToken(db, msg.id, character(before.characterId).portrait ?? null);
+      // Porträt und Gestalt gelten dem Grundbild: Ein Wechsel des Bogens kehrt dorthin zurück.
+      const worn = token(msg.id);
+      if (linked !== undefined && linked !== before.characterId)
+        showBase(db, worn, before.characterId);
       if (linked && linked !== before.characterId) {
         adoptPortrait(db, msg.id, msg.assetId ? null : before.characterId);
         dressToken(db, token(msg.id));
@@ -2236,6 +2242,17 @@ function runAction(
       tokenConcentration(ctx, before, msg, own);
       dropFallenSummons(conditionCtxOf(ctx));
       typed.done();
+      if (worn.looks?.shown && !token(msg.id).looks?.shown)
+        syncCombatName({ db, rooms, advId }, { ...worn, name: before.name });
+      return;
+    }
+    case 'token.look':
+    case 'token.looks': {
+      const t = token(msg.id);
+      if (!isGm && (!mine(t.ownerPlayerId) || t.hidden || t.sceneId !== adv.activeSceneId)) deny();
+      if (msg.type === 'token.look') switchLook({ db, rooms, advId }, t, msg.look);
+      else setLooks({ db, rooms, advId }, t, msg.list, (id) => requireAsset(ctx, id, 'image'));
+      syncCombatName({ db, rooms, advId }, t);
       return;
     }
     case 'token.move': {
@@ -3062,10 +3079,14 @@ function runAction(
       const { portrait } = character(msg.id);
       for (const t of linkedTokens(db, advId, msg.id)) undressToken(db, t.id, portrait ?? null);
       const linked = linkedTokens(db, advId, msg.id);
+      for (const t of linked) showBase(db, t, msg.id);
       db.prepare(
         'UPDATE tokens SET character_id = NULL WHERE character_id = ? AND adventure_id = ?',
       ).run(msg.id, advId);
-      for (const t of linked) rooms.broadcastEntity(advId, 'token', token(t.id));
+      for (const t of linked) {
+        rooms.broadcastEntity(advId, 'token', token(t.id));
+        if (t.looks?.shown) syncCombatName({ db, rooms, advId }, t);
+      }
       db.prepare('DELETE FROM characters WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'character', msg.id);
       refreshOffers({ db, rooms, advId });

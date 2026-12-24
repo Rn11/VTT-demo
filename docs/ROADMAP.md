@@ -1109,16 +1109,22 @@ Herkunft, am Ende die Bereiche (Kürzel).
      den Bausteinen), einzeln oder alle, samt Bild; als Datei sichern und einlesen. Gleichnamige fragen: behalten, ersetzen, beide. Dazu
      Zauber und Gegenstände aus Text einfügen, wie seit #208 bei Monstern. Keine geschützten Texte in Code oder Tests. Mit
      `security-reviewer`. (Foundry-Kompendien, Roll20) `KO` `BI`
-229. **[+] Passwort ändern und zurücksetzen:** Auf der Übersicht das eigene Passwort ändern (altes nötig) und alle anderen Geräte abmelden.
+229. ✓ **[+] Passwort ändern und zurücksetzen:** Auf der Übersicht das eigene Passwort ändern (altes nötig) und alle anderen Geräte abmelden.
      Vergessen: ein Befehl auf dem Server setzt es neu, auch in Docker; nichts davon über das Netz. Anleitung in Wiki „Fehlersuche“, wo
      bisher steht, dass es nicht geht. Mit `security-reviewer`. (Durchsicht Wiki) `OB`
+     Umgesetzt: Ändern beendet alle Sitzungen und gibt dem eigenen Gerät eine neue, offene Tische fremder Geräte schließen gleich;
+     „Andere Geräte abmelden“ geht auch einzeln. `npm run passwort` setzt ein zufälliges Passwort und zeigt es einmal
+     (`apps/server/src/passwort.ts`).
 230. **[+] Personen und Orte:** Verzeichnis für alle: Bild, Name, ein Satz, optional Ort und Kalendertag. Die SL deckt Einträge auf, auch
      direkt aus Figur, Gespräch (#210) oder Handout; bis dahin erfahren Spieler nichts, auch nicht über Suche, Verweise oder Vorschläge. Spieler
      ergänzen gemeinsame Anmerkungen. Eigener SL-Teil je Eintrag. Mit Export. Mit `security-reviewer`. (Foundry-Journal, Wunschlisten:
      verknüpfte Notizen) `LI` `SI`
-231. **[+] Figur mit mehreren Bildern:** Bis zu acht Bilder je Figur, umschalten im Kartenmenü (Wache schläft, Tür der Kutsche offen, Maske ab);
+231. ✓ **[+] Figur mit mehreren Bildern:** Bis zu acht Bilder je Figur, umschalten im Kartenmenü (Wache schläft, Tür der Kutsche offen, Maske ab);
      Name und Größe wechseln auf Wunsch mit, Werte nicht (das macht „Gestalt wechseln“). Besitzer dürfen bei ihrer Figur umschalten. Spieler
      bekommen nur das gezeigte Bild, nie die Zahl der übrigen. (Roll20: Figuren aus Tabellen) `FI` `KA`
+     Umgesetzt: Grundbild plus sieben weitere (`shared/src/looks.ts`, Spalte `tokens.looks`), angelegt im Reiter „Szene“, umgeschaltet dort oder
+     im Kartenmenü. Der Besitzer bekommt Bezeichnungen und Bilder seiner Figur, um wählen zu können; alle anderen nur das gezeigte. Der Name
+     wechselt auch in der Kampfliste. Offen: einzelne Bilder vor dem Besitzer verbergen, mehrere Figuren zugleich umschalten.
 232. **[+] Monster auffrischen:** Schon gesetzte Monster holen Trefferfolgen, Zauberknöpfe und Rettungswurf-Aktionen aus dem Kompendium nach,
      einzeln, je Szene oder im ganzen Abenteuer. Die Vorschau nennt jede Änderung; laufende TP, Zustände und von Hand Geändertes bleiben. Bearbeitete
      eigene Einträge ziehen so ebenfalls nach. Dazu: gehaltene Ziele zählen, wo der Werteblock eine Höchstzahl nennt. (offen aus #217 und #226,

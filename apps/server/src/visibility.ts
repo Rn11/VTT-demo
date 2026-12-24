@@ -32,6 +32,7 @@ import type {
   AttackResult,
 } from '@vtt/shared';
 import {
+  ownerLooks,
   isSkillLineKey,
   EMPTY_MOOD,
   GROUP_EYES,
@@ -438,6 +439,7 @@ export function visibleEntity<K extends EntityKind>(
         ),
         characterId: sheetId,
         ...rideSpeed(viewer, t, ctx),
+        ...looksFor(viewer, t),
         ...(t.ownerPlayerId ? {} : NO_SENSES),
       };
       const open =
@@ -1037,6 +1039,12 @@ function publicBurn(t: Token): Token {
   const { caster: _caster, ...open } = burn;
   return { ...rest, burn: open };
 }
+
+/** Weitere Bilder: Der Besitzer schaltet um, alle anderen erfahren nicht einmal, dass es sie gibt. */
+const looksFor = (viewer: PlayerViewer, t: Token): Pick<Token, 'looks'> => ({
+  looks:
+    t.looks && !viewer.spectator && owns(viewer, t.ownerPlayerId) ? ownerLooks(t.looks) : undefined,
+});
 
 /** Auren für Spieler: verdeckte fallen weg, Werte bleiben SL-Wissen. */
 function publicAuras(t: Token): Token {

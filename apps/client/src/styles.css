@@ -3081,6 +3081,29 @@ input.init-badge:focus {
   border-color: transparent;
   box-shadow: none;
 }
+.map-menu .look-thumb {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-right: 8px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
+}
+.token-looks {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.token-looks:empty {
+  display: none;
+}
+.token-look {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
 .map-menu button:hover,
 .map-menu button:focus-visible {
   background: rgba(255, 255, 255, 0.08);

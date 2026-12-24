@@ -75,6 +75,8 @@ import type {
   SoundTile,
 } from '@vtt/shared';
 import {
+  tokenLooksSchema,
+  type TokenLooks,
   type Travel,
   fieldNumber,
   compendiumDataSchema,
@@ -302,12 +304,19 @@ export const toToken = (r: Row): Token => ({
   ...summonField(r.summon),
   ...(r.carrier ? { carrier: str(r.carrier) } : {}),
   ...(r.rideable ? { rideable: true } : {}),
+  ...looksField(r.looks),
 });
 
 /** Abweichendes Wissen der Spieler nur mitschicken, wenn vorhanden. */
 function knowledgeField(raw: unknown): { knowledge?: TokenKnowledge } {
   const knowledge = normalizeKnowledge(parseJson<unknown>(raw, {}));
   return isDefaultKnowledge(knowledge) ? {} : { knowledge };
+}
+
+/** Weitere Bilder nur mitschicken, wenn vorhanden. */
+function looksField(raw: unknown): { looks?: TokenLooks } {
+  const looks = tokenLooksSchema.safeParse(parseJson<unknown>(raw, null));
+  return looks.success && looks.data.list.length ? { looks: looks.data } : {};
 }
 
 /** Reise-Einstellungen der Überlandkarte nur mitschicken, wenn vorhanden. */

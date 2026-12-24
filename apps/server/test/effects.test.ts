@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   Character,
   EffectMods,
@@ -9,6 +9,14 @@ import type {
 } from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
+/** Nächste Würfel des Servers; leer = Zufall. */
+const dice = vi.hoisted(() => [] as number[]);
+vi.mock('node:crypto', async (load) => {
+  const real = await load<typeof import('node:crypto')>();
+  const randomInt = (min: number, max: number) => dice.shift() ?? real.randomInt(min, max);
+  return { ...real, randomInt };
+});
+
 let srv: Server;
 const open: Client[] = [];
 
@@ -16,6 +24,7 @@ beforeEach(async () => {
   srv = await startServer();
 });
 afterEach(async () => {
+  dice.length = 0;
   open.splice(0).forEach((c) => c.close());
   await srv.close();
 });
@@ -276,6 +285,8 @@ describe('Eigene Effekte', () => {
       );
     const strike = (c: Client, as: string, targetId: string) => {
       const seen = g.next((m) => !!msgOf(m)?.attack?.mb);
+      // Kein Patzer: Eine 1 zerbräche die Waffe vor dem nächsten Schlag.
+      if (c === a) dice.push(10);
       c.send({ type: 'mb.attack', as, targetId, label: 'Schwert' });
       return seen.then((m) => msgOf(m)!);
     };

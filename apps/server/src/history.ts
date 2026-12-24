@@ -20,6 +20,7 @@ import { ActionError, serverCtx } from './actions';
 import { ridersOn, setCarrier } from './carry';
 import { announceFloorChange } from './floors';
 import { matchForm } from './forms';
+import { syncCombatName } from './looks';
 import { passTime, rewindTime, type ClockStep } from './rewind';
 import { linkedTokens } from './hplink';
 import { carryTorch } from './torches';
@@ -79,6 +80,8 @@ export interface HistoryEntry {
   rows: Record<Table, [string, Row | null][]>;
   /** Szene jeder Figur nach dem Schritt: ging sie seither woanders hin, bleibt sie dort. */
   tokenScenes: Map<string, string>;
+  /** Bilder jeder Figur nach dem Schritt (Spalte `looks`): seither umgeschaltet, bleibt es dabei. */
+  tokenLooks: Map<string, unknown>;
   /** Figuren, deren Lichtquelle der Schritt selbst beendet hat (SL stellt Licht von Hand). */
   lights: ReadonlySet<string>;
   /** Spielzeit, die der Schritt vorstellte; `seconds` allein = beim Wiederholen neu vergehen lassen. */
@@ -231,9 +234,11 @@ function diff(
   const sceneChanged = !same(before.scene, scene);
   if (!sceneChanged && !rows.tokens.length && !rows.drawings.length && !lootIds.length) return null;
   const tokenScenes = new Map<string, string>();
+  const tokenLooks = new Map<string, unknown>();
   for (const [id] of rows.tokens) {
     const now = tokenRow(db, advId, id);
     if (now) tokenScenes.set(id, String(now.scene_id));
+    if (now) tokenLooks.set(id, now.looks ?? null);
   }
   // Mit der Uhr erloschen: kommt auch mit ihr zurück.
   const lights = new Set(
@@ -243,7 +248,10 @@ function diff(
   );
   const oldScene = sceneChanged ? before.scene : null;
   const loot = { remove: lootIds, add: [] };
-  return { sceneId: before.sceneId, scene: oldScene, rows, tokenScenes, lights, clock, loot };
+  return {
+    ...{ sceneId: before.sceneId, scene: oldScene, rows, tokenScenes, tokenLooks },
+    ...{ lights, clock, loot },
+  };
 }
 
 const HP_FIELDS = ['hp', 'hpMax', 'hpTemp', 'conditions', 'characterId'] as const;
@@ -300,6 +308,8 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
       return msg.moves.map((m) => tokenScene(m.id)).find((s) => s !== null) ?? null;
     case 'token.move':
     case 'token.elevate':
+    case 'token.look':
+    case 'token.looks':
     case 'floor.token':
       return tokenScene(msg.id);
     case 'token.update':
@@ -360,7 +370,11 @@ const liveColumns = (now: Row, old: Row): readonly string[] =>
 const formColumns = (now: Row, old: Row): readonly string[] =>
   (now.own_look ?? null) === (old.own_look ?? null)
     ? []
-    : ['own_look', 'asset_id', 'size', 'hp_max', ...SENSES];
+    : [
+        ...['own_look', 'asset_id', 'size', 'hp_max', ...SENSES],
+        // Das gezeigte Bild gehört zum Aussehen darunter: samt Name von heute.
+        ...((now.looks ?? null) === (old.looks ?? null) ? [] : ['looks', 'name']),
+      ];
 
 /**
  * Porträts ändern sich am Verlauf vorbei (Spieler laden selbst hoch): Hatte die Figur damals kein
@@ -372,6 +386,8 @@ function liveImage(db: Db, row: Row, now: Row | undefined): Row {
     row.asset_id &&
     db.prepare('SELECT 1 FROM assets WHERE id = ?').get(String(row.asset_id)) !== undefined;
   if (known) return row;
+  // Ein anderes Bild als das Grundbild trägt nie das Porträt.
+  if (toToken(row).looks?.shown) return { ...row, asset_id: null };
   const sheet = row.character_id
     ? (db.prepare('SELECT portrait FROM characters WHERE id = ?').get(String(row.character_id)) as
         { portrait: string | null } | undefined)
@@ -424,6 +440,13 @@ function keepFloor(row: Row | null, now: Row | null, expected: string | undefine
   return { ...row, scene_id, x, y, elevation, carrier };
 }
 
+/** Alte Zeile, aber mit dem Bild, das der Besitzer (oder ein Bogenwechsel) seither gewählt hat. */
+function keepLook(row: Row | null, now: Row | null, expected: unknown): Row | null {
+  if (!row || !now || expected === undefined || (now.looks ?? null) === expected) return row;
+  const { looks, name, size, asset_id } = now;
+  return { ...row, looks, name, size, asset_id };
+}
+
 /** Beute eines Bausteins wegnehmen oder wieder hinlegen; liefert den Gegenschritt. */
 function planLoot(db: Db, advId: string, entry: HistoryEntry) {
   const now = getOne(db, 'scenes', toScene, entry.sceneId, advId)?.loot ?? [];
@@ -447,7 +470,11 @@ function apply(db: Db, rooms: Rooms, advId: string, step: HistoryEntry): History
   if (!now) throw new ActionError('undoStale');
   const tokenRows = entry.rows.tokens.map(([id, row]): [string, Row | null] => [
     id,
-    keepFloor(row, tokenRow(db, advId, id), entry.tokenScenes.get(id)),
+    keepLook(
+      keepFloor(row, tokenRow(db, advId, id), entry.tokenScenes.get(id)),
+      tokenRow(db, advId, id),
+      entry.tokenLooks.get(id),
+    ),
   ]);
   const writes = { ...entry.rows, tokens: tokenRows };
   keepUnknown(
@@ -463,6 +490,9 @@ function apply(db: Db, rooms: Rooms, advId: string, step: HistoryEntry): History
     clock: null,
     tokenScenes: new Map(
       tokenRows.flatMap(([id, row]) => (row ? [[id, String(row.scene_id)] as const] : [])),
+    ),
+    tokenLooks: new Map(
+      tokenRows.flatMap(([id, row]) => (row ? [[id, row.looks ?? null] as const] : [])),
     ),
     scene: entry.scene ? now.scene : null,
     rows: {
@@ -524,6 +554,9 @@ function apply(db: Db, rooms: Rooms, advId: string, step: HistoryEntry): History
     if (row?.burn && row.character_id && !inverse.rows.tokens.find(([x]) => x === id)?.[1])
       carryTorch(torches, String(row.character_id), id);
   broadcast(db, rooms, advId, entry, inverse, now);
+  for (const [id, was] of inverse.rows.tokens)
+    if (was && (was.looks ?? null) !== (tokenRow(db, advId, id)?.looks ?? null))
+      syncCombatName({ db, rooms, advId }, toToken(was));
   return inverse;
 }
 

@@ -48,6 +48,7 @@ const REFERENCES = [
   ['characters', 'portrait'],
   ['tokens', 'asset_id'],
   ['tokens', 'own_look'],
+  ['tokens', 'looks'],
   ['scenes', 'map_asset_id'],
   ['handouts', 'asset_id'],
   ['compendium', 'data'],
@@ -83,7 +84,8 @@ function setPortrait(ctx: PortraitCtx, before: Character, assetId: string | null
   const tokens = before.form
     ? []
     : linkedTokens(db, advId, before.id).filter(
-        (t) => t.assetId === old || (t.assetId === null && assetId !== null),
+        // Zeigt die Figur ein anderes Bild, kommt das neue Porträt mit dem Grundbild (looks.ts).
+        (t) => !t.looks?.shown && (t.assetId === old || (t.assetId === null && assetId !== null)),
       );
   tx(db, () => {
     db.prepare('UPDATE characters SET portrait = ? WHERE id = ?').run(assetId, before.id);
