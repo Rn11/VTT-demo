@@ -1,5 +1,8 @@
 import {
   BUILTIN_ENTRIES,
+  DEFAULT_EDITION,
+  editionRank,
+  inEdition,
   builtinEntry,
   crValue,
   entryPortrait,
@@ -14,6 +17,7 @@ import {
   type CompendiumEntry,
   type CompendiumKind,
   type CompendiumSystem,
+  type Edition,
   type MonsterFilter,
   type Portrait,
 } from '@vtt/shared';
@@ -37,19 +41,28 @@ function rank(e: CompendiumEntry): number {
 /** Eingebauter Eintrag in der Sprache der Oberfläche. */
 const builtinShown = BUILTIN_ENTRIES.map((e) => localizeEntry(e, lang));
 
+export interface EntryFilter {
+  system?: CompendiumSystem | 'all';
+  /** System des Abenteuers: dessen Einträge zuerst, z. B. D&D-Goblin vor Shadowdark-Goblin. */
+  prefer?: CompendiumSystem | null;
+  monster?: MonsterFilter;
+  /** Nur, was in diesem Regelstand gilt; fehlt = beide Fassungen. */
+  edition?: Edition;
+  /** Bei beiden Fassungen steht diese zuerst. */
+  preferEdition?: Edition;
+}
+
 /**
- * Eingebaute + eigene Einträge, gefiltert (Art, System, Suche, bei Monstern Kreaturenart/HG) und sortiert
- * (Treffer im Namen zuerst).
- * `prefer` (System des Abenteuers): dessen Einträge zuerst, z. B. D&D-Goblin vor Shadowdark-Goblin.
+ * Eingebaute + eigene Einträge, gefiltert (Art, System, Regelstand, Suche, bei Monstern Kreaturenart/HG)
+ * und sortiert (Treffer im Namen zuerst).
  */
 export function filterEntries(
   custom: readonly CompendiumEntry[],
   kind: CompendiumKind,
   query: string,
-  system: CompendiumSystem | 'all' = 'all',
-  prefer: CompendiumSystem | null = null,
-  monster: MonsterFilter = {},
+  { system = 'all', prefer = null, monster = {}, edition, preferEdition }: EntryFilter = {},
 ): CompendiumEntry[] {
+  const other = (e: CompendiumEntry) => editionRank(e, edition ?? preferEdition ?? DEFAULT_EDITION);
   const first = (e: CompendiumEntry) => (prefer && e.system !== prefer ? 1 : 0);
   return [...custom, ...builtinShown]
     .filter(
@@ -57,6 +70,7 @@ export function filterEntries(
         e.kind === kind &&
         // Eigene Einträge immer zeigen, sonst verschwinden sie im System-Filter.
         (system === 'all' || e.system === system || e.source === 'custom') &&
+        (!edition || inEdition(e, edition)) &&
         matchesMonsterFilter(e, monster) &&
         matchesQuery(e, query),
     )
@@ -65,7 +79,8 @@ export function filterEntries(
         first(a) - first(b) ||
         nameRank(entryName(a), query) - nameRank(entryName(b), query) ||
         rank(a) - rank(b) ||
-        entryName(a).localeCompare(entryName(b)),
+        entryName(a).localeCompare(entryName(b)) ||
+        other(a) - other(b),
     );
 }
 

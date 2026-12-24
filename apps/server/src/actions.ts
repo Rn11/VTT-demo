@@ -2645,7 +2645,7 @@ function runAction(
           : null;
       let built;
       try {
-        built = buildCharacter(msg.choice, msg.lang ?? 'de');
+        built = buildCharacter(msg.choice, msg.lang ?? 'de', adv.edition);
       } catch (err) {
         if (err instanceof ChargenError) throw new ActionError(err.code);
         throw err;

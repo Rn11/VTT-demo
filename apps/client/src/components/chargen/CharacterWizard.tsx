@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { SRD_ATTRIBUTION, SRD_ATTRIBUTION_EN } from '@vtt/shared';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
+import { editionOf } from '../../lib/edition';
 import { lang, t, type TextKey } from '../../i18n';
 import {
   initialDraft,
@@ -45,16 +46,17 @@ const VIEWS: Partial<Record<Step, (p: StepProps) => React.JSX.Element>> = {
 export function CharacterWizard({ onDone }: { onDone: () => void }) {
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
+  const edition = useGame(editionOf);
   const [d, setD] = useState<Draft>(initialDraft);
   const [at, setAt] = useState(0);
   const [name, setName] = useState(me?.role === 'player' ? me.name : '');
   const [owner, setOwner] = useState('');
   const steps = stepsFor(d.cls);
   const step = steps[Math.min(at, steps.length - 1)]!;
-  const set = (patch: Partial<Draft>) => setD((prev) => normalize({ ...prev, ...patch }));
-  const summary = useMemo(() => preview(d), [d]);
+  const set = (patch: Partial<Draft>) => setD((prev) => normalize({ ...prev, ...patch }, edition));
+  const summary = useMemo(() => preview(d, edition), [d, edition]);
   const built = step === 'summary' ? summary : null;
-  const done = built ? typeof built !== 'string' : stepDone(step, d);
+  const done = built ? typeof built !== 'string' : stepDone(step, d, edition);
   const View = VIEWS[step];
 
   const submit = (e: FormEvent) => {
@@ -82,7 +84,7 @@ export function CharacterWizard({ onDone }: { onDone: () => void }) {
             <button
               type="button"
               className="link"
-              disabled={i > at && !steps.slice(0, i).every((x) => stepDone(x, d))}
+              disabled={i > at && !steps.slice(0, i).every((x) => stepDone(x, d, edition))}
               onClick={() => setAt(i)}
             >
               {t(TITLES[s])}

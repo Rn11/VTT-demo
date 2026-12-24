@@ -1,5 +1,6 @@
 import {
   BUILTIN_ENTRIES,
+  DEFAULT_EDITION,
   adventureSystem,
   characterLevel,
   germanExpression,
@@ -9,6 +10,7 @@ import {
   type CatalogOptions,
   type Character,
   type CompendiumEntry,
+  type Edition,
   type Rng,
 } from '@vtt/shared';
 import {
@@ -95,10 +97,11 @@ export function buildDungeonLayout(
   form: DungeonForm,
   seed: number,
   custom: readonly CompendiumEntry[],
+  edition: Edition = DEFAULT_EDITION,
 ): MapLayout {
   const { layout, spots } = generateDungeon({ ...form, seed }, [...BUILTIN_ENTRIES, ...custom]);
   const rnd = seededRandom(seed);
   const rng: Rng = (sides) => 1 + Math.floor(rnd() * sides);
-  const catalog: CatalogOptions = { custom, system: form.system, lang };
+  const catalog: CatalogOptions = { custom, system: form.system, lang, edition };
   return { ...layout, items: spots.map((s) => toItem(s, rng, catalog)) };
 }

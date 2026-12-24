@@ -10,6 +10,8 @@ import {
   type SheetItem,
 } from '@vtt/shared';
 import { useCastHidden } from '../lib/castHidden';
+import { editionOf } from '../lib/edition';
+import { useGame } from '../lib/store';
 import { useAllowed } from '../lib/rights';
 import { send } from '../lib/socket';
 import { emptyHint, slotLabel } from '../lib/uses';
@@ -89,8 +91,9 @@ export function SpellActions({
 }: Props) {
   const mayRoll = useAllowed('dice');
   const secret = useCastHidden(c, hidden);
+  const edition = useGame(editionOf);
   const parts = { c, it, editable, use, usable, hidden: secret };
-  const plain = !it.save && !rolls.length && !hasSpellRule(it.name, c.templateId);
+  const plain = !it.save && !rolls.length && !hasSpellRule(edition, it.name, c.templateId);
   return (
     <>
       <div className="row wrap small">
@@ -128,7 +131,7 @@ export function SpellActions({
       {it.save && <SheetSpell {...parts} />}
       <SheetBuff {...parts} />
       <SheetLight {...parts} />
-      {areaForSpell(it.name) && <SheetArea {...parts} folded={folded} />}
+      {areaForSpell(edition, it.name) && <SheetArea {...parts} folded={folded} />}
       <SheetSummon {...parts} />
     </>
   );

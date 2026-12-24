@@ -7,7 +7,9 @@ import {
   SUMMONS,
   formationOffsets,
   rollDice,
+  canSummon,
   summonCount,
+  summonDef,
   summonEndsWithCombat,
   withoutCombatant,
   type ClientMessage,
@@ -22,7 +24,7 @@ import {
 } from '@vtt/shared';
 import { newTokenKnowledge } from './knowledge';
 import { newId } from './db';
-import { getOne, parseJson, toCharacter, toScene, toToken } from './repo';
+import { editionOf, getOne, parseJson, toCharacter, toScene, toToken } from './repo';
 import { linkedTokens } from './hplink';
 import { releasePortrait } from './portrait';
 import { ActionError } from './actions';
@@ -186,7 +188,9 @@ function joinCombat(
 
 export function castSummon(ctx: SummonCtx, msg: CastMessage): void {
   const name = ctx.speaker(msg.as);
-  const def = SUMMONS[msg.summon];
+  const edition = editionOf(ctx);
+  if (!canSummon(edition, msg.summon)) throw new ActionError('summonForm');
+  const def = summonDef(edition, msg.summon);
   const entryId = checkForm(ctx, msg.summon, msg.entryId);
   const entry = entryId ? findEntry(ctx.db, ctx.advId, entryId) : null;
   if (entryId && entry?.kind !== 'monster') throw new ActionError('notAMonster');
@@ -283,7 +287,8 @@ export function clearSummons(
 
 /** Konzentration endet: deren Beschwörungen verschwinden. */
 export function clearConcentrationSummons(ctx: ConditionCtx, caster: string): void {
-  clearSummons(ctx, caster, (s) => SUMMONS[s.key].concentration);
+  const edition = editionOf(ctx);
+  clearSummons(ctx, caster, (s) => summonDef(edition, s.key).concentration);
 }
 
 /**
@@ -299,7 +304,7 @@ export function tickSummons(ctx: ConditionCtx, caster: string): boolean {
       writeSummon(ctx, tok.id, { ...s, rounds: s.rounds - 1 });
       continue;
     }
-    concentrationExpired ||= SUMMONS[s.key].concentration;
+    concentrationExpired ||= summonDef(editionOf(ctx), s.key).concentration;
     removeSummon(ctx, tok);
   }
   return concentrationExpired;
@@ -318,7 +323,7 @@ export function elapseSummons(ctx: ConditionCtx, rounds: number): string[] {
       writeSummon(ctx, tok.id, { ...s, rounds: s.rounds - rounds });
       continue;
     }
-    if (SUMMONS[s.key].concentration && s.caster) expired.push(s.caster);
+    if (summonDef(editionOf(ctx), s.key).concentration && s.caster) expired.push(s.caster);
     removeSummon(ctx, tok);
   }
   return expired;

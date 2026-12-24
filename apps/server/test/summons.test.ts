@@ -114,6 +114,39 @@ describe('Beschwörungen', () => {
     await gone;
   });
 
+  it('Spirituelle Waffe braucht im Regelstand 2024 Konzentration', async () => {
+    const { g, a, ada } = await setup(false);
+    const before = g.messages.length;
+    g.send({ type: 'edition.set', edition: '2024' });
+    await g.settle(before);
+    const appeared = g.next((m) => tokOf(m)?.summon?.key === 'spiritualWeapon');
+    const focused = g.next(
+      (m) => charOf(m)?.id === ada.id && charOf(m)!.conditions.includes('concentrating'),
+    );
+    a.send({
+      type: 'summon.cast',
+      label: 'Spirituelle Waffe',
+      as: ada.id,
+      summon: 'spiritualWeapon',
+      cost: 'bonus',
+    });
+    const weapon = tokOf(await appeared)!;
+    await focused;
+    const gone = g.next(removed('token', weapon.id));
+    g.send({ type: 'character.update', id: ada.id, conditions: [] });
+    await gone;
+    // „Tiere beschwören“ setzt 2024 keine Tiere mehr.
+    const refused = a.next((m) => m.type === 'error' && m.code === 'summonForm');
+    a.send({
+      type: 'summon.cast',
+      label: 'Tiere beschwören',
+      as: ada.id,
+      summon: 'conjureAnimals',
+      entryId: 'srd-m-wolf',
+    });
+    await refused;
+  });
+
   it('Tiere beschwören: acht Wölfe, enden mit der Konzentration', async () => {
     const { g, a, ada } = await setup(false);
     const since = g.messages.length;

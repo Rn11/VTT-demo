@@ -46,10 +46,10 @@ const placed = (p: Partial<SpellArea>, carrierId: string | null = null): PlacedA
 
 describe('Zauberflächen', () => {
   it('erkennt Zauber am Namen (de/en, mit Grad) und skaliert den Schaden', () => {
-    const guardians = areaForSpell('Geistige Wächter (Grad 5)')!;
+    const guardians = areaForSpell('2014', 'Geistige Wächter (Grad 5)')!;
     expect(guardians.aura).toBe(true);
-    expect(areaForSpell('Cloudkill')?.aura).toBe(false);
-    expect(areaForSpell('Feuerball')).toBeNull();
+    expect(areaForSpell('2014', 'Cloudkill')?.aura).toBe(false);
+    expect(areaForSpell('2014', 'Feuerball')).toBeNull();
     expect(areaPresetDamage(guardians, 5)).toBe('5d8');
     expect(areaPresetDamage(guardians)).toBe('3d8');
   });
@@ -110,9 +110,9 @@ describe('Zauberflächen', () => {
   });
 
   it('Feuerwand ist eine Linie, Netz ein Würfel', () => {
-    expect(areaForSpell('Feuerwand (Grad 5)')).toMatchObject({ shape: 'line', cells: 12 });
-    expect(areaForSpell('Web')).toMatchObject({ shape: 'cube', cells: 4 });
-    expect(areaForSpell('Windwand')?.onceOnly).toBe(true);
+    expect(areaForSpell('2014', 'Feuerwand (Grad 5)')).toMatchObject({ shape: 'line', cells: 12 });
+    expect(areaForSpell('2014', 'Web')).toMatchObject({ shape: 'cube', cells: 4 });
+    expect(areaForSpell('2014', 'Windwand')?.onceOnly).toBe(true);
   });
 
   it('Betreten: von außen hinein oder hindurch, nicht beim Bewegen darin', () => {
@@ -180,8 +180,8 @@ describe('Flächen versetzen und wandern', () => {
   });
 
   it('Voreinstellungen: Mondstrahl per Aktion, Wolke wandert, Feuerwand am Zugende', () => {
-    expect(areaForSpell('Mondstrahl')?.motion).toEqual({ kind: 'action', cells: 12 });
-    expect(areaForSpell('Wolke des Todes')?.motion).toEqual({ kind: 'drift', cells: 2 });
-    expect(areaForSpell('Feuerwand')?.trigger).toBe('end');
+    expect(areaForSpell('2014', 'Mondstrahl')?.motion).toEqual({ kind: 'action', cells: 12 });
+    expect(areaForSpell('2014', 'Wolke des Todes')?.motion).toEqual({ kind: 'drift', cells: 2 });
+    expect(areaForSpell('2014', 'Feuerwand')?.trigger).toBe('end');
   });
 });

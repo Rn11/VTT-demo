@@ -50,7 +50,7 @@ describe('Neue Zauber beim Stufenaufstieg', () => {
   });
 
   it('Auswahl: Klassenliste bis zum höchsten Grad, ohne vorhandene Zauber', () => {
-    const keys = levelUpSpellOptions('wizard', 3, [
+    const keys = levelUpSpellOptions('2014', 'wizard', 3, [
       { kind: 'ability', name: 'Feuerball', qty: 1, note: '', roll: '', uses: null, usesMax: null },
     ]).map(spellKeyOf);
     expect(keys).toContain('misty-step');

@@ -16,7 +16,7 @@ import {
   type ClientMessage,
   type Rng,
 } from '@vtt/shared';
-import { getOne, toCharacter } from './repo';
+import { editionOf, getOne, toCharacter } from './repo';
 import { ActionError, SHEET_MAX_CHARS, type NewMessage } from './actions';
 import type { UsesCtx } from './uses';
 import { owns } from './standIn';
@@ -66,6 +66,7 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
         swap: msg.swap,
       },
       msg.lang ?? 'de',
+      editionOf(ctx),
     );
   } catch (err) {
     if (err instanceof LevelUpError) throw new ActionError(err.code);

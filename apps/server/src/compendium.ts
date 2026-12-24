@@ -17,13 +17,22 @@ import {
   SHEET_ITEMS_MAX,
   type ClientMessage,
   type CompendiumData,
+  type CatalogOptions,
   type CompendiumEntry,
   type Stance,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
 import { newTokenKnowledge } from './knowledge';
-import { getAssetRow, getOne, toCharacter, toCompendium, toScene, toToken } from './repo';
+import {
+  editionOf,
+  getAssetRow,
+  getOne,
+  toCharacter,
+  toCompendium,
+  toScene,
+  toToken,
+} from './repo';
 import type { Viewer } from './visibility';
 import type { Rooms } from './rooms';
 import { ActionError, SHEET_MAX_CHARS } from './actions';
@@ -92,15 +101,21 @@ function customEntries(db: Db, advId: string): CompendiumEntry[] {
   return (rows as Record<string, unknown>[]).map(toCompendium);
 }
 
+/** Woher die Zauber der Monster kommen: eigene Einträge, dann der Regelstand des Abenteuers. */
+const spellCatalog = (db: Db, advId: string): CatalogOptions => ({
+  custom: customEntries(db, advId),
+  edition: editionOf({ db, advId }),
+});
+
 /** Bogen (Vorlage, Werte, Zauber, Schnellwürfe, Größe) für ein Monster oder eine Kreatur. */
-function spawnSheet(e: CompendiumEntry, lang: 'de' | 'en', custom: readonly CompendiumEntry[]) {
+function spawnSheet(e: CompendiumEntry, lang: 'de' | 'en', catalog: CatalogOptions) {
   if (e.monster) {
     const base = {
       values: monsterSheetValues(e.monster, lang === 'en' ? 'CR' : 'HG', lang),
       items: [],
       quickRolls: monsterQuickRolls(e.monster),
     };
-    const spells = monsterSpells(e.monster, { custom, lang });
+    const spells = monsterSpells(e.monster, { ...catalog, lang });
     return {
       template: 'dnd5e',
       ...(spells ? addMonsterSpells(base, spells) : base),
@@ -164,7 +179,7 @@ function readSpells(ctx: CompendiumCtx, characterId: string, lang: 'de' | 'en'):
   // Texte eigener Einträge gehören nicht ungefragt auf den Bogen eines Spielers.
   if (c.ownerPlayerId !== null) throw new ActionError('noMonsterSpells');
   if (c.form) throw new ActionError('formActive');
-  const spells = sheetSpells(c, { custom: customEntries(db, advId), lang });
+  const spells = sheetSpells(c, { ...spellCatalog(db, advId), lang });
   if (!spells?.items.length) throw new ActionError('noMonsterSpells');
   const next = addMonsterSpells(c, spells);
   if (next.items.length > SHEET_ITEMS_MAX) throw new ActionError('tooManyItems');
@@ -213,7 +228,7 @@ export function createMonsterSheet(
   const found = findEntry(db, advId, req.entryId) ?? notFound();
   const lang = req.lang ?? 'de';
   const entry = localizeEntry(found, lang);
-  const sheet = spawnSheet(entry, lang, customEntries(db, advId));
+  const sheet = spawnSheet(entry, lang, spellCatalog(db, advId));
   if (entry.kind !== 'monster' || !sheet) throw new ActionError('notAMonster');
   if (JSON.stringify(sheet.items).length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
   const shownName = lang === 'en' && entry.nameEn ? entry.nameEn : entry.name;

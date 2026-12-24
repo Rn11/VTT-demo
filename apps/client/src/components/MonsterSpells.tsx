@@ -11,6 +11,7 @@ import {
   type Character,
   type SheetItem,
 } from '@vtt/shared';
+import { editionOf } from '../lib/edition';
 import { useGame } from '../lib/store';
 import { send } from '../lib/socket';
 import { lang, t } from '../i18n';
@@ -106,14 +107,15 @@ export function MonsterSpells({ c, hidden }: { c: Character; hidden: boolean }) 
 export function SheetSpellsFromText({ c }: { c: Character }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const compendium = useGame((s) => s.compendium);
+  const edition = useGame(editionOf);
   const wanted = isGm && !c.ownerPlayerId && !c.form;
   const { templateId, values } = c;
   const found = useMemo(
     () =>
       wanted
-        ? sheetSpells({ templateId, values }, { custom: Object.values(compendium), lang })
+        ? sheetSpells({ templateId, values }, { custom: Object.values(compendium), lang, edition })
         : null,
-    [wanted, templateId, values, compendium],
+    [wanted, templateId, values, compendium, edition],
   );
   if (!found) return null;
   const { items, unknown } = found;

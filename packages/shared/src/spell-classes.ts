@@ -4,7 +4,8 @@ import type { DndClassKey } from './levelup-data';
  * Zauberlisten der Klassen, Grade 0–9 (SRD 5.1, CC BY 4.0): Kompendium-Schlüssel ohne `srd-s-`.
  * Einzige Quelle für Erstellung, Aufstieg und Tausch; den Grad kennt der Kompendium-Eintrag.
  */
-const words = (s: string): readonly string[] => s.trim().split(/\s+/);
+/** Schlüssel aus einer durch Leerraum getrennten Liste. */
+export const words = (s: string): readonly string[] => s.trim().split(/\s+/);
 
 export const CLASS_SPELLS: Partial<Record<DndClassKey, readonly string[]>> = {
   bard: words(`

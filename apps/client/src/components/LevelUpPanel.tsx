@@ -15,6 +15,7 @@ import {
   signed,
   type Character,
   type DndClassKey,
+  type Edition,
   type HpMode,
   type LevelUpChoice,
   firstSubLevel,
@@ -25,6 +26,8 @@ import {
   type SpellSwap,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { useGame } from '../lib/store';
+import { editionOf } from '../lib/edition';
 import {
   AsiChoiceField,
   SubclassChoice,
@@ -42,9 +45,9 @@ import { lang, t } from '../i18n';
 const FLASH_MS = 1600;
 const className = (k: DndClassKey) => DND_CLASSES[k].name[lang === 'en' ? 1 : 0];
 
-function tryPlan(c: Character, choice: LevelUpChoice): LevelUpPlan | string {
+function tryPlan(c: Character, choice: LevelUpChoice, edition: Edition): LevelUpPlan | string {
   try {
-    return planLevelUp(c, choice, lang);
+    return planLevelUp(c, choice, lang, edition);
   } catch (err) {
     if (err instanceof LevelUpError) return localizeError({ code: err.code }, lang);
     throw err;
@@ -254,6 +257,7 @@ function SpellSwapField({
  * Vorschau rechnet lokal, Wurf und Speichern übernimmt der Server.
  */
 export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean }) {
+  const edition = useGame(editionOf);
   const [open, setOpen] = useState(false);
   const [flash, setFlash] = useState(false);
   const firstKey = parseClasses(String(c.values['class'] ?? '')).find((p) => p.key)?.key ?? '';
@@ -274,7 +278,9 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   if (!editable || !LEVEL_TEMPLATES.has(c.templateId)) return null;
   const ready = levelUpTo(c) !== null;
   // Erst ohne Wahl planen (Klasse, Unterklassenstufe), dann mit Unterklasse und ASI.
-  const base = open ? tryPlan(c, { ...(cls ? { cls } : {}), ...(die ? { die } : {}) }) : null;
+  const base = open
+    ? tryPlan(c, { ...(cls ? { cls } : {}), ...(die ? { die } : {}) }, edition)
+    : null;
   const baseOk = typeof base === 'object' && base !== null ? base : null;
   // Standard: SRD-Unterklasse auf ihrer Stufe, sonst (verspätet) „Später“.
   const subMode: SubPick =
@@ -292,14 +298,18 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       : undefined;
   const plan =
     baseOk && (sub || asi || spells.length || swap)
-      ? tryPlan(c, {
-          ...(cls ? { cls } : {}),
-          ...(die ? { die } : {}),
-          ...(sub ? { sub } : {}),
-          ...(asi ? { asi } : {}),
-          ...(spells.length ? { spells } : {}),
-          ...(swap ? { swap } : {}),
-        })
+      ? tryPlan(
+          c,
+          {
+            ...(cls ? { cls } : {}),
+            ...(die ? { die } : {}),
+            ...(sub ? { sub } : {}),
+            ...(asi ? { asi } : {}),
+            ...(spells.length ? { spells } : {}),
+            ...(swap ? { swap } : {}),
+          },
+          edition,
+        )
       : base;
   const dnd = c.templateId === 'dnd5e';
   const pickDie = !dnd || (cls === '' && typeof plan === 'object' && plan?.cls === null);

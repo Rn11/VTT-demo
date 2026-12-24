@@ -10,6 +10,7 @@ import {
 import { PRESET_LABEL, presetWares } from '../lib/shop';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
+import { editionOf } from '../lib/edition';
 import { t } from '../i18n';
 import { ShopDialog } from './ShopDialog';
 import { Section } from './ui';
@@ -22,7 +23,8 @@ function NewShop() {
   const create = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    send({ type: 'shop.create', name: name.trim(), wares: preset ? presetWares(preset) : [] });
+    const wares = preset ? presetWares(preset, editionOf(useGame.getState())) : [];
+    send({ type: 'shop.create', name: name.trim(), wares });
     setName('');
     setPreset('');
   };

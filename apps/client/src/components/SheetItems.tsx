@@ -34,10 +34,10 @@ import {
 } from '@vtt/shared';
 import { healField, healHint } from '../lib/heal';
 import { withMeta } from '../lib/metamagic';
-import { editionOf } from '../lib/edition';
 import { send } from '../lib/socket';
 import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
+import { editionOf } from '../lib/edition';
 import { sheetUse, slotLabel } from '../lib/uses';
 import { lang, t } from '../i18n';
 import { Icon } from './Icon';
@@ -92,6 +92,7 @@ function newItem(kind: Kind): SheetItem {
 export function SheetItems({ c, kind, editable }: Props) {
   const mayRoll = useAllowed('dice');
   const isGm = useGame((s) => s.me?.role === 'gm');
+  const edition = useGame(editionOf);
   /** Name und Werte von Unerkanntem vergibt nur die SL. */
   const mayEdit = (it: SheetItem) => editable && (isGm || !it.secret);
   // Letzter gesendeter Stand: schnelle Folgeänderungen bauen darauf auf, nicht auf dem alten.
@@ -407,7 +408,7 @@ export function SheetItems({ c, kind, editable }: Props) {
           {withMagic && mayEdit(it) && !it.secret && (it.usesMax !== null || it.spells) && (
             <ItemSpellEditor
               spells={it.spells ?? []}
-              suggested={it.spells ? undefined : catalogItem(it.name, { lang })?.spells}
+              suggested={it.spells ? undefined : catalogItem(it.name, { lang, edition })?.spells}
               onChange={(spells) => patchSpells(index, spells)}
             />
           )}
@@ -422,7 +423,7 @@ export function SheetItems({ c, kind, editable }: Props) {
             />
           ) : (
             <>
-              {editable && mayRoll && isPlainSpell(c, it) && (
+              {editable && mayRoll && isPlainSpell(edition, c, it) && (
                 <div className="row sheet-weapon sheet-spell">
                   <PlainCast
                     c={c}

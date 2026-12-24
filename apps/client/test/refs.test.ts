@@ -30,6 +30,15 @@ const state = (me: Me, patch: object = {}): SearchState =>
   }) as unknown as SearchState;
 
 describe('Verweise auflösen', () => {
+  it('nimmt die Fassung des Regelstands; die andere nur, wenn es keine eigene gibt', () => {
+    const now = state(gm, { adventure: { activeSceneId: 's1', edition: '2024' } });
+    expect(findRef(state(gm), 'Wunden heilen')?.id).toBe('srd-s-cure-wounds');
+    expect(findRef(now, 'Wunden heilen')?.id).toBe('srd24-s-cure-wounds');
+    expect(findRef(state(gm), 'Muskete')?.id).toBe('srd24-i-musket');
+    expect(suggestRefs(state(gm), 'Muskete', false)).toEqual([]);
+    expect(suggestRefs(now, 'Muskete', false).map((h) => h.id)).toEqual(['srd24-i-musket']);
+  });
+
   it('findet Eigenes und Kompendium, Eigenes zuerst', () => {
     const s = state(gm);
     expect(findRef(s, 'krypta')).toMatchObject({ kind: 'scene', id: 's1' });

@@ -38,6 +38,7 @@ import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { withMeta } from '../lib/metamagic';
 import { shownSceneId, useGame, type AreaDraft, type GameState } from '../lib/store';
+import { editionOf } from '../lib/edition';
 import { useAllowed } from '../lib/rights';
 import { send } from '../lib/socket';
 import { emptyHint, slotLabel } from '../lib/uses';
@@ -165,8 +166,9 @@ const activeAreas = (s: GameState, c: Character, name: string): SpellArea[] =>
 
 /** Bleibende Zauberfläche oder Aura aus dem Bogen wirken und beenden. */
 export function SheetArea({ c, it, editable, use, usable = true, hidden, folded = false }: Props) {
+  const edition = useGame(editionOf);
   const secret = useCastHidden(c, hidden);
-  const preset = it.kind === 'ability' ? areaForSpell(it.name) : null;
+  const preset = it.kind === 'ability' ? areaForSpell(edition, it.name) : null;
   const [own, setOwn] = useState<Partial<Options>>({});
   const active = useGame(useShallow((s) => (editable ? activeAreas(s, c, it.name) : [])));
   const isGm = useGame((s) => s.me?.role === 'gm');

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  SUMMONS,
+  summonDef,
   summonCount,
   summonForSpell,
   type Character,
@@ -12,6 +12,7 @@ import { useGame } from '../lib/store';
 import { send } from '../lib/socket';
 import { emptyHint, slotLabel } from '../lib/uses';
 import { formCr, formName, summonsOf } from '../lib/summons';
+import { editionOf } from '../lib/edition';
 import { useCastHidden } from '../lib/castHidden';
 import { lang, t, type TextKey } from '../i18n';
 
@@ -27,10 +28,11 @@ interface Props {
 
 /** Beschwörungszauber (Vertrauter, Tiere, Spirituelle Waffe): Gestalt wählen und wirken. */
 export function SheetSummon({ c, it, editable, use, usable = true, hidden }: Props) {
+  const edition = useGame(editionOf);
   const secret = useCastHidden(c, hidden);
-  const key = it.kind === 'ability' ? summonForSpell(it.name) : null;
+  const key = it.kind === 'ability' ? summonForSpell(edition, it.name) : null;
   const active = useGame(useShallow((s) => (key ? summonsOf(s.tokens, c, key) : [])));
-  const def = key ? SUMMONS[key] : null;
+  const def = key ? summonDef(edition, key) : null;
   const [form, setForm] = useState<string>(def?.forms[0] ?? '');
   if (!key || !def || !editable) return null;
   const count = summonCount(key, formCr(form), use?.slot);

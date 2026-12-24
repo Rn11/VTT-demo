@@ -39,7 +39,7 @@ function choiceFor(cls: DndClassKey, species: SpeciesKey): ChargenChoice {
     pack: 0 as const,
     ...(sp.ancestry ? { ancestry: 'red' as const } : {}),
     ...(sp.freeBonus ? { speciesBonus: ['str' as const, 'dex' as const] } : {}),
-    ...(sp.wizardCantrip ? { speciesCantrip: keyOf(elfCantripOptions()[0]!.id) } : {}),
+    ...(sp.wizardCantrip ? { speciesCantrip: keyOf(elfCantripOptions('2014')[0]!.id) } : {}),
   };
   const speciesSkills = sp.freeSkills
     ? classSkillOptions('bard')
@@ -50,17 +50,17 @@ function choiceFor(cls: DndClassKey, species: SpeciesKey): ChargenChoice {
   const skills = classSkillOptions(cls)
     .filter((s) => !taken.includes(s))
     .slice(0, CHARGEN_CLASSES[cls].skillCount);
-  const n = spellCounts(cls, finalScores(base));
+  const n = spellCounts('2014', cls, finalScores(base));
   return {
     ...base,
     ...(speciesSkills ? { speciesSkills } : {}),
     skills,
     ...(CHARGEN_CLASSES[cls].expertise ? { expertise: skills.slice(0, 2) } : {}),
-    cantrips: classSpellOptions(cls, 0)
+    cantrips: classSpellOptions('2014', cls, 0)
       .filter((e) => keyOf(e.id) !== base.speciesCantrip)
       .slice(0, n.cantrips)
       .map((e) => keyOf(e.id)),
-    spells: classSpellOptions(cls, 1)
+    spells: classSpellOptions('2014', cls, 1)
       .slice(0, n.spells)
       .map((e) => keyOf(e.id)),
   };

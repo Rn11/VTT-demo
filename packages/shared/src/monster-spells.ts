@@ -1,5 +1,6 @@
 import { crValue, fold, type MonsterStats } from './compendium';
 import { findSpellItem, type CatalogOptions } from './catalog';
+import type { Edition } from './edition';
 import { SLOT_TABLE } from './levelup-data';
 import { CASTER_LEVEL_KEY, CHARACTER_LEVEL_MAX, spellRoll } from './upcast';
 import { SPELL_LEVEL_MAX, slotKey, slotMaxKey } from './uses';
@@ -316,20 +317,24 @@ export function addMonsterSpells<C extends Pick<Character, 'values' | 'items' | 
 }
 
 /** Zauber, der nur angesagt wird: kein Wurf, keine Rettung, keine eigene Regel. */
-export const isPlainSpell = (c: Pick<Character, 'templateId'>, it: SheetItem): boolean =>
+export const isPlainSpell = (
+  edition: Edition,
+  c: Pick<Character, 'templateId'>,
+  it: SheetItem,
+): boolean =>
   c.templateId === 'dnd5e' &&
   isSpellItem(it) &&
   !it.save &&
   !it.roll &&
   !isHealing(it) &&
   !isSpellAttack(c, it) &&
-  !hasSpellRule(it.name, c.templateId);
+  !hasSpellRule(edition, it.name, c.templateId);
 
 /** Hat der Zauber eine eigene Regel am Tisch (Dauerwirkung, Licht, Fläche, Beschwörung)? */
-export const hasSpellRule = (name: string, templateId: string): boolean =>
+export const hasSpellRule = (edition: Edition, name: string, templateId: string): boolean =>
   !!(
     buffForSpell(name) ??
     lightForSpell(name, templateId) ??
-    areaForSpell(name) ??
-    summonForSpell(name)
+    areaForSpell(edition, name) ??
+    summonForSpell(edition, name)
   );

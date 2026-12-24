@@ -14,6 +14,7 @@ const CONSEQUENCES: Record<Edition, readonly TextKey[]> = {
     'edition2024Turn',
     'edition2024Conditions',
     'edition2024Rest',
+    'edition2024Compendium',
   ],
   '2014': [
     'edition2014Exhaustion',
@@ -22,6 +23,7 @@ const CONSEQUENCES: Record<Edition, readonly TextKey[]> = {
     'edition2014Turn',
     'edition2014Conditions',
     'edition2014Rest',
+    'edition2014Compendium',
   ],
 };
 

@@ -23,10 +23,10 @@ const c = (id: string, initiative: number | null, follows?: string): Combatant =
 
 describe('Beschwörungen', () => {
   it('erkennt Zauber deutsch/englisch, auch mit Grad-Zusatz', () => {
-    expect(summonForSpell('Vertrauten finden')).toBe('findFamiliar');
-    expect(summonForSpell('Tiere beschwören (Grad 5)')).toBe('conjureAnimals');
-    expect(summonForSpell('Spiritual Weapon')).toBe('spiritualWeapon');
-    expect(summonForSpell('Feuerball')).toBeNull();
+    expect(summonForSpell('2014', 'Vertrauten finden')).toBe('findFamiliar');
+    expect(summonForSpell('2014', 'Tiere beschwören (Grad 5)')).toBe('conjureAnimals');
+    expect(summonForSpell('2014', 'Spiritual Weapon')).toBe('spiritualWeapon');
+    expect(summonForSpell('2014', 'Feuerball')).toBeNull();
   });
 
   it('Tiere beschwören: Anzahl nach HG und Platz', () => {

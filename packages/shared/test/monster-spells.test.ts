@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_ENTRIES,
+  EDITIONS,
   addMonsterSpells,
   characterQuickRolls,
   localizeEntry,
@@ -12,6 +13,7 @@ import {
   sheetSpells,
   spendUse,
   type CompendiumEntry,
+  type Edition,
   type SheetItem,
 } from '../src';
 import { CASTER } from './statblock-fixtures';
@@ -41,11 +43,12 @@ describe('Zauber der SRD-Monster', () => {
     e.monster?.traits.some((t) => /zauberwirken/i.test(t.name)),
   );
 
-  it.each(casters.map((e) => [e.name, e] as const))(
-    '%s: alle Zauber bekannt, deutsch wie englisch',
-    (_name, e) => {
-      const de = monsterSpells(e.monster!)!;
-      const en = monsterSpells(localizeEntry(e, 'en').monster!, { lang: 'en' })!;
+  const tables = EDITIONS.flatMap((x) => casters.map((e) => [e.name, x, e] as const));
+  it.each(tables)(
+    '%s (Regelstand %s): alle Zauber bekannt, deutsch wie englisch',
+    (_name, edition, e) => {
+      const de = monsterSpells(e.monster!, { edition })!;
+      const en = monsterSpells(localizeEntry(e, 'en').monster!, { lang: 'en', edition })!;
       expect(de.unknown).toEqual([]);
       expect(en.unknown).toEqual([]);
       expect(en.values).toEqual(de.values);
@@ -53,6 +56,14 @@ describe('Zauber der SRD-Monster', () => {
       expect(facts(en.items)).toEqual(facts(de.items));
     },
   );
+
+  it('nimmt die Zauber aus dem Regelstand des Abenteuers', () => {
+    const text = 'Spell save DC 13. 1st level (4 slots): cure wounds.';
+    const m = { traits: [{ name: 'Spellcasting', text }], actions: [], cr: '5' };
+    const roll = (edition: Edition) => monsterSpells(m, { lang: 'en', edition })!.items[0]!.roll;
+    expect(roll('2014')).toContain('1d8');
+    expect(roll('2024')).toContain('2d8');
+  });
 
   it('kein Monster mit SG im Zaubermerkmal bleibt ohne Knöpfe', () => {
     expect(casters.length).toBeGreaterThan(25);

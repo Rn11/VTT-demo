@@ -19,13 +19,14 @@ import {
   isSwappable,
   levelUpSpellOptions,
   pickedSpells,
-  spellEntry,
   spellItem,
   spellPicks,
   swappedSpell,
   type SpellPicks,
   type SpellSwap,
 } from './levelup-spells';
+import { srdEntry } from './compendium-i18n';
+import { DEFAULT_EDITION, type Edition } from './edition';
 import { alwaysPreparedKeys } from './domain-spells';
 import type { CompendiumEntry } from './compendium';
 
@@ -370,6 +371,7 @@ const NO_SPELLS = {
 };
 
 function spellsOf(
+  edition: Edition,
   c: Sheet,
   key: DndClassKey | null,
   level: number,
@@ -387,7 +389,7 @@ function spellsOf(
   const swapPick = SWAP_CLASSES.has(key) && pick.maxLevel > 0 && items.some(isSwappable);
   if (pick.cantrips === 0 && pick.spells === 0 && pick.prepared === null && !swapPick)
     return none();
-  const options = levelUpSpellOptions(key, pick.maxLevel, items);
+  const options = levelUpSpellOptions(edition, key, pick.maxLevel, items);
   const chosen = pickedSpells(choice.spells ?? [], pick, options);
   if (!chosen) throw new LevelUpError('levelUpSpells');
   const swapIn = choice.swap ? swappedSpell(items, choice.swap, options, chosen) : null;
@@ -408,13 +410,20 @@ const norm = (s: string) => s.trim().toLocaleLowerCase();
  * Domänen-/Eidzauber der SRD-Unterklasse bis zur Klassenstufe: vorhandene werden markiert,
  * fehlende kommen neu (immer vorbereitet) in den Bogen.
  */
-function alwaysOf(c: Sheet, key: DndClassKey | null, level: number, srd: boolean, lang: Lang) {
+function alwaysOf(
+  edition: Edition,
+  c: Sheet,
+  key: DndClassKey | null,
+  level: number,
+  srd: boolean,
+  lang: Lang,
+) {
   if (!key || !srd) return { alwaysMark: [] as string[], alwaysItems: [] as SheetItem[] };
   const items = c.items ?? [];
   const alwaysMark: string[] = [];
   const alwaysItems: SheetItem[] = [];
   for (const k of alwaysPreparedKeys(key, level)) {
-    const e = spellEntry(k);
+    const e = srdEntry('s', k, edition);
     if (!e) continue;
     const names = new Set([norm(e.name), norm(e.nameEn || e.name)]);
     const have = items.find((it) => it.kind === 'ability' && names.has(norm(it.name)));
@@ -464,7 +473,12 @@ function asiOf(
 }
 
 /** Vorschau und Bogenwerte (ohne TP) für eine Stufe mehr. */
-export function planLevelUp(c: Sheet, choice: LevelUpChoice, lang: Lang = 'de'): LevelUpPlan {
+export function planLevelUp(
+  c: Sheet,
+  choice: LevelUpChoice,
+  lang: Lang = 'de',
+  edition: Edition = DEFAULT_EDITION,
+): LevelUpPlan {
   if (!LEVEL_TEMPLATES.has(c.templateId)) throw new LevelUpError('levelUpUnsupported');
   const from = characterLevel(c.values);
   if (from >= CHARACTER_LEVEL_MAX) throw new LevelUpError('levelUpMax');
@@ -518,8 +532,8 @@ export function planLevelUp(c: Sheet, choice: LevelUpChoice, lang: Lang = 'de'):
   const draconic = key === 'sorcerer' && sub.kind === 'srd';
   const hpBonus = draconic ? DRACONIC_HP_PER_LEVEL * (sub.chosen ? part.level : 1) : 0;
   const after = { ...c.values, ...asi?.values };
-  const spells = spellsOf({ ...c, values: after }, key, part.level, choice, lang);
-  const always = alwaysOf(c, key, part.level, sub.kind === 'srd', lang);
+  const spells = spellsOf(edition, { ...c, values: after }, key, part.level, choice, lang);
+  const always = alwaysOf(edition, c, key, part.level, sub.kind === 'srd', lang);
 
   const values: Values = {
     ...profValues,

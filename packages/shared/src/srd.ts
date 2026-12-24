@@ -7,17 +7,18 @@ import { itemSpellOf } from './item-spell-of';
 import type { ItemSpell } from './types';
 
 /**
- * Eingebaute Kompendium-Einträge.
+ * Eingebaute Kompendium-Einträge des SRD 5.1; Fassungen aus dem SRD 5.2.1 baut srd-2024.ts.
  *
- * Enthält Material aus dem System Reference Document 5.1 („SRD 5.1“) von Wizards of the Coast LLC,
- * https://dnd.wizards.com/resources/systems-reference-document, lizenziert unter
+ * Enthält Material aus dem System Reference Document 5.1 („SRD 5.1“) und dem System Reference
+ * Document 5.2.1 („SRD 5.2.1“) von Wizards of the Coast LLC,
+ * https://www.dndbeyond.com/srd, lizenziert unter
  * Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/legalcode).
  * Änderungen: ins Deutsche übertragen, gekürzt, Entfernungen in Meter umgerechnet.
  */
 export const SRD_ATTRIBUTION =
-  'Enthält Material aus dem System Reference Document 5.1 („SRD 5.1“) von Wizards of the Coast LLC, lizenziert unter CC BY 4.0. Übersetzt und gekürzt.';
+  'Enthält Material aus dem System Reference Document 5.1 („SRD 5.1“) und dem System Reference Document 5.2.1 („SRD 5.2.1“, dndbeyond.com/srd) von Wizards of the Coast LLC, lizenziert unter CC BY 4.0. Übersetzt und gekürzt.';
 export const SRD_ATTRIBUTION_EN =
-  'This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC, licensed under CC BY 4.0. Translated and abridged.';
+  'This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) and the System Reference Document 5.2.1 (“SRD 5.2.1”, dndbeyond.com/srd) by Wizards of the Coast LLC, licensed under CC BY 4.0. Translated and abridged.';
 export const SRD_LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/legalcode';
 
 type MonsterInput = Omit<
@@ -77,7 +78,8 @@ const GIANT_BELTS = [
   ['storm', 'Sturmriesenstärke', 'Storm', 'legendär', 29],
 ] as const;
 
-function item(
+/** Gegenstand mit der ID `srd-i-<key>`. */
+export function srdItem(
   key: string,
   name: string,
   nameEn: string,
@@ -104,7 +106,8 @@ function item(
   };
 }
 
-function spell(
+/** Zauber mit der ID `srd-s-<key>`. */
+export function srdSpell(
   key: string,
   name: string,
   nameEn: string,
@@ -136,6 +139,9 @@ function spell(
     source: 'srd',
   };
 }
+
+const item = srdItem;
+const spell = srdSpell;
 
 const DV18 = 'Dunkelsicht 18 m';
 
@@ -1275,6 +1281,59 @@ const ITEMS: CompendiumEntry[] = [
     '1W4 Stich.',
   ),
   item('scimitar', 'Krummsäbel', 'Scimitar', 'Kriegswaffe · Finesse, leicht', '1d6', '1W6 Hieb.'),
+  item(
+    'greatclub',
+    'Zweihandknüppel',
+    'Greatclub',
+    'Einfache Nahkampfwaffe · zweihändig',
+    '1d8',
+    '1W8 Wucht.',
+  ),
+  item(
+    'light-hammer',
+    'Leichter Hammer',
+    'Light Hammer',
+    'Einfache Nahkampfwaffe · leicht, Wurf 6/18 m',
+    '1d4',
+    '1W4 Wucht.',
+  ),
+  item('sickle', 'Sichel', 'Sickle', 'Einfache Nahkampfwaffe · leicht', '1d4', '1W4 Hieb.'),
+  item('sling', 'Schleuder', 'Sling', 'Einfache Fernkampfwaffe · 9/36 m', '1d4', '1W4 Wucht.'),
+  item('flail', 'Flegel', 'Flail', 'Kriegs-Nahkampfwaffe', '1d8', '1W8 Wucht.'),
+  item(
+    'maul',
+    'Zweihandhammer',
+    'Maul',
+    'Kriegs-Nahkampfwaffe · schwer, zweihändig',
+    '2d6',
+    '2W6 Wucht.',
+  ),
+  item('morningstar', 'Morgenstern', 'Morningstar', 'Kriegs-Nahkampfwaffe', '1d8', '1W8 Stich.'),
+  item(
+    'trident',
+    'Dreizack',
+    'Trident',
+    'Kriegs-Nahkampfwaffe · Wurf 6/18 m, vielseitig (1W8)',
+    '1d6',
+    '1W6 Stich.',
+  ),
+  item('war-pick', 'Kriegspicke', 'War Pick', 'Kriegs-Nahkampfwaffe', '1d8', '1W8 Stich.'),
+  item(
+    'blowgun',
+    'Blasrohr',
+    'Blowgun',
+    'Kriegs-Fernkampfwaffe · 7,5/30 m, Laden',
+    '1',
+    '1 Stich.',
+  ),
+  item(
+    'hand-crossbow',
+    'Handarmbrust',
+    'Hand Crossbow',
+    'Kriegs-Fernkampfwaffe · 9/36 m, leicht, Laden',
+    '1d6',
+    '1W6 Stich.',
+  ),
   item(
     'padded',
     'Gepolsterte Rüstung',

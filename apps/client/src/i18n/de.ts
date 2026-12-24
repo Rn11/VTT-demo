@@ -332,7 +332,8 @@ export const de = {
   shopPreset: 'Sortiment',
   shopPresetEmpty: 'leer',
   shopPresetGeneral: 'Krämer (D&D)',
-  shopPresetWeapons: 'Waffen (D&D)',
+  shopPresetWeapons: 'Einfache Waffen (D&D)',
+  shopPresetMartialWeapons: 'Kriegswaffen (D&D)',
   shopPresetArmor: 'Rüstungen (D&D)',
   shopPresetAlchemist: 'Alchemist (D&D)',
   shopCreate: 'Laden anlegen',
@@ -1057,6 +1058,10 @@ export const de = {
     'Betäubte können sich nicht bewegen; Verstecken läuft gegen die passive Wahrnehmung.',
   edition2014Rest:
     'Eine lange Rast bringt nur die Hälfte der Trefferwürfel zurück; Hunger wirkt nach 3 + KO-Modifikator Tagen.',
+  edition2024Compendium:
+    'Kompendium, Schriftrollen, Läden und neue Zauber nehmen die Fassung des SRD 5.2.1.',
+  edition2014Compendium:
+    'Kompendium, Schriftrollen, Läden und neue Zauber nehmen die Fassung des SRD 5.1.',
   editionKeeps:
     'Bögen, Zauber und Monster bleiben, wie sie sind. Umschalten geht jederzeit wieder.',
   rulesSrd2024:
@@ -3439,6 +3444,7 @@ export const de = {
   portraitHero: 'Held',
   compSystem: 'System',
   compAllSystems: 'Alle Systeme',
+  compAllEditions: 'Beide Regelstände',
   compOwnContent:
     'Einträge für Call of Cthulhu, Delta Green und Shadowdark sind eigene, frei geschriebene Inhalte (nicht offiziell). Für Mörk Borg gibt es nur eigene Einträge der SL; kein Bezug zu Ockult Örtmästare Games oder Stockholm Kartell.',
   compCreatureType: 'Art der Kreatur',

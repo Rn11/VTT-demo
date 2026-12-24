@@ -206,10 +206,10 @@ describe('Wind', () => {
 
   it('Voreinstellungen', () => {
     for (const n of ['Nebelwolke', 'Wolke des Todes', 'Stinkende Wolke', 'Incendiary Cloud'])
-      expect(areaForSpell(n)?.air, n).toBe('cloud');
-    expect(areaForSpell('Windstoß')).toMatchObject({ air: 'wind', width: 2, cells: 12 });
-    expect(areaForSpell('Windwand')?.air).toBe('wind');
-    expect(areaForSpell('Netz')?.air).toBeUndefined();
+      expect(areaForSpell('2014', n)?.air, n).toBe('cloud');
+    expect(areaForSpell('2014', 'Windstoß')).toMatchObject({ air: 'wind', width: 2, cells: 12 });
+    expect(areaForSpell('2014', 'Windwand')?.air).toBe('wind');
+    expect(areaForSpell('2014', 'Netz')?.air).toBeUndefined();
     expect(publicAreas([cloud({ hidden: true }), gust]).map((a) => a.id)).toEqual(['w']);
   });
 });

@@ -2,8 +2,10 @@ import { z } from 'zod';
 import type { Character, SheetItem } from './types';
 import { abilityModifier } from './sheets';
 import { DAMAGE_TYPE_NAMES } from './damage';
-import { SRD_ENTRIES } from './srd';
-import { CLASS_SPELLS } from './spell-classes';
+import { srdEntry } from './compendium-i18n';
+import { srdKeyOf } from './compendium-edition';
+import { DEFAULT_EDITION, type Edition } from './edition';
+import { classSpells } from './spell-classes-2024';
 import { entryToSheetItem, type CompendiumEntry } from './compendium';
 import { localizeEntry } from './compendium-i18n';
 import { DND_CLASSES, DND_CLASS_KEYS, type DndClassKey, type Name } from './levelup-data';
@@ -203,26 +205,27 @@ export function grantedSkills(
 export const classSkillOptions = (cls: DndClassKey): readonly SkillKey[] =>
   CHARGEN_CLASSES[cls].skills ?? SKILL_KEYS;
 
-const spellEntry = (key: string): CompendiumEntry | undefined =>
-  SRD_ENTRIES.find((e) => e.id === `srd-s-${key}`);
-const itemEntry = (key: string): CompendiumEntry | undefined =>
-  SRD_ENTRIES.find((e) => e.id === `srd-i-${key}`);
-
 /** Zauber der Klassenliste mit Grad (0 = Zaubertricks, 1 = Grad 1). */
-export function classSpellOptions(cls: DndClassKey, level: 0 | 1): CompendiumEntry[] {
+export function classSpellOptions(
+  edition: Edition,
+  cls: DndClassKey,
+  level: 0 | 1,
+): CompendiumEntry[] {
   if (!CHARGEN_CLASSES[cls].spells) return [];
-  return (CLASS_SPELLS[cls] ?? [])
-    .map(spellEntry)
+  return classSpells(edition, cls)
+    .map((key) => srdEntry('s', key, edition))
     .filter((e): e is CompendiumEntry => e?.level === level);
 }
 
 /** Zaubertricks für den Hochelfen (Magierliste). */
-export const elfCantripOptions = (): CompendiumEntry[] => classSpellOptions('wizard', 0);
+export const elfCantripOptions = (edition: Edition): CompendiumEntry[] =>
+  classSpellOptions(edition, 'wizard', 0);
 
-const keyOf = (e: CompendiumEntry) => e.id.replace(/^srd-[is]-/, '');
+const keyOf = (e: CompendiumEntry) => srdKeyOf(e.id);
 
 /** Wie viele Zaubertricks/Zauber die Klasse auf Stufe 1 wählt (begrenzt auf die Auswahl). */
 export function spellCounts(
+  edition: Edition,
   cls: DndClassKey,
   scores: Scores,
 ): { cantrips: number; spells: number } {
@@ -231,15 +234,15 @@ export function spellCounts(
   const n =
     sp.prep === 'prepared' ? Math.max(1, abilityModifier(scores[sp.ability]) + 1) : sp.spells;
   return {
-    cantrips: Math.min(sp.cantrips, classSpellOptions(cls, 0).length),
-    spells: Math.min(n, classSpellOptions(cls, 1).length),
+    cantrips: Math.min(sp.cantrips, classSpellOptions(edition, cls, 0).length),
+    spells: Math.min(n, classSpellOptions(edition, cls, 1).length),
   };
 }
 
 // ---------------------------------------------------------------------------------------------
 // Prüfung
 
-function checkSpecies(c: ChargenChoice) {
+function checkSpecies(c: ChargenChoice, edition: Edition) {
   const sp = SPECIES[c.species];
   if (Boolean(sp.ancestry) !== Boolean(c.ancestry)) throw new ChargenError('chargenChoice');
   const bonus = c.speciesBonus ?? [];
@@ -247,7 +250,7 @@ function checkSpecies(c: ChargenChoice) {
     if (bonus.length !== sp.freeBonus || !distinct(bonus)) throw new ChargenError('chargenChoice');
     if (bonus.some((k) => (sp.bonus[k] ?? 0) > 0)) throw new ChargenError('chargenChoice');
   } else if (bonus.length) throw new ChargenError('chargenChoice');
-  const elf = elfCantripOptions().map(keyOf);
+  const elf = elfCantripOptions(edition).map(keyOf);
   if (sp.wizardCantrip ? !elf.includes(c.speciesCantrip ?? '') : c.speciesCantrip)
     throw new ChargenError('chargenChoice');
 }
@@ -270,10 +273,10 @@ function checkSkills(c: ChargenChoice) {
     throw new ChargenError('chargenSkills');
 }
 
-function checkSpells(c: ChargenChoice, scores: Scores) {
-  const counts = spellCounts(c.cls, scores);
+function checkSpells(c: ChargenChoice, scores: Scores, edition: Edition) {
+  const counts = spellCounts(edition, c.cls, scores);
   const ok = (picked: readonly string[], level: 0 | 1, n: number) => {
-    const options = classSpellOptions(c.cls, level).map(keyOf);
+    const options = classSpellOptions(edition, c.cls, level).map(keyOf);
     return picked.length === n && distinct(picked) && picked.every((k) => options.includes(k));
   };
   // Hochelf-Zaubertrick zählt nicht doppelt.
@@ -283,12 +286,12 @@ function checkSpells(c: ChargenChoice, scores: Scores) {
 }
 
 /** Wirft ChargenError, wenn die Wahl nicht zu den Regeln passt. */
-export function validateChoice(c: ChargenChoice): void {
+export function validateChoice(c: ChargenChoice, edition: Edition = DEFAULT_EDITION): void {
   if (!scoresValid(c.method, c.scores)) throw new ChargenError('chargenScores');
   if (c.background !== 'custom' && c.backgroundName) throw new ChargenError('chargenChoice');
-  checkSpecies(c);
+  checkSpecies(c, edition);
   checkSkills(c);
-  checkSpells(c, finalScores(c));
+  checkSpells(c, finalScores(c), edition);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -300,8 +303,8 @@ function entryItem(e: CompendiumEntry, qty: number, lang: Lang): SheetItem {
   return { ...it, qty };
 }
 
-function gearItem([key, qty]: GearRow, lang: Lang): SheetItem | null {
-  const entry = itemEntry(key);
+function gearItem([key, qty]: GearRow, lang: Lang, edition: Edition): SheetItem | null {
+  const entry = srdEntry('i', key, edition);
   if (entry) return entryItem(entry, qty, lang);
   const name = GEAR[key];
   if (!name) return null;
@@ -309,8 +312,14 @@ function gearItem([key, qty]: GearRow, lang: Lang): SheetItem | null {
 }
 
 /** Ausrüstungszeilen als Inventar (Kompendium-Einträge mit Werten, sonst einfache Gegenstände). */
-export function gearItems(rows: readonly GearRow[], lang: Lang): SheetItem[] {
-  return rows.map((row) => gearItem(row, lang)).filter((it): it is SheetItem => it !== null);
+export function gearItems(
+  rows: readonly GearRow[],
+  lang: Lang,
+  edition: Edition = DEFAULT_EDITION,
+): SheetItem[] {
+  return rows
+    .map((row) => gearItem(row, lang, edition))
+    .filter((it): it is SheetItem => it !== null);
 }
 
 /** Erste Rüstung und erster Schild werden angelegt. */
@@ -372,7 +381,7 @@ function breathItem(c: ChargenChoice, scores: Scores, lang: Lang): SheetItem | n
   };
 }
 
-function spellItems(c: ChargenChoice, lang: Lang): SheetItem[] {
+function spellItems(c: ChargenChoice, lang: Lang, edition: Edition): SheetItem[] {
   const sp = SPECIES[c.species];
   const keys = [
     ...c.cantrips,
@@ -381,7 +390,7 @@ function spellItems(c: ChargenChoice, lang: Lang): SheetItem[] {
     ...c.spells,
   ];
   return [...new Set(keys)]
-    .map(spellEntry)
+    .map((key) => srdEntry('s', key, edition))
     .filter((e): e is CompendiumEntry => Boolean(e))
     .map((e) => entryItem(e, 1, lang));
 }
@@ -436,8 +445,12 @@ export interface BuiltCharacter {
 }
 
 /** Fertiger Bogen Stufe 1 aus der Wahl; prüft vorher (ChargenError). */
-export function buildCharacter(c: ChargenChoice, lang: Lang = 'de'): BuiltCharacter {
-  validateChoice(c);
+export function buildCharacter(
+  c: ChargenChoice,
+  lang: Lang = 'de',
+  edition: Edition = DEFAULT_EDITION,
+): BuiltCharacter {
+  validateChoice(c, edition);
   const sp = SPECIES[c.species];
   const bg = BACKGROUNDS[c.background];
   const cls = CHARGEN_CLASSES[c.cls];
@@ -480,13 +493,13 @@ export function buildCharacter(c: ChargenChoice, lang: Lang = 'de'): BuiltCharac
     acAuto: true,
   };
 
-  const gear = gearItems([...cls.packs[c.pack].items, ...bg.items], lang);
+  const gear = gearItems([...cls.packs[c.pack].items, ...bg.items], lang, edition);
   const breath = breathItem(c, scores, lang);
   const items = [
     ...equipFirst(gear),
     ...featureItems(cls, scores, lang),
     ...(breath ? [breath] : []),
-    ...spellItems(c, lang),
+    ...spellItems(c, lang, edition),
   ];
   return { values: { ...values, ac: computeAc({ values, items }).ac }, items };
 }

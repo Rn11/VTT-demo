@@ -28,13 +28,14 @@ Diese Nennung muss bei Weitergabe erhalten bleiben. Für dieses Material gilt
 CC BY 4.0, nicht die MIT-Lizenz des Projekts.
 
 Systemreferenzdokument 5.2.1 (Regelstand 2024)
-packages/shared/src/edition.ts und apps/client/src/i18n/rules/dnd5e-2024.ts:
+packages/shared/src/edition.ts, srd-2024.ts, spell-classes-2024.ts, srd-spells-2024/ und
+srd-items-2024/ sowie apps/client/src/i18n/rules/dnd5e-2024.ts:
 Dieses Werk enthält Material aus dem Systemreferenzdokument 5.2.1 („SRD 5.2.1“)
 von Wizards of the Coast LLC, verfügbar unter https://www.dndbeyond.com/srd. Das
 SRD 5.2.1 ist lizenziert gemäß Creative Commons Namensnennung 4.0 International
 Public License (verfügbar unter
 https://creativecommons.org/licenses/by/4.0/legalcode.de).
-Änderungen: gekürzt, umformuliert und in Regeln des Programms übertragen.
+Änderungen: gekürzt, umformuliert, teils neu übersetzt und in Regeln des Programms übertragen.
 
 Einträge für Call of Cthulhu, Delta Green und Shadowdark
 (packages/shared/src/compendium-systems.ts) sind eigene Inhalte des Projekts.

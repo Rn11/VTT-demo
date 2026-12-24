@@ -1,7 +1,9 @@
 import type { CompendiumEntry, MonsterStats } from './compendium';
 import type { ItemSpell } from './types';
 import { itemSpellNote } from './item-spell-schema';
-import { SRD_ENTRIES } from './srd';
+import { SRD_ENTRIES_2014, SRD_ENTRIES_2024, SRD_EN_2024 } from './srd-2024';
+import { inEdition } from './compendium-edition';
+import type { Edition } from './edition';
 import { SRD_EN } from './srd-en';
 import { SYSTEM_ENTRIES, SYSTEM_EN } from './compendium-systems';
 
@@ -19,14 +21,32 @@ export interface EntryEn {
   attacks?: [string, string][];
 }
 
-/** Alle eingebauten Einträge: SRD 5.1 plus eigene Inhalte für CoC, Delta Green, Shadowdark, Mörk Borg. */
-export const BUILTIN_ENTRIES: readonly CompendiumEntry[] = [...SRD_ENTRIES, ...SYSTEM_ENTRIES];
+/**
+ * Alle eingebauten Einträge: SRD 5.1, die Fassungen aus dem SRD 5.2.1 (`edition`) und eigene Inhalte
+ * für CoC, Delta Green, Shadowdark, Mörk Borg.
+ */
+export const BUILTIN_ENTRIES: readonly CompendiumEntry[] = [
+  ...SRD_ENTRIES_2014,
+  ...SRD_ENTRIES_2024,
+  ...SYSTEM_ENTRIES,
+];
 
 const BY_ID = new Map(BUILTIN_ENTRIES.map((e) => [e.id, e]));
 /** Eingebauter Eintrag zu einer ID, sonst undefined. */
 export const builtinEntry = (id: string): CompendiumEntry | undefined => BY_ID.get(id);
 
-const EN = new Map<string, EntryEn>([...SRD_EN, ...SYSTEM_EN]);
+/** Gegenstand (`i`) oder Zauber (`s`) des SRD am Schlüssel, in der Fassung des Regelstands. */
+export function srdEntry(
+  kind: 'i' | 's',
+  key: string,
+  edition: Edition,
+): CompendiumEntry | undefined {
+  return [BY_ID.get(`srd24-${kind}-${key}`), BY_ID.get(`srd-${kind}-${key}`)].find(
+    (e) => e && inEdition(e, edition),
+  );
+}
+
+const EN = new Map<string, EntryEn>([...SRD_EN, ...SRD_EN_2024, ...SYSTEM_EN]);
 
 /** Zauber eines Gegenstands mit englischem Namen und Kurzinfo. */
 function englishSpell(s: ItemSpell): ItemSpell {

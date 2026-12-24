@@ -220,4 +220,19 @@ describe('Monster zaubern', () => {
     );
     expect(errCode(err)).toBe('noMonsterSpells');
   });
+
+  it('Regelstand 2024: Zauber kommen in der neuen Fassung', async () => {
+    const { g, id, sheet } = await setup('srd-m-couatl');
+    expect(itemOf(await sheet(), 'Wunden heilen').roll).toContain('1d8');
+    g.send({ type: 'edition.set', edition: '2024' });
+    await g.act(
+      { type: 'character.update', id, items: [] },
+      (m) => charOf(m)?.id === id && !charOf(m)!.items.length,
+    );
+    await g.act(
+      { type: 'compendium.spells', characterId: id },
+      (m) => charOf(m)?.id === id && charOf(m)!.items.length > 0,
+    );
+    expect(itemOf(await sheet(), 'Wunden heilen').roll).toContain('2d8');
+  });
 });

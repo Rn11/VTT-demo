@@ -1,5 +1,6 @@
 import { mentionsConcentration } from './concentration';
 import { z } from 'zod';
+import type { Edition } from './edition';
 import type { ItemSpell, QuickRoll, SheetItem, WeaponAbility } from './types';
 import { itemSpellsSchema } from './item-spell-schema';
 import { spellSaveOf } from './item-spell-of';
@@ -148,6 +149,8 @@ export interface CompendiumEntry {
   system: CompendiumSystem;
   /** Kreatur anderer Systeme (statt `monster`). */
   creature: CreatureStats | null;
+  /** D&D 5e: gilt nur in diesem Regelstand; fehlt = in beiden. */
+  edition?: Edition;
   /** Eigenes Bild (nur eigene Einträge). */
   assetId: string | null;
   /** srd = SRD 5.1, builtin = eigene eingebaute Inhalte (andere Systeme), custom = SL. */
