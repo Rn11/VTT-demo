@@ -6,6 +6,7 @@ import {
   EXHAUSTION_DEAD,
   EXHAUSTION_MAX,
   HUNGER_KEY,
+  MAJOR_WOUND,
   MEAL_DAY_KEY,
   effectiveHpMax,
   type Combat,
@@ -23,6 +24,7 @@ import { setSheetCondition, type ConditionCtx } from './conditions';
 import { tx, type Db } from './db';
 import { sdAfterUndo } from './sdDying';
 import { mbAfterUndo } from './mbBroken';
+import { woundAfterUndo } from './wounds';
 import { isAlly, reopenHeal } from './heal';
 import { mbNoteApplied } from './mbDamage';
 import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
@@ -45,6 +47,7 @@ type Table = 'tokens' | 'characters' | 'scenes';
 type Rows = Record<Table, Map<string, Row>>;
 
 interface Snapshot {
+  at: number;
   rows: Rows;
   concentration: Row;
   combat: Combat;
@@ -60,6 +63,8 @@ interface RowPatch {
 
 /** Was eine Aktion geändert hat (vorher/nachher), zum Zurücknehmen. */
 export interface HpUndo {
+  /** Beginn der Änderung (Uhrzeit des Servers); fehlt bei älteren Einträgen. */
+  at?: number;
   tables: Record<Table, Record<string, RowPatch>>;
   concentration: Patch | null;
   combat: Patch | null;
@@ -92,6 +97,7 @@ export function hpSnapshot(db: Db, advId: string): Snapshot {
   const adv = db.prepare('SELECT concentration, combat FROM adventures WHERE id = ?').get(advId) as
     { concentration: string; combat: string } | undefined;
   return {
+    at: Date.now(),
     rows: { tokens: rowsOf('tokens'), characters: rowsOf('characters'), scenes: rowsOf('scenes') },
     concentration: parseJson<Row>(adv?.concentration, {}),
     combat: { ...EMPTY_COMBAT, ...parseJson<Partial<Combat>>(adv?.combat, {}) },
@@ -139,6 +145,7 @@ export function changesSince(db: Db, advId: string, before: Snapshot): HpUndo {
   const table = (t: Table) => diffTable(before.rows[t], after.rows[t]);
   const characters = table('characters');
   return {
+    at: before.at,
     tables: { tokens: table('tokens'), characters, scenes: table('scenes') },
     concentration: diffJson(before.concentration, after.concentration),
     combat: diffJson(before.combat, after.combat),
@@ -416,6 +423,7 @@ function settleDeath(
   ctx: ConditionCtx,
   undo: HpUndo,
   hpBefore: ReadonlyMap<string, number | null>,
+  at: number | undefined,
 ): void {
   for (const [id, before] of hpBefore) {
     const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
@@ -426,6 +434,7 @@ function settleDeath(
     const exact = hp?.t === 'value' && num(hp.b) === after;
     sdAfterUndo(ctx, c, before, exact);
     mbAfterUndo(ctx, c, before);
+    woundAfterUndo(ctx, c, data?.t === 'object' && !!data.keys[MAJOR_WOUND], at);
     if (!tracksDeathSaves(c)) continue;
     if (before <= 0 && after > 0) {
       reviveAfterUndo(ctx, c);
@@ -571,7 +580,7 @@ export function revertChanges(
   broadcastAll(ctx, written);
   if (undo.combat && now.combat.active === undo.inCombat)
     saveCombat(db, ctx.rooms, advId, revertJson(undo.combat, now.combat) as Combat);
-  settleDeath(ctx, undo, written.hpBefore);
+  settleDeath(ctx, undo, written.hpBefore, stored.at);
   // Seither dazugekommene Figuren desselben Bogens ziehen mit.
   for (const id of written.changed.characters) ctx.sync(id);
   if (!replaced) dropLostConcentration(ctx, ended);

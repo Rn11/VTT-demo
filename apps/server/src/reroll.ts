@@ -27,6 +27,9 @@ import {
   type RollResult,
   type Rng,
   type SaveTarget,
+  type HandPart,
+  byHand,
+  rerollExpression,
   type Edition,
 } from '@vtt/shared';
 import { ActionError, type NewMessage } from './actions';
@@ -37,6 +40,7 @@ import { resettleInitiative, type InitiativeNote } from './combat';
 import { announceRefocus, requireRefocus, type FocusNote } from './concentration';
 import type { ConditionCtx } from './conditions';
 import type { Db } from './db';
+import { handSources, type Hand } from './handDice';
 import { resettleDeath, type DeathNote } from './deathsave';
 import type { AttemptNote, ChestTrapCtx } from './attempt';
 import { resettleDoor } from './doors';
@@ -273,6 +277,8 @@ export function announceLuck(ctx: ConditionCtx, before: Character, after: Charac
 }
 
 export interface LuckCtx extends ConditionCtx {
+  /** Echte Würfel für den neuen Wurf. */
+  hand?: Hand | undefined;
   viewer: Viewer;
   combat: Combat;
   /** TP des Bogens an seine Figuren weitergeben. */
@@ -343,12 +349,23 @@ export function spendLuck(ctx: LuckCtx, req: RollRequest, rng: Rng): void {
   const note = offer.note ?? gone();
   // Per Gegenzauber unterbrochen: da gibt es nichts mehr zu treffen.
   if (msg.reactions?.countered?.ok) gone();
-  const change = changeWith(editionOf(ctx), sheet, msg, req, rng);
+  const change = changeWith(editionOf(ctx), sheet, msg, req);
   if (!change) throw new ActionError('luckNone');
   if (!req.gift && note.held && !note.held[req.bardic ? 'bardic' : 'luck'])
     throw new ActionError('rerollLate');
-  const again = (roll: RollResult | null | undefined): RollResult =>
-    (roll && change.apply(roll)) ?? gone();
+  const again: Again = (old, damage) => {
+    if (!old) return gone();
+    const dice = change.dice(old);
+    const parts: HandPart[] = dice
+      ? [
+          { part: damage && !req.bardic ? 'attack' : 'roll', expression: dice },
+          ...(damage ? [{ part: 'damage' as const, expression: damage }] : []),
+        ]
+      : [];
+    const thrown = handSources(ctx.hand, parts, rng, sheet.name);
+    const roll = change.apply(old, thrown.first, thrown.own) ?? gone();
+    return { roll, damage: thrown.damage };
+  };
   const open = withReroll(msg, Object.keys(without(notes, sheet.id)));
   const done = () => {
     saveNotes(db, msg.id, without(notes, sheet.id));
@@ -362,29 +379,50 @@ export function spendLuck(ctx: LuckCtx, req: RollRequest, rng: Rng): void {
   else rerollRoll(ctx, open, note, again, done, rng);
 }
 
+interface LuckChange {
+  use: LuckUse;
+  /** Würfel, die dafür fallen; null = keine. */
+  dice: (roll: RollResult) => string | null;
+  apply: (roll: RollResult, rng: Rng, own: boolean) => RollResult | null;
+}
+
 /** Womit der Bogen den Wurf ändert; null = hält nichts Passendes. */
 function changeWith(
   edition: Edition,
   c: Character,
   m: Message,
   { bardic, ease, gift }: RollRequest,
-  rng: Rng,
-): { use: LuckUse; apply: (roll: RollResult) => RollResult | null } | null {
+): LuckChange | null {
   if (gift !== undefined) {
     if (!mbRescues(c, m).some((it) => it.name === gift)) throw new ActionError('mbGiftGone');
     // Die Würfel bleiben liegen, das Ergebnis gilt als Erfolg (rerollCheck).
-    return { use: 'gift', apply: (roll) => ({ ...roll, luck: 'gift' }) };
+    return { use: 'gift', dice: () => null, apply: (roll) => ({ ...roll, luck: 'gift' }) };
   }
   if (bardic) {
     const die = bardicDie(c);
-    return die && { use: 'bardic', apply: (roll) => addBardic(roll, die, rng) };
+    return (
+      die && {
+        use: 'bardic',
+        dice: (roll) => (attackD20(roll) === null ? null : `1d${die}`),
+        apply: (roll, rng, own) => {
+          const next = addBardic(roll, die, rng);
+          return next && own ? byHand(next) : next;
+        },
+      }
+    );
   }
   const kind = holdsLuck(c) ? luckOf(c.templateId) : null;
   if (kind === 'omens' && ease) {
     if (!mbMayEase(c, m)) throw new ActionError('mbOmenGone');
-    return { use: kind, apply: mbEased };
+    return { use: kind, dice: () => null, apply: mbEased };
   }
-  return kind && { use: kind, apply: (roll) => rerollD20(edition, roll, kind, rng) };
+  return (
+    kind && {
+      use: kind,
+      dice: (roll) => rerollExpression(edition, roll, kind),
+      apply: (roll, rng, own) => rerollD20(edition, roll, kind, rng, own),
+    }
+  );
 }
 
 /** Bogenwerte nach dem Einsatz: Omen zählen herunter, alles andere ist weg. */
@@ -409,7 +447,14 @@ function payLuck({ db, rooms, advId }: LuckCtx, id: string, use: LuckUse, gift =
   rooms.broadcastEntity(advId, 'character', next);
 }
 
-type Again = (roll: RollResult | null | undefined) => RollResult;
+/**
+ * Neuer Wurf. `damage`: Schaden, der jetzt erst fällig werden könnte; er wird gleich mitgefragt,
+ * sonst verriete die zweite Frage den Treffer. Liefert dazu die Würfelquelle für diesen Schaden.
+ */
+type Again = (
+  roll: RollResult | null | undefined,
+  damage?: string,
+) => { roll: RollResult; damage: Rng };
 
 function rerollCheck(
   ctx: LuckCtx,
@@ -422,7 +467,7 @@ function rerollCheck(
   const { db, rooms, advId } = ctx;
   const check = msg.check!;
   const old = check.targets.find((x) => x.characterId === characterId);
-  const roll = again(old?.roll);
+  const { roll } = again(old?.roll);
   const spell = cast && ctx.recast(characterId, cast, roll);
   const force = power && ctx.retryPower(characterId, power, roll);
   const outcome =
@@ -479,7 +524,7 @@ function rerollLine(
   again: Again,
   done: () => void,
 ): void {
-  const roll = again(msg.roll);
+  const { roll } = again(msg.roll);
   let line: Line | null = null;
   if (death) line = resettleDeath(ctx, characterId, death, roll, ctx.sync);
   else if (clock !== undefined) line = resettleClock(ctx, characterId, clock, roll.total);
@@ -499,7 +544,7 @@ function rerollFocus(
 ): void {
   requireRefocus(ctx, sheet.id);
   if (!undo || !ctx.canRevert(undo, focus.tokenId)) return gone();
-  const roll = again(msg.roll);
+  const { roll } = again(msg.roll);
   const held = roll.total >= focus.dc;
   if (held) ctx.revert(undo, focus.tokenId);
   const key = focus.sd ? 'logFocusOk' : 'logConcSaveOk';
@@ -544,7 +589,7 @@ function rerollSave(
   if (damage.length && !save.auto) throw new ActionError('rerollDamage');
   // Vor der ersten Änderung klären: danach darf nichts mehr scheitern.
   if (undo && !ctx.canRevert(undo, tokenId)) gone();
-  const roll = again(old.roll);
+  const { roll } = again(old.roll);
   const outcome = roll.total >= save.dc ? 'success' : 'fail';
   const target: SaveTarget = { ...old, roll, outcome };
   const next = { ...save, targets: save.targets.map((x) => (x === old ? target : x)) };
@@ -577,11 +622,12 @@ function rerollRoll(
 ): void {
   const { db, rooms, advId } = ctx;
   if (msg.attack && appliedDamage(ctx, msg.id).length) throw new ActionError('rerollDamage');
-  const roll = again(msg.roll);
   const before = msg.attack;
+  const fresh = again(msg.roll, before && note.as && !before.damage ? note.damage : undefined);
+  const { roll } = fresh;
   const attack =
     before && note.as
-      ? reevaluateAttack({ db, advId }, before, roll, { ...note, as: note.as }, rng)
+      ? reevaluateAttack({ db, advId }, before, roll, { ...note, as: note.as }, rng, fresh.damage)
       : null;
   const reactions = attack ? newReactions(ctx, msg, attack, roll) : msg.reactions;
   db.prepare('UPDATE messages SET roll = ?, attack = ?, reactions = ? WHERE id = ?').run(

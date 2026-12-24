@@ -22,6 +22,7 @@ const PART: Record<HandPart['part'], TextKey> = {
   damage: 'handDamage',
   lossPass: 'handLossPass',
   lossFail: 'handLossFail',
+  grasp: 'handGrasp',
 };
 
 const WHAT: Partial<Record<DiceAsk['msg']['type'], TextKey>> = {
@@ -42,6 +43,14 @@ const WHAT: Partial<Record<DiceAsk['msg']['type'], TextKey>> = {
   'trap.disarm': 'handDisarm',
   'feature.mastery': 'handCleave',
   'feature.use': 'secondWindRoll',
+  'luck.spend': 'handAgain',
+  'mb.omen': 'handAgain',
+  'percent.push': 'handPush',
+  'reaction.cast': 'handCounter',
+  'madness.reality': 'handReality',
+  'downtime.spend': 'handDowntime',
+  'character.hitDie': 'handHitDie',
+  'character.levelUp': 'handLevelUp',
 };
 
 /** Worum es geht: Beschriftung des Wurfs, sonst seine Art; dazu die Figur. */
@@ -51,7 +60,9 @@ function askTitle({ msg, name }: DiceAsk, actor: string | undefined): string {
       ? msg.feature === 'sneak'
         ? 'handSneak'
         : 'handSmite'
-      : WHAT[msg.type];
+      : msg.type === 'luck.spend' && msg.bardic
+        ? 'bardic'
+        : WHAT[msg.type];
   const label = what
     ? t(what)
     : 'label' in msg && msg.label
@@ -90,18 +101,24 @@ function AskForm({ ask }: { ask: DiceAsk }) {
   return (
     <form className="stack hand-dice" onSubmit={submit} data-testid="hand-dice">
       <p className="muted small">{t('handHint')}</p>
+      {ask.msg.type === 'reaction.cast' && <p className="muted small">{t('handCounterHint')}</p>}
       {ask.parts.some(({ part }) => isLoss(part)) && (
         <p className="muted small">{t('handLossHint')}</p>
       )}
       {ask.parts.map(({ part, expression }, p) => {
-        // Feste Werte haben keine Würfel.
-        if (!countAt(plain, p)) return null;
+        // Feste Werte haben keine Würfel, die Intelligenzprobe kommt erst bei hohem Verlust dazu.
+        if (!countAt(dice, p)) return null;
         const name = partLabel(ask.parts, p, t(PART[part]));
         return (
           <fieldset key={p}>
             <legend>
               {name} <span className="expr">{diceExpr(expression)}</span>
             </legend>
+            {part === 'grasp' && (
+              <p className="muted small" role="status">
+                {t('handGraspHint')}
+              </p>
+            )}
             {part === 'damage' && (
               <p className="muted small" role="status">
                 {t(countAt(dice, p) > countAt(plain, p) ? 'handCrit' : 'handDamageHint')}
