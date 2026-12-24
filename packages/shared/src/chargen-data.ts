@@ -588,7 +588,7 @@ export const CHARGEN_CLASSES: Readonly<Record<DndClassKey, ChargenClass>> = {
     ],
     features: [
       { name: ['Kampfstil', 'Fighting Style'] },
-      { name: ['Zweiter Wind (Bonusaktion)', 'Second Wind'], roll: '1d10+1', uses: 1 },
+      { name: ['Durchatmen (Bonusaktion)', 'Second Wind'], roll: '1d10+1', uses: 1 },
     ],
     primary: ['str', 'con', 'dex'],
   },

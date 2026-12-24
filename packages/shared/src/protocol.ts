@@ -114,6 +114,7 @@ import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
 import { attackRiderSchema, saveEffectShape } from './rider-schema';
+import { hitEffectSchema } from './hit-effect';
 import { SHEET_ITEMS_MAX, sheetItemSchema } from './sheet-item';
 import { itemUseSchema } from './standard';
 
@@ -439,6 +440,7 @@ export const clientMessage = z.discriminatedUnion('type', [
           expression: z.string().trim().min(1).max(200),
           save: spellSaveSchema.optional(),
           onHit: attackRiderSchema.optional(),
+          hitEffect: hitEffectSchema.optional(),
           damageType: damageTypeSchema.optional(),
           range: attackRangeSchema.optional(),
           percent: percentAttackSchema.optional(),
@@ -520,6 +522,8 @@ export const clientMessage = z.discriminatedUnion('type', [
         damageType: damageTypeSchema.optional(),
         /** Zusatzwirkung bei Treffer: getroffene Ziele würfeln Rettung (NSC sofort durch den Server). */
         onHit: attackRiderSchema.optional(),
+        /** Folge bei Treffer ohne Rettungswurf. */
+        hitEffect: hitEffectSchema.optional(),
         /** Reichweite der Waffe/des Zaubers: Server prüft Abstand und Nah-/Fernkampf. */
         range: attackRangeSchema.optional(),
         /** Deckung der Ziele: `auto` (Standard) = aus Wänden. */
@@ -940,6 +944,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'combat.next',
   'combat.delay',
   'combat.dash',
+  'combat.stand',
   'combat.economy',
   'combat.standard',
   'combat.maneuver',

@@ -63,7 +63,7 @@ import { SkillLines } from './SkillLines';
 import { SheetMind } from './SheetMind';
 import { DowntimeButton } from './Downtime';
 import { QuickRange } from './QuickRange';
-import { SheetRider } from './SheetRider';
+import { SheetHitEffect, SheetRider } from './SheetRider';
 import { DamageTypeSelect } from './DamageType';
 import { SheetConditions } from './SheetConditions';
 import { mapCenter } from './MapView';
@@ -517,6 +517,18 @@ export function Sheet({ c }: { c: Character }) {
                 editable={editable}
                 onChange={(range) =>
                   setQuick(c.quickRolls.map((x, j) => (j === i ? { ...x, range } : x)))
+                }
+              />
+            )}
+            {hasD20(q.expression) && !q.label.endsWith('⚔') && (
+              <SheetHitEffect
+                effect={q.hitEffect}
+                editable={editable}
+                name={q.label}
+                onRemove={() =>
+                  setQuick(
+                    c.quickRolls.map((x, j) => (j === i ? { ...x, hitEffect: undefined } : x)),
+                  )
                 }
               />
             )}

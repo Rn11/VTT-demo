@@ -52,6 +52,7 @@ import { ActionError, type NewMessage } from './actions';
 import { expireInitiative, lapseOffers, offerReroll } from './reroll';
 import { combatantSheet, setEconomy, spendFor, newTurn } from './economy';
 import { standardAction } from './standard';
+import { standUp } from './standUp';
 import { maneuver, releaseAll, type Push } from './maneuver';
 import { sweepClouds } from './wind';
 import { ageAreas, driftAreas, endCombatAreas } from './areas';
@@ -764,6 +765,14 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v))) deny();
       if (msg.on === !!cur.dash) return;
       save(ctx, dashed(ctx, combat, cur, msg.on));
+      return;
+    }
+    case 'combat.stand': {
+      if (!combat.active) throw new ActionError('noCombat');
+      const cur = combat.combatants.find((c) => c.id === combat.currentId);
+      if (!cur) throw new ActionError('notFound', { what: 'combatant' });
+      if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v))) deny();
+      save(ctx, standUp(ctx, combat, cur));
       return;
     }
     case 'combat.standard': {

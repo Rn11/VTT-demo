@@ -26,7 +26,8 @@ Die Übersicht „Deine Abenteuer“ listet alle Abenteuer.
 
 1. Unter **Neues Abenteuer** den Namen eintragen.
 2. Optional den Haken bei „Mit Beispielkarte und -figuren zum Ausprobieren“ lassen (siehe [Beispielabenteuer](#beispielabenteuer)).
-3. **Anlegen** klicken.
+3. Für D&D 5e unter **D&D-Regeln** 2014 oder 2024 wählen (später änderbar, siehe [Regelstand](#regelstand-2014-oder-2024)).
+4. **Anlegen** klicken.
 
 Für den ersten Abend gibt es ein fertiges Abenteuer: **Einstiegsabenteuer laden** (siehe [Einstiegsabenteuer](#einstiegsabenteuer)).
 
@@ -803,7 +804,7 @@ gehen auf; bei Szenen und Kartennotizen wechselt nur deine Ansicht, nicht die de
 
 ## Regelstand 2014 oder 2024
 
-D&D 5e läuft je Abenteuer nach den Regeln von **2014** (Vorgabe, auch für alle bestehenden Abenteuer) oder **2024** (SRD 5.2.1). Umstellen: **Mehr** → **SL-Schirm** → **Regelstand**. Vor dem Wechsel stehen die Folgen da, danach meldet ihn das Protokoll allen. Export und Kopie behalten den Stand.
+D&D 5e läuft je Abenteuer nach den Regeln von **2014** (Vorgabe, auch für alle bestehenden Abenteuer) oder **2024** (SRD 5.2.1). Wählbar beim Anlegen, umstellen: **Mehr** → **SL-Schirm** → **Regelstand**. Vor dem Wechsel stehen die Folgen da, danach meldet ihn das Protokoll allen. Export und Kopie behalten den Stand.
 
 | Thema               | 2014                                  | 2024                                                              |
 | ------------------- | ------------------------------------- | ----------------------------------------------------------------- |

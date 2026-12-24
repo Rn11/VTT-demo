@@ -88,6 +88,8 @@ export interface Combatant {
   offhand?: boolean;
   /** Raffinierter Schlag „Zurückziehen“: halbe Bewegungsrate zusätzlich in diesem Zug. */
   slip?: boolean;
+  /** Davon im Liegen gekrochen (m): zählt nach dem Aufstehen doppelt. */
+  crawled?: number;
   /** Folgen von Treffern (Auslaugen, Plagen …), siehe combat-marks.ts. */
   marks?: CombatMark[];
   /** Verbrauchte Fähigkeiten mit Aufladung (Name); W6 zu Beginn des eigenen Zugs. Nur SL. */
@@ -100,6 +102,8 @@ export interface Combatant {
   follows?: string;
   /** Gepackte Figuren (IDs); Kampfende oder Abstand lösen den Griff. */
   grapples?: string[];
+  /** Griffe mit festem SG zum Befreien, je gepackter Figur. Nur SL. */
+  holds?: Record<string, Hold>;
   /** Gruppe gleichartiger NSC: eine Initiative, gemeinsamer Zug (siehe turnOrder.ts). */
   group?: string;
   /** Überrascht (D&D 5e): bis zum Ende des ersten Zugs keine Bewegung, Aktion oder Reaktion. */
@@ -117,6 +121,12 @@ export interface Combatant {
 /** Überrascht, gleich in welchem Regelstand (verlorener Zug oder Nachteil auf Initiative). */
 export const isSurprised = (c: Pick<Combatant, 'surprised' | 'ambushed'>): boolean =>
   !!c.surprised || !!c.ambushed;
+
+/** Griff eines Monsters: SG zum Befreien und Zustände, die mit ihm enden. */
+export interface Hold {
+  dc: number;
+  also: Condition[];
+}
 
 export interface Combat {
   active: boolean;
@@ -210,6 +220,8 @@ export const combatMessages = [
   }),
   /** Spurt für den Zug am Zug an/aus; Spieler nur für den eigenen Zug. */
   z.object({ type: z.literal('combat.dash'), on: z.boolean() }),
+  /** Aufstehen (Zustand „liegend“): kostet die halbe Bewegungsrate. */
+  z.object({ type: z.literal('combat.stand') }),
   /** Aktion/Bonusaktion/Reaktion von Hand setzen; Spieler nur eigene und nur verbrauchen. */
   z.object({
     type: z.literal('combat.economy'),

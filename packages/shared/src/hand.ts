@@ -35,6 +35,7 @@ export const HAND_TYPES = [
   'percent.defend',
   'combat.maneuver',
   'combat.standard',
+  'feature.use',
   'door.try',
   'door.search',
   'chest.try',

@@ -17,6 +17,7 @@ import {
   spendMbGift,
   rerollD20,
   type AttackRider,
+  type OnHitEffect,
   type Character,
   type CheckOutcome,
   type CheckTarget,
@@ -30,6 +31,7 @@ import {
 } from '@vtt/shared';
 import { ActionError, type NewMessage } from './actions';
 import { settleMarks } from './weaponMastery';
+import { turnedMiss } from './hitEffect';
 import { reevaluateAttack, type AttackNote } from './attack';
 import { resettleInitiative, type InitiativeNote } from './combat';
 import { announceRefocus, requireRefocus, type FocusNote } from './concentration';
@@ -65,6 +67,7 @@ export interface RerollNote extends Partial<AttackNote> {
   held?: { luck: boolean; bardic: boolean };
   /** Zusatzwirkung des Angriffs, falls er erst jetzt trifft. */
   onHit?: AttackRider;
+  hitEffect?: OnHitEffect;
   /** Rettungswurf: Figur und Folgen des Ergebnisses. */
   tokenId?: string;
   undo?: HpUndo;
@@ -281,7 +284,9 @@ export interface LuckCtx extends ConditionCtx {
   revert: (undo: HpUndo, tokenId: string) => void;
   /** Rettung abrechnen: verteilen, Zustand, Schaden der Zauberfläche. */
   settleSave: (updated: RolledSaves) => void;
-  rider: (message: Message, onHit: AttackRider) => void;
+  rider: (message: Message, note: RerollNote) => void;
+  /** Folgen eines Treffers zurücknehmen, der jetzt danebengeht. */
+  unstrike: (messageId: string, tokenIds: readonly string[]) => void;
   /** Zauberprobe neu bewerten. */
   recast: (characterId: string, note: CastNote, roll: RollResult) => ReturnType<typeof recast>;
   /** Misslungene Kraft neu bewerten. */
@@ -589,11 +594,13 @@ function rerollRoll(
   const message = { ...msg, roll, attack, reactions };
   rooms.broadcastMessage(advId, message);
   settleMarks({ db, rooms, advId }, message, before);
-  if (!note.onHit || !attack || !before) return;
+  if ((!note.onHit && !note.hitEffect) || !attack || !before) return;
+  const missed = turnedMiss(before, attack);
+  if (missed.length) ctx.unstrike(msg.id, missed);
   // Zusatzwirkung nur für Ziele, die erst der neue Wurf trifft.
   const hitBefore = new Set(damagedTargets(before).map((x) => x.tokenId));
   const targets = damagedTargets(attack).filter((x) => !hitBefore.has(x.tokenId));
-  if (targets.length) ctx.rider({ ...message, attack: { ...attack, targets } }, note.onHit);
+  if (targets.length) ctx.rider({ ...message, attack: { ...attack, targets } }, note);
 }
 
 /** Schild-Angebote passend zum neuen Ergebnis. */

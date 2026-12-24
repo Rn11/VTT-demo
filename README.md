@@ -171,7 +171,7 @@ Alle Oberflächentexte stehen in `apps/client/src/i18n/` (`de.ts` und `en.ts`).
 
 ## Version und Ausblick
 
-Aktuelle Version: 1.3.0, siehe [Änderungsliste](CHANGELOG.md). Was gebaut ist und was offen bleibt: [Fahrplan](docs/ROADMAP.md).
+Aktuelle Version: 1.4.0, siehe [Änderungsliste](CHANGELOG.md). Was gebaut ist und was offen bleibt: [Fahrplan](docs/ROADMAP.md).
 
 ## Lizenz
 

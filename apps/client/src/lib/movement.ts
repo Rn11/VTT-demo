@@ -27,7 +27,7 @@ export interface MoveBudget {
 }
 
 /** Figur eines Kampfteilnehmers (direkt oder über den Bogen). */
-function combatantToken(s: GameState, c: Combatant): Token | undefined {
+export function combatantToken(s: GameState, c: Combatant): Token | undefined {
   if (c.tokenId) return s.tokens[c.tokenId];
   return c.characterId
     ? Object.values(s.tokens).find((t) => t.characterId === c.characterId)

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { handShape } from './hand-schema';
-import type { Combat, Combatant } from './combat';
+import type { Combat, Combatant, Hold } from './combat';
 import { sheetCr } from './caster-features';
 import { profBonus } from './levelup';
 import { abilityModifier, fieldNumber } from './sheets';
@@ -97,12 +97,21 @@ export function grapplerOf(combat: Combat, tokenId: string): Combatant | undefin
 }
 
 /** Figur zur Liste der Gepackten hinzufügen (ohne Doppelte). */
-export function addGrapple(combat: Combat, grapplerId: string, tokenId: string): Combat {
+export function addGrapple(
+  combat: Combat,
+  grapplerId: string,
+  tokenId: string,
+  hold?: Hold,
+): Combat {
   return {
     ...combat,
     combatants: combat.combatants.map((c) =>
       c.id === grapplerId && !c.grapples?.includes(tokenId)
-        ? { ...c, grapples: [...(c.grapples ?? []), tokenId] }
+        ? {
+            ...c,
+            grapples: [...(c.grapples ?? []), tokenId],
+            ...(hold ? { holds: { ...c.holds, [tokenId]: hold } } : {}),
+          }
         : c,
     ),
   };
@@ -116,9 +125,13 @@ export function releaseGrapple(combat: Combat, tokenId: string): Combat {
     combatants: combat.combatants.map((c) => {
       if (!c.grapples?.includes(tokenId)) return c;
       const grapples = c.grapples.filter((g) => g !== tokenId);
-      if (grapples.length) return { ...c, grapples };
-      const { grapples: _g, ...rest } = c;
-      return rest;
+      const { grapples: _g, holds: old, ...rest } = c;
+      const { [tokenId]: _gone, ...holds } = old ?? {};
+      return {
+        ...rest,
+        ...(grapples.length ? { grapples } : {}),
+        ...(Object.keys(holds).length ? { holds } : {}),
+      };
     }),
   };
 }

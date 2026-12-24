@@ -3,10 +3,11 @@ import {
   germanExpression,
   parseDice,
   type AttackRider,
+  type OnHitEffect,
   type SaveAbility,
 } from '@vtt/shared';
 import { saveEffectText, SAVE_ABILITY_KEY } from '../lib/save';
-import { t } from '../i18n';
+import { t, type TextKey } from '../i18n';
 import { CONDITION_ICONS } from './map/conditions';
 import { SpellCondition } from './SheetSpell';
 
@@ -41,8 +42,61 @@ export function riderText(r: AttackRider): string {
 }
 
 /** Hinweistext eines Schnellwurfs um die Zusatzwirkung ergänzen. */
-export function withRider(title: string, q: { onHit?: AttackRider }): string {
-  return q.onHit ? `${title}\n${riderText(q.onHit)}` : title;
+export function withRider(
+  title: string,
+  q: { onHit?: AttackRider; hitEffect?: OnHitEffect },
+): string {
+  return [
+    title,
+    ...(q.hitEffect ? [hitEffectText(q.hitEffect)] : []),
+    ...(q.onHit ? [riderText(q.onHit)] : []),
+  ].join('\n');
+}
+
+const SIZE_KEY = ['', 'hitEffectMedium', 'hitEffectLarge', 'hitEffectHuge'] as const;
+
+/** Folge ohne Rettungswurf, z. B. „bei Treffer: gepackt, festgesetzt · bis groß · Befreien SG 14“. */
+export function hitEffectText(e: OnHitEffect): string {
+  const size = SIZE_KEY[e.maxSize ?? 0];
+  return [
+    t('hitEffectOn', { cond: e.conditions.map((c) => t(`cond_${c}` as TextKey)).join(', ') }),
+    ...(size ? [t(size)] : []),
+    ...(e.until ? [t(e.until === 'source' ? 'hitEffectSource' : 'hitEffectTarget')] : []),
+    ...(e.escapeDc ? [t('hitEffectEscape', { dc: e.escapeDc })] : []),
+  ].join(' · ');
+}
+
+/** Zeile im Bogen: Folge eines Treffers, bei Bearbeitungsrecht abschaltbar. */
+export function SheetHitEffect({
+  effect,
+  editable,
+  name,
+  onRemove,
+}: {
+  effect: OnHitEffect | undefined;
+  editable: boolean;
+  name: string;
+  onRemove: () => void;
+}) {
+  if (!effect) return null;
+  return (
+    <div className="row sheet-weapon sheet-rider">
+      <span className="small weapon-stats" data-testid="hit-effect">
+        ✦ {hitEffectText(effect)}
+      </span>
+      {editable && (
+        <button
+          type="button"
+          className="icon"
+          aria-label={t('hitEffectRemove', { name })}
+          title={t('hitEffectRemove', { name })}
+          onClick={onRemove}
+        >
+          ✕
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** Zusatzwirkung bei Treffer: Rettungswurf mit SG, Zusatzschaden und Zustand je Angriff. */

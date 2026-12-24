@@ -38,6 +38,8 @@ import {
   GRID_SIZE_MAX,
   GRID_SIZE_MIN,
   gridOffset,
+  DEFAULT_EDITION,
+  EDITIONS,
 } from '@vtt/shared';
 
 /** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
@@ -413,13 +415,17 @@ export async function buildApp(config: Config) {
   app.post('/api/adventures', async (req) => {
     const gm = requireGm(req);
     const body = parse(
-      z.object({ name: z.string().trim().min(1).max(120), samples: z.boolean().optional() }),
+      z.object({
+        name: z.string().trim().min(1).max(120),
+        samples: z.boolean().optional(),
+        edition: z.enum(EDITIONS).default(DEFAULT_EDITION),
+      }),
       req.body,
     );
     const id = newId();
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, created_at) VALUES (?, ?, ?, ?, ?)',
-    ).run(id, gm.id, body.name, newId(18), Date.now());
+      'INSERT INTO adventures (id, gm_id, name, invite_token, created_at, edition) VALUES (?, ?, ?, ?, ?, ?)',
+    ).run(id, gm.id, body.name, newId(18), Date.now(), body.edition);
     if (body.samples) await createSampleContent(db, config.dataDir, id);
     return { adventure: summary(getAdventure(db, id)!) };
   });

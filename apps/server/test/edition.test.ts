@@ -277,3 +277,20 @@ describe('Regelstand 2024', { timeout: 30_000 }, () => {
     expect(slots()).toBe(1);
   });
 });
+
+describe('Regelstand beim Anlegen', () => {
+  it('Vorgabe 2014, auf Wunsch gleich 2024, sonst abgelehnt', async () => {
+    const gm = await setupGm(srv.base);
+    const create = async (edition?: string) => {
+      const r = await gm.post('/api/adventures', { name: 'Neu', ...(edition ? { edition } : {}) });
+      if (r.status !== 200) return r.status;
+      const { id } = r.json.adventure as { id: string };
+      const c = await Client.connect(srv.base, id, gm);
+      open.push(c);
+      return c.state.adventure.edition;
+    };
+    expect(await create()).toBe('2014');
+    expect(await create('2024')).toBe('2024');
+    expect(await create('2020')).toBe(400);
+  });
+});

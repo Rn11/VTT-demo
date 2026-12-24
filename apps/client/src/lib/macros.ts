@@ -4,6 +4,7 @@ import {
   addDice,
   actionArea,
   characterQuickRolls,
+  isSecondWind,
   OTHER_SKILLS,
   checkField,
   checkFields,
@@ -83,6 +84,9 @@ function requestTargets(s: GameState, m: Extract<Macro, { kind: 'request' }>): s
 const rollsDice = (m: Macro): boolean =>
   m.kind === 'quick' || m.kind === 'check' || (m.kind === 'command' && isRollCommand(m.text));
 
+/** Älteres Makro auf den losen Wurf „Durchatmen“: löst jetzt das Merkmal aus. */
+const windMacro = (c: Character, roll: string): boolean => isSecondWind(c, { name: roll });
+
 /** Warum das Makro gerade nichts auslösen kann (Quelle gelöscht, umbenannt …), sonst null. */
 export function macroProblem(s: GameState, m: Macro): TextKey | null {
   if (rollsDice(m) && !allowed(s, 'dice')) return 'diceOff';
@@ -104,13 +108,16 @@ export function macroProblem(s: GameState, m: Macro): TextKey | null {
     }
     case 'quick': {
       const c = ownSheet(s, m.characterId);
-      return c && characterQuickRolls(c).some((q) => q.label === m.roll) ? null : 'macroGone';
+      return c && (windMacro(c, m.roll) || characterQuickRolls(c).some((q) => q.label === m.roll))
+        ? null
+        : 'macroGone';
     }
   }
 }
 
 /** Schnellwurf wie per Knopf: Ziele = ausgewählte Figuren, niedrigster freier Zauberplatz. */
 function runQuick(s: GameState, c: Character, roll: string, wantHidden: boolean): boolean {
+  if (windMacro(c, roll)) return send({ type: 'feature.use', as: c.id, feature: 'secondWind' });
   const rolls = characterQuickRolls(c, editionOf(s));
   const i = rolls.findIndex((q) => q.label === roll);
   const q = rolls[i]!;

@@ -2,6 +2,30 @@
 
 Dieselbe Liste steht im Spieltisch unter „Was ist neu?“ (`apps/client/src/i18n/changelog.ts`). Was im Einzelnen gebaut wurde: [Fahrplan](docs/ROADMAP.md).
 
+## 1.4.0 (2026-12-24)
+
+Die Regeln von D&D 2024 als Wahl, zaubernde Monster, eigene Notizen für Spieler und Karten, die beim Hineinziehen zur Szene werden.
+
+### D&D 5e mit den Regeln von 2024
+
+- Je Abenteuer wählbar: Regeln von 2014 oder 2024 (SRD 5.2.1), gleich beim Anlegen oder später im SL-Schirm. Bestehende Abenteuer bleiben auf 2014.
+- Geführte Erstellung und Aufstieg mit Hintergründen, Talenten, Spezies und zwölf Klassen.
+- Waffenbeherrschung und die neuen Klassenmerkmale wirken im Kampf von selbst mit.
+- Kompendium 2024: 330 Monster, Zauber und Ausrüstung; Begegnungen rechnen mit dem neuen EP-Budget.
+
+### Kampf
+
+- Monster zaubern: Jeder Zauber aus dem Werteblock hat einen Knopf mit SG, Plätzen und Tagesvorrat.
+- Monsterangriffe stoßen um, packen und setzen fest, ohne dass jemand den Zustand einträgt. Aktionen, die nur einen Rettungswurf verlangen, haben einen Knopf.
+- Liegt die Figur am Zug, steht sie per Knopf auf; das kostet die halbe Bewegungsrate.
+- Waffen mit Reichweite treffen auch 3 m weit; beim Ziehen zeigt ein Rahmen, wer erreichbar ist.
+- Echte Würfel gelten jetzt überall, auch für die Spielleitung.
+
+### Vorbereiten und mitschreiben
+
+- Kartendateien auf den Tisch ziehen: Jede wird zur Szene, Raster und Wände schlägt der Spieltisch vor.
+- Eigene Notizen für Spieler: privat, auf Wunsch mit der Spielleitung geteilt.
+
 ## 1.3.0 (2026-12-24)
 
 Am echten Tisch: Tisch-Bildschirm, eigene Würfel und Vertretung; dazu Monster aus eigenem Text und NSC im Gespräch.

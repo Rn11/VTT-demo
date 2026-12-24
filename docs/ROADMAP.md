@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 2026-12-24, Version 1.3 (Phasen 1–12 umgesetzt, Phase 13 geplant). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
+Stand: 2026-12-24, Version 1.4 (Phasen 1–13 umgesetzt). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
 und weitere Features nach Ermessen. three.js erlaubt für Effekte/Animationen, aber sparsam. Reihenfolge = Umsetzung, je Block ein PR.
 
 Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
@@ -1044,8 +1044,8 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      soweit im SRD 5.2.1 enthalten. Nach #221. (SRD 5.2.1) `KO`
      Umgesetzt: alle 330 Monster deutsch und englisch (`shared/src/srd-monsters-2024/`, ID `srd24-m-…`), die 303 von 2014 bleiben.
      Kompendium, Begegnungen, Zufallsverlies, Gestalten, Vertraute und Begleiter folgen dem Stand; EP-Budget über `rulesOf(edition).encounter`.
-     Offen: Zustände, die ein Treffer ohne Rettungswurf auslöst (Liegend, Gepackt), setzt die SL von Hand; Aktionen nur mit Rettungswurf ohne
-     Schaden haben keinen Würfelknopf.
+     Zustände durch Treffer ohne Rettungswurf und Knöpfe für reine Rettungswurf-Aktionen kamen mit #226.
+     Offen: Tempo je Gestalt.
 223. ✓ **[+] Geführte Erstellung und Aufstieg 2024:** Hintergrund mit Attributen und Herkunftstalent, Spezies, zwölf Klassen mit je einer
      Unterklasse des SRD, Waffenbeherrschung, vorbereitete Zauber; Stufenaufstieg mit Talenten. Bögen von 2014 rechnet niemand um, sie
      bekommen einen Hinweis. Nach #220 und #221. (D&D Beyond, SRD 5.2.1) `CH`
@@ -1066,9 +1066,14 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      Umgesetzt: jede Reichweite eines Bogens zählt für sich (`shared/src/reach.ts`), der Knopf nimmt den passenden Angriff, nichts durch
      Wände; Rahmen beim Ziehen im Kampf, für die SL dazu die Gegner in Reichweite. Neu im Kompendium: Peitsche, Glefe, Hellebarde, Pike,
      Lanze. Offen: Nachteil der Lanze gegen Ziele direkt daneben.
-226. **[+] Version 1.4:** Probeabend mit den Regeln von 2024 am echten Server: die SL bereitet ihn nur aus eigenen Karten vor, Spieler erstellen
+226. ✓ **[+] Version 1.4:** Probeabend mit den Regeln von 2024 am echten Server: die SL bereitet ihn nur aus eigenen Karten vor, Spieler erstellen
      ihre Charaktere geführt, ein zaubernder Gegner, private Notizen; dazu ein Kampf in Call of Cthulhu mit echten Würfeln und ein bestehendes
      Abenteuer mit 2014 als Gegenprobe. Funde beheben, Änderungsliste, Wiki, Vorschau neu veröffentlichen. Als Letztes. `OB`
+     Umgesetzt: Zwei hineingezogene Karten, zwei am Tisch erstellte Helden bis Stufe 5, Kampf gegen Schreckenswolf, Magier und Riesenkrokodil,
+     Cthulhu mit Würfeln vom Tisch, Datenbank von 1.3 übernommen. Funde: `docs/QA.md`, 110–120. Treffer lösen Zustände
+     jetzt selbst aus (`shared/src/hit-effect.ts`, `server/src/hitEffect.ts`).
+     Offen: Nur neu gesetzte Monster bringen die Folgen mit; wie viele Ziele ein Monster zugleich hält, zählt niemand; „Jünger des
+     Lebens“ rechnet die Heilung nicht hoch.
 
 ### Parallel bauen (Phase 13)
 

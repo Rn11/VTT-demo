@@ -6,6 +6,7 @@ import {
   canBeScroll,
   creatureAttackRoll,
   entryPortrait,
+  parseHitEffect,
   parseRider,
   signed,
   spellScroll,
@@ -26,7 +27,7 @@ import {
 } from '../lib/compendium';
 import { chargeText } from '../lib/uses';
 import { assetUrl } from '../lib/api';
-import { riderText } from './SheetRider';
+import { hitEffectText, riderText } from './SheetRider';
 import { diceExpr, lang, sheetText, t } from '../i18n';
 import { confirmDelete } from './ui';
 import { Icon } from './Icon';
@@ -140,12 +141,14 @@ function StatBlock({ m, name, hidden }: { m: MonsterStats; name: string; hidden:
       ))}
       {m.actions.length > 0 && <h4>{t('compActions')}</h4>}
       {m.actions.map((a, i) => {
+        const effect = a.hit !== null ? parseHitEffect(a.text) : null;
         const rider = a.hit !== null ? (a.onHit ?? parseRider(a.text)) : null;
         return (
           <div key={i} className="comp-action">
             <p className="small">
               <b>{a.name}.</b> {a.text}
             </p>
+            {effect && <p className="small comp-rider">✦ {hitEffectText(effect)}</p>}
             {rider && <p className="small comp-rider">✦ {riderText(rider)}</p>}
             <div className="row wrap">
               {a.hit !== null && (

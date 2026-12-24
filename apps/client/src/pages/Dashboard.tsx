@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import type { StorageTotals } from '@vtt/shared';
+import { DEFAULT_EDITION, EDITIONS, type Edition, type StorageTotals } from '@vtt/shared';
 import { api, copyText, inviteUrl, type AdventureSummary, type Gm } from '../lib/api';
 import { navigate } from '../lib/router';
 import { lang, t } from '../i18n';
@@ -185,6 +185,7 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
   const [sizes, setSizes] = useState<StorageTotals['sizes']>({});
   const [name, setName] = useState('');
   const [samples, setSamples] = useState(true);
+  const [edition, setEdition] = useState<Edition>(DEFAULT_EDITION);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadingStarter, setLoadingStarter] = useState<StarterKey | null>(null);
@@ -213,7 +214,7 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
     setBusy(true);
     setError(null);
     try {
-      await api.post('/api/adventures', { name: name.trim(), samples });
+      await api.post('/api/adventures', { name: name.trim(), samples, edition });
       setName('');
       load();
     } catch (err) {
@@ -301,6 +302,21 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
               onChange={(e) => setSamples(e.target.checked)}
             />{' '}
             {t('withSamples')}
+          </label>
+          <label className="check new-edition">
+            {t('newEdition')}
+            <select
+              value={edition}
+              data-testid="new-edition"
+              onChange={(e) => setEdition(e.target.value as Edition)}
+            >
+              {EDITIONS.map((x) => (
+                <option key={x} value={x}>
+                  {x}
+                </option>
+              ))}
+            </select>
+            <span className="muted">{t('newEditionHint')}</span>
           </label>
         </form>
         <section className="card stack" aria-labelledby="starter-title">

@@ -42,6 +42,7 @@ import type { JournalEntry } from './journal';
 import type { PlayerNote } from './playerNotes';
 import type { CompendiumEntry } from './compendium';
 import type { AttackResult, AttackRider } from './attack';
+import type { OnHitEffect } from './hit-effect';
 import type { SaveResult, SpellSave } from './save';
 import type { CheckResult } from './check';
 import type { MessageReactions } from './reactions';
@@ -458,6 +459,8 @@ export interface QuickRoll {
   save?: SpellSave;
   /** Angriffswurf: Zusatzwirkung bei Treffer (Rettungswurf, Zustand, Zusatzschaden). */
   onHit?: AttackRider;
+  /** Angriffswurf: Folge bei Treffer ohne Rettungswurf (umgestoßen, gepackt, vergiftet). */
+  hitEffect?: OnHitEffect;
   /** Aus dem Inventar: was der Wurf verbraucht; `usable` false = nichts mehr übrig. */
   use?: ItemUse;
   usable?: boolean;

@@ -2,7 +2,7 @@ import { useShallow } from 'zustand/react/shallow';
 import type { Combatant } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
-import { meters, moveBudget } from '../lib/movement';
+import { combatantToken, meters, moveBudget } from '../lib/movement';
 import { t } from '../i18n';
 import { isOwn } from '../lib/ownTurn';
 
@@ -12,6 +12,7 @@ type Props = { c: Combatant };
 export function MoveBudget({ c }: Props) {
   const budget = useGame(useShallow((s) => moveBudget(s, c)));
   const mayDash = useGame((s) => s.me?.role === 'gm' || isOwn(s, c));
+  const prone = useGame((s) => !!combatantToken(s, c)?.conditions.includes('prone'));
   const { moved, limit, dash } = budget;
   const { riding, rode, rideLimit } = budget;
   const over =
@@ -28,6 +29,17 @@ export function MoveBudget({ c }: Props) {
           <span aria-hidden>🐎</span> <span className="sr-only">{t('rideHint')}: </span>
           {label(rode, rideLimit)}
         </span>
+      )}
+      {mayDash && prone && (
+        <button
+          type="button"
+          className="icon stand"
+          title={t('standUpHint')}
+          aria-label={t('standUp')}
+          onClick={() => send({ type: 'combat.stand' })}
+        >
+          🧍
+        </button>
       )}
       {mayDash && (
         <button

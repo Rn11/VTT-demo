@@ -736,6 +736,8 @@ export function visibleCombat(
     .map(({ follows: _f, ...c }) => c)
     // Womit jemand kämpft, steht höchstens im Protokoll.
     .map(({ wields: _w, ...c }) => c)
+    // Den SG eines Griffs nennt höchstens die SL.
+    .map(({ holds: _h, ...c }) => c)
     // Bereithalten eines NSC bleibt SL-Wissen (ob und was).
     .map((c) => (c.readied?.secret ? clearReady(c) : c))
     // Gepackte Figuren, die der Spieler nicht sieht, bleiben beim SL.

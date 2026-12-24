@@ -19,6 +19,8 @@ const SAME_REMOVED = 0.08;
 const SMALL_OUTLINE = 3;
 /** So wenig (Pixel über die ganze Karte) darf eine glatte Rastergröße abweichen. */
 const ROUND_DRIFT = 1.5;
+/** So viel mehr Abweichung gilt noch als Messfehler, wenn das Bild in ganzen Feldern aufgeht. */
+const FITTING_BONUS = 3;
 /** Raster so nah (Felder) am Kartenrand beginnt genau dort. */
 const AT_EDGE = 0.025;
 const TRIED = [15, 25, 35, 45, 55, 65];
@@ -117,9 +119,16 @@ export function proposalsIn(
 }
 
 /** Gefundenes Raster (Kartenpixel) als Einstellung der Szene; kleine Messfehler glätten. */
-export function placementOf(g: FoundGrid, longSide: number): GridPlacement | null {
+export function placementOf(
+  g: FoundGrid,
+  longSide: number,
+  shortSide?: number,
+): GridPlacement | null {
   const whole = Math.round(g.size);
-  const smooth = (Math.abs(g.size - whole) * longSide) / g.size <= ROUND_DRIFT;
+  // Geht das Bild in ganzen Feldern auf, war es fast sicher so gedacht: mehr Messfehler verzeihen.
+  const fits = !!shortSide && longSide % whole === 0 && shortSide % whole === 0;
+  const drift = (Math.abs(g.size - whole) * longSide) / g.size;
+  const smooth = drift <= ROUND_DRIFT * (fits ? FITTING_BONUS : 1);
   const gridSize = smooth ? whole : Math.round(g.size * 100) / 100;
   if (gridSize < GRID_SIZE_MIN || gridSize > GRID_SIZE_MAX) return null;
   const edge = (v: number) =>

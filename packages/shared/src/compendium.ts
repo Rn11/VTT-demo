@@ -12,6 +12,7 @@ import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
 import { SAVE_TEMPLATES, parseItemSave, parseSave, saveEffectOf } from './save';
 import { parseUsesCost } from './uses';
 import { parseRider, type AttackRider } from './attack';
+import { parseHitEffect } from './hit-effect';
 import { attackRiderSchema } from './rider-schema';
 import { armorByName, armorFromMeta } from './armor';
 import { magicFromText, type MagicProps } from './magic';
@@ -292,6 +293,12 @@ export function monsterSize(type: string): number {
   return 1;
 }
 
+/** SG in Klammern („Rettungswurf auf ST (SG 19)“): Die Folge sagt die SL an, kein eigener Knopf. */
+const SAVE_ASIDE = /\((?:SG|DC) \d/;
+
+/** Ausdruck eines Schnellwurfs, der nur einen Rettungswurf verlangt. */
+export const NO_DAMAGE = '0';
+
 /** Monster-Aktionen als Schnellwürfe (Angriff und Schaden je Aktion). */
 export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
   const out: QuickRoll[] = [];
@@ -299,18 +306,25 @@ export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
     if (a.hit !== null) {
       // Zusatzwirkung bei Treffer (Ghul-Klaue lähmt, Wolfsbiss wirft um, Giftbiss).
       const onHit = a.onHit ?? parseRider(a.text);
+      const hitEffect = parseHitEffect(a.text);
       const range = parseAttackRange(a.text);
       out.push({
         label: a.name.slice(0, 40),
         expression: a.hit < 0 ? `d20${a.hit}` : `d20+${a.hit}`,
         cost: 'attack',
         ...(onHit ? { onHit } : {}),
+        ...(hitEffect ? { hitEffect } : {}),
         ...(range ? { range } : {}),
       });
     }
-    if (!a.damage) continue;
     // Ohne Angriffswurf mit Rettungswurf (Feuerball, Odem): Schaden samt SG.
     const save = a.hit === null ? parseSave(a.text) : null;
+    if (!a.damage) {
+      // Furchterregende Präsenz, Schlafodem: nur Rettungswurf.
+      if (save?.dc && !SAVE_ASIDE.test(a.text))
+        out.push({ label: a.name.slice(0, 40), expression: NO_DAMAGE, save, cost: 'action' });
+      continue;
+    }
     const damageType = parseDamageType(a.text);
     out.push({
       // Platz für „(Aufladung 5–6)“ am Ende: ohne sie ginge die Aufladung verloren.

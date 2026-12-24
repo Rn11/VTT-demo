@@ -59,6 +59,8 @@ export function forgetMoves(advId: string, tokenId: string): void {
   history.delete(keyOf(advId, tokenId));
 }
 
+const less = (n = 0, dist: number): number => Math.max(0, Math.round((n - dist) * 10) / 10);
+
 /** Zurückgenommene Strecke wieder gutschreiben. */
 export function refundMove(
   combat: Combat,
@@ -71,7 +73,11 @@ export function refundMove(
     ...combat,
     combatants: combat.combatants.map((c) =>
       c.id === combatantId
-        ? { ...c, [key]: Math.max(0, Math.round(((c[key] ?? 0) - dist) * 10) / 10) }
+        ? {
+            ...c,
+            [key]: less(c[key], dist),
+            ...(c.crawled && !ride ? { crawled: less(c.crawled, dist) } : {}),
+          }
         : c,
     ),
   };
