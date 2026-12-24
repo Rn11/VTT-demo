@@ -263,9 +263,10 @@ Zeigt jemand die **X-Karte**, erscheint oben eine rote Leiste, auch in der Spiel
 
 Im Reiter **Spieler** steht die Liste **Linien und Schleier**. Alle dürfen ohne Namen ergänzen, nur du änderst und löschst. Sie kommt mit in den Export (vor dem Weitergeben prüfen); eine Kopie des Abenteuers beginnt leer.
 
-### Mehrere Figuren wählen, ziehen, kopieren
+### Mehreres wählen, ziehen, kopieren
 
 - **Rahmen ziehen:** Werkzeug **Figuren auswählen (Rahmen)** in der Kartenleiste oder ohne Werkzeug **Umschalt+Ziehen** auf freier Fläche. Gewählt wird, wessen Mitte im Rahmen liegt; gesperrte Figuren nicht. Mit Umschalt kommen Figuren zur Auswahl dazu.
+- **Objekte und Lichter (nur Spielleitung):** Der Rahmen nimmt sie mit, gesperrte Objekte nicht. Mit dem Werkzeug wählt auch ein Klick, Umschalt+Klick nimmt dazu oder heraus; am Touchgerät lange drücken → **Zur Auswahl hinzufügen**. Ziehen, Kopieren, Sperren, Verstecken und Löschen gelten dann für alles zusammen und sind **ein** Schritt für Strg+Z. Ein Hebel, der samt seinem Licht kopiert wird, schaltet die Kopie des Lichts.
 - **Gemeinsam ziehen:** eine Figur der Auswahl ziehen, alle anderen folgen, die Formation bleibt. Wegpunkte gelten für alle. Strg+Z nimmt die ganze Bewegung zurück.
 - Auch Spieler können so ihre eigenen Figuren zusammen bewegen. Steht einer davon eine Wand im Weg oder reicht die Bewegung im Kampf nicht, bleibt die ganze Gruppe stehen.
 - **Kopieren (nur Spielleitung):** **Strg+C** merkt die Auswahl, **Strg+V** setzt Kopien an den Mauszeiger, auch in einer anderen Szene. Kopien werden durchnummeriert („Goblin 2“); Monster und NSC bekommen einen eigenen Bogen mit eigenen LP. Ohne Tastatur: **Rechtsklick** oder **langes Drücken** auf Figur oder Karte, dann **Kopieren** bzw. **Hier einfügen**.
@@ -701,7 +702,9 @@ Bogen und Kampf und bleiben außen vor; Lebenspunkte nimmst du im [Protokoll](Ka
 
 ## Menü der Karte
 
-Rechtsklick oder langes Drücken auf eine Figur: **Bearbeiten** (Reiter Szene), **Vor Spielern verstecken** bzw. **Den Spielern zeigen**, **Kopieren**, **Löschen** (mit Nachfrage). Gehört die Figur zu einer Auswahl, gelten Verstecken, Kopieren und Löschen für alle ausgewählten; die Zahl steht am Eintrag. **Strg+Z** holt die ganze Gruppe auf einmal zurück (Beschworene nicht).
+Rechtsklick oder langes Drücken auf eine Figur: **Bearbeiten** (Reiter Szene), **Vor Spielern verstecken** bzw. **Den Spielern zeigen**, **Sperren** bzw. **Entsperren**, **Kopieren**, **Löschen** (mit Nachfrage). Gehört die Figur zu einer Auswahl, gelten Verstecken, Sperren, Kopieren und Löschen für alle ausgewählten; die Zahl steht am Eintrag. **Strg+Z** holt die ganze Gruppe auf einmal zurück (Beschworene nicht).
+
+Auch **Objekte**, **Lichter** und **Türen** haben dieses Menü: Lichter anzünden und löschen, Türen öffnen, schließen und verschließen, Geheimtüren aufdecken. **Bearbeiten** öffnet das passende Werkzeug mit dem Gedrückten.
 
 ## Notizen
 
@@ -858,6 +861,21 @@ Unter „Teilnehmer“ steht pro Spieler eine Karte. Der Punkt zeigt, ob der Spi
 - **Persönlichen Link kopieren**,
 - den Spieler **Entfernen**,
 - mit **Ansicht** den Tisch durch seine Augen sehen (siehe [Spieleransicht](#spieleransicht)).
+
+### Vertretung
+
+Fehlt jemand, wählst du auf seiner Karte unter **Heute**:
+
+- **Heute nicht dabei:** Proben an alle, das Hinzufügen aller Figuren und das Würfeln der ganzen Gruppe im Kampf, Erkundungsrunden, Gruppenrast und
+  Mahlzeiten übergehen seine Charaktere. Einzeln auswählen kannst du sie weiterhin. Die Belohnung fragt nach, ob sie trotzdem etwas bekommen.
+- **SL spielt mit:** Du führst die Charaktere, sie zählen überall mit.
+- **… vertritt:** Ein Mitspieler führt Bogen und Figuren zusätzlich zu seinen eigenen: ziehen, würfeln, bearbeiten, durch ihre Augen sehen.
+  Vertreten kann nur, wer selbst da ist und nicht bloß zuschaut.
+
+Der Platz bleibt beim Besitzer; kommt er dazu, können beide handeln. Der Vertreter darf auch Gegenstände und Münzen des Charakters
+weitergeben, selbst an den eigenen; das Protokoll nennt jede Übergabe. Geflüstertes, Handouts und verdeckte Würfe des Besitzers
+bekommt der Vertreter nicht. **Ist da** beendet es, ebenso **Ich bin wieder da** beim Besitzer; der Vertreter kann im Bogen
+**Vertretung abgeben**. Alle lesen im Protokoll, wer für wen spielt.
 
 ### Spieleransicht
 

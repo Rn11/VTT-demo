@@ -35,6 +35,7 @@ import {
 } from './attempt';
 import { resettleChest } from './gadgets';
 import { getAdventure, getOne, toToken } from './repo';
+import { owns, standIns } from './standIn';
 
 /**
  * Türen: öffnen, bearbeiten (SL), Schlösser knacken, aufbrechen und Geheimtüren oder Fallen suchen (Spieler).
@@ -204,7 +205,7 @@ function reveal(
 
 function search(ctx: AttemptCtx, msg: SearchMessage): void {
   const token = getOne(ctx.db, 'tokens', toToken, msg.tokenId, ctx.advId);
-  const mine = ctx.viewer.role === 'player' && token?.ownerPlayerId === ctx.viewer.playerId;
+  const mine = ctx.viewer.role === 'player' && owns(ctx.viewer, token?.ownerPlayerId);
   if (!token || !mine) throw new ActionError('notFound', { what: 'token' });
   const scene = loadScene(ctx, token.sceneId);
   if (!scene || scene.id !== ctx.activeSceneId) throw new ActionError('forbidden');
@@ -234,7 +235,10 @@ export function resettleDoor(
   const token = getOne(ctx.db, 'tokens', toToken, note.tokenId, ctx.advId) ?? gone();
   const scene = loadScene(ctx, note.sceneId) ?? gone();
   const stayed = token.sceneId === scene.id && token.x === note.x && token.y === note.y;
-  const mine = token.ownerPlayerId === note.playerId;
+  const mine =
+    token.ownerPlayerId === note.playerId ||
+    (!!token.ownerPlayerId &&
+      standIns(ctx.db, ctx.advId).get(token.ownerPlayerId) === note.playerId);
   const here = ctx.rooms.sceneOfPlayer(ctx.advId, note.playerId) === scene.id;
   if (!stayed || !mine || !here || isUnable(token)) return gone();
   if (note.deed === 'search') return reveal(ctx, scene, token, total, null);

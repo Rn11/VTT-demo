@@ -31,6 +31,7 @@ import { hpFromSheet, linkedTokens, syncTokensFromSheet } from './hplink';
 import { getOne, parseJson, toCharacter, toToken } from './repo';
 import { ensurePortrait } from './samples';
 import type { Viewer } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Gestalt wechseln (shared/forms.ts) auf dem Server. `characters.form` hält die Gestalt samt
@@ -392,7 +393,7 @@ export function ownShapes(
 
 export function handleForm(ctx: FormCtx, msg: FormMessage): void {
   const c = getOne(ctx.db, 'characters', toCharacter, msg.characterId, ctx.advId);
-  if (!c || (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId))
+  if (!c || (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, c.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   if (msg.type === 'form.take') return take(ctx, c, msg);
   if (c.form?.foreign && ctx.viewer.role !== 'gm') throw new ActionError('formForeign');

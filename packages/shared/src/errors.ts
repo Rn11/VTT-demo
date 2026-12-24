@@ -91,6 +91,10 @@ const TEXTS = {
     'Für die Laterne fehlt Laterne oder Öl im Inventar.',
     'The inventory lacks a lantern or oil for it.',
   ],
+  standInUnfit: [
+    'Vertreten kann nur, wer selbst mitspielt und heute da ist.',
+    'Only a present player who is not a spectator can stand in.',
+  ],
   spectatorReadOnly: ['Zuschauer können nur zusehen.', 'Spectators can only watch.'],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],
@@ -400,6 +404,7 @@ const TEXTS = {
   invalidDrawing: ['Ungültige Zeichnung.', 'Invalid drawing.'],
   tooManyPins: ['Zu viele Notizen auf dieser Karte.', 'Too many notes on this map.'],
   tooManyLoot: ['Zu viel Beute auf dieser Karte.', 'Too much loot on this map.'],
+  nothingToPaste: ['Das Kopierte gibt es nicht mehr.', 'What you copied no longer exists.'],
   tooManyProps: ['Zu viele Objekte auf dieser Karte.', 'Too many objects on this map.'],
   tooManySceneLights: ['Zu viele Lichter auf dieser Karte.', 'Too many lights on this map.'],
   lootClosed: ['Noch nicht freigegeben.', 'Not released yet.'],

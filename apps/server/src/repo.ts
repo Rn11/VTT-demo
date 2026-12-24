@@ -200,6 +200,7 @@ export const toPlayer = (r: Row): Player => ({
   color: str(r.color),
   sceneId: strOrNull(r.scene_id),
   ...(r.spectator ? { spectator: true as const } : {}),
+  ...(r.absence ? { absence: str(r.absence) } : {}),
   ...ownRightsField(r.rights),
 });
 

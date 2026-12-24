@@ -32,6 +32,7 @@ import {
   pdfPage,
   assetUpdateSchema,
   cleanupSchema,
+  retagSchema,
   type StorageTotals,
   registerTemplates,
 } from '@vtt/shared';
@@ -105,7 +106,7 @@ import {
   uploadsDir,
 } from './assets';
 import { pdfAnswer, savePdfPage } from './pdf';
-import { adventureSize, cleanupAssets, storageReport } from './storage';
+import { adventureSize, cleanupAssets, retagAssets, storageReport } from './storage';
 import { copyAdventure } from './adventureCopy';
 import { registerStoredTemplates } from './sheetTemplates';
 import { CHARACTER_FILE_MAX_BYTES, characterFile, importCharacter } from './characterFile';
@@ -134,6 +135,7 @@ import {
   enforce,
   registerSecurityHeaders,
 } from './security';
+import { owns, standsForField } from './standIn';
 
 class HttpError extends CodedError {
   constructor(
@@ -704,7 +706,14 @@ export async function buildApp(config: Config) {
     if (owner) return { role: 'gm', gmId: owner.id, name: owner.name };
     if (co) return { role: 'gm', gmId: co.id, name: co.name, coGmId: co.id };
     const p = playerFromToken(db, adventureId, cookies[playerCookie(adventureId)]);
-    return p ? { role: 'player', playerId: p.id, name: p.name, spectator: p.spectator } : null;
+    if (!p) return null;
+    return {
+      role: 'player',
+      playerId: p.id,
+      name: p.name,
+      spectator: p.spectator,
+      ...standsForField(db, adventureId, p.id),
+    };
   };
 
   const previewViewer = (
@@ -723,6 +732,7 @@ export async function buildApp(config: Config) {
       name: p.name,
       spectator: p.spectator === true,
       preview: true,
+      ...standsForField(db, adventureId, p.id),
       ...(coGmId ? { coGmId } : {}),
     };
   };
@@ -1007,7 +1017,7 @@ export async function buildApp(config: Config) {
       // NSC-Bögen gibt es für Spieler nicht: gleiche Antwort wie bei unbekannter ID.
       if (!c || (viewer.role === 'player' && !c.ownerPlayerId))
         return fail(404, 'notFound', { what: 'character' });
-      if (viewer.role === 'player' && (viewer.spectator || c.ownerPlayerId !== viewer.playerId))
+      if (viewer.role === 'player' && (viewer.spectator || !owns(viewer, c.ownerPlayerId)))
         return fail(403, 'forbidden');
       return c;
     };
@@ -1056,6 +1066,13 @@ export async function buildApp(config: Config) {
     enforce(limits.storage, clientKey(req));
     const { ids } = parse(cleanupSchema, req.body);
     return cleanupAssets({ db, rooms, advId: id }, ids);
+  });
+
+  app.post('/api/adventures/:id/assets/tags', async (req) => {
+    const { id } = parse(idParam, req.params);
+    ledAdventure(req, id);
+    enforce(limits.storage, clientKey(req));
+    return retagAssets({ db, rooms, advId: id }, parse(retagSchema, req.body));
   });
 
   app.patch('/api/adventures/:id/assets/:assetId', async (req) => {

@@ -344,6 +344,30 @@ describe('Heilung mit Ziel', () => {
       expect(seen(t.b)).toEqual({ tokenId: t.friend, name: 'Freund', done: true });
     });
 
+    it('Vertretung: Abwesende fehlen in der Liste, der Vertreter wirkt und verteilt', async () => {
+      const t = await setup();
+      const id = t.a.state.me.playerId!;
+      const beaId = t.b.state.me.playerId!;
+      await t.run(t.g, { type: 'player.absence', id: beaId, absence: 'out' });
+      await cast(t);
+      expect(names(t.a)).not.toContain('Freund');
+      await cast(t, t.friend);
+      expect(names(t.a)).toContain('Freund');
+      await t.run(t.g, { type: 'player.absence', id: beaId, absence: null });
+      await t.run(t.g, { type: 'player.absence', id, absence: beaId });
+      const byBea = await t.run(t.b, {
+        type: 'dice.roll',
+        expression: '700',
+        label: 'Massen-Heilung',
+        as: t.sheet,
+        heal: { targetIds: [] },
+      });
+      expect(byBea).toBeNull();
+      expect(healOf(t.b).heal!.targets.every((x) => x.may)).toBe(true);
+      expect(await share(t, t.b, { [t.held]: 7 })).toBeNull();
+      expect(tokenOf(t.g, t.held)!.hp).toBe(17);
+    });
+
     it('Untote: SL erfährt es sofort, beim Spieler verpuffen die Punkte still', async () => {
       const t = await setup();
       const made = await t.g.act(

@@ -927,10 +927,12 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      Text von Webseiten. Der Mehrfachangriff steht als kurze Folge vor dem Wortlaut, Hortaktionen und Zauber-SG kommen mit. Ein Hinweis nennt fehlende
      Werte und übrig gebliebene Zeilen. Neu im Editor: Rettungswürfe und Fertigkeiten als Text.
      Offen: zwei Spalten, die beim Kopieren ineinander laufen; einzelne Zauber eines Zauberwirkers werden nicht mit dem Kompendium verknüpft.
-209. **[+] Vertretung:** Fehlt jemand, übernimmt ein Mitspieler oder die SL den Charakter für den Abend: Bogen, Figur, Würfe und Sicht gelten
+209. ✓ **[+] Vertretung:** Fehlt jemand, übernimmt ein Mitspieler oder die SL den Charakter für den Abend: Bogen, Figur, Würfe und Sicht gelten
      für beide, der Platz bleibt beim Besitzer, ein Klick beendet es. Bisher muss die SL den Bogen umschreiben und später zurückgeben.
      Dazu „heute nicht dabei“: Proben an alle, Gruppeninitiative und Rast übergehen den Charakter, die Belohnung fragt nach. Geflüstertes
      und Handouts des Besitzers bleiben ihm. Mit `security-reviewer`. (eigener Vorschlag) `SP` `SI`
+     Gilt je Spieler (alle seine Charaktere und Figuren), Auswahl „Heute“ auf seiner Karte. Kasse aufteilen und Steigerungsphase zählen ihn weiter mit.
+     Der Vertreter folgt aufs nächste Stockwerk, sobald alle von ihm geführten Figuren dort sind. Offen: endet nicht von selbst mit dem Abend.
 210. ✓ **[+] NSC im Gespräch:** Spricht eine Figur, erscheint der Text kurz als Sprechblase über ihr; auf Knopfdruck zeigt die SL ihn stattdessen groß
      mit Porträt und Namen unten im Bild. Schnellwechsel zwischen den NSC der Szene. Der Knopf „NSC“ in den Tabellen legt auf Wunsch gleich
      Bogen und Figur an. Verborgene Figuren, Decknamen, Sprachen und Teilgruppen gelten wie im Protokoll; je Gerät abschaltbar.
@@ -949,9 +951,12 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
 213. **[+] Proben und Schriftrollen, letzte Lücken:** Proben auf Zeilen aus „Weitere Fertigkeiten“ (z. B. Latein 40 %) anfordern und in die
      Makroleiste legen; Schriftrolle zu hohen Grades braucht in D&D 5e eine Probe, in Shadowdark jede Rolle die Zauberprobe. Nach #206 und
      #212. (offen aus #191, #196) `WÜ` `BO` `MA`
-214. **[+] Mehreres auf einmal bearbeiten:** Rahmen wählt auch Objekte und Lichter; gemeinsam ziehen, kopieren, sperren, zeigen, löschen, ein
+214. ✓ **[+] Mehreres auf einmal bearbeiten:** Rahmen wählt auch Objekte und Lichter; gemeinsam ziehen, kopieren, sperren, zeigen, löschen, ein
      Schritt im Rückgängig. Kontextmenü auch für Objekte, Lichter und Türen. In der Dateiübersicht Schlagworte für mehrere Dateien zugleich.
      Nach #207 und #210. (Foundry v14 Palette, Roll20 Mehrfachauswahl, offen aus #135, #154, #160) `KA` `BI`
+     Umgesetzt: Führt eine Figur, rastet sie ein, sonst das gegriffene Objekt. Lichter gehen im Menü an und aus, Verstecken und Sperren lassen
+     sie unberührt. Türen reagieren auf den Finger erst beim Loslassen, damit langes Drücken das Menü öffnet.
+     Offen: Türen, Wände, Regionen und Kartennotizen in der Auswahl; gemeinsames Drehen und Skalieren.
 215. **[+] Version 1.3:** Probeabend im selben Raum: Tisch-Bildschirm, echte Würfel, ein fehlender Spieler, eingefügtes Monster; dazu
      kurzer Durchgang der übrigen Systeme. Funde beheben, Änderungsliste, Wiki, Vorschau neu veröffentlichen. Als Letztes. `OB`
 

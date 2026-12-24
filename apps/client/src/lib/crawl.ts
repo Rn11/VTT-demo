@@ -2,6 +2,7 @@ import { crawlRulesOf, type Crawl, type CrawlRules, type RollTable, type Token }
 import { isOwn } from './ownTurn';
 import { travelGroup } from './travel';
 import { shownSceneId, type GameState } from './store';
+import { tokenSitsOut } from './standIn';
 
 /** Ist gerade die eigene Figur in der Erkundungsrunde dran (und kein Kampf)? */
 export function ownCrawlTurn(
@@ -23,7 +24,11 @@ export function crawlCandidates(s: GameState): Token[] {
   const id = shownSceneId(s);
   if (!id) return [];
   const known = new Set(s.crawl?.members.map((m) => m.tokenId));
-  return travelGroup(s, { id }).filter((t) => !known.has(t.id));
+  // Heute Abwesende nur, wenn die SL sie ausdrücklich auswählt.
+  const chosen = new Set(s.selectedTokenIds);
+  return travelGroup(s, { id }).filter(
+    (t) => !known.has(t.id) && (chosen.has(t.id) || !tokenSitsOut(s, t)),
+  );
 }
 
 /** Tabelle des offenen Vorschlags, wenn er zu einer Szene der Runde gehört (sonst von anderswo gewürfelt). */

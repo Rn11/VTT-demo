@@ -86,6 +86,8 @@ export interface Player {
   sceneId?: string | null;
   /** Zuschauer: sieht wie die Gruppe, darf nichts ändern. */
   spectator?: true;
+  /** Heute nicht dabei bzw. vertreten (standIn.ts); fehlt = ist da. */
+  absence?: string;
   /** Eigene Rechte abweichend von der Gruppe; kennen nur die SL und der Spieler selbst. */
   rights?: OwnRights;
 }
@@ -195,6 +197,8 @@ export interface Token {
   elevation?: number;
   hidden: boolean;
   ownerPlayerId: string | null;
+  /** Nur beim Vertreter: Er bekommt sich als Besitzer gemeldet, hier steht der echte (standIn.ts). */
+  standInFor?: string;
   /** Lebenspunkte; null = kein Balken. Bei Spielern null, solange nicht freigegeben. */
   hp: number | null;
   hpMax: number | null;
@@ -487,6 +491,8 @@ export interface Character {
   conditions: Condition[];
   /** null = Nichtspielercharakter, nur für den Spielleiter sichtbar. */
   ownerPlayerId: string | null;
+  /** Nur beim Vertreter: Er bekommt sich als Besitzer gemeldet, hier steht der echte (standIn.ts). */
+  standInFor?: string;
   /** Begleiter (Tiergefährte): Bogen, an dem er hängt; fehlt = eigenständig. */
   companionOf?: string;
   /** Angenommene Gestalt (Tiergestalt, Verwandlung), siehe forms.ts; fehlt = eigene Gestalt. */

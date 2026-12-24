@@ -127,6 +127,15 @@ export function requiredRight(msg: {
  */
 export const GROUP_EYES = '*';
 
+/** Trennt die Spieler in den Augen eines Vertreters (kommt in IDs nicht vor). */
+const EYES_SEPARATOR = '+';
+
+/** Augen eines Spielers, der andere vertritt: Er sieht (und handelt) durch die Figuren aller. */
+export const jointEyes = (playerIds: readonly string[]): string => playerIds.join(EYES_SEPARATOR);
+
 /** Sieht der Betrachter durch die Figur dieses Besitzers? */
 export const seesThrough = (ownerPlayerId: string | null, eyes: string): boolean =>
-  ownerPlayerId !== null && (eyes === GROUP_EYES || ownerPlayerId === eyes);
+  ownerPlayerId !== null &&
+  (eyes === GROUP_EYES ||
+    ownerPlayerId === eyes ||
+    (eyes.includes(EYES_SEPARATOR) && eyes.split(EYES_SEPARATOR).includes(ownerPlayerId)));

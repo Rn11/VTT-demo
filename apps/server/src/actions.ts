@@ -237,6 +237,7 @@ import { handleSheetTemplate, knownTemplate, type SheetTemplateMessage } from '.
 import { handlePlan, handleQuest, runStep, type PlanMessage, type QuestMessage } from './plan';
 import { handleProp, type PropMessage } from './props';
 import { handleLight, type LightMessage } from './lights';
+import { handleMapGroup, type MapGroupMessage } from './mapGroup';
 import { handleCalendar, type CalendarMessage } from './calendar';
 import { handlePin, type PinMessage } from './pins';
 import { unlinkHandout } from './pinHandouts';
@@ -358,6 +359,7 @@ import {
   spendForRoll,
 } from './uses';
 import { handleLevelUp } from './levelup';
+import { actingEyes, actingIds, owns, releaseStandIn, setAbsence } from './standIn';
 
 export class ActionError extends CodedError {}
 
@@ -429,7 +431,7 @@ function speakerName(ctx: Ctx, speakerId: string | null | undefined): string | n
   const v = ctx.conn.viewer;
   const c = getOne(ctx.db, 'characters', toCharacter, speakerId, ctx.adv.id);
   if (c) {
-    if (v.role === 'player' && c.ownerPlayerId !== v.playerId) deny();
+    if (v.role === 'player' && !owns(v, c.ownerPlayerId)) deny();
     return c.name;
   }
   if (v.role === 'gm') {
@@ -958,8 +960,16 @@ function movesOf(
         path: [{ x: t.x, y: t.y }],
       }));
     });
-  const all =
-    msg.type === 'token.moveMany' ? msg.moves : msg.type === 'token.move' && !msg.drag ? [msg] : [];
+  const named = () => {
+    if (msg.type === 'token.moveMany') return msg.moves;
+    if (msg.type === 'token.move') return msg.drag ? [] : [msg];
+    if (msg.type !== 'mapGroup.move') return [];
+    // Figuren anderer Szenen zieht mapGroup.ts nicht mit.
+    return msg.tokens.filter(
+      ({ id }) => getOne(db, 'tokens', toToken, id, advId)?.sceneId === msg.sceneId,
+    );
+  };
+  const all = named();
   // Getragene ziehen mit ihrem Träger, auch wenn sie selbst genannt sind (moveMany übergeht sie).
   const aboard = new Set(
     all.flatMap(({ id }) => {
@@ -1173,6 +1183,9 @@ function runAction(
   }
   const ctx: Ctx = { db, rooms, conn, adv };
   const playerId = conn.viewer.role === 'player' ? conn.viewer.playerId : null;
+  /** Eigene Figuren und die der Vertretenen (für Bewegung und Reiten). */
+  const eyes = conn.viewer.role === 'player' ? actingEyes(conn.viewer) : null;
+  const mine = (owner: string | null) => owns(conn.viewer, owner);
   const advId = adv.id;
 
   const scene = (id: string) => getOne(db, 'scenes', toScene, id, advId) ?? notFound('scene');
@@ -1180,8 +1193,7 @@ function runAction(
   const carry = { db, rooms, advId };
   /** Darf dieser Spieler die Figur ziehen (eigene oder das Reittier unter ihm)? */
   const mayMove = (t: Token) =>
-    playerId !== null &&
-    playerMoves(t, playerId, scene(t.sceneId).gridSize, () => ridersOn(carry, t));
+    eyes !== null && playerMoves(t, eyes, scene(t.sceneId).gridSize, () => ridersOn(carry, t));
   /** Kampfstand speichern; spätere Schritte (Rettungen, Konzentration) bauen darauf auf. */
   const commitCombat = (next: Combat) => {
     saveCombat(db, rooms, advId, next);
@@ -1271,7 +1283,7 @@ function runAction(
     noteFailure: (m, id, power) => noteFailedCheck(m, id, { power }),
   });
 
-  const ownsSheet = (id: string) => isGm || character(id).ownerPlayerId === playerId;
+  const ownsSheet = (id: string) => isGm || mine(character(id).ownerPlayerId);
   const formCtx = (): FormCtx => ({
     ...conditionCtxOf(ctx),
     viewer: conn.viewer,
@@ -1423,7 +1435,7 @@ function runAction(
   };
   const speaking = 'as' in msg ? sheetOfSpeaker(msg.as) : null;
   // Fremde Bögen lehnt erst `speakerName` ab, ohne etwas über sie zu verraten.
-  if (isGm || (speaking && speaking.ownerPlayerId === playerId)) requireCalm(speaking, msg);
+  if (isGm || (speaking && mine(speaking.ownerPlayerId))) requireCalm(speaking, msg);
   if ('meta' in msg && msg.meta) {
     castMeta({ ...msg, meta: msg.meta });
     return;
@@ -1488,6 +1500,12 @@ function runAction(
 
   if (msg.type.startsWith('prop.') && msg.type !== 'prop.use') {
     handleProp({ db, rooms, advId, viewer: conn.viewer }, msg as PropMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('mapGroup.')) {
+    const run = (m: ClientMessage) => runAction(db, rooms, conn, m);
+    handleMapGroup({ db, rooms, advId, viewer: conn.viewer, run }, msg as MapGroupMessage);
     return;
   }
 
@@ -1995,7 +2013,7 @@ function runAction(
     }
     case 'character.place': {
       const c = character(msg.id);
-      if (!isGm && c.ownerPlayerId !== playerId) deny();
+      if (!isGm && !mine(c.ownerPlayerId)) deny();
       if (!adv.activeSceneId) throw new ActionError('noActiveScene');
       const s = scene(adv.activeSceneId);
       const x = Math.min(Math.max(msg.x, 0), s.mapWidth);
@@ -2006,11 +2024,12 @@ function runAction(
         if (!isRevealed(s.fog, x, y)) throw new ActionError('placeInFog');
         const blockers = movementWalls(s.walls, s.doors);
         if (blockers.length) {
+          const actors = conn.viewer.role === 'player' ? actingIds(conn.viewer) : [];
           const own = db
             .prepare(
-              'SELECT x, y, elevation FROM tokens WHERE adventure_id = ? AND scene_id = ? AND owner_player_id = ? AND hidden = 0',
+              `SELECT x, y, elevation FROM tokens WHERE adventure_id = ? AND scene_id = ? AND owner_player_id IN (${actors.map(() => '?').join(',')}) AND hidden = 0`,
             )
-            .all(advId, s.id, playerId) as { x: number; y: number; elevation: number }[];
+            .all(advId, s.id, ...actors) as { x: number; y: number; elevation: number }[];
           // Neue Figur steht am Boden: Von oben sieht man über niedrige Wände.
           const reaches = (o: (typeof own)[number]) =>
             !crossesWall(o.x, o.y, x, y, blockers, Math.max(0, o.elevation));
@@ -2217,7 +2236,7 @@ function runAction(
       return;
     }
     case 'token.mount': {
-      const ride = planRide(carry, msg, playerId, scene, adv.activeSceneId);
+      const ride = planRide(carry, msg, eyes, scene, adv.activeSceneId);
       const { scene: sc } = ride;
       const mctx = { db, rooms, advId, combat: adv.combat, isGm };
       // Auf- und Absteigen kostet im eigenen Zug die halbe Bewegungsrate.
@@ -2302,8 +2321,8 @@ function runAction(
       // Spieler: nur eigene Figuren (direkt oder über den eigenen Bogen).
       if (playerId && !extras.healing) {
         for (const t of targets) {
-          const ownSheet = t.characterId && character(t.characterId).ownerPlayerId === playerId;
-          if (t.ownerPlayerId !== playerId && !ownSheet) deny();
+          const ownSheet = t.characterId && mine(character(t.characterId).ownerPlayerId);
+          if (!mine(t.ownerPlayerId) && !ownSheet) deny();
         }
       }
       // Schadensart: Resistenz/Immunität/Verwundbarkeit je Ziel (vor temporären LP).
@@ -2715,7 +2734,7 @@ function runAction(
     }
     case 'character.update': {
       const c = character(msg.id);
-      if (!isGm && (c.ownerPlayerId !== playerId || msg.ownerPlayerId !== undefined)) deny();
+      if (!isGm && (!mine(c.ownerPlayerId) || msg.ownerPlayerId !== undefined)) deny();
       if (msg.ownerPlayerId !== undefined) requirePlayer(ctx, msg.ownerPlayerId);
       let data: string | undefined;
       const sentItems = msg.items ? checkItemRolls(msg.items) : undefined;
@@ -2918,6 +2937,7 @@ function runAction(
       rooms.broadcastEntity(advId, 'player', read());
       if (msg.spectator !== undefined && msg.spectator !== watched)
         rooms.setSpectator(advId, msg.id, msg.spectator);
+      if (msg.spectator) releaseStandIn({ db, rooms, advId }, msg.id);
       return;
     }
     case 'rights.update': {
@@ -2943,6 +2963,9 @@ function runAction(
       rooms.broadcastEntity(advId, 'adventure', toAdventure({ ...stored, paused: msg.paused }));
       return;
     }
+    case 'player.absence':
+      setAbsence({ db, rooms, advId, viewer: conn.viewer, post: (m) => addMessage(ctx, m) }, msg);
+      return;
     case 'player.scene': {
       requirePlayer(ctx, msg.id);
       // Aktive Szene = „mit der Gruppe“: kein eigener Eintrag nötig.
@@ -2962,6 +2985,7 @@ function runAction(
     case 'player.remove': {
       requirePlayer(ctx, msg.id);
       const pid = msg.id;
+      releaseStandIn({ db, rooms, advId }, pid);
       const ids = (sql: string) =>
         (db.prepare(sql).all(pid, advId) as { id: string }[]).map((r) => String(r.id));
       const tokenIds = ids('SELECT id FROM tokens WHERE owner_player_id = ? AND adventure_id = ?');
@@ -3149,7 +3173,7 @@ function runAction(
           if (reroll) rooms.broadcastMessage(advId, { ...sent, reroll });
         }
         const holder = msg.target === undefined ? luckHolder({ db, advId }, msg.as) : null;
-        if (holder && msg.as && attackD20(roll) !== null && ownerSees(holder, sent)) {
+        if (holder && msg.as && attackD20(roll) !== null && ownerSees(db, advId, holder, sent)) {
           const { onHit } = msg.attack ?? {};
           const reroll = noteReroll(ctx, advId, sent.id, holder.id, {
             as: msg.as,
@@ -3563,7 +3587,13 @@ function runAction(
         const updated = rollSaves(saveCtx(), msg.messageId, list, rng, hand);
         if (!updated) continue;
         const [target] = updated.rolled;
-        if (!holder || !before || !target || target.secret || !ownerSees(holder, updated.message)) {
+        if (
+          !holder ||
+          !before ||
+          !target ||
+          target.secret ||
+          !ownerSees(db, advId, holder, updated.message)
+        ) {
           finishSaves(ctx, updated);
           continue;
         }

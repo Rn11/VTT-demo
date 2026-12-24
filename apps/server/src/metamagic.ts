@@ -27,6 +27,7 @@ import type { ConditionCtx } from './conditions';
 import { getOne, toCharacter, toToken } from './repo';
 import { buffTargets } from './save';
 import type { Viewer } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Metamagie (Regeln: shared/metamagic.ts): prüft Wahl, Zauber und Zauberpunkte, bevor gewirkt
@@ -79,7 +80,7 @@ type Store = Pick<ConditionCtx, 'db' | 'advId'>;
 export function ownSheet(ctx: Store & { viewer: Viewer }, as: string): Character {
   const id = getOne(ctx.db, 'tokens', toToken, as, ctx.advId)?.characterId ?? as;
   const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
-  if (!c || (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId))
+  if (!c || (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, c.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   return c;
 }

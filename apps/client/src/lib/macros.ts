@@ -36,6 +36,7 @@ import { currentSpeaker, speakableCharacters } from './speaker';
 import { allowed } from './rights';
 import { useGame, type GameState } from './store';
 import { slotLabel } from './uses';
+import { sheetSitsOut } from './standIn';
 
 /** Bogen eines Makros, wenn ich für ihn würfeln darf. */
 function ownSheet(s: GameState, id: string): Character | undefined {
@@ -66,7 +67,7 @@ function requestTargets(s: GameState, m: Extract<Macro, { kind: 'request' }>): s
   const ofTemplate = Object.values(s.characters).filter((c) => c.templateId === m.templateId);
   const chosen = m.characterIds
     ? ofTemplate.filter((c) => m.characterIds!.includes(c.id))
-    : ofTemplate.filter((c) => c.ownerPlayerId && !c.companionOf);
+    : ofTemplate.filter((c) => c.ownerPlayerId && !c.companionOf && !sheetSitsOut(s, c));
   return chosen.map((c) => c.id);
 }
 

@@ -28,6 +28,7 @@ import { nameFor } from './knowledge';
 import type { CastExtras } from './metamagic';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { buffTargets, seenByAll } from './save';
+import { absentIds, owns } from './standIn';
 import {
   sceneTokens,
   visibilityContext,
@@ -122,7 +123,7 @@ function targetOf(
   };
 }
 
-/** Sichtbare Figuren auf der Seite des Wirkenden, die nächsten zuerst. */
+/** Sichtbare, anwesende Figuren auf der Seite des Wirkenden, die nächsten zuerst. */
 function sameSide(ctx: HealCtx, as: string, range: number | undefined): Token[] {
   const scene = ctx.activeSceneId
     ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
@@ -133,12 +134,15 @@ function sameSide(ctx: HealCtx, as: string, range: number | undefined): Token[] 
   const sheet = sheetOf(ctx, as);
   const mine = all.filter((t) => t.id === as || (!!sheet && t.characterId === sheet.id));
   const party = !!sheet?.ownerPlayerId || !mine.length || mine.some((t) => isAlly(ctx, t));
+  const absent = absentIds(ctx.db, ctx.advId);
+  const present = (t: Token) => mine.includes(t) || !absent.has(ownerOf(ctx, t) ?? '');
   const away = (t: Token) => (!mine.length || mine.includes(t) ? 0 : distance(scene, mine, t));
   return all
     .filter(
       (t) =>
         (mine.includes(t) ||
           (party ? isAlly(ctx, t) : !isAlly(ctx, t) && mine.some((m) => m.stance === t.stance))) &&
+        present(t) &&
         visibleEntity(ctx.viewer, 'token', t, vis) !== null &&
         !tooFar(ctx, as, t, range),
     )
@@ -277,7 +281,7 @@ function checkTarget(
   // Frisch geprüft: Haltung und Besitzer können sich seit dem Wurf geändert haben.
   // Einen Vorrat verteilt nur der Wirkende (oder die SL), sonst reicht der Besitz der Figur.
   const mine = viewer.role === 'player' && m.authorId === viewer.playerId;
-  const owned = viewer.role === 'player' && ownerOf(ctx, t) === viewer.playerId;
+  const owned = owns(viewer, ownerOf(ctx, t));
   if (viewer.role !== 'gm' && !(owned && (mine || !m.heal.pool))) {
     if (!mine || !isAlly(ctx, t)) throw new ActionError('forbidden');
     // Inzwischen verborgen oder auf einer anderen Szene: gilt als nicht vorhanden.

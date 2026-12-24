@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { adjacent } from './advantage';
+import { seesThrough } from './rights';
 import { TOKEN_GROUP_MAX } from './tokenGroup';
 import type { Condition, Token } from './types';
 
@@ -93,9 +94,10 @@ export const isLimp = (t: Pick<Token, 'conditions' | 'hp'>): boolean =>
 type Seated = Linked & Point & Pick<Token, 'size'>;
 type Acting = Pick<Token, 'ownerPlayerId' | 'hidden' | 'locked'>;
 const ownFree = (t: Acting, playerId: string): boolean =>
-  t.ownerPlayerId === playerId && !t.hidden && !t.locked;
+  seesThrough(t.ownerPlayerId, playerId) && !t.hidden && !t.locked;
 
 /**
+ * `playerId` darf auch für mehrere stehen (Vertretung, `jointEyes`).
  * Darf der Spieler die Figur ziehen? Eigene immer; ein freigegebenes Reittier oder Fahrzeug der SL,
  * solange eine eigene Figur darauf sitzt.
  */

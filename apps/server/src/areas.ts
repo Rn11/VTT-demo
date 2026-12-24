@@ -48,6 +48,7 @@ import { playerSide } from './attack';
 import { casterKeyOf } from './buffs';
 import { planSpend, speakerCombatant, type EconomyCtx } from './economy';
 import type { Rooms } from './rooms';
+import { authorFor, owns } from './standIn';
 
 /**
  * Bleibende Zauberflächen und Auren (shared/areas.ts) auf dem Server: speichern (`scenes.areas`,
@@ -230,15 +231,15 @@ export function planArea(
     ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
     : null;
   if (!scene) throw new ActionError('noActiveScene');
-  const authorId = viewer.role === 'gm' ? 'gm' : viewer.playerId;
   const caster = casterKeyOf(ctx, msg.as);
+  const sheet = getOne(ctx.db, 'characters', toCharacter, caster, ctx.advId);
+  const authorId = authorFor(viewer, sheet?.ownerPlayerId);
   const carrier = msg.at ? null : casterToken(ctx, msg.as, scene.id);
   const isOld = (a: SpellArea) => a.caster === caster && a.name === msg.label;
   const kept = ((carrier ? carrier.areas : scene.areas) ?? []).filter((a) => !isOld(a));
   const own = kept.filter((a) => a.authorId === authorId).length;
   if (kept.length >= AREAS_MAX || (!isGm && own >= AREAS_PER_PLAYER))
     throw new ActionError('tooManyAreas');
-  const sheet = getOne(ctx.db, 'characters', toCharacter, caster, ctx.advId);
   const party = viewer.role === 'player' || !!sheet?.ownerPlayerId;
   const area: SpellArea = {
     id: newId(),
@@ -287,7 +288,7 @@ export function removeArea(ctx: Store & { viewer: Viewer }, id: string): string 
   mapAreas(ctx, (a) => {
     if (a.id !== id) return a;
     // Verdeckte Flächen kennen Spieler nicht: fremde melden sich wie unbekannte.
-    if (viewer.role !== 'gm' && a.authorId !== viewer.playerId) return a;
+    if (viewer.role !== 'gm' && !owns(viewer, a.authorId)) return a;
     found = a;
     return null;
   });
@@ -311,7 +312,7 @@ export function moveArea(
     if (a.id !== msg.id || !scene) return a;
     if (viewer.role !== 'gm') {
       // Fremde und Flächen auf anderen Szenen melden sich wie unbekannte.
-      if (a.authorId !== viewer.playerId || scene.id !== ctx.activeSceneId) return a;
+      if (!owns(viewer, a.authorId) || scene.id !== ctx.activeSceneId) return a;
       checkMove(econ, a, msg.at, scene);
     }
     found = true;

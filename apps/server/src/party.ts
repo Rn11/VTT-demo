@@ -26,6 +26,7 @@ import { getOne, parseJson, toCharacter } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { ActionError, SHEET_MAX_CHARS, type NewMessage } from './actions';
+import { owns } from './standIn';
 
 /**
  * Gruppenkasse und Gruppeninventar (`adventures.party`, shared/party.ts). Alle am Tisch dürfen
@@ -84,7 +85,7 @@ export function memberSheet(ctx: PartyCtx, id: string): Character {
     throw new ActionError(ctx.viewer.role === 'gm' ? 'notFound' : 'forbidden', {
       what: 'character',
     });
-  if (ctx.viewer.role === 'gm' ? c.ownerPlayerId === null : c.ownerPlayerId !== ctx.viewer.playerId)
+  if (ctx.viewer.role === 'gm' ? c.ownerPlayerId === null : !owns(ctx.viewer, c.ownerPlayerId))
     throw new ActionError('forbidden');
   return c;
 }
