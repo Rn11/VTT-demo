@@ -385,6 +385,7 @@ function Sidebar({
 }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const unseen = useGame((s) => s.unseenHandouts.length);
+  const unseenLore = useGame((s) => s.unseenLore.length);
   const openAnswer = useGame(
     (s) => needsAnswer(s.schedule, s.me, Date.now()) || needsVote(s.sessionPoll, s.me, Date.now()),
   );
@@ -471,6 +472,11 @@ function Sidebar({
             <span className="tab-label">{t(x.label)}</span>
             {x.id === 'handouts' && unseen > 0 && tab !== 'handouts' && (
               <span className="badge">{unseen}</span>
+            )}
+            {x.id === 'journal' && unseenLore > 0 && tab !== 'journal' && (
+              <span className="badge" title={t('loreNewHint')}>
+                {unseenLore}
+              </span>
             )}
             {x.id === 'party' && partyOpen > 0 && tab !== 'party' && (
               <span className="badge" title={t(offered > 0 ? 'offersTitle' : 'sessionAnswerOpen')}>

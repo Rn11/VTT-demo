@@ -356,6 +356,7 @@ export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
   db.prepare('UPDATE scenes SET map_asset_id = NULL WHERE map_asset_id = ?').run(row.id);
   db.prepare('UPDATE tokens SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('UPDATE handouts SET asset_id = NULL WHERE asset_id = ?').run(row.id);
+  db.prepare('UPDATE lore SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('UPDATE characters SET portrait = NULL WHERE portrait = ?').run(row.id);
   db.prepare('UPDATE messages SET image = NULL WHERE adventure_id = ? AND image = ?').run(
     row.adventureId,

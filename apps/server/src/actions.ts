@@ -220,6 +220,7 @@ import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from '
 import { handleReward, type RewardMessage } from './rewards';
 import { handOverTokens } from './tokenOwner';
 import { placeEntry, renameFolder } from './folders';
+import { handleLore, type LoreMessage } from './lore';
 import { handlePlayerNote, type PlayerNoteMessage } from './playerNotes';
 import { handleJournal, type JournalMessage } from './journal';
 import {
@@ -1744,6 +1745,11 @@ function runAction(
 
   if (msg.type.startsWith('playerNote.')) {
     handlePlayerNote({ db, rooms, advId, viewer: conn.viewer }, msg as PlayerNoteMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('lore.')) {
+    handleLore({ db, rooms, advId, viewer: conn.viewer }, msg as LoreMessage);
     return;
   }
 

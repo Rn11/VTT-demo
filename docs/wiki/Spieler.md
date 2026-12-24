@@ -180,6 +180,8 @@ Sprichst du als dein Charakter, steht der Text kurz als Blase über deiner Figur
 
 Obenan stehen die **Aufgaben**, die euch die SL freigegeben hat: offene zuerst, darunter erledigte und gescheiterte.
 
+Darunter stehen **Personen und Orte**, die ihr schon kennt, mit Bild und einem Satz; Neues ist markiert. Tippe einen Eintrag an und schreibe unter **Anmerkungen**, was ihr herausgefunden habt: Alle lesen mit, ändern kannst du nur deine eigenen.
+
 Im Reiter **Tagebuch** schreibt ihr gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen und ändern. Gespeichert wird automatisch beim Tippen. **Bearbeiten** öffnet einen Eintrag, die Knöpfe über dem Text machen Überschriften, Listen, Tabellen und Fettes, siehe [Texte formatieren](Spielleitung.md#texte-formatieren). `[[Name]]` verweist auf Handouts, Bögen, Einträge, Aufgaben, Kartennotizen, Zauber, Gegenstände und die Regelhilfe, `[[2W6+3]]` wird zum Würfelknopf. Beides geht auch im Chat; wer das Ziel nicht sehen darf, liest dort nur den Text.
 
 Gewürfelt wird immer auf dem Server. Mit „Ich spiele als“ legst du fest, für welchen Charakter du sprichst, siehe [Sprecher-Auswahl](Charakterboegen.md#sprecher-auswahl).
@@ -194,7 +196,7 @@ Im Reiter **Notizen** schreibst du für dich: Verdacht, Geheimnisse, Pläne. For
 
 ## Suche
 
-**Strg+K** (Mac: Cmd+K) oder die Lupe oben rechts durchsucht Bögen, aufgedeckte Handouts und Kartennotizen, Aufgaben, Tagebuch,
+**Strg+K** (Mac: Cmd+K) oder die Lupe oben rechts durchsucht Bögen, aufgedeckte Handouts und Kartennotizen, Aufgaben, Tagebuch, Personen und Orte,
 eigene Notizen, Gegenstände, Zauber und die Regelhilfe. **Enter** oder Antippen springt zum Treffer.
 
 ## Regelhilfe

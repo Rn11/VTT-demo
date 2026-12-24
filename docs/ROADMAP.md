@@ -1110,10 +1110,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
 229. **[+] Passwort ändern und zurücksetzen:** Auf der Übersicht das eigene Passwort ändern (altes nötig) und alle anderen Geräte abmelden.
      Vergessen: ein Befehl auf dem Server setzt es neu, auch in Docker; nichts davon über das Netz. Anleitung in Wiki „Fehlersuche“, wo
      bisher steht, dass es nicht geht. Mit `security-reviewer`. (Durchsicht Wiki) `OB`
-230. **[+] Personen und Orte:** Verzeichnis für alle: Bild, Name, ein Satz, optional Ort und Kalendertag. Die SL deckt Einträge auf, auch
+230. ✓ **[+] Personen und Orte:** Verzeichnis für alle: Bild, Name, ein Satz, optional Ort und Kalendertag. Die SL deckt Einträge auf, auch
      direkt aus Figur, Gespräch (#210) oder Handout; bis dahin erfahren Spieler nichts, auch nicht über Suche, Verweise oder Vorschläge. Spieler
      ergänzen gemeinsame Anmerkungen. Eigener SL-Teil je Eintrag. Mit Export. Mit `security-reviewer`. (Foundry-Journal, Wunschlisten:
      verknüpfte Notizen) `LI` `SI`
+     Umgesetzt: im Reiter Tagebuch; der Ort ist ein anderer Eintrag. „Vorstellen“ im Kartenmenü und Chat, „Ins Verzeichnis“ am Handout, Zähler
+     am Reiter für neu Aufgedecktes. Anmerkungen hängen am Recht „Im Tagebuch schreiben“. Offen: Ordner, Aufdecken nur für einzelne Spieler,
+     Schritt im Ablaufplan.
 231. **[+] Figur mit mehreren Bildern:** Bis zu acht Bilder je Figur, umschalten im Kartenmenü (Wache schläft, Tür der Kutsche offen, Maske ab);
      Name und Größe wechseln auf Wunsch mit, Werte nicht (das macht „Gestalt wechseln“). Besitzer dürfen bei ihrer Figur umschalten. Spieler
      bekommen nur das gezeigte Bild, nie die Zahl der übrigen. (Roll20: Figuren aus Tabellen) `FI` `KA`

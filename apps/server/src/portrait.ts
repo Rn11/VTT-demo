@@ -50,6 +50,7 @@ const REFERENCES = [
   ['tokens', 'own_look'],
   ['scenes', 'map_asset_id'],
   ['handouts', 'asset_id'],
+  ['lore', 'asset_id'],
   ['compendium', 'data'],
   ['encounters', 'groups'],
   ['prefabs', 'data'],

@@ -13,6 +13,7 @@ import { useReveal } from '../lib/reveal';
 import { ImagePicker, Modal, Section, confirmDelete } from './ui';
 import { AssetImage } from './MovingImage';
 import { StageDialog } from './StageDialog';
+import { LoreFromHandout } from './Lore';
 import { PopoutButton } from './PopoutButton';
 
 /** Betrachter samt pdf.js erst laden, wenn jemand eine PDF öffnet. */
@@ -228,6 +229,7 @@ export function HandoutsPanel() {
                   <button type="button" className="link" onClick={() => setStaging(h)}>
                     {t('stageShow')}
                   </button>
+                  <LoreFromHandout source={{ name: h.title, assetId: h.assetId }} />
                   <button type="button" className="link" onClick={() => setEditing(h)}>
                     {t('edit')}
                   </button>

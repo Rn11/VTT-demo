@@ -1355,6 +1355,8 @@ class MapRenderer {
       hasCopied: hasCopied(),
       mayPing: allowed(s, 'ping'),
       hasConditions: !!tokenId && s.tokens[tokenId]!.conditions.length > 0,
+      mayIntroduce:
+        !!tokenId && !s.tokens[tokenId]!.ownerPlayerId && s.tokens[tokenId]!.name.trim() !== '',
       allHidden:
         targets.tokens.every((id) => s.tokens[id]!.hidden) && props.every((p) => !p.visible),
       allLocked: targets.tokens.every((id) => s.tokens[id]!.locked) && props.every((p) => p.locked),

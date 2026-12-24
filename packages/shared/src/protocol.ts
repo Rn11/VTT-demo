@@ -62,6 +62,7 @@ import { invChargenMessages } from './chargen-inv';
 import { mbChargenMessages } from './chargen-mb';
 import { folderMessages, folderName } from './folders';
 import { journalMessages } from './journal';
+import { loreMessages } from './lore';
 import { playerNoteMessages } from './playerNotes';
 import { wallMessages } from './walls';
 import { regionMessages } from './regions';
@@ -814,6 +815,9 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...journalMessages,
   // Eigene Notizen der Spieler (nur Verfasser, siehe playerNotes.ts)
   ...playerNoteMessages,
+
+  // Personen und Orte (siehe lore.ts)
+  ...loreMessages,
   // Wände für Licht (nur Spielleitung, siehe walls.ts)
   ...wallMessages,
   // Regionen mit Wirkung (Spieler nur Entschärfen, siehe regions.ts)
@@ -957,6 +961,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'playerNote.create',
   'playerNote.update',
   'playerNote.delete',
+  'lore.remark',
+  'lore.unremark',
   'door.toggle',
   'door.try',
   'door.search',

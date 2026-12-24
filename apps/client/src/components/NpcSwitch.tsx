@@ -4,6 +4,8 @@ import { assetUrl } from '../lib/api';
 import { sceneNpcs, setSpeaker } from '../lib/speaker';
 import { shownSceneId, useGame } from '../lib/store';
 
+import { IntroduceButton } from './Lore';
+
 interface Props {
   speaker: string | null;
   /** Nächstes Gesprochenes groß mit Porträt zeigen. */
@@ -18,6 +20,11 @@ export function NpcSwitch({ speaker, big, onBig }: Props) {
   const characters = useGame((s) => s.characters);
   const sceneId = useGame(shownSceneId);
   const npcs = useMemo(() => sceneNpcs(characters, tokens, sceneId), [characters, tokens, sceneId]);
+  // Wer gerade spricht: Figur auf der Szene, sonst der Bogen eines NSC.
+  const sheet = speaker ? characters[speaker] : undefined;
+  const talking =
+    npcs.find((n) => n.id === speaker)?.token ??
+    (sheet && !sheet.ownerPlayerId ? { name: sheet.name, assetId: sheet.portrait ?? null } : null);
   if (!adventureId || (!npcs.length && !speaker)) return null;
   return (
     <div className="npc-switch">
@@ -41,6 +48,9 @@ export function NpcSwitch({ speaker, big, onBig }: Props) {
           </button>
         ))}
       </div>
+      {talking?.name.trim() && (
+        <IntroduceButton source={{ name: talking.name, assetId: talking.assetId }} />
+      )}
       <button
         type="button"
         className="small secondary"
