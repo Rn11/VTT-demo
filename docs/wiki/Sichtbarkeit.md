@@ -118,6 +118,7 @@ Wichtige Folgen:
 - Gelöschte feste Lichter: nur freigegebene, und im Dunkeln nur in Griffweite einer eigenen Figur
 - Druckplatten: Ziele (`lever`) und `once` nie; verborgene fehlen ganz, bis sie jemand auslöst
 - Beute: SG und eingebaute Falle (`trap`, `found`) nie; an verschlossener steht nur, was man versuchen kann (`ways`), und bei entdeckter, scharfer Falle `trapped` bzw. `disarm`
+- Gesprochenes (`speech`): nur an Leser der Chatzeile; `tokenIds` nennt nur Figuren, die der Empfänger sieht. Das Bild (`image`) fehlt bei unbekanntem Aussehen und wenn er keine Figur des NSC sieht; ohne Figur gilt die Voreinstellung für neue Gegner
 - Angeforderte Proben (`check`): NSC-Bögen fallen weg, geheimer SG fehlt, bei verdeckter Probe kein Wurf/Ergebnis
   (nur `rolled`), auch nicht für den Werfenden; dort fehlt auch der Stabilitätsverlust (`sanity`).
   Auch Steigerungshaken und Angebote (Forcieren, Glück) bleiben dabei aus, sonst verrieten sie das Ergebnis.

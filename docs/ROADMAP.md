@@ -918,19 +918,25 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      (Foundry Monk's Common Display, Lock View) `KA` `SP`
      Zuschauer schalten ihn oben am Gerät ein, die SL zieht den Rahmen mit dem Werkzeug „Tisch-Bildschirm“ (erscheint mit dem ersten Zuschauer).
      Offen: Fortschrittsuhren und Zugleiste drehen sich nicht mit; Ausschnitt kommt nicht mit in den Export.
-208. **[+] Monster aus Text einfügen:** Werteblock aus dem eigenen Buch oder PDF ins Textfeld kopieren, daraus wird ein ausgefüllter eigener
+208. ✓ **[+] Monster aus Text einfügen:** Werteblock aus dem eigenen Buch oder PDF ins Textfeld kopieren, daraus wird ein ausgefüllter eigener
      Eintrag: RK, TP, Bewegung, Attribute, Rettungen, Sinne, Abwehr, Angriffe mit Zusatzwirkung, Aufladung, Mehrfachangriff,
      legendäre Aktionen. D&D 5e deutsch und englisch, dazu die Kurzform von Shadowdark. Der vorhandene Editor zeigt das Ergebnis vor dem
      Speichern; nicht Erkanntes steht sichtbar als Text da. Rechnet ohne fremden Dienst, liefert keine geschützten Inhalte mit.
      (Foundry 5e Statblock Importer) `KO`
+     Umgesetzt: Knopf „Aus Text einfügen“ bei den Monstern. Liest den Aufbau von 2014 und 2024, umgebrochene PDF-Zeilen mit Trennstrichen und
+     Text von Webseiten. Der Mehrfachangriff steht als kurze Folge vor dem Wortlaut, Hortaktionen und Zauber-SG kommen mit. Ein Hinweis nennt fehlende
+     Werte und übrig gebliebene Zeilen. Neu im Editor: Rettungswürfe und Fertigkeiten als Text.
+     Offen: zwei Spalten, die beim Kopieren ineinander laufen; einzelne Zauber eines Zauberwirkers werden nicht mit dem Kompendium verknüpft.
 209. **[+] Vertretung:** Fehlt jemand, übernimmt ein Mitspieler oder die SL den Charakter für den Abend: Bogen, Figur, Würfe und Sicht gelten
      für beide, der Platz bleibt beim Besitzer, ein Klick beendet es. Bisher muss die SL den Bogen umschreiben und später zurückgeben.
      Dazu „heute nicht dabei“: Proben an alle, Gruppeninitiative und Rast übergehen den Charakter, die Belohnung fragt nach. Geflüstertes
      und Handouts des Besitzers bleiben ihm. Mit `security-reviewer`. (eigener Vorschlag) `SP` `SI`
-210. **[+] NSC im Gespräch:** Spricht eine Figur, erscheint der Text kurz als Sprechblase über ihr; auf Knopfdruck zeigt die SL ihn stattdessen groß
+210. ✓ **[+] NSC im Gespräch:** Spricht eine Figur, erscheint der Text kurz als Sprechblase über ihr; auf Knopfdruck zeigt die SL ihn stattdessen groß
      mit Porträt und Namen unten im Bild. Schnellwechsel zwischen den NSC der Szene. Der Knopf „NSC“ in den Tabellen legt auf Wunsch gleich
      Bogen und Figur an. Verborgene Figuren, Decknamen, Sprachen und Teilgruppen gelten wie im Protokoll; je Gerät abschaltbar.
      (Owlbear Theatre!, offen aus #152) `PR` `TA` `KA`
+     Umgesetzt: NSC-Leiste mit „Groß zeigen“ über dem Chatfeld, Blasen auch für Spielercharaktere, Schalter unter „Dieses Gerät“.
+     Offen: Das Gesprächsbild dreht sich auf dem Tisch-Bildschirm nicht mit.
 211. **[+] Massen-Heilung:** 700 TP frei auf beliebig viele Figuren verteilen: Punkte je Figur mit Restanzeige, „gleichmäßig“ und „bis voll“,
      ein Schritt im Protokoll, der sich zurücknehmen lässt. Dieselbe Verteilung für „Göttliche Macht: Leben bewahren“ (5 × Klerikerstufe,
      höchstens bis zur Hälfte der TP, 9 m); Untote und Konstrukte sind ausgenommen. (offen aus #195, #202) `AN` `PR`
