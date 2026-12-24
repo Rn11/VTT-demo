@@ -1,3 +1,5 @@
+import type { Picks } from '../../lib/mapThings';
+
 /** So lange liegt der Finger still, bis das Kartenmenü aufgeht (ms). */
 export const LONG_PRESS_MS = 500;
 /** Weiter bewegt (Bildschirmpixel) = Ziehen, kein Drücken. */
@@ -13,6 +15,7 @@ export interface MapPress {
   tokenId: string | null;
   /** Auswahl vor dem Drücken (das Antippen selbst ändert sie schon). */
   selected: readonly string[];
+  picks: Picks | null;
 }
 
 interface PointerInfo {
@@ -28,12 +31,17 @@ export class LongPress {
 
   constructor(private open: (press: MapPress) => void) {}
 
-  down(e: PointerInfo, tokenId: string | null, selected: readonly string[]): void {
+  down(
+    e: PointerInfo,
+    tokenId: string | null,
+    selected: readonly string[],
+    picks: Picks | null = null,
+  ): void {
     this.cancel();
     const touch = e.pointerType !== 'mouse';
     // Linke Maustaste gedrückt halten bleibt Ziehen.
     if (e.button !== RIGHT_BUTTON && !(touch && e.button === 0)) return;
-    this.press = { x: e.global.x, y: e.global.y, touch, tokenId, selected };
+    this.press = { x: e.global.x, y: e.global.y, touch, tokenId, selected, picks };
     if (e.button === 0) this.timer = setTimeout(() => this.fire(), LONG_PRESS_MS);
   }
 

@@ -32,6 +32,7 @@ import {
   pdfPage,
   assetUpdateSchema,
   cleanupSchema,
+  retagSchema,
   type StorageTotals,
   registerTemplates,
 } from '@vtt/shared';
@@ -105,7 +106,7 @@ import {
   uploadsDir,
 } from './assets';
 import { pdfAnswer, savePdfPage } from './pdf';
-import { adventureSize, cleanupAssets, storageReport } from './storage';
+import { adventureSize, cleanupAssets, retagAssets, storageReport } from './storage';
 import { copyAdventure } from './adventureCopy';
 import { registerStoredTemplates } from './sheetTemplates';
 import { CHARACTER_FILE_MAX_BYTES, characterFile, importCharacter } from './characterFile';
@@ -1056,6 +1057,13 @@ export async function buildApp(config: Config) {
     enforce(limits.storage, clientKey(req));
     const { ids } = parse(cleanupSchema, req.body);
     return cleanupAssets({ db, rooms, advId: id }, ids);
+  });
+
+  app.post('/api/adventures/:id/assets/tags', async (req) => {
+    const { id } = parse(idParam, req.params);
+    ledAdventure(req, id);
+    enforce(limits.storage, clientKey(req));
+    return retagAssets({ db, rooms, advId: id }, parse(retagSchema, req.body));
   });
 
   app.patch('/api/adventures/:id/assets/:assetId', async (req) => {

@@ -211,4 +211,24 @@ describe('Namen und Schlagworte', () => {
     const loaded = (await gm.request('POST', '/api/import', form)).json.adventure;
     expect(tagsIn(loaded.id)).toEqual(expected);
   });
+
+  it('ändert Schlagworte mehrerer Dateien zugleich, nur für die Spielleitung', async () => {
+    const { gm, alex, a, upload, url } = await setup();
+    const [one, two, free] = [await upload('Eins'), await upload('Zwei'), await upload('Drei')];
+    const many = Array.from({ length: 10 }, (_, i) => `t${i}`);
+    await gm.request('PATCH', `${url}/assets/${one.id}`, { name: 'Eins', tags: ['wald', 'alt'] });
+    await gm.request('PATCH', `${url}/assets/${two.id}`, { name: 'Zwei', tags: many });
+    const since = a.messages.length;
+    const body = { ids: [one.id, two.id, 'fremd'], add: ['Wald', 'Nacht'], remove: ['ALT'] };
+    const res = await gm.post(`${url}/assets/tags`, body);
+    expect(res.json).toEqual({ changed: 1, full: 1 });
+    const tagsOf = (id: string) =>
+      JSON.parse(
+        (srv.db.prepare('SELECT tags FROM assets WHERE id = ?').get(id) as { tags: string }).tags,
+      );
+    expect([one, two, free].map((x) => tagsOf(x.id))).toEqual([['wald', 'Nacht'], many, []]);
+    expect((await alex.post(`${url}/assets/tags`, body)).status).toBeGreaterThanOrEqual(400);
+    await a.settle(since);
+    expect(JSON.stringify(a.messages.slice(since))).not.toContain(one.id);
+  });
 });

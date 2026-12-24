@@ -232,6 +232,7 @@ import { handleSheetTemplate, knownTemplate, type SheetTemplateMessage } from '.
 import { handlePlan, handleQuest, runStep, type PlanMessage, type QuestMessage } from './plan';
 import { handleProp, type PropMessage } from './props';
 import { handleLight, type LightMessage } from './lights';
+import { handleMapGroup, type MapGroupMessage } from './mapGroup';
 import { handleCalendar, type CalendarMessage } from './calendar';
 import { handlePin, type PinMessage } from './pins';
 import { unlinkHandout } from './pinHandouts';
@@ -1472,6 +1473,12 @@ function runAction(
 
   if (msg.type.startsWith('prop.') && msg.type !== 'prop.use') {
     handleProp({ db, rooms, advId, viewer: conn.viewer }, msg as PropMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('mapGroup.')) {
+    const run = (m: ClientMessage) => runAction(db, rooms, conn, m);
+    handleMapGroup({ db, rooms, advId, viewer: conn.viewer, run }, msg as MapGroupMessage);
     return;
   }
 

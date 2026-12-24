@@ -5,7 +5,10 @@ import { sendMount } from '../../lib/carry';
 import { conditionKey } from '../../lib/rules';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
-import { copyTokens } from '../../lib/tokenClipboard';
+import { clickDoor, useDoorTool } from '../../lib/doorTool';
+import { deleteGroup, groupSummary, updateGroup } from '../../lib/mapGroup';
+import { countThings, toggleThing } from '../../lib/mapThings';
+import { copyToClipboard } from '../../lib/tokenClipboard';
 import { Icon, type IconName } from '../Icon';
 import { confirmDelete } from '../ui';
 
@@ -14,12 +17,26 @@ const EDGE_PX = 6;
 const FINGER_PX = 14;
 
 /** Wirken auf die ganze Auswahl: Anzahl steht am Eintrag. */
-const GROUP_ACTIONS: ReadonlySet<MapMenuAction> = new Set(['copy', 'hide', 'show', 'delete']);
+const GROUP_ACTIONS: ReadonlySet<MapMenuAction> = new Set([
+  'copy',
+  'hide',
+  'show',
+  'lock',
+  'unlock',
+  'delete',
+]);
 
 const ENTRIES: Record<MapMenuAction, { label: TextKey; icon: IconName }> = {
   edit: { label: 'editToken', icon: 'pencil' },
   hide: { label: 'mapMenuHide', icon: 'eyeOff' },
   show: { label: 'mapMenuShow', icon: 'eye' },
+  lock: { label: 'mapMenuLock', icon: 'lock' },
+  unlock: { label: 'mapMenuUnlock', icon: 'lock' },
+  lightOn: { label: 'mapMenuLightOn', icon: 'candle' },
+  lightOff: { label: 'mapMenuLightOff', icon: 'candle' },
+  doorOpen: { label: 'doorOpen', icon: 'door' },
+  doorClose: { label: 'doorClose', icon: 'door' },
+  doorReveal: { label: 'doorReveal', icon: 'eye' },
   delete: { label: 'delete', icon: 'trash' },
   mount: { label: 'mapMenuMount', icon: 'horseshoe' },
   putOn: { label: 'mapMenuPutOn', icon: 'horseshoe' },
@@ -40,41 +57,85 @@ export interface MapMenuHandlers {
   ping(menu: Menu): void;
 }
 
-/** Alle ausgewählten Figuren für Spieler verstecken oder zeigen. */
-function setHidden(hidden: boolean): void {
-  const { selectedTokenIds, tokens } = useGame.getState();
-  for (const id of selectedTokenIds)
-    if (tokens[id] && tokens[id].hidden !== hidden) send({ type: 'token.update', id, hidden });
+/** Rückfrage nennt eine einzelne Figur oder ein Objekt beim Namen, sonst die Anzahl. */
+function deleteName({ targets, sceneId }: Menu): string {
+  const { tokens, scenes } = useGame.getState();
+  const names = targets.tokens.map((id) => tokens[id]?.name || '?');
+  if (!countThings(targets)) return names.join(', ');
+  const [prop] = targets.props;
+  const only = names.length + countThings(targets) === 1 && prop;
+  const name = only && scenes[sceneId]?.props.find((p) => p.id === prop)?.name;
+  return name || groupSummary(targets);
 }
 
-function deleteSelected(): void {
-  const { selectedTokenIds, tokens } = useGame.getState();
-  const doomed = selectedTokenIds.flatMap((id) => tokens[id] ?? []);
-  if (!doomed.length || !confirmDelete(doomed.map((tok) => tok.name || '?').join(', '))) return;
-  send({ type: 'token.deleteMany', ids: doomed.map((tok) => tok.id) });
+/** Werkzeug mit dem gedrückten Objekt, Licht oder der Tür öffnen; Figuren stehen im Reiter „Szene“. */
+function edit({ thing, doorId, sceneId }: Menu): void {
+  const { setSidebarTab, setMapTool, selectProp, selectLight, scenes } = useGame.getState();
+  if (doorId) {
+    setMapTool('door');
+    useDoorTool.getState().set({ selectedId: doorId });
+  } else if (thing?.kind === 'props') {
+    setMapTool('prop');
+    selectProp(thing.id);
+  } else if (thing) {
+    setMapTool('light');
+    selectLight(scenes[sceneId]?.lights.find((l) => l.id === thing.id) ?? null);
+  } else setSidebarTab('scene');
+}
+
+/** Einträge einer Tür; false = Aktion gilt nicht der Tür. */
+function runDoor(action: MapMenuAction, { doorId, sceneId }: Menu): boolean {
+  const door = useGame.getState().scenes[sceneId]?.doors.find((d) => d.id === doorId);
+  if (!door) return false;
+  if (action === 'lock' || action === 'unlock')
+    send({ type: 'door.update', sceneId, id: door.id, locked: action === 'lock' });
+  else if (action === 'doorOpen' || action === 'doorClose' || action === 'doorReveal')
+    clickDoor(sceneId, door);
+  else if (action === 'delete') {
+    if (confirmDelete(t('doorSelected')))
+      send({ type: 'walls.update', sceneId, removeDoor: door.id });
+  } else return false;
+  return true;
+}
+
+/** Zur Auswahl oder heraus: gedrückte Figur, sonst Objekt oder Licht. */
+function toggle({ tokenId, thing, before, picked, sceneId }: Menu): void {
+  const { selectTokens, tokens } = useGame.getState();
+  const rest = before.filter((id) => id !== tokenId);
+  const next = tokenId && rest.length === before.length ? [...rest, tokenId] : rest;
+  const things = thing ? toggleThing(picked, thing) : picked;
+  // Inzwischen gelöschte Figuren nicht wieder auswählen.
+  selectTokens(
+    next.filter((id) => !!tokens[id]),
+    { sceneId, ...things },
+  );
 }
 
 function run(action: MapMenuAction, menu: Menu, map: MapMenuHandlers): void {
-  const { selectTokens, setSidebarTab, tokens, openRules } = useGame.getState();
-  // Inzwischen gelöschte Figuren nicht wieder auswählen.
-  const select = (ids: readonly (string | null)[]) =>
-    selectTokens(ids.filter((id): id is string => id !== null && !!tokens[id]));
-  if (action === 'copy') copyTokens();
-  else if (action === 'edit') setSidebarTab('scene');
-  else if (action === 'hide' || action === 'show') setHidden(action === 'hide');
-  else if (action === 'delete') deleteSelected();
-  else if (action === 'mount' || action === 'putOn') sendMount(menu.ride.mount, menu.tokenId);
+  const { tokens, openRules } = useGame.getState();
+  const { sceneId, targets } = menu;
+  if (menu.doorId && runDoor(action, menu)) return;
+  if (action === 'copy') copyToClipboard(targets);
+  else if (action === 'edit') edit(menu);
+  else if (action === 'hide' || action === 'show')
+    updateGroup(sceneId, targets, { hidden: action === 'hide' });
+  else if (action === 'lock' || action === 'unlock')
+    updateGroup(sceneId, targets, { locked: action === 'lock' });
+  else if (action === 'lightOn' || action === 'lightOff')
+    updateGroup(sceneId, { ...targets, tokens: [], props: [] }, { on: action === 'lightOn' });
+  else if (action === 'delete') {
+    if (!menu.doorId && confirmDelete(deleteName(menu))) deleteGroup(sceneId, targets);
+  } else if (action === 'mount' || action === 'putOn') sendMount(menu.ride.mount, menu.tokenId);
   else if (action === 'carry') sendMount([menu.tokenId!], menu.ride.carryOn);
   else if (action === 'dismount') sendMount(menu.ride.dismount, null);
-  else if (action === 'wind') send({ type: 'area.wind', sceneId: menu.sceneId });
+  else if (action === 'wind') send({ type: 'area.wind', sceneId });
   else if (action === 'paste') map.paste(menu);
-  else if (action === 'add') select([...menu.before, menu.tokenId]);
-  else if (action === 'remove') select(menu.before.filter((id) => id !== menu.tokenId));
+  else if (action === 'add' || action === 'remove') toggle(menu);
   else if (action === 'conditions') {
     const keys = (tokens[menu.tokenId ?? '']?.conditions ?? []).map(conditionKey);
     // Erst schließt das Menü und gibt den Fokus zurück, dann merkt ihn sich die Regelhilfe.
     requestAnimationFrame(() => openRules(keys));
-  } else map.ping(menu);
+  } else if (action === 'ping') map.ping(menu);
 }
 
 /** Kontextmenü der Karte: langes Drücken (Touch) oder Rechtsklick. */
@@ -86,11 +147,15 @@ export function MapMenu({ handlers }: { handlers: MapMenuHandlers }) {
 function OpenMenu({ menu, handlers }: { menu: Menu; handlers: MapMenuHandlers }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useMapMenu((s) => s.close);
-  const selected = useGame((s) => s.selectedTokenIds.length);
   const countOf = (action: MapMenuAction): number => {
     if (action === 'putOn') return menu.ride.mount.length;
     if (action === 'dismount') return menu.ride.dismount.length;
-    return GROUP_ACTIONS.has(action) ? selected : 1;
+    if (action === 'lightOn' || action === 'lightOff') return menu.targets.lights.length;
+    if (menu.doorId || !GROUP_ACTIONS.has(action)) return 1;
+    const { tokens, props, lights } = menu.targets;
+    // Lichter lassen sich weder verstecken noch sperren.
+    const plain = action === 'copy' || action === 'delete' ? lights.length : 0;
+    return tokens.length + props.length + plain;
   };
   const gap = menu.touch ? FINGER_PX : 0;
   const [pos, setPos] = useState({ left: menu.x + gap, top: menu.y + gap });

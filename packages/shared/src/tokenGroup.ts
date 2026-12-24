@@ -15,21 +15,21 @@ const id = z.string().min(1).max(64);
 const coord = z.number().finite().min(-100_000).max(100_000);
 /** Zielpunkt einer Figur; `path`: Wegpunkte zwischen Start und Ziel. */
 const target = { id, x: coord, y: coord };
+export const placedSchema = z.object(target);
+export const moveSchema = z.object({
+  ...target,
+  path: z
+    .array(z.object({ x: coord, y: coord }))
+    .max(MOVE_WAYPOINTS_MAX)
+    .optional(),
+});
 
 export const tokenGroupMessages = [
   /** Formation verschieben (Spieler: nur eigene Figuren). Alle ziehen oder keine. */
   z.object({
     type: z.literal('token.moveMany'),
     moves: z
-      .array(
-        z.object({
-          ...target,
-          path: z
-            .array(z.object({ x: coord, y: coord }))
-            .max(MOVE_WAYPOINTS_MAX)
-            .optional(),
-        }),
-      )
+      .array(moveSchema)
       .min(1)
       .max(TOKEN_GROUP_MAX)
       .refine((m) => new Set(m.map((x) => x.id)).size === m.length),
@@ -43,7 +43,7 @@ export const tokenGroupMessages = [
   z.object({
     type: z.literal('token.paste'),
     sceneId: id,
-    copies: z.array(z.object(target)).min(1).max(TOKEN_GROUP_MAX),
+    copies: z.array(placedSchema).min(1).max(TOKEN_GROUP_MAX),
   }),
 ] as const;
 

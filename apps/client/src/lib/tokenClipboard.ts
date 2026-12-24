@@ -1,29 +1,76 @@
-import { TOKEN_GROUP_MAX } from '@vtt/shared';
+import { TOKEN_GROUP_MAX, type PropBox } from '@vtt/shared';
+import type { MenuTargets } from './mapMenu';
+import { liveThings } from './mapThings';
 import { send } from './socket';
-import { useGame } from './store';
+import { useGame, shownSceneId } from './store';
 import { dragGroup, type GroupMember, type Point } from './tokenGroup';
 
-/** Kopierte Figuren (nur dieses Fenster): Verweise und Abstände, die Werte kopiert der Server. */
-let copied: { group: GroupMember[]; size: number } | null = null;
+/** Woran die Kopien einrasten: Figur (Größe in Feldern), Objekt (Lage) oder Licht (frei). */
+export type PasteLead = { size: number } | { box: PropBox } | null;
+
+/** Kopiertes (nur dieses Fenster): Verweise und Abstände, die Werte kopiert der Server. */
+let copied: {
+  from: string;
+  lead: PasteLead;
+  tokens: GroupMember[];
+  props: GroupMember[];
+  lights: GroupMember[];
+} | null = null;
 
 /** Gibt es etwas einzufügen? */
 export const hasCopied = (): boolean => copied !== null;
 
-/** Auswahl merken; false = nichts ausgewählt. */
-export function copyTokens(): boolean {
-  const { selectedTokenId, selectedTokenIds, tokens } = useGame.getState();
-  const lead = selectedTokenId ? tokens[selectedTokenId] : undefined;
+/** Auswahl der Karte: Figuren (Hauptauswahl zuletzt), Objekte und Lichter der gezeigten Szene. */
+export function mapSelection(): MenuTargets {
+  const s = useGame.getState();
+  const lead = s.selectedTokenId;
+  const rest = s.selectedTokenIds.filter((id) => id !== lead);
+  return {
+    tokens: lead ? [...rest, lead] : rest,
+    ...liveThings(s.picks, s.scenes[shownSceneId(s) ?? '']),
+  };
+}
+
+/** Merken; führt eine Figur (die letzte), stehen Objekte und Lichter relativ zu ihr. */
+export function copyToClipboard(targets: MenuTargets): boolean {
+  const s = useGame.getState();
+  const scene = s.scenes[shownSceneId(s) ?? ''];
+  if (!scene) return false;
+  const tok = s.tokens[targets.tokens.at(-1) ?? ''];
+  const props = scene.props.filter((p) => targets.props.includes(p.id));
+  const lights = scene.lights.filter((l) => targets.lights.includes(l.id));
+  const [prop, light] = [props.at(-1), lights[0]];
+  const lead = tok ?? prop ?? light;
   if (!lead) return false;
-  const group = dragGroup(lead.id, selectedTokenIds, tokens, () => true);
-  copied = { group: group.slice(0, TOKEN_GROUP_MAX), size: lead.size };
+  const member = ({ id, x, y }: Point & { id: string }): GroupMember => ({
+    id,
+    ox: x - lead.x,
+    oy: y - lead.y,
+  });
+  const group = tok ? dragGroup(tok.id, targets.tokens, s.tokens, () => true) : [];
+  copied = {
+    from: scene.id,
+    lead: tok ? { size: tok.size } : prop ? { box: prop } : null,
+    tokens: group.slice(0, TOKEN_GROUP_MAX),
+    props: props.map(member),
+    lights: lights.map(member),
+  };
   return true;
 }
 
-/** Kopien einfügen; `place` liefert die (eingerastete) Stelle der ersten Figur. */
-export function pasteTokens(sceneId: string, place: (size: number) => Point): boolean {
+/** Kopien einfügen; `place` liefert die (eingerastete) Stelle des Führenden. */
+export function pasteCopied(sceneId: string, place: (lead: PasteLead) => Point): boolean {
   if (!copied) return false;
-  const at = place(copied.size);
-  const copies = copied.group.map((m) => ({ id: m.id, x: at.x + m.ox, y: at.y + m.oy }));
-  send({ type: 'token.paste', sceneId, copies });
-  return true;
+  const at = place(copied.lead);
+  const spots = (list: readonly GroupMember[]) =>
+    list.map((m) => ({ id: m.id, x: at.x + m.ox, y: at.y + m.oy }));
+  const { from, tokens, props, lights } = copied;
+  return send({
+    type: 'mapGroup.paste',
+    sceneId,
+    from,
+    tokens: spots(tokens),
+    props: spots(props),
+    lights: spots(lights),
+  });
 }
