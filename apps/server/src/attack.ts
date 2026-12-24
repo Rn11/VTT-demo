@@ -498,6 +498,8 @@ export function reevaluateAttack(
   roll: RollResult,
   note: AttackNote,
   rng: Rng,
+  /** Eigene Quelle für den Waffenschaden (echte Würfel). */
+  damageRng = rng,
 ): AttackResult {
   const die = attackD20(roll);
   const nat = die === 20 ? 20 : die === 1 ? 1 : null;
@@ -523,7 +525,7 @@ export function reevaluateAttack(
     ...attack,
     targets,
     crit,
-    damage: rollDamage(expression, crit, rng),
+    damage: rollDamage(expression, crit, damageRng),
     ...(attack.crit === crit ? {} : rerolledExtras(attack, crit, rng)),
   };
   return withGraze(withAutoExtras(ctx, next, rng));

@@ -8,12 +8,14 @@ import {
   careChance,
   carePlaces,
   careResult,
+  handRng,
   mayCheckReality,
   MADNESS,
   MADNESS_LEFT,
   MIND_TRAITS,
   boutOf,
   boutText,
+  byHand,
   fieldNumber,
   madnessOf,
   mindTable,
@@ -30,12 +32,14 @@ import {
   type ClientMessage,
   type Combat,
   type Combatant,
+  type HandThrow,
   type MadnessState,
   type Rng,
   type SanityApplied,
 } from '@vtt/shared';
 import { ActionError } from './actions';
 import type { ConditionCtx } from './conditions';
+import { throwDice, type Hand } from './handDice';
 import { sheetNumber } from './hplink';
 import { getOne, toCharacter, toToken } from './repo';
 
@@ -87,9 +91,15 @@ function announce(
 }
 
 /** W100 gegen Intelligenz: Wer begreift, was da war, verliert den Verstand. */
-function grasps({ ctx, hidden }: Affected, c: Character, rng: Rng): boolean {
+function grasps(
+  { ctx, hidden }: Affected,
+  c: Character,
+  rng: Rng,
+  own: readonly HandThrow[],
+): boolean {
   const target = fieldNumber(c.values['int']) ?? 0;
-  const roll = rollDice('d100', rng);
+  const fallen = rollDice('d100', handRng(own, rng));
+  const roll = own.length ? byHand(fallen) : fallen;
   ctx.post({
     kind: 'roll',
     text: 'Das Grauen begreifen (Intelligenz)',
@@ -168,6 +178,8 @@ export function afterSanityLoss(
   blind: boolean,
   combat: Combat,
   rng: Rng,
+  /** Schon eingetragene Augen der Intelligenzprobe (echte Würfel). */
+  grasp: readonly HandThrow[] = [],
 ): void {
   const sheet = loadSheet(ctx, characterId);
   if (sheet?.templateId !== 'coc7' || loss <= 0) return;
@@ -182,7 +194,7 @@ export function afterSanityLoss(
       if (!boutOf(c)) startBout(a, c, combat, rng);
       return;
     case 'test':
-      if (grasps(a, c, rng)) goMad(a, c, 'temporary', combat, rng);
+      if (grasps(a, c, rng, grasp)) goMad(a, c, 'temporary', combat, rng);
       else announce(a, c, 'logMadRepressed', 'verdrängt das Erlebte');
       return;
     default:
@@ -252,8 +264,9 @@ function rollFor(
   target: number,
   rng: Rng,
   line: { key: string; text: string; params?: Record<string, string> },
+  hand?: Hand,
 ): number {
-  const roll = rollDice('d100', rng);
+  const roll = throwDice(hand, 'd100', rng, c.name);
   ctx.post({
     kind: 'roll',
     text: line.text,
@@ -269,11 +282,17 @@ function rollFor(
 }
 
 /** Realitätsprüfung: klar sehen, sonst 1 Stabilität weniger und ein Anfall. */
-function checkReality(ctx: ConditionCtx, c: Character, combat: Combat, rng: Rng): void {
+function checkReality(
+  ctx: ConditionCtx,
+  c: Character,
+  combat: Combat,
+  rng: Rng,
+  hand?: Hand,
+): void {
   if (!mayCheckReality(c)) throw new ActionError('realityNone');
   const a: Affected = { ctx, hidden: c.ownerPlayerId === null };
   const san = fieldNumber(c.values['san']) ?? 0;
-  const total = rollFor(a, c, san, rng, { key: 'logReality', text: 'Realitätsprüfung' });
+  const total = rollFor(a, c, san, rng, { key: 'logReality', text: 'Realitätsprüfung' }, hand);
   if (total <= san) {
     writeSheet(ctx, c, { [LUCID]: true });
     announce(a, c, 'logRealityClear', 'erkennt, was wirklich ist');
@@ -319,12 +338,13 @@ export function handleMadness(
   msg: MadnessMessage,
   combat: Combat,
   rng: Rng,
+  hand?: Hand,
 ): void {
   const c = loadSheet(ctx, msg.characterId);
   if (!c) throw new ActionError('notFound', { what: 'character' });
   if (c.templateId !== 'coc7') throw new ActionError('madnessCoc');
   const a: Affected = { ctx, hidden: c.ownerPlayerId === null };
-  if (msg.type === 'madness.reality') return checkReality(ctx, c, combat, rng);
+  if (msg.type === 'madness.reality') return checkReality(ctx, c, combat, rng, hand);
   if (msg.type === 'madness.care') return care(a, c, msg, combat, rng);
   if (msg.type === 'madness.bout') return startBout(a, c, combat, rng);
   if (msg.state !== 'none') return goMad(a, c, msg.state, combat, rng);

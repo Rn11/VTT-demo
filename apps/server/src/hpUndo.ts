@@ -6,6 +6,7 @@ import {
   EXHAUSTION_DEAD,
   EXHAUSTION_MAX,
   HUNGER_KEY,
+  MAJOR_WOUND,
   MEAL_DAY_KEY,
   effectiveHpMax,
   type Combat,
@@ -23,6 +24,7 @@ import { setSheetCondition, type ConditionCtx } from './conditions';
 import { tx, type Db } from './db';
 import { sdAfterUndo } from './sdDying';
 import { mbAfterUndo } from './mbBroken';
+import { woundAfterUndo } from './wounds';
 import { isAlly, reopenHeal } from './heal';
 import { mbNoteApplied } from './mbDamage';
 import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
@@ -426,6 +428,7 @@ function settleDeath(
     const exact = hp?.t === 'value' && num(hp.b) === after;
     sdAfterUndo(ctx, c, before, exact);
     mbAfterUndo(ctx, c, before);
+    woundAfterUndo(ctx, c, data?.t === 'object' && !!data.keys[MAJOR_WOUND]);
     if (!tracksDeathSaves(c)) continue;
     if (before <= 0 && after > 0) {
       reviveAfterUndo(ctx, c);
