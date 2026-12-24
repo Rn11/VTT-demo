@@ -1,6 +1,7 @@
 import {
   CALENDAR_EVENT_TEXT_MAX,
   JOURNAL_BODY_MAX,
+  PLAYER_NOTE_BODY_MAX,
   PIN_TEXT_MAX,
   QUEST_TEXT_MAX,
   isRefName,
@@ -10,7 +11,7 @@ import {
   type Pin,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { getAdventure, getOne, toHandout, toJournal, toNote, toScene } from './repo';
+import { getAdventure, getOne, toHandout, toJournal, toNote, toPlayerNote, toScene } from './repo';
 import { rewriteHistoryPins } from './history';
 import { isPublicKey, loadRefSource, type RefSource } from './refs';
 import type { Rooms } from './rooms';
@@ -127,7 +128,10 @@ function replaced(text: string, r: Rename, keepShown: boolean, max: number): str
   return next.length > max ? text : next;
 }
 
-function idsWithRefs(ctx: RenameCtx, table: 'handouts' | 'notes' | 'journal'): string[] {
+function idsWithRefs(
+  ctx: RenameCtx,
+  table: 'handouts' | 'notes' | 'journal' | 'player_notes',
+): string[] {
   const sql = `SELECT id FROM ${table} WHERE adventure_id = ? AND body LIKE '%[[%'`;
   return (ctx.db.prepare(sql).all(ctx.advId) as { id: string }[]).map((r) => String(r.id));
 }
@@ -139,6 +143,17 @@ function renameInJournal(ctx: RenameCtx, r: Rename): void {
     if (body === entry.body) continue;
     ctx.db.prepare('UPDATE journal SET body = ? WHERE id = ?').run(body, id);
     ctx.rooms.broadcastEntity(ctx.advId, 'journal', { ...entry, body });
+  }
+}
+
+/** Eigene Notizen der Spieler folgen wie das Tagebuch nur Zielen, die alle sehen. */
+function renameInPlayerNotes(ctx: RenameCtx, r: Rename): void {
+  for (const id of idsWithRefs(ctx, 'player_notes')) {
+    const note = getOne(ctx.db, 'player_notes', toPlayerNote, id, ctx.advId)!;
+    const body = replaced(note.body, r, false, PLAYER_NOTE_BODY_MAX);
+    if (body === note.body) continue;
+    ctx.db.prepare('UPDATE player_notes SET body = ? WHERE id = ?').run(body, id);
+    ctx.rooms.broadcastEntity(ctx.advId, 'playerNote', { ...note, body });
   }
 }
 
@@ -217,7 +232,10 @@ export function followRenames(ctx: RenameCtx, msg: ClientMessage, run: () => voi
   // ablesen, ob etwas Verborgenes so heißt.
   const texts = ctx.viewer.role === 'gm';
   for (const r of renames) {
-    if (r.journal) renameInJournal(ctx, r);
+    if (r.journal) {
+      renameInJournal(ctx, r);
+      renameInPlayerNotes(ctx, r);
+    }
     if (!r.texts || !texts) continue;
     renameInNotes(ctx, r);
     renameInHandouts(ctx, r);

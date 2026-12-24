@@ -651,7 +651,7 @@ Während eines Kampfes wird nicht gereist. **Rückgängig** holt Figuren, Nebel,
 
 ## Tagebuch
 
-Im Reiter **Tagebuch** schreiben alle am Tisch gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen, ändern und löschen. Unter jedem Eintrag steht, wer zuletzt geändert hat. Für Geheimes nimm die **Notizen**, die nur du siehst.
+Im Reiter **Tagebuch** schreiben alle am Tisch gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen, ändern und löschen. Unter jedem Eintrag steht, wer zuletzt geändert hat. Für Geheimes nimm die **Notizen**, die nur du siehst. Spieler haben einen eigenen Reiter **Notizen**; was sie davon mit dir teilen, steht bei dir im Reiter **Notizen** unter **Von Spielern geteilt** (nur lesen, fehlt im Export).
 
 **📜 Sitzung zusammenfassen** legt einen Eintrag zur letzten Sitzung an: Kämpfe, EP, Münzen, Beute, Stufenaufstiege und [Würfelstatistik](Wuerfeln.md#würfelstatistik). Er enthält nur, was alle sehen durften, und lässt sich frei ergänzen.
 

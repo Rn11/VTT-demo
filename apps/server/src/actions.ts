@@ -206,6 +206,7 @@ import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from '
 import { handleReward, type RewardMessage } from './rewards';
 import { handOverTokens } from './tokenOwner';
 import { placeEntry, renameFolder } from './folders';
+import { handlePlayerNote, type PlayerNoteMessage } from './playerNotes';
 import { handleJournal, type JournalMessage } from './journal';
 import {
   linkedTokens,
@@ -1664,6 +1665,11 @@ function runAction(
     return;
   }
 
+  if (msg.type.startsWith('playerNote.')) {
+    handlePlayerNote({ db, rooms, advId, viewer: conn.viewer }, msg as PlayerNoteMessage);
+    return;
+  }
+
   if (msg.type.startsWith('deck.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleDeck({ db, rooms, advId, viewer: conn.viewer, post }, msg as DeckMessage);
@@ -2993,6 +2999,7 @@ function runAction(
       const charIds = ids(
         'SELECT id FROM characters WHERE owner_player_id = ? AND adventure_id = ?',
       );
+      const noteIds = ids('SELECT id FROM player_notes WHERE player_id = ? AND adventure_id = ?');
       const handouts = (
         db.prepare('SELECT * FROM handouts WHERE adventure_id = ?').all(advId) as Record<
           string,
@@ -3024,6 +3031,8 @@ function runAction(
         4403,
         'Entfernt',
       );
+      // Erreicht nur, wer den Eintrag kennt: die SL bei geteilten.
+      for (const n of noteIds) rooms.broadcastRemove(advId, 'playerNote', n);
       rooms.broadcastRemove(advId, 'player', pid);
       for (const t of tokenIds) rooms.broadcastEntity(advId, 'token', token(t));
       for (const c of charIds) rooms.broadcastEntity(advId, 'character', character(c));

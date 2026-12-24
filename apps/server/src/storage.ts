@@ -42,13 +42,16 @@ export const adventureSize = async (dataDir: string, advId: string): Promise<num
 /** Datei-IDs sind base64url mit Anhang wie `~webm`; kürzere Wörter können keine sein. */
 const ID_LIKE = /[\w~-]{16,}/g;
 
-/** Tabellen, deren Zeilen zu einem Abenteuer gehören (aus dem Schema, damit neue nie fehlen). */
+/**
+ * Tabellen, deren Zeilen zu einem Abenteuer gehören (aus dem Schema, damit neue nie fehlen). Ohne
+ * Notizen der Spieler: „In Gebrauch“ verriete der SL sonst, dass es private gibt.
+ */
 const adventureTables = (db: Db): string[] =>
   (
     db
       .prepare(
         `SELECT m.name FROM sqlite_master m JOIN pragma_table_info(m.name) c
-         WHERE m.type = 'table' AND c.name = 'adventure_id' AND m.name != 'assets'`,
+         WHERE m.type = 'table' AND c.name = 'adventure_id' AND m.name NOT IN ('assets', 'player_notes')`,
       )
       .all() as { name: string }[]
   ).map((r) => r.name);

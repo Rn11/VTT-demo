@@ -131,6 +131,7 @@ const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> =
   clock: 'clocks',
   deck: 'decks',
   journal: 'journal',
+  playerNote: 'playerNotes',
   compendium: 'compendium',
   encounter: 'encounters',
   prefab: 'prefabs',

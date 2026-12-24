@@ -58,6 +58,7 @@ import {
   pruneCrawl,
   type Crawl,
   type CrawlState,
+  type PlayerNote,
   UNKNOWN_NAME,
   templatesOf,
   armorSpeedPenalty,
@@ -275,12 +276,18 @@ function rideSpeed(
   return { rideSpeed: turnSpeed(base * buffSpeedFactor(t.buffs), t.conditions, false) };
 }
 
+/** Eigene Notiz: der Verfasser selbst, geteilt auch die Spielleitung. */
+const seesPlayerNote = (viewer: Viewer, n: PlayerNote): boolean =>
+  viewer.role === 'gm' ? n.shared : n.playerId === viewer.playerId && !viewer.preview;
+
 export function visibleEntity<K extends EntityKind>(
   viewer: Viewer,
   kind: K,
   item: EntityMap[K],
   ctx: VisibilityContext,
 ): EntityMap[K] | null {
+  // Private Notizen: Auch die SL (samt Spieleransicht) und Vertreter bekommen nichts davon mit.
+  if (kind === 'playerNote') return seesPlayerNote(viewer, item as PlayerNote) ? item : null;
   if (viewer.role === 'gm') {
     if (!viewer.coGmId || kind !== 'adventure') return item;
     const { inviteToken: _owner, ...rest } = item as Adventure;
@@ -884,6 +891,7 @@ export function buildSnapshot(
     clocks: filterList(viewer, 'clock', data.clocks, ctx),
     decks: filterList(viewer, 'deck', data.decks, ctx),
     journal: filterList(viewer, 'journal', data.journal, ctx),
+    playerNotes: filterList(viewer, 'playerNote', data.playerNotes, ctx),
     compendium: filterList(viewer, 'compendium', data.compendium, ctx),
     encounters: filterList(viewer, 'encounter', data.encounters, ctx),
     prefabs: filterList(viewer, 'prefab', data.prefabs, ctx),

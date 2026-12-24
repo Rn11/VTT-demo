@@ -35,7 +35,7 @@ Darunter stehen **Linien** (kommt nicht vor) und **Schleier** (passiert, wird ab
 
 - **Kopfzeile**: Abenteuername, aktuelle Szene, wer online ist (du bist mit „(du)“ markiert), **Ton an**.
 - **Karte** links.
-- **Reiter** rechts: **Protokoll**, **Kampf**, **Handouts**, **Charaktere**, **Tagebuch**, **Musik**.
+- **Reiter** rechts: **Protokoll**, **Kampf**, **Handouts**, **Charaktere**, **Tagebuch**, **Notizen**, **Musik**.
 
 Die Reiter Szene, Notizen, Tabellen und Spieler gibt es nur für die SL.
 
@@ -184,10 +184,18 @@ Im Reiter **Tagebuch** schreibt ihr gemeinsam: Questlog, Hinweise, Namen. Jeder 
 
 Gewürfelt wird immer auf dem Server. Mit „Ich spiele als“ legst du fest, für welchen Charakter du sprichst, siehe [Sprecher-Auswahl](Charakterboegen.md#sprecher-auswahl).
 
+## Eigene Notizen
+
+Im Reiter **Notizen** schreibst du für dich: Verdacht, Geheimnisse, Pläne. Formatierung, `[[Name]]` und Würfelknöpfe gehen wie im Tagebuch, gespeichert wird von selbst. Niemand sonst sieht die Einträge oder erfährt, dass es sie gibt. Mit **mit der Spielleitung teilen** liest die SL genau diesen einen Eintrag mit; Haken weg, und er verschwindet dort wieder.
+
+- Wer den Server betreibt, kann die Datenbank lesen. Wer mit einem persönlichen Link der SL oder nach „Ich war schon dabei“ deinen Platz einnimmt, sieht deine Notizen auch.
+- Wer dich vertritt, sieht sie nicht.
+- Sie hängen an deinem Platz am Tisch: Entfernt dich die SL, sind sie weg. Im Export des Abenteuers fehlen sie.
+
 ## Suche
 
 **Strg+K** (Mac: Cmd+K) oder die Lupe oben rechts durchsucht Bögen, aufgedeckte Handouts und Kartennotizen, Aufgaben, Tagebuch,
-Gegenstände, Zauber und die Regelhilfe. **Enter** oder Antippen springt zum Treffer.
+eigene Notizen, Gegenstände, Zauber und die Regelhilfe. **Enter** oder Antippen springt zum Treffer.
 
 ## Regelhilfe
 

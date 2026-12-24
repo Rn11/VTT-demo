@@ -7,6 +7,7 @@ const TAB_OF: Record<Exclude<HitKind, 'scene' | 'pin' | 'rule'>, SidebarTab> = {
   note: 'notes',
   quest: 'journal',
   journal: 'journal',
+  playerNote: 'notes',
   table: 'tables',
   compendium: 'compendium',
 };

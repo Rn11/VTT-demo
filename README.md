@@ -20,7 +20,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 - **Musik und Geräusche:** Die Spielleitung spielt Musik synchron für alle ab (Pause, Wiederholen, Lautstärke) oder löst einmalige Geräusche aus. Jeder Spieler hat einen eigenen Lautstärkeregler.
 - **Protokoll und Chat** für Würfe und Nachrichten, Flüstern und Chat-Befehle (`/r`, `/gr`, `/w`, `/gm`, `/pause`).
 - **Erkundungsrunden:** Zugfolge ohne Kampf; nach jeder Runde rückt die Spielzeit vor und der Server prüft auf eine Zufallsbegegnung.
-- **Uhren, Kartenstapel, Tagebuch:** Fortschrittsuhren, Kartenstapel (Spielkarten oder eigene), gemeinsames Tagebuch für alle am Tisch.
+- **Uhren, Kartenstapel, Tagebuch:** Fortschrittsuhren, Kartenstapel (Spielkarten oder eigene), gemeinsames Tagebuch für alle am Tisch, private Notizen für jeden Spieler.
 - **Export/Import** eines Abenteuers als ZIP-Datei; einzelne Charaktere samt Porträt als Datei mitnehmen oder drucken.
 - **Beispielinhalte:** Auf Wunsch wird ein Abenteuer mit selbst erzeugter Beispielkarte und -figuren angelegt (keine fremden Bilder, keine Lizenzfragen).
 - **Fertige Einstiegsabenteuer:** „Das stille Mühlrad“ (D&D 5e, Stufe 1) und „Die Glocke unter dem Watt“ (Call of Cthulhu, 1920er): je ein Abend für vier Spieler mit Karten, Begegnungen, Handouts, Ablaufplan und fertigen Bögen, auf Deutsch oder Englisch.
