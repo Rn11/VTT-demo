@@ -56,6 +56,7 @@ import {
   visibleMessage,
   type Viewer,
 } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Klassenmerkmale im Kampf (Regeln: shared/class-features.ts): Kampfrausch samt Ende, Tollkühner
@@ -350,7 +351,7 @@ export function useFeature(
   msg: Extract<ClientMessage, { type: 'feature.use' }>,
 ): void {
   const c = getOne(ctx.db, 'characters', toCharacter, msg.as, ctx.advId);
-  if (!c || (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId))
+  if (!c || (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, c.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   if (c.form && msg.feature !== 'rageEnd') throw new ActionError('formActive');
   if (msg.feature === 'rageEnd') return endRage(ctx, c);
@@ -398,8 +399,7 @@ export function loadStrike(
   const f = msg.attack?.features;
   if (!msg.attack || !f) return gone();
   const isGm = ctx.viewer.role === 'gm';
-  if (ctx.viewer.role !== 'gm' && f.owner !== ctx.viewer.playerId)
-    throw new ActionError('forbidden');
+  if (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, f.owner)) throw new ActionError('forbidden');
   if (msg.reactions?.countered?.ok || !msg.attack.damage || !damagedTargets(msg.attack).length)
     gone();
   // Nur im Zug des Angriffs; die SL darf nachtragen.

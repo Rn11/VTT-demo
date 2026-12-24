@@ -47,6 +47,7 @@ import type { RolledSaves } from './save';
 import { resettleClock } from './sdDying';
 import type { TreatNote } from './treat';
 import { visibleMessage, type Viewer } from './visibility';
+import { owns, standIns } from './standIn';
 
 /**
  * Inspiration (D&D 5e) und Glücksmarke (Shadowdark) am Wurf im Protokoll: Wer beim Würfeln eine
@@ -104,9 +105,14 @@ export function luckHolder(
  * Sieht der Besitzer des Bogens diesen Wurf? Verdeckte Würfe der SL bekommen keinen Wiederwurf:
  * sonst verschwände das Angebot am älteren Wurf und verriete sie.
  */
-export const ownerSees = (c: Character, m: Message): boolean =>
-  !!c.ownerPlayerId &&
-  visibleMessage({ role: 'player', playerId: c.ownerPlayerId, name: '' }, m) !== null;
+export function ownerSees(db: Db, advId: string, c: Character, m: Message): boolean {
+  const owner = c.ownerPlayerId;
+  if (!owner) return false;
+  // Wer den Besitzer vertritt, würfelt an seiner Stelle.
+  return [owner, standIns(db, advId).get(owner)].some(
+    (id) => id && visibleMessage({ role: 'player', playerId: id, name: '' }, m) !== null,
+  );
+}
 
 export const notesOf = (raw: unknown): RerollNotes =>
   parseJson<RerollNotes | null>(raw, null) ?? {};
@@ -212,7 +218,14 @@ export function offerReroll(
   note: RerollNote,
 ): void {
   const holder = luckHolder(ctx, as);
-  if (!m || !roll || attackD20(roll) === null || !holder || !ownerSees(holder, m)) return;
+  if (
+    !m ||
+    !roll ||
+    attackD20(roll) === null ||
+    !holder ||
+    !ownerSees(ctx.db, ctx.advId, holder, m)
+  )
+    return;
   const reroll = noteReroll(ctx, ctx.advId, m.id, holder.id, note);
   ctx.rooms.broadcastMessage(ctx.advId, { ...m, reroll });
 }
@@ -309,7 +322,7 @@ export function openOffer(
     throw new ActionError('notFound', { what: 'message' });
   const sheet = getOne(db, 'characters', toCharacter, req.characterId, advId);
   if (!sheet) throw new ActionError('notFound', { what: 'character' });
-  if (viewer.role !== 'gm' && sheet.ownerPlayerId !== viewer.playerId)
+  if (viewer.role !== 'gm' && !owns(viewer, sheet.ownerPlayerId))
     throw new ActionError('forbidden');
   const notes = notesOf(row['reroll']);
   return { msg, sheet, notes, note: Object.hasOwn(notes, sheet.id) ? notes[sheet.id]! : null };

@@ -24,6 +24,7 @@ import { ActionError } from './actions';
 import { getOne, toCharacter, toMessage } from './repo';
 import type { Rooms } from './rooms';
 import { visibleMessage, type Viewer } from './visibility';
+import { owns } from './standIn';
 
 /** Proben anfordern (SL) und würfeln (Besitzer bzw. SL). */
 
@@ -108,7 +109,7 @@ export function requestCheck(
 function mayRoll(ctx: CheckCtx, characterId: string): boolean {
   if (ctx.viewer.role === 'gm') return true;
   const c = getOne(ctx.db, 'characters', toCharacter, characterId, ctx.advId);
-  return !!c && c.ownerPlayerId === ctx.viewer.playerId;
+  return !!c && owns(ctx.viewer, c.ownerPlayerId);
 }
 
 /**

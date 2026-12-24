@@ -32,6 +32,7 @@ import { saveCombat, sortCombatants } from './combat';
 import { stampTurn } from './combatGroups';
 import type { ConditionCtx } from './conditions';
 import type { Viewer } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Beschwörungen und Begleiter (shared/summons.ts) auf dem Server: Figuren neben den Wirker
@@ -61,8 +62,6 @@ export interface SummonCtx extends ConditionCtx {
 }
 
 const isGm = (ctx: SummonCtx) => ctx.viewer.role === 'gm';
-const playerOf = (ctx: SummonCtx): string | null =>
-  ctx.viewer.role === 'player' ? ctx.viewer.playerId : null;
 
 function loadCombat(ctx: ConditionCtx): Combat {
   const row = ctx.db.prepare('SELECT combat FROM adventures WHERE id = ?').get(ctx.advId) as
@@ -338,13 +337,13 @@ export function dropFallenSummons(ctx: ConditionCtx): void {
 
 /** Spieler: nur eigene Figur bzw. eigener Bogen. */
 function requireOwn(ctx: SummonCtx, owner: string | null): void {
-  if (!isGm(ctx) && owner !== playerOf(ctx)) throw new ActionError('forbidden');
+  if (!isGm(ctx) && !owns(ctx.viewer, owner)) throw new ActionError('forbidden');
 }
 
 function addCompanion(ctx: SummonCtx, msg: Extract<SummonMessage, { type: 'companion.add' }>) {
   const { db, advId } = ctx;
   const parent = getOne(db, 'characters', toCharacter, msg.characterId, advId);
-  if (!parent || (!isGm(ctx) && parent.ownerPlayerId !== playerOf(ctx)))
+  if (!parent || (!isGm(ctx) && !owns(ctx.viewer, parent.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   if (parent.companionOf) throw new ActionError('summonForm');
   if (!isGm(ctx) && !COMPANION_FORMS.includes(msg.entryId)) throw new ActionError('summonForm');
@@ -404,7 +403,7 @@ export function handleSummon(ctx: SummonCtx, msg: SummonMessage): void {
       return;
     case 'summon.dismiss': {
       const tok = getOne(ctx.db, 'tokens', toToken, msg.tokenId, ctx.advId);
-      if (!tok || (!isGm(ctx) && tok.ownerPlayerId !== playerOf(ctx)))
+      if (!tok || (!isGm(ctx) && !owns(ctx.viewer, tok.ownerPlayerId)))
         throw new ActionError('notFound', { what: 'token' });
       if (!tok.summon) throw new ActionError('notASummon');
       removeSummon(ctx, tok);

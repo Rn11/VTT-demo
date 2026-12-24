@@ -27,6 +27,7 @@ import { Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
 import { NumField } from './NumField';
 import { mapCenter, pageToMap } from './MapView';
+import { sheetSitsOut } from '../lib/standIn';
 
 const FORMATION_KEYS: Record<Formation, TextKey> = {
   cluster: 'formationCluster',
@@ -312,7 +313,11 @@ export function EncountersPanel() {
   useGame((s) => s.compendium);
   const [party, setParty] = useState(DEFAULT_PARTY);
   const list = Object.values(all).filter((e) => e.sceneId === sceneId);
-  const detected = useMemo(() => partyLevels(Object.values(characters)), [characters]);
+  const players = useGame((s) => s.players);
+  const detected = useMemo(
+    () => partyLevels(Object.values(characters).filter((c) => !sheetSitsOut({ players }, c))),
+    [characters, players],
+  );
   const levels = detected.length ? detected : Array.from({ length: party.size }, () => party.level);
 
   const create = () => {

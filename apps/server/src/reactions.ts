@@ -56,6 +56,7 @@ import {
   visibleMessage,
   type Viewer,
 } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Reaktionszauber (D&D 5e) auf dem Server. Nach einem Treffer bzw. einem gewirkten Zauber
@@ -268,8 +269,7 @@ export function castReaction(ctx: CastCtx, req: CastRequest, rng: Rng): void {
   const r = msg.reactions;
   const o = r?.offers.find((x) => x.spell === req.spell && x.tokenId === req.tokenId);
   if (!r || !o) return expired();
-  if (ctx.viewer.role !== 'gm' && o.owner !== ctx.viewer.playerId)
-    throw new ActionError('forbidden');
+  if (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, o.owner)) throw new ActionError('forbidden');
   if (!ctx.combat.active || ctx.combat.round !== o.round) return expired();
   const tok = getOne(ctx.db, 'tokens', toToken, o.tokenId, ctx.advId) ?? expired();
   const sheet = reactor(ctx, tok, req.spell) ?? expired();

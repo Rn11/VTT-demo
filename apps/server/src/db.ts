@@ -440,6 +440,8 @@ function migrate(db: Db): void {
   // Eigene Bogen-Vorlagen (sheetTemplates.ts).
   ensureColumn(db, 'adventures', 'sheet_templates', "sheet_templates TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'players', 'spectator', 'spectator INTEGER NOT NULL DEFAULT 0');
+  // Heute nicht dabei / vertreten (standIn.ts).
+  ensureColumn(db, 'players', 'absence', 'absence TEXT');
   // Ausnahmen je Spieler (rights.ts); leer = wie Gruppe.
   ensureColumn(db, 'players', 'rights', "rights TEXT NOT NULL DEFAULT '{}'");
   // Gruppe aufteilen: eigene Szene je Spieler (NULL = folgt der aktiven Szene).

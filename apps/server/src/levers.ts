@@ -31,7 +31,7 @@ import {
 import { fallThrough, type PassageCtx } from './passages';
 import { isDragged } from './regions';
 import { playerSight } from './sight';
-import { sceneTokens } from './visibility';
+import { eyesOf, sceneTokens } from './visibility';
 
 /**
  * Karte zum Anfassen: Objekte, Schalter und feste Lichter mit einem Klick bedienen. Spieler nur, was
@@ -62,7 +62,7 @@ function requireHand(ctx: UseCtx, s: Scene, spotFor: (t: Token) => Point): void 
 
 const sightOf = (ctx: UseCtx, s: Scene) =>
   ctx.viewer.role === 'player'
-    ? playerSight(s, sceneTokens(ctx.db, ctx.advId, s), ctx.viewer.playerId)
+    ? playerSight(s, sceneTokens(ctx.db, ctx.advId, s), eyesOf(ctx.viewer))
     : null;
 
 function save(ctx: SceneCtx, before: Scene, next: LeverStage & Pick<Scene, 'props'>): Scene {

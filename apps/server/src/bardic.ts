@@ -19,6 +19,7 @@ import type { ConditionCtx } from './conditions';
 import { linkedTokens } from './hplink';
 import { getOne, toCharacter, toScene } from './repo';
 import type { Viewer } from './visibility';
+import { owns } from './standIn';
 
 /** Bardische Inspiration geben und verfallen lassen (Regeln: shared/bardic.ts, Einsatz: reroll.ts). */
 
@@ -73,7 +74,7 @@ export function giveBardic(
   const { viewer } = ctx;
   const load = (id: string) => getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
   const giver = load(msg.as);
-  if (!giver || (viewer.role !== 'gm' && giver.ownerPlayerId !== viewer.playerId))
+  if (!giver || (viewer.role !== 'gm' && !owns(viewer, giver.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   const level = bardLevel(giver);
   if (level <= 0) throw new ActionError('bardicNoBard');

@@ -31,6 +31,7 @@ import { getOne, toCharacter } from './repo';
 import { announce, writeValues } from './sdDying';
 import type { Viewer } from './visibility';
 import { woundAfterHp } from './wounds';
+import { absentIds, owns } from './standIn';
 
 /**
  * Mahlzeiten und Hunger auf dem Server (Regeln: shared/meals.ts). Reisen rechnen über march.ts ab,
@@ -171,15 +172,18 @@ export function payMeals(
   }
 }
 
-const heroes = (ctx: ConditionCtx): Character[] =>
-  partyMembers(
+/** Wer heute nicht dabei ist, isst auch nicht mit (und hungert nicht). */
+const heroes = (ctx: ConditionCtx): Character[] => {
+  const absent = absentIds(ctx.db, ctx.advId);
+  return partyMembers(
     (
       ctx.db.prepare('SELECT * FROM characters WHERE adventure_id = ?').all(ctx.advId) as Record<
         string,
         unknown
       >[]
     ).map(toCharacter),
-  ).filter(canEat);
+  ).filter((c) => canEat(c) && !absent.has(c.ownerPlayerId ?? ''));
+};
 
 /** Mahlzeiten einer Reise: Rechnungen der Reisenden und was sie unterwegs fanden. */
 export interface TripMeals {
@@ -231,7 +235,7 @@ export function handleFood(
   const c = load(ctx, characterId);
   const { viewer } = ctx;
   const isGm = viewer.role === 'gm';
-  if (!c || (viewer.role !== 'gm' && c.ownerPlayerId !== viewer.playerId))
+  if (!c || (viewer.role !== 'gm' && !owns(viewer, c.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   if (hungerDays(c.values) === 0 || c.form || (!isGm && !canEat(c)))
     throw new ActionError('notHungry', { name: c.name });

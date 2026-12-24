@@ -927,10 +927,12 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      Text von Webseiten. Der Mehrfachangriff steht als kurze Folge vor dem Wortlaut, Hortaktionen und Zauber-SG kommen mit. Ein Hinweis nennt fehlende
      Werte und übrig gebliebene Zeilen. Neu im Editor: Rettungswürfe und Fertigkeiten als Text.
      Offen: zwei Spalten, die beim Kopieren ineinander laufen; einzelne Zauber eines Zauberwirkers werden nicht mit dem Kompendium verknüpft.
-209. **[+] Vertretung:** Fehlt jemand, übernimmt ein Mitspieler oder die SL den Charakter für den Abend: Bogen, Figur, Würfe und Sicht gelten
+209. ✓ **[+] Vertretung:** Fehlt jemand, übernimmt ein Mitspieler oder die SL den Charakter für den Abend: Bogen, Figur, Würfe und Sicht gelten
      für beide, der Platz bleibt beim Besitzer, ein Klick beendet es. Bisher muss die SL den Bogen umschreiben und später zurückgeben.
      Dazu „heute nicht dabei“: Proben an alle, Gruppeninitiative und Rast übergehen den Charakter, die Belohnung fragt nach. Geflüstertes
      und Handouts des Besitzers bleiben ihm. Mit `security-reviewer`. (eigener Vorschlag) `SP` `SI`
+     Gilt je Spieler (alle seine Charaktere und Figuren), Auswahl „Heute“ auf seiner Karte. Kasse aufteilen und Steigerungsphase zählen ihn weiter mit.
+     Der Vertreter folgt aufs nächste Stockwerk, sobald alle von ihm geführten Figuren dort sind. Offen: endet nicht von selbst mit dem Abend.
 210. ✓ **[+] NSC im Gespräch:** Spricht eine Figur, erscheint der Text kurz als Sprechblase über ihr; auf Knopfdruck zeigt die SL ihn stattdessen groß
      mit Porträt und Namen unten im Bild. Schnellwechsel zwischen den NSC der Szene. Der Knopf „NSC“ in den Tabellen legt auf Wunsch gleich
      Bogen und Figur an. Verborgene Figuren, Decknamen, Sprachen und Teilgruppen gelten wie im Protokoll; je Gerät abschaltbar.

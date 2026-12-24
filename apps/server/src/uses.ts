@@ -1,4 +1,5 @@
 import {
+  ABSENT,
   findScroll,
   scrollCheck,
   PrepareError,
@@ -22,6 +23,7 @@ import type { Viewer } from './visibility';
 import { loadParty } from './party';
 import { updateSavedItems } from './forms';
 import { ActionError, SHEET_MAX_CHARS } from './actions';
+import { owns } from './standIn';
 
 export interface UsesCtx {
   db: Db;
@@ -36,7 +38,7 @@ export interface UsesCtx {
  */
 function speakerSheet(ctx: UsesCtx, as: string): Character | null {
   const c = getOne(ctx.db, 'characters', toCharacter, as, ctx.advId);
-  if (c) return ctx.viewer.role === 'gm' || c.ownerPlayerId === ctx.viewer.playerId ? c : null;
+  if (c) return ctx.viewer.role === 'gm' || owns(ctx.viewer, c.ownerPlayerId) ? c : null;
   if (ctx.viewer.role !== 'gm') return null;
   const tok = getOne(ctx.db, 'tokens', toToken, as, ctx.advId);
   return tok?.characterId
@@ -100,7 +102,7 @@ export function planUse(
 /** Eigener Bogen (SL alle, Spieler eigene), sonst „nicht gefunden“. */
 function ownSheet(ctx: UsesCtx, id: string): Character {
   const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
-  if (!c || (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId))
+  if (!c || (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, c.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   return c;
 }
@@ -119,13 +121,14 @@ export function restCharacter(ctx: UsesCtx, id: string, kind: RestKind): Charact
   return c;
 }
 
-/** Alle Spielercharaktere des Abenteuers (für die Gruppenrast). */
+/** Alle Spielercharaktere des Abenteuers (für die Gruppenrast), ohne die heute Abwesender. */
 export function partyCharacterIds(ctx: Pick<UsesCtx, 'db' | 'advId'>): string[] {
   const rows = ctx.db
     .prepare(
-      'SELECT id FROM characters WHERE adventure_id = ? AND owner_player_id IS NOT NULL ORDER BY name',
+      `SELECT characters.id FROM characters JOIN players ON players.id = characters.owner_player_id
+       WHERE characters.adventure_id = ? AND players.absence IS NOT ? ORDER BY characters.name`,
     )
-    .all(ctx.advId) as { id: string }[];
+    .all(ctx.advId, ABSENT) as { id: string }[];
   return rows.map((r) => r.id);
 }
 

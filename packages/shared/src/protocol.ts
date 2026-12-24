@@ -70,6 +70,7 @@ import { LIGHT_MAX, lightMessages } from './lights';
 import { MAX_PLAYLIST } from './audio';
 import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
+import { standInMessages } from './standIn';
 import { knowledgeMessages } from './knowledge';
 import { pauseMessages } from './pause';
 import { tableScreenMessages } from './tableScreen';
@@ -804,6 +805,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...lightMessages,
   // Rechte der Spieler (nur Spielleitung, siehe rights.ts)
   ...rightsMessages,
+  ...standInMessages,
   // Was Spieler über Gegner wissen (nur Spielleitung, siehe knowledge.ts)
   ...knowledgeMessages,
   // Spiel anhalten (nur Spielleitung, siehe pause.ts)
@@ -845,6 +847,7 @@ export type ClientMessageType = ClientMessage['type'];
 
 /** Aktionen, die Spieler grundsätzlich ausführen dürfen (Feinprüfung im Server). */
 export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMessageType>([
+  'player.absence',
   'token.move',
   'token.moveMany',
   'token.undoMove',

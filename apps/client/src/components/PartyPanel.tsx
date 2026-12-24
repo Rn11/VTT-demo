@@ -203,7 +203,13 @@ function MemberCard({ r, c, isGm, bards, helpers }: MemberProps) {
 function useMovers(members: Character[]): Character[] {
   const me = useGame((s) => s.me);
   return useMemo(
-    () => (me?.role === 'gm' ? members : members.filter((c) => c.ownerPlayerId === actorId(me))),
+    () =>
+      me?.role === 'gm'
+        ? members
+        : members
+            .filter((c) => c.ownerPlayerId === actorId(me))
+            // Vorausgewählt ist der erste: eigene vor vertretenen.
+            .sort((a, b) => Number(!!a.standInFor) - Number(!!b.standInFor)),
     [members, me],
   );
 }

@@ -3,6 +3,7 @@ import { rechargeAtDawn, type Rng } from '@vtt/shared';
 import { toCharacter } from './repo';
 import type { ConditionCtx } from './conditions';
 import { updateSavedItems } from './forms';
+import { standIns } from './standIn';
 
 /**
  * Morgendämmerung (shared/recharge.ts): Überschreitet die Spielzeit 06:00, würfelt der Server
@@ -17,6 +18,7 @@ export function rechargeDawn(ctx: ConditionCtx, dawns: number, rng: Rng = server
   const rows = ctx.db
     .prepare('SELECT * FROM characters WHERE adventure_id = ? ORDER BY name')
     .all(ctx.advId) as Parameters<typeof toCharacter>[0][];
+  const by = standIns(ctx.db, ctx.advId);
   for (const row of rows) {
     const c = toCharacter(row);
     // Abgelegte Ausrüstung (fremde Gestalt) lädt still mit auf.
@@ -32,7 +34,9 @@ export function rechargeDawn(ctx: ConditionCtx, dawns: number, rng: Rng = server
       i18n: { key: 'logDawnRecharge', params: { name: c.name, items: list } },
       roll: null,
       hidden: c.ownerPlayerId === null,
-      ...(c.ownerPlayerId ? { whisperTo: [c.ownerPlayerId] } : {}),
+      ...(c.ownerPlayerId
+        ? { whisperTo: [c.ownerPlayerId, by.get(c.ownerPlayerId) ?? []].flat() }
+        : {}),
       characterName: null,
       target: null,
     });

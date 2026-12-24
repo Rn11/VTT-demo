@@ -74,7 +74,7 @@ function requestTargets(s: GameState, m: Extract<Macro, { kind: 'request' }>): s
   );
   const chosen = m.characterIds
     ? ofTemplate.filter((c) => m.characterIds!.includes(c.id))
-    : usualTargets(ofTemplate, m.field);
+    : usualTargets(s, ofTemplate, m.field);
   return chosen.map((c) => c.id);
 }
 

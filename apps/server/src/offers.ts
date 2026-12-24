@@ -16,6 +16,7 @@ import { newId } from './db';
 import { getAdventure, getOne, toCharacter } from './repo';
 import { ActionError } from './actions';
 import { commitParty, loadParty, partyLog, stackItem, stashInParty, type PartyCtx } from './party';
+import { owns } from './standIn';
 
 /**
  * Gegenstände weitergeben (shared/offers.ts). Der Gegenstand bleibt bis zur Annahme beim Geber:
@@ -122,7 +123,7 @@ function giveToParty(ctx: PartyCtx, from: Character, index: number, qty: number)
 function give(ctx: PartyCtx, msg: GiveMessage): void {
   const v = ctx.viewer;
   const from = sheet(ctx, msg.characterId);
-  if (v.role !== 'gm' && from?.ownerPlayerId !== v.playerId) throw new ActionError('forbidden');
+  if (v.role !== 'gm' && !owns(v, from?.ownerPlayerId)) throw new ActionError('forbidden');
   if (!from) throw new ActionError('notFound', { what: 'character' });
   const it = from.items[msg.index];
   if (!it || it.kind !== 'item' || it.name !== msg.name || it.qty < msg.qty)
@@ -131,7 +132,7 @@ function give(ctx: PartyCtx, msg: GiveMessage): void {
   const to = sheet(ctx, msg.to);
   // Unbekannt und NSC gleich beantworten (verrät keine NSC-IDs).
   if (!to || to.ownerPlayerId === null || to.id === from.id) throw new ActionError('forbidden');
-  if (v.role === 'gm' || to.ownerPlayerId === v.playerId)
+  if (v.role === 'gm' || owns(v, to.ownerPlayerId))
     return transfer(ctx, from, to, msg.index, msg.qty);
   const offer = offerOf(it, { id: newId(), fromId: from.id, toId: to.id, qty: msg.qty });
   const offers = loadOffers(ctx);
@@ -157,20 +158,19 @@ function accept(ctx: PartyCtx, offer: ItemOffer, from: Character, to: Character)
 
 export function handleOffer(ctx: PartyCtx, msg: OfferMessage): void {
   if (msg.type === 'item.give') return give(ctx, msg);
-  const me = ctx.viewer.role === 'player' ? ctx.viewer.playerId : null;
   const offers = loadOffers(ctx);
   const offer = offers.find((o) => o.id === msg.id);
   const from = offer && sheet(ctx, offer.fromId);
   const to = offer && sheet(ctx, offer.toId);
   // Fremde Angebote gelten als nicht vorhanden.
-  if (!me || !offer || !from?.ownerPlayerId || !to?.ownerPlayerId)
+  if (ctx.viewer.role !== 'player' || !offer || !from?.ownerPlayerId || !to?.ownerPlayerId)
     throw new ActionError('offerGone');
-  const receives = to.ownerPlayerId === me;
+  const receives = owns(ctx.viewer, to.ownerPlayerId);
   if (msg.type === 'item.accept') {
     if (!receives) throw new ActionError('offerGone');
     return accept(ctx, offer, from, to);
   }
-  if (!receives && from.ownerPlayerId !== me) throw new ActionError('offerGone');
+  if (!receives && !owns(ctx.viewer, from.ownerPlayerId)) throw new ActionError('offerGone');
   saveOffers(
     ctx,
     offers.filter((o) => o.id !== offer.id),

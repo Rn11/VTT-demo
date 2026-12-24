@@ -26,6 +26,7 @@ import {
 } from '@vtt/shared';
 import { create } from 'zustand';
 import type { GameState } from './store';
+import { sheetSitsOut } from './standIn';
 
 type Point = { x: number; y: number };
 
@@ -113,7 +114,7 @@ export interface TravelPreview {
 
 /** Vorschau der Reise ohne Zwischenfälle. */
 export function previewTravel(
-  s: Pick<GameState, 'tokens' | 'characters' | 'scenes'> & {
+  s: Pick<GameState, 'tokens' | 'characters' | 'scenes' | 'players'> & {
     stash: PartyStash['items'];
     /** Tageswechsel verbraucht Vorräte. */
     meals: boolean;
@@ -144,7 +145,9 @@ export function previewTravel(
   const night = timeParts(now + plan.seconds).day - 1;
   const home =
     s.meals && night - from + 1 <= MEALS_MAX_DAYS
-      ? partyMembers(Object.values(s.characters)).filter((c) => !eaters.has(c.id) && canEat(c))
+      ? partyMembers(Object.values(s.characters)).filter(
+          (c) => !eaters.has(c.id) && canEat(c) && !sheetSitsOut(s, c),
+        )
       : [];
   const diner = (c: Character, until: number) => ({
     id: c.id,

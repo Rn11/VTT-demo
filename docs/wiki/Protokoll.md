@@ -173,6 +173,7 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `time.meals`                               | C→S      | SL      | Tageswechsel kostet Rationen (`on`)                                                                                                                           |
 | `torch.light`                              | C→S      | SL+S    | Lichtquelle (`torch`/`lantern`/`candle`) der Figur anzünden; verbraucht Vorrat aus dem Bogen (SL auch ohne), Rest brennt weiter                               |
 | `torch.out`                                | C→S      | SL+S    | Lichtquelle löschen; Restzeit bleibt in `token.burn`                                                                                                          |
+| `player.absence`                           | C→S      | SL+S    | `absence`: `out` (nicht dabei), `gm`, Vertreter-ID, `null` (da); Spieler nur beenden: Besitzer `null`, Vertreter `out`; Fehler `standInUnfit`                 |
 | `player.remove`                            | C→S      | SL      | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                            |
 
 ### Protokoll und Würfel

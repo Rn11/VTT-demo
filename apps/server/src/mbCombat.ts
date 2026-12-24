@@ -55,6 +55,7 @@ import {
   visibleMessage,
   type Viewer,
 } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Kampf in Mörk Borg (Regeln: shared/mb-attack.ts). Spieler greifen an und würfeln sofort; ein
@@ -356,7 +357,7 @@ function load(ctx: DuelCtx, messageId: string): Loaded {
 /** Darf der Betrachter für diesen Bogen entscheiden? */
 function requireOwn(ctx: DuelCtx, c: Character | null): Character {
   if (!c) throw new ActionError('notFound', { what: 'character' });
-  if (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId)
+  if (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, c.ownerPlayerId))
     throw new ActionError('forbidden');
   return c;
 }

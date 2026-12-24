@@ -23,6 +23,7 @@ import type { CastExtras } from './metamagic';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { buffTargets, seenByAll } from './save';
 import { visibleMessage, type Viewer } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Heilung mit Ziel: Der Wurf merkt sich, wen er heilt; „Anwenden“ bucht die Punkte über
@@ -168,7 +169,7 @@ export function applyHeal(
     const t = entry ? getOne(ctx.db, 'tokens', toToken, id, ctx.advId) : null;
     if (!entry || !t) throw new ActionError('notFound', { what: 'token' });
     // Frisch geprüft: Haltung und Besitzer können sich seit dem Wurf geändert haben.
-    const own = viewer.role === 'gm' || ownerOf(ctx, t) === viewer.playerId;
+    const own = viewer.role === 'gm' || owns(viewer, ownerOf(ctx, t));
     if (!own) {
       if (m.authorId !== viewer.playerId || !isAlly(ctx, t)) throw new ActionError('forbidden');
       // Inzwischen verborgen oder auf einer anderen Szene: gilt als nicht vorhanden.
