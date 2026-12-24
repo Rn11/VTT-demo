@@ -38,6 +38,7 @@ describe('Nahkampfreichweite', () => {
     expect(range('Kriegswaffe · weitreichend')).toEqual({ melee: 3 });
     expect(range('Nahkampfwaffe · weitreichend, schwer')).toEqual({ melee: 3 });
     expect(range('Martial weapon · reach 10 ft')).toEqual({ melee: 3 });
+    expect(range('Kriegswaffe · Reichweite 18 m')).toEqual({ melee: 1.5 });
     expect(range('Kriegswaffe · vielseitig (1W10)')).toEqual({ melee: 1.5 });
   });
 
@@ -69,6 +70,12 @@ describe('Nahkampfreichweite', () => {
     expect(opportunityAttack(c, '1.5|3')).toBe('Langschwert');
     expect(opportunityAttack(c, undefined)).toBe('Langschwert');
     expect(opportunityAttack(c, '4.5')).toBeUndefined();
+  });
+
+  it('Würfe ohne W20 (Rettungswurf) sind kein Gelegenheitsangriff', () => {
+    const touch = { label: 'Berührung', expression: '2d6', range: { melee: 1.5 } };
+    const claw = { label: 'Klaue', expression: 'd20+4', range: { melee: 1.5 } };
+    expect(opportunityAttack(sheet([], [touch, claw]), '1.5')).toBe('Klaue');
   });
 
   it('misst ab dem Rand der Figuren und in Fuß', () => {

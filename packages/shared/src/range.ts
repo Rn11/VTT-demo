@@ -28,6 +28,7 @@ export type AttackKind = 'melee' | 'ranged';
 export const MELEE_REACH = 1.5;
 /** Waffen mit der Eigenschaft „weitreichend“ (2 Felder). */
 export const LONG_REACH = 3;
+const WEAPON_REACH_MAX = 6;
 /** Wurfwaffe ohne Angabe (Dolch, Speer). */
 const THROWN_DEFAULT = { normal: 6, long: 18 };
 /** Fuß → Meter wie im deutschen SRD (5 ft = 1,5 m). */
@@ -89,7 +90,10 @@ export function reachFromNote(note: string): number | undefined {
   const t = note.toLowerCase().replace(/(\d),(\d)/g, '$1.$2');
   if (!REACH_WORD.test(t) || PAIR.test(t)) return undefined;
   const one = SINGLE.exec(t);
-  return one ? toM(one[1]!, one[2]!) : LONG_REACH;
+  if (!one) return LONG_REACH;
+  const reach = toM(one[1]!, one[2]!);
+  // „Reichweite 18 m“ meint einen Wurf oder Schuss.
+  return reach <= WEAPON_REACH_MAX ? reach : undefined;
 }
 
 const fmt = (n: number, lang: 'de' | 'en'): string =>

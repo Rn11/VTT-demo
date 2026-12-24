@@ -1,4 +1,5 @@
 import { withinCells, type Footprint } from './advantage';
+import { hasD20 } from './attack';
 import { unarmedRolls } from './monk';
 import { MELEE_REACH, metersPerCell } from './range';
 import type { Character, QuickRoll, Scene } from './types';
@@ -16,7 +17,7 @@ export function opportunityAttacks(c: Sheet): { label: string; reach: number }[]
   const own = new Set(c.quickRolls.map((q) => q.label));
   const derived = [...weaponQuickRolls(c), ...unarmedRolls(c)].filter((q) => !own.has(q.label));
   return [...derived, ...c.quickRolls].flatMap((q: QuickRoll) =>
-    q.range?.melee !== undefined && q.cost !== 'bonus'
+    q.range?.melee !== undefined && q.cost !== 'bonus' && hasD20(q.expression)
       ? [{ label: q.label, reach: q.range.melee }]
       : [],
   );
