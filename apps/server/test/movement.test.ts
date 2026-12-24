@@ -98,7 +98,7 @@ async function setup() {
     const last = [...c.messages].reverse().map(combatOf).find(Boolean)!;
     return last.combatants.find((x) => x.name === name)?.moved ?? 0;
   };
-  return { g, a, adaTok, orc, cell, center, move, movedOf, sceneId: scene.id };
+  return { g, a, adaTok, orc, orcSheet, cell, center, move, movedOf, sceneId: scene.id };
 }
 
 describe('Bewegung im Kampf', () => {
@@ -270,6 +270,66 @@ describe('Bewegung im Kampf', () => {
     await move(a, adaTok, 0);
     const gm = (await g.settle(gSince)).map(msgOf).filter(Boolean);
     expect(gm.some((m) => m!.i18n?.key === 'logOpportunity')).toBe(false);
+  });
+
+  /** Bogen des Orks mit Angriffen dieser Reichweiten; liefert die verlassenen Reichweiten je Hinweis. */
+  async function withReach(s: Awaited<ReturnType<typeof setup>>, reaches: number[]) {
+    await s.g.act(
+      {
+        type: 'character.update',
+        id: s.orcSheet.id,
+        quickRolls: reaches.map((melee) => ({
+          label: `Hieb ${melee}`,
+          expression: 'd20+4',
+          range: { melee },
+        })),
+      },
+      (m) => charOf(m)?.id === s.orcSheet.id && charOf(m)!.quickRolls.length === reaches.length,
+    );
+    const since = s.g.messages.length;
+    return async () =>
+      (await s.g.settle(since))
+        .map(msgOf)
+        .filter((m) => m?.i18n?.key === 'logOpportunity')
+        .map((m) => m!.i18n!.params!['reaches']);
+  }
+
+  it('Gelegenheitsangriff mit 3 m: erst beim Verlassen der 3 m', async () => {
+    const s = await setup();
+    const hints = await withReach(s, [3]);
+    await s.move(s.a, s.adaTok, 1);
+    expect(await hints()).toEqual([]);
+    await s.move(s.a, s.adaTok, 0);
+    expect(await hints()).toEqual(['3']);
+  });
+
+  it('Gelegenheitsangriff: jede Reichweite zählt für sich', async () => {
+    const s = await setup();
+    const hints = await withReach(s, [1.5, 3]);
+    await s.move(s.a, s.adaTok, 1);
+    await s.move(s.a, s.adaTok, 0);
+    expect(await hints()).toEqual(['1.5', '3']);
+  });
+
+  it('Gelegenheitsangriff: beide Reichweiten auf einmal verlassen = ein Hinweis', async () => {
+    const s = await setup();
+    const hints = await withReach(s, [1.5, 3]);
+    await s.move(s.a, s.adaTok, 0);
+    expect(await hints()).toEqual(['1.5|3']);
+  });
+
+  it('kein Gelegenheitsangriff durch eine Wand', async () => {
+    const s = await setup();
+    const hints = await withReach(s, [3]);
+    // Wand zwischen Feld 1 und 2: Ada steht nach dem ersten Schritt dahinter, noch keine 3 m weg.
+    const x = 62 * s.cell;
+    await s.g.act(
+      { type: 'walls.update', sceneId: s.sceneId, add: [x, 0, x, 100 * s.cell] },
+      (m) => m.type === 'upsert' && m.kind === 'scene',
+    );
+    await s.move(s.g, s.adaTok, 1);
+    await s.move(s.g, s.adaTok, 0);
+    expect(await hints()).toEqual([]);
   });
 
   it('schwieriges Gelände (Region) kostet doppelt', async () => {

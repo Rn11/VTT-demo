@@ -231,6 +231,11 @@ const SRD_PRICES: Readonly<Record<string, number>> = {
   warhammer: 15,
   greataxe: 30,
   greatsword: 50,
+  whip: 2,
+  glaive: 20,
+  halberd: 20,
+  pike: 5,
+  lance: 10,
   longbow: 50,
   'heavy-crossbow': 50,
   handaxe: 5,
@@ -292,6 +297,7 @@ export const SHOP_PRESETS = {
   weapons: [
     ...['dagger', 'club', 'quarterstaff', 'mace', 'spear', 'handaxe', 'javelin', 'dart'],
     ...['shortsword', 'longsword', 'rapier', 'scimitar', 'battleaxe', 'warhammer', 'greataxe'],
+    ...['whip', 'glaive', 'halberd', 'pike', 'lance'],
     ...['greatsword', 'shortbow', 'longbow', 'light-crossbow', 'heavy-crossbow'],
   ],
   armor: [

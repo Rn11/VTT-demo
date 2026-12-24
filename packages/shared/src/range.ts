@@ -26,6 +26,8 @@ export type AttackKind = 'melee' | 'ranged';
 
 /** Normale Nahkampf-Reichweite (1 Feld). */
 export const MELEE_REACH = 1.5;
+/** Waffen mit der Eigenschaft „weitreichend“ (2 Felder). */
+export const LONG_REACH = 3;
 /** Wurfwaffe ohne Angabe (Dolch, Speer). */
 const THROWN_DEFAULT = { normal: 6, long: 18 };
 /** Fuß → Meter wie im deutschen SRD (5 ft = 1,5 m). */
@@ -78,6 +80,16 @@ export function parseAttackRange(text: string): AttackRange | undefined {
   }
   if (out.melee === undefined && out.normal === undefined) return undefined;
   return out;
+}
+
+const REACH_WORD = /weitreichend|reichweite|\breach\b/;
+
+/** Waffennotiz ohne „Nahkampf“ („Kriegswaffe · Reichweite 3 m“, „weitreichend“): Reichweite in Metern. */
+export function reachFromNote(note: string): number | undefined {
+  const t = note.toLowerCase().replace(/(\d),(\d)/g, '$1.$2');
+  if (!REACH_WORD.test(t) || PAIR.test(t)) return undefined;
+  const one = SINGLE.exec(t);
+  return one ? toM(one[1]!, one[2]!) : LONG_REACH;
 }
 
 const fmt = (n: number, lang: 'de' | 'en'): string =>
