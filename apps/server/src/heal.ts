@@ -147,6 +147,15 @@ function sameSide(ctx: HealCtx, as: string, range: number | undefined): Token[] 
     .map(({ t }) => t);
 }
 
+/** Kennt die Figur ihre TP? „Bis zur Hälfte“ braucht das Maximum. */
+const hasHp = (t: Token, pool?: HealPool): boolean =>
+  pool?.half ? t.hpMax !== null : t.hp !== null || t.hpMax !== null;
+
+function requireHealable(t: Token, name: string, pool?: HealPool): void {
+  if (t.conditions.includes('dead')) throw new ActionError('healDead', { name });
+  if (!hasHp(t, pool)) throw new ActionError('healNoHp', { name });
+}
+
 /**
  * Ziele eines Vorrats: ausgewählte Figuren und alle Verbündeten in Reichweite. Untote und
  * Konstrukte sind ausgenommen; die Art eines SL-Bogens bleibt geheim, dort verpufft die Heilung.
@@ -160,15 +169,19 @@ export function planPool(
   const picked = buffTargets(ctx, targetIds).flatMap(
     (id) => getOne(ctx.db, 'tokens', toToken, id, ctx.advId) ?? [],
   );
-  const isGm = ctx.viewer.role === 'gm';
   const immune = (t: Token) =>
     !!t.characterId &&
     !canLayOn(getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId));
-  const known = (t: Token) => immune(t) && (isGm || ownerOf(ctx, t) !== null);
-  const blocked = picked.find(known);
-  if (blocked) throw new ActionError('healImmune', { name: nameFor(ctx.viewer, blocked) });
+  const owned = (t: Token) => ownerOf(ctx, t) !== null;
+  for (const t of picked) {
+    const name = nameFor(ctx.viewer, t);
+    if (immune(t) && (ctx.viewer.role === 'gm' || owned(t)))
+      throw new ActionError('healImmune', { name });
+    requireHealable(t, name, pool);
+  }
+  // Immune der SL bleiben in der Liste: Ihr Fehlen verriete Spielern die Art.
   const near = sameSide(ctx, as, range).filter(
-    (t) => !known(t) && !t.conditions.includes('dead') && (t.hp !== null || t.hpMax !== null),
+    (t) => !(immune(t) && owned(t)) && !t.conditions.includes('dead') && hasHp(t, pool),
   );
   // Mehrere Figuren desselben Bogens teilen sich die TP: eine genügt.
   const key = (t: Token) => t.characterId ?? t.id;
@@ -272,8 +285,7 @@ function checkTarget(
   }
   const name = entry.unknown && viewer.role === 'player' ? UNKNOWN_NAME : nameFor(viewer, t);
   if (entry.done) throw new ActionError('healDone', { name });
-  if (t.conditions.includes('dead')) throw new ActionError('healDead', { name });
-  if (t.hp === null && t.hpMax === null) throw new ActionError('healNoHp', { name });
+  requireHealable(t, name, m.heal.pool);
   return { entry, token: t };
 }
 
@@ -304,6 +316,9 @@ export function shareHeal(
   give: GiveHeal,
 ): void {
   const { m, total } = openHeal(ctx, msg.messageId, true);
+  // Vor allem anderen: Der Rest geht Fremde nichts an.
+  if (ctx.viewer.role !== 'gm' && m.authorId !== ctx.viewer.playerId)
+    throw new ActionError('forbidden');
   const pool = m.heal.pool!;
   const shares = new Map(msg.shares.map((x) => [x.tokenId, x.points]));
   const left = healPoolLeft(m.heal, total);
@@ -311,7 +326,7 @@ export function shareHeal(
     throw new ActionError('healPool', { left });
   const points = [...shares].map(([id, n]): [string, number] => {
     const { entry, token } = checkTarget(ctx, m, id);
-    return [id, entry.immune ? 0 : Math.min(n, healRoom(token, pool) ?? (pool.half ? 0 : n))];
+    return [id, entry.immune ? 0 : Math.min(n, healRoom(token, pool) ?? n)];
   });
   const healing = new Map(points.filter(([, n]) => n > 0));
   if (healing.size) give(healing, m.id);

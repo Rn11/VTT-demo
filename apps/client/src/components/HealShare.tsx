@@ -21,15 +21,18 @@ export function HealShare({ m, open }: { m: Message; open: readonly string[] }) 
   const maxes = useGame(
     useShallow((s) => heal.targets.map((x) => s.tokens[x.tokenId]?.hpMax ?? null)),
   );
+  const dead = useGame(
+    useShallow((s) => heal.targets.map((x) => !!s.tokens[x.tokenId]?.conditions.includes('dead'))),
+  );
   const left = healPoolLeft(heal, m.roll!.total);
   const active = open.length > 0 && left > 0;
   const rows = heal.targets.map((x, i) => {
     const hp = hps[i] ?? null;
     const hpMax = maxes[i] ?? null;
     // Verdeckte LP: Grenze unbekannt, der Server rechnet.
-    const room = x.immune ? 0 : hp === null ? null : healRoom({ hp, hpMax }, pool);
+    const room = x.immune || dead[i] ? 0 : hp === null ? null : healRoom({ hp, hpMax }, pool);
     const editable = active && open.includes(x.tokenId);
-    const points = editable ? Math.min(typed[x.tokenId] ?? 0, room ?? left) : 0;
+    const points = editable ? Math.min(typed[x.tokenId] ?? 0, room ?? left, left) : 0;
     return { x, hp, hpMax, room, editable, points };
   });
   const free = rows.filter((r) => r.editable);
@@ -97,7 +100,10 @@ export function HealShare({ m, open }: { m: Message; open: readonly string[] }) 
                 disabled={room === 0}
                 value={points || ''}
                 onChange={(e) => {
-                  const n = Math.min(digits(e.target.value), rest + points, room ?? left);
+                  const n = Math.max(
+                    0,
+                    Math.min(digits(e.target.value), rest + points, room ?? left),
+                  );
                   setTyped({ ...typed, [x.tokenId]: n });
                 }}
               />
@@ -131,7 +137,7 @@ export function HealShare({ m, open }: { m: Message; open: readonly string[] }) 
             type="button"
             className="small"
             data-testid="heal-share-apply"
-            disabled={rest === left}
+            disabled={rest === left || rest < 0}
             onClick={apply}
           >
             {t('healShareApply', { n: num(left - rest) })}

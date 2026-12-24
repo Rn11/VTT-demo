@@ -336,6 +336,7 @@ describe('Heilung mit Ziel', () => {
       await cast(t);
       expect(healOf(t.b).heal!.targets.some((x) => x.may)).toBe(false);
       expect(await share(t, t.b, { [t.friend]: 5 })).toBe('forbidden');
+      expect(await share(t, t.b, { [t.friend]: 9999 })).toBe('forbidden');
       expect(await t.apply(t.a, t.friend)).toBe('notFound');
       expect(await share(t, t.g, { [t.friend]: 5 })).toBeNull();
       const seen = (c: Client) => healOf(c).heal!.targets.find((x) => x.tokenId === t.friend)!;
@@ -366,6 +367,24 @@ describe('Heilung mit Ziel', () => {
         heal: { targetIds: [t.guard] },
       });
       expect(byGm).toBe('healImmune');
+      // Ohne Auswahl steht die Gruftwache auch bei der SL da: Ihr Fehlen verriete die Art.
+      await t.run(t.g, {
+        type: 'dice.roll',
+        expression: '700',
+        label: 'Massen-Heilung',
+        as: t.sheet,
+        heal: { targetIds: [] },
+      });
+      expect(healOf(t.g).heal!.targets.find((x) => x.tokenId === t.guard)?.immune).toBe(true);
+      expect(healOf(t.a).heal!.targets.some((x) => x.tokenId === t.guard)).toBe(true);
+    });
+
+    it('Tote lassen sich nicht auswählen und stehen nicht von selbst da', async () => {
+      const t = await setup();
+      await t.run(t.g, { type: 'token.update', id: t.guard, conditions: ['dead'] });
+      expect(await cast(t, t.guard)).toBe('healDead');
+      expect(await cast(t)).toBeNull();
+      expect(names(t.a)).not.toContain('Wache');
     });
   });
 
