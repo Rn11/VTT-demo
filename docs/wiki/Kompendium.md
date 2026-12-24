@@ -91,7 +91,8 @@ einzelner Bogen hat dafür **Aus dem Kompendium auffrischen**.
 - **Es bleiben:** laufende TP, Zustände, verbrauchte Zauberplätze und Nutzungen sowie alles, was von Hand geändert, ergänzt oder gelöscht
   wurde. Weicht es vom Kompendium ab, steht es unter „Von Hand geändert, bleibt“.
 - Steigt das TP-Maximum, haben unverletzte Monster wieder volle TP; verletzte behalten ihren Stand.
-- Vor Version 1.5 gesetzte Monster erkennt der Tisch am Namen („Goblin 3“) und an ihren Werten. Umbenannte findet er dann nicht.
+- Vor Version 1.5 gesetzte Monster erkennt der Tisch am Namen („Goblin 3“) und an ihren Werten. Umbenannte findet er dann nicht, und von Hand Gelöschtes
+  kann bei ihnen wiederkommen; die Vorschau weist darauf hin.
 - Bögen von Spielern und Monster in fremder Gestalt bleiben unberührt, ebenso Bild und Größe der Figur.
 
 ### Monster aus Text einfügen

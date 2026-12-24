@@ -110,13 +110,32 @@ describe('Monster auffrischen: Abgleich', () => {
     ]);
   });
 
+  it('Zauber wird „beliebig oft“: Nutzungen werden leer, nicht gelöscht', () => {
+    const at = (o: Partial<SheetItem>): SheetParts => ({
+      ...{ values: {}, quickRolls: [] },
+      items: [spell(o)],
+    });
+    const daily = at({ uses: 1, usesMax: 1 });
+    const r = refreshSheet(daily, daily, at({ atWill: true }));
+    expect(r.next.items).toStrictEqual([spell({ atWill: true })]);
+  });
+
+  it('mehr TP als das Maximum bleiben, wenn es sich nicht ändert', () => {
+    const mine = { ...sheet(), values: { ...sheet().values, hp: 30 } };
+    const r = refreshSheet(mine, sheet(), sheet({ ...wolf, ac: 15 }));
+    expect(r.next.values).toMatchObject({ hp: 30, ac: 15 });
+  });
+
   it('neue Zauberzeilen ersetzen den gleichnamigen Schnellwurf', () => {
     const mine: SheetParts = {
       ...{ values: {}, items: [] },
       quickRolls: [{ label: 'Feuerball ⚔', expression: '8d6' }],
     };
     const fresh: SheetParts = { values: {}, items: [spell({})], quickRolls: [] };
-    const r = refreshSheet(mine, guessBase(mine, fresh), fresh);
+    const r = refreshSheet(mine, guessBase(mine, fresh), fresh, true);
+    // Mit Vermerk ist derselbe Wurf Handarbeit und bleibt.
+    const noted = refreshSheet(mine, { values: {}, items: [], quickRolls: [] }, fresh);
+    expect(noted.next.quickRolls).toEqual(mine.quickRolls);
     expect(r.next).toMatchObject({ items: [{ name: 'Feuerball' }], quickRolls: [] });
     expect(r.changes.map((c) => [c.part, c.how])).toEqual([
       ['roll', 'gone'],

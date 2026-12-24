@@ -95,7 +95,12 @@ function catalogOf(db: Db, advId: string) {
       null,
     );
     if (!best || best.like < LIKENESS_MIN) return null;
-    return { entryId: best.entryId, lang: best.lang, base: guessBase(c, best.fresh) };
+    return {
+      entryId: best.entryId,
+      lang: best.lang,
+      base: guessBase(c, best.fresh),
+      guessed: true,
+    };
   };
   return { render, guess };
 }
@@ -124,6 +129,7 @@ interface Planned {
   sheet: Character;
   entry: string;
   origin: SheetOrigin;
+  guessed: boolean;
   result: RefreshResult;
 }
 
@@ -138,19 +144,20 @@ function plan(ctx: RefreshCtx, rows: readonly Row[]): Planned[] {
     const entry = from && (notedEntry ?? findEntry(ctx.db, ctx.advId, from.entryId));
     const fresh = entry && render(entry, from.lang);
     if (!from || !fresh || fresh.template !== c.templateId) return [];
-    const base = noted?.base ?? from.base;
+    const { base, guessed = false } = noted ?? from;
     const parts: SheetParts = {
       values: fresh.values,
       items: fresh.items,
       quickRolls: fresh.quickRolls,
     };
-    const result = refreshSheet(c, base, parts);
+    const result = refreshSheet(c, base, parts, guessed);
     if (!result.changes.length) return [];
     return [
       {
         sheet: c,
         entry: from.lang === 'en' && entry.nameEn ? entry.nameEn : entry.name,
         origin: { entryId: entry.id, lang: from.lang, base: parts },
+        guessed,
         result,
       },
     ];
@@ -159,10 +166,11 @@ function plan(ctx: RefreshCtx, rows: readonly Row[]): Planned[] {
 
 /** Was sich an welchem Bogen ändern würde; ändert nichts. */
 export const previewRefresh = (ctx: RefreshCtx, scope: RefreshScope): RefreshSheet[] =>
-  plan(ctx, sheetRows(ctx, scope)).map(({ sheet, entry, result }) => ({
+  plan(ctx, sheetRows(ctx, scope)).map(({ sheet, entry, guessed, result }) => ({
     id: sheet.id,
     name: sheet.name,
     entry,
+    ...(guessed ? { guessed } : {}),
     changes: result.changes,
     kept: result.kept,
   }));

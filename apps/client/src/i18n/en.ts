@@ -3363,6 +3363,8 @@ export const en: Dict = {
   refreshNothing: 'Everything matches the compendium.',
   refreshCount: 'changes: {n}',
   refreshKept: 'Changed by hand, stays:',
+  refreshGuessed:
+    'Older sheet: anything you deleted by hand cannot be recognised and may come back.',
   refreshApply: 'Refresh ({n})',
   refreshDone: 'Refreshed: {n}',
   refreshNew: 'new',

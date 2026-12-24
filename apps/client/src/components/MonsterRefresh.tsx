@@ -87,6 +87,7 @@ function SheetRow({
             {sheet.entry} · {t('refreshCount', { n: sheet.changes.length })}
           </span>
         </summary>
+        {sheet.guessed && <p className="muted small">{t('refreshGuessed')}</p>}
         <Changes list={sheet.changes} templateId={templateId} />
         {sheet.kept.length > 0 && (
           <div className="muted" data-testid="refresh-kept">

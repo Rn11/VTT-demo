@@ -107,6 +107,7 @@ export const exportCharacter = z.object({
 export const exportOrigin = z.object({
   entryId: idS,
   lang: z.enum(['de', 'en']),
+  guessed: z.literal(true).optional(),
   base: z.object({
     values: exportCharacter.shape.values,
     // Geratene Stände nennen je Zeile nur, was übereinstimmte.

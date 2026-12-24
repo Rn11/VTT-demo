@@ -16,6 +16,8 @@ export interface SheetOrigin {
   entryId: string;
   lang: 'de' | 'en';
   base: SheetParts;
+  /** `base` ist erschlossen (Bogen ohne Vermerk): Von Hand Gelöschtes ist darin nicht erkennbar. */
+  guessed?: true;
 }
 
 /** Eine Zeile der Vorschau: Bogenwert, Schnellwurf oder Bogenzeile (Zauber). */
@@ -44,6 +46,8 @@ export interface RefreshSheet {
   name: string;
   /** Kompendium-Eintrag, aus dem der Bogen stammt. */
   entry: string;
+  /** Stand beim Setzen unbekannt (vor Version 1.5 gesetzt). */
+  guessed?: true;
   changes: RefreshChange[];
   kept: RefreshChange[];
 }
@@ -82,7 +86,10 @@ const ITEM_POOLS: Readonly<Record<string, string>> = { usesMax: 'uses' };
 /** Unverbrauchtes bleibt voll, Angebrochenes bleibt stehen (höchstens so viel wie das neue Maximum). */
 function pool(now: unknown, oldMax: unknown, newMax: unknown): unknown {
   if (blank(newMax)) return now;
-  if (blank(now) || same(now, oldMax)) return newMax;
+  if (blank(now)) return newMax;
+  // Mehr als das Maximum (Hilfe, von Hand) bleibt, solange sich das Maximum nicht ändert.
+  if (same(oldMax, newMax)) return now;
+  if (same(now, oldMax)) return newMax;
   const [n, max] = [Number(now), Number(newMax)];
   return Number.isFinite(n) && Number.isFinite(max) && n > max ? newMax : now;
 }
@@ -118,8 +125,10 @@ function mergeFields(
     const left = changed.includes(max) && blank(next[max]);
     const value = left ? undefined : pool(mine[now], mine[max], next[max]);
     if (same(value, mine[now])) continue;
-    if (value === undefined) delete next[now];
-    else next[now] = value;
+    if (value !== undefined) next[now] = value;
+    // Bogenzeilen führen `uses` immer, auch leer.
+    else if (now === 'uses') next[now] = null;
+    else delete next[now];
     changed.push(now);
   }
   return { next, changed, kept };
@@ -213,8 +222,13 @@ const isRunning = (pools: Readonly<Record<string, string>>, k: string): boolean 
 const rollName = (q: QuickRoll) => q.label;
 const itemName = (it: SheetItem) => it.name;
 
-/** Bogen gegen das Kompendium abgleichen. */
-export function refreshSheet(mine: SheetParts, base: SheetParts, fresh: SheetParts): RefreshResult {
+/** Bogen gegen das Kompendium abgleichen; `guessed` = `base` stammt aus `guessBase`. */
+export function refreshSheet(
+  mine: SheetParts,
+  base: SheetParts,
+  fresh: SheetParts,
+  guessed = false,
+): RefreshResult {
   const v = mergeFields(mine.values, base.values, fresh.values, VALUE_POOLS);
   const items = mergeRows(
     'item',
@@ -230,8 +244,9 @@ export function refreshSheet(mine: SheetParts, base: SheetParts, fresh: SheetPar
     {},
     ROLLS_MAX,
   );
-  // Neue Zauberzeilen ersetzen Schnellwürfe, die denselben Zauber beschreiben.
-  const quickRolls = withoutSpellRolls(rolls.next, items.added);
+  // Ohne Vermerk ersetzen neue Zauberzeilen Schnellwürfe, die denselben Zauber beschreiben; mit
+  // Vermerk sind die alten schon weg, und was noch da ist, kommt von Hand.
+  const quickRolls = guessed ? withoutSpellRolls(rolls.next, items.added) : rolls.next;
   const replaced = rolls.next.filter((q) => !quickRolls.includes(q));
   return {
     next: { values: v.next as Character['values'], items: items.next, quickRolls },

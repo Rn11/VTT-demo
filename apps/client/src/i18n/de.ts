@@ -3428,6 +3428,7 @@ export const de = {
   refreshNothing: 'Alles auf dem Stand des Kompendiums.',
   refreshCount: 'Änderungen: {n}',
   refreshKept: 'Von Hand geändert, bleibt:',
+  refreshGuessed: 'Älterer Bogen: Von Hand Gelöschtes ist nicht erkennbar und kann wiederkommen.',
   refreshApply: 'Auffrischen ({n})',
   refreshDone: 'Aufgefrischt: {n}',
   refreshNew: 'neu',
