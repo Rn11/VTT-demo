@@ -1,4 +1,6 @@
 import { entryToSheetItem, fold, type CompendiumEntry, type CompendiumSystem } from './compendium';
+import { inEdition } from './compendium-edition';
+import { DEFAULT_EDITION, EDITIONS, type Edition } from './edition';
 import { BUILTIN_ENTRIES, localizeEntry } from './compendium-i18n';
 import { itemSpellOf } from './item-spell-of';
 import { LOOT_NOTE_MAX, type LootInput } from './loot';
@@ -19,6 +21,8 @@ export interface CatalogOptions {
   /** System des Abenteuers; null = D&D 5e. */
   system?: CompendiumSystem | null;
   lang?: 'de' | 'en';
+  /** Regelstand des Abenteuers (D&D 5e); fehlt = 2014. */
+  edition?: Edition;
 }
 
 type Lang = 'de' | 'en';
@@ -28,34 +32,49 @@ const key = (s: string) => fold(s).replace(/[’`]/g, "'").replace(/\s+/g, ' ').
 const indexKey = (kind: Kind, system: CompendiumSystem, name: string) =>
   `${kind}|${system}|${key(name)}`;
 
-let builtin: ReadonlyMap<string, CompendiumEntry> | null = null;
-/** Eingebaute Gegenstände und Zauber nach Name (deutsch und englisch); beim ersten Gebrauch gebaut. */
-function builtinIndex(): ReadonlyMap<string, CompendiumEntry> {
-  if (builtin) return builtin;
+type NameIndex = ReadonlyMap<string, CompendiumEntry>;
+
+/** Gegenstände und Zauber des Regelstands nach Name (deutsch und englisch). */
+function nameIndex(edition: Edition): NameIndex {
   const map = new Map<string, CompendiumEntry>();
   for (const e of BUILTIN_ENTRIES) {
-    if (e.kind === 'monster') continue;
+    if (e.kind === 'monster' || !inEdition(e, edition)) continue;
     for (const name of [e.name, e.nameEn]) {
       const k = indexKey(e.kind, e.system, name);
       if (name && !map.has(k)) map.set(k, e);
     }
   }
-  builtin = map;
   return map;
+}
+
+const indexes = new Map<Edition, NameIndex>();
+/** Beim ersten Gebrauch gebaut. */
+function builtinIndex(edition: Edition): NameIndex {
+  const known = indexes.get(edition);
+  if (known) return known;
+  const index = nameIndex(edition);
+  indexes.set(edition, index);
+  return index;
+}
+
+/** Eingebauter Eintrag: zuerst im Regelstand des Abenteuers, sonst im anderen. */
+function builtinByName(k: string, edition: Edition): CompendiumEntry | undefined {
+  const order = [edition, ...EDITIONS.filter((x) => x !== edition)];
+  return order.map((x) => builtinIndex(x).get(k)).find(Boolean);
 }
 
 /** Eintrag mit genau diesem Namen (Groß-/Kleinschreibung und Umlaute egal). */
 export function findEntryByName(
   kind: Kind,
   name: string,
-  { custom = [], system }: CatalogOptions = {},
+  { custom = [], system, edition = DEFAULT_EDITION }: CatalogOptions = {},
 ): CompendiumEntry | null {
   const wanted = key(name);
   if (!wanted) return null;
   const own = custom.find(
     (e) => e.kind === kind && (key(e.name) === wanted || key(e.nameEn) === wanted),
   );
-  return own ?? builtinIndex().get(indexKey(kind, system ?? 'dnd5e', name)) ?? null;
+  return own ?? builtinByName(indexKey(kind, system ?? 'dnd5e', name), edition) ?? null;
 }
 
 const shownName = (e: CompendiumEntry, lang: Lang) =>

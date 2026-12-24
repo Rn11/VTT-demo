@@ -5,6 +5,7 @@ import {
   AREA_WIDTH_DEFAULT,
   abilityModifier,
   areaForSpell,
+  type Edition,
   areaAffects,
   areaTerrain,
   circleAtHeight,
@@ -40,7 +41,7 @@ import {
   type Token,
 } from '@vtt/shared';
 import { newId, type Db } from './db';
-import { getOne, toCharacter, toScene, toToken } from './repo';
+import { editionOf, getOne, toCharacter, toScene, toToken } from './repo';
 import { linkedTokens } from './hplink';
 import { sceneTokens, type Viewer } from './visibility';
 import { ActionError } from './actions';
@@ -191,9 +192,9 @@ function sheetEffect(sheet: Character | null | undefined, msg: AreaCast): AreaEf
  * Wind löst fremde Wolken samt Konzentration auf: Spieler wirken ihn nur mit einem Windzauber in
  * dessen Form und Größe. Wolken dürfen sie frei wählen.
  */
-function checkWind(msg: AreaCast): void {
+function checkWind(edition: Edition, msg: AreaCast): void {
   if (msg.air !== 'wind') return;
-  const preset = areaForSpell(msg.label);
+  const preset = areaForSpell(edition, msg.label);
   const fits =
     preset?.air === 'wind' &&
     msg.shape === preset.shape &&
@@ -226,7 +227,7 @@ export function planArea(
   const { viewer } = ctx;
   const isGm = viewer.role === 'gm';
   if (msg.effect?.damage) parseDice(msg.effect.damage);
-  if (!isGm) checkWind(msg);
+  if (!isGm) checkWind(editionOf(ctx), msg);
   const scene = ctx.activeSceneId
     ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
     : null;

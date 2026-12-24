@@ -322,7 +322,8 @@ export const en: Dict = {
   shopPreset: 'Goods',
   shopPresetEmpty: 'empty',
   shopPresetGeneral: 'General store (D&D)',
-  shopPresetWeapons: 'Weapons (D&D)',
+  shopPresetWeapons: 'Simple weapons (D&D)',
+  shopPresetMartialWeapons: 'Martial weapons (D&D)',
   shopPresetArmor: 'Armor (D&D)',
   shopPresetAlchemist: 'Alchemist (D&D)',
   shopCreate: 'Create shop',
@@ -1034,6 +1035,8 @@ export const en: Dict = {
   edition2014Conditions: 'The stunned cannot move; hiding is rolled against passive Perception.',
   edition2014Rest:
     'A long rest restores only half the hit dice; hunger sets in after 3 + CON modifier days.',
+  edition2024Compendium: 'Compendium, scrolls, shops and new spells use the SRD 5.2.1 version.',
+  edition2014Compendium: 'Compendium, scrolls, shops and new spells use the SRD 5.1 version.',
   editionKeeps: 'Sheets, spells and monsters stay as they are. You can switch back at any time.',
   rulesSrd2024:
     'This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode. Shortened and reworded.',
@@ -3262,6 +3265,7 @@ export const en: Dict = {
   portraitHero: 'Hero',
   compSystem: 'System',
   compAllSystems: 'All systems',
+  compAllEditions: 'Both rules versions',
   compOwnContent:
     'Entries for Call of Cthulhu, Delta Green and Shadowdark are original, freely written content (unofficial). Mörk Borg has only the GM’s own entries; not affiliated with Ockult Örtmästare Games or Stockholm Kartell.',
   compCreatureType: 'Creature type',

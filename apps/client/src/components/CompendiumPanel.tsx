@@ -4,14 +4,18 @@ import {
   SRD_ATTRIBUTION_EN,
   SRD_LICENSE_URL,
   COMPENDIUM_SYSTEMS,
+  EDITIONS,
   adventureSystem,
   entryPortrait,
+  inEdition,
   type CompendiumEntry,
   type CompendiumKind,
   type CompendiumSystem,
+  type Edition,
   type MonsterFilter,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
+import { editionOf } from '../lib/edition';
 import { useReveal, scrollToItem } from '../lib/reveal';
 import {
   droppableCharacters,
@@ -124,6 +128,11 @@ export function CompendiumPanel() {
   // Kreaturenart und HG gibt es nur bei D&D-Werten.
   const filterable = kind === 'monster' && (system === 'all' || system === 'dnd5e');
   const activeFilter = filterable ? monsterFilter : NO_FILTER;
+  // Regelstand: folgt dem Abenteuer, bis jemand anders wählt. Monster gibt es bisher nur in einer Fassung.
+  const advEdition = useGame(editionOf);
+  const [pickedEdition, setEdition] = useState<Edition | 'all' | null>(null);
+  const edition = pickedEdition ?? advEdition;
+  const editionable = kind !== 'monster' && (system === 'all' || system === 'dnd5e');
   // System des Abenteuers (aus den Bögen): dessen Einträge stehen oben, nichts wird ausgeblendet.
   const characters = useGame((s) => s.characters);
   const advSystem = useMemo(() => adventureSystem(Object.values(characters)), [characters]);
@@ -137,6 +146,7 @@ export function CompendiumPanel() {
     setKind(e.kind);
     setSystem('all');
     setMonsterFilter(NO_FILTER);
+    setEdition(inEdition(e, advEdition) ? null : 'all');
     setQuery(entryName(e));
     setOpenId(id);
     scrollToItem(id);
@@ -144,8 +154,15 @@ export function CompendiumPanel() {
 
   const custom = useMemo(() => Object.values(customMap), [customMap]);
   const all = useMemo(
-    () => filterEntries(custom, kind, query, system, advSystem, activeFilter),
-    [custom, kind, query, system, advSystem, activeFilter],
+    () =>
+      filterEntries(custom, kind, query, {
+        system,
+        prefer: advSystem,
+        monster: activeFilter,
+        edition: edition === 'all' ? undefined : edition,
+        preferEdition: advEdition,
+      }),
+    [custom, kind, query, system, advSystem, activeFilter, edition, advEdition],
   );
   const shown = all.slice(0, LIST_LIMIT);
   const me = useGame((s) => s.me);
@@ -200,6 +217,20 @@ export function CompendiumPanel() {
           </option>
         ))}
       </select>
+      {editionable && (
+        <select
+          value={edition}
+          aria-label={t('edition')}
+          onChange={(e) => setEdition(e.target.value as Edition | 'all')}
+        >
+          {EDITIONS.map((x) => (
+            <option key={x} value={x}>
+              {t('editionName', { edition: x })}
+            </option>
+          ))}
+          <option value="all">{t('compAllEditions')}</option>
+        </select>
+      )}
       {filterable && <MonsterFilterBar value={monsterFilter} onChange={setMonsterFilter} />}
       <input
         type="search"
@@ -236,6 +267,11 @@ export function CompendiumPanel() {
                     {e.source === 'custom' && (
                       <span className="badge" title={t('compCustom')}>
                         ★
+                      </span>
+                    )}
+                    {e.edition && edition !== advEdition && (
+                      <span className="badge edition" title={t('editionName', { edition: e.edition })}>
+                        {e.edition}
                       </span>
                     )}
                   </span>

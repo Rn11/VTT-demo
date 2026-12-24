@@ -1,8 +1,9 @@
 import type { SheetItem } from './types';
-import { SRD_ENTRIES } from './srd';
 import { entryToSheetItem, type CompendiumEntry } from './compendium';
-import { localizeEntry } from './compendium-i18n';
-import { CLASS_SPELLS } from './spell-classes';
+import { srdKeyOf } from './compendium-edition';
+import { localizeEntry, srdEntry } from './compendium-i18n';
+import type { Edition } from './edition';
+import { classSpells } from './spell-classes-2024';
 import type { DndClassKey } from './levelup-data';
 import type { AsiAbility } from './subclasses';
 import { isAlwaysPrepared, isPreparable } from './prep-flags';
@@ -81,20 +82,19 @@ export function spellPicks(
   return { cantrips, spells: maxLevel > 0 ? spells : 0, maxLevel, prepared };
 }
 
-export const spellEntry = (key: string): CompendiumEntry | undefined =>
-  SRD_ENTRIES.find((e) => e.id === `srd-s-${key}`);
-export const spellKeyOf = (e: CompendiumEntry): string => e.id.replace(/^srd-s-/, '');
+export const spellKeyOf = (e: CompendiumEntry): string => srdKeyOf(e.id);
 const norm = (s: string) => s.trim().toLocaleLowerCase();
 
 /** Zauber der Klassenliste bis `maxLevel`, ohne die schon im Bogen stehenden. */
 export function levelUpSpellOptions(
+  edition: Edition,
   cls: DndClassKey,
   maxLevel: number,
   items: readonly SheetItem[] = [],
 ): CompendiumEntry[] {
   const have = new Set(items.map((it) => norm(it.name)));
-  return (CLASS_SPELLS[cls] ?? [])
-    .map(spellEntry)
+  return classSpells(edition, cls)
+    .map((key) => srdEntry('s', key, edition))
     .filter((e): e is CompendiumEntry => e !== undefined && e.level !== null)
     .filter((e) => e.level! <= maxLevel)
     .filter((e) => !have.has(norm(e.name)) && !have.has(norm(e.nameEn || e.name)))

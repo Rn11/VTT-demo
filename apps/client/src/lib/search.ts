@@ -1,4 +1,4 @@
-import { BUILTIN_ENTRIES, fold, getTemplate, localizeEntry } from '@vtt/shared';
+import { BUILTIN_ENTRIES, fold, inEdition, getTemplate, localizeEntry } from '@vtt/shared';
 import type { CompendiumEntry, CompendiumKind } from '@vtt/shared';
 import { lang, sheetText, t, type TextKey } from '../i18n';
 import type { IconName } from '../components/Icon';
@@ -106,10 +106,12 @@ const prepare = (doc: Doc): Prepared => ({
 });
 
 /** Eingebautes Kompendium ändert sich nicht: nur einmal aufbereiten. */
-let builtin: { monster: boolean; prepared: Prepared }[] | null = null;
+type Builtin = Pick<CompendiumEntry, 'edition'> & { monster: boolean };
+let builtin: (Builtin & { prepared: Prepared })[] | null = null;
 const builtinDocs = () =>
   (builtin ??= BUILTIN_ENTRIES.map((e) => ({
     monster: e.kind === 'monster',
+    edition: e.edition,
     prepared: prepare(compendiumDoc(localizeEntry(e, lang))),
   })));
 
@@ -277,6 +279,8 @@ function hitOf(doc: Doc): SearchHit {
 export interface LinkTarget {
   hit: SearchHit;
   names: string[];
+  /** Nur im anderen Regelstand: Verweise finden es, Vorschläge nennen es nicht. */
+  other?: boolean;
 }
 
 const linkTarget = (doc: Doc): LinkTarget => ({
@@ -284,7 +288,7 @@ const linkTarget = (doc: Doc): LinkTarget => ({
   names: [doc.title, doc.otherName ?? ''].filter((n) => n.trim() !== ''),
 });
 
-let builtinLinks: { monster: boolean; target: LinkTarget }[] | null = null;
+let builtinLinks: (Builtin & { target: LinkTarget })[] | null = null;
 
 /** Rang gleichnamiger Ziele: später hinzugekommene Arten verdrängen keine älteren. */
 const LINK_ORDER: HitKind[] = [
@@ -315,11 +319,16 @@ export function linkTargets(s: SearchState): LinkTarget[] {
     return [...own.filter((d) => d.kind !== 'compendium').map(linkTarget), ...rules];
   builtinLinks ??= builtinDocs().map((b) => ({
     monster: b.monster,
+    edition: b.edition,
     target: linkTarget(b.prepared.doc),
   }));
+  const edition = editionOf(s);
+  const books = builtinLinks.filter((b) => isGm || !b.monster);
   return [
     ...own.map(linkTarget),
-    ...builtinLinks.flatMap((b) => (b.monster && !isGm ? [] : [b.target])),
+    // Zuerst die Fassung des Abenteuers: Bei gleichem Namen gilt das erste Ziel.
+    ...books.filter((b) => inEdition(b, edition)).map((b) => b.target),
+    ...books.filter((b) => !inEdition(b, edition)).map((b) => ({ ...b.target, other: true })),
     ...rules,
   ];
 }
@@ -333,7 +342,9 @@ export function search(s: SearchState, input: string): SearchHit[] {
   const watching = cannotOpenBooks(s);
   const books = watching
     ? []
-    : builtinDocs().flatMap((b) => (b.monster && !isGm ? [] : [b.prepared]));
+    : builtinDocs()
+        .filter((b) => (isGm || !b.monster) && inEdition(b, editionOf(s)))
+        .map((b) => b.prepared);
   const own = ownDocs(s)
     .filter((d) => d.kind !== 'compendium' || !watching)
     .map(prepare);

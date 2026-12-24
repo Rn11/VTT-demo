@@ -75,7 +75,8 @@ export function suggestRefs(s: SearchState, query: string, shared: boolean): Sea
   const { targets, byKey } = refIndex(s);
   return targets
     .filter(
-      ({ hit }) =>
+      ({ hit, other }) =>
+        !other &&
         refKey(hit.title).includes(key) &&
         isRefName(hit.title) &&
         // Von Gleichnamigen nur das, zu dem der Verweis springt.

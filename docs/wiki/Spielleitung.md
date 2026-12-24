@@ -819,8 +819,9 @@ D&D 5e läuft je Abenteuer nach den Regeln von **2014** (Vorgabe, auch für alle
 | Konzentration       | halber Schaden, ohne Grenze           | höchstens SG 30                                                  |
 | Lange Rast          | halbe Trefferwürfel                   | alle Trefferwürfel; bei der kurzen Rast heilt jeder mindestens 1 |
 | Hunger              | nach 3 + KO-Modifikator Tagen         | ab dem fünften Tag                                               |
+| Kompendium          | Zauber und Gegenstände des SRD 5.1    | Fassung des SRD 5.2.1, die andere über einen Filter              |
 
-Die Zauberplatz-Grenze gilt nur im laufenden Kampf und nur für Spieler, die Spielleitung darf mehr. Bögen, Kompendium, Klassenmerkmale und Aufstieg bleiben vorerst bei den Werten von 2014. Der Wechsel zurück auf 2014 senkt die TP von Figuren mit Erschöpfung 4 und mehr sofort auf das halbe Maximum.
+Die Zauberplatz-Grenze gilt nur im laufenden Kampf und nur für Spieler, die Spielleitung darf mehr. Bögen, Monster, Klassenmerkmale und Aufstieg bleiben (bis auf die Zauberlisten) vorerst bei den Werten von 2014. Der Wechsel zurück auf 2014 senkt die TP von Figuren mit Erschöpfung 4 und mehr sofort auf das halbe Maximum.
 
 ## SL-Schirm
 

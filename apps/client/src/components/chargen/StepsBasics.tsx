@@ -1,3 +1,5 @@
+import { useGame } from '../../lib/store';
+import { editionOf } from '../../lib/edition';
 import { sortSpells } from '../../lib/spellPicker';
 import {
   ABILITY_SHORT,
@@ -83,6 +85,7 @@ function speciesInfo(k: (typeof SPECIES_KEYS)[number]): string {
 }
 
 export function StepSpecies({ d, set }: StepProps) {
+  const edition = useGame(editionOf);
   const sp = SPECIES[d.species];
   return (
     <div className="stack">
@@ -136,7 +139,7 @@ export function StepSpecies({ d, set }: StepProps) {
             onChange={(e) => set({ speciesCantrip: e.target.value || null })}
           >
             <option value="">{t('chargenNone')}</option>
-            {sortSpells(elfCantripOptions(), lang).map((e) => (
+            {sortSpells(elfCantripOptions(edition), lang).map((e) => (
               <option key={e.id} value={spellKey(e.id)}>
                 {spellName(e)}
               </option>

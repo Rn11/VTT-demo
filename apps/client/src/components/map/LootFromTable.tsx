@@ -1,14 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  adventureSystem,
-  lootFromText,
-  lootWithStats,
-  openRows,
-  type LootInput,
-} from '@vtt/shared';
+import { lootFromText, lootWithStats, openRows, type LootInput } from '@vtt/shared';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
-import { lang, t } from '../../i18n';
+import { tableCatalog } from '../../lib/catalog';
+import { t } from '../../i18n';
 import { Icon } from '../Icon';
 
 /** Zuletzt gewählte Beutetabelle, bis zum Neuladen. */
@@ -35,14 +30,7 @@ export function LootFromTable({
   useEffect(() => {
     if (!result || result === done.current) return;
     done.current = result;
-    const { compendium, characters } = useGame.getState();
-    rolled.current(
-      lootWithStats(lootFromText(result.text), {
-        custom: Object.values(compendium),
-        system: adventureSystem(Object.values(characters)),
-        lang,
-      }),
-    );
+    rolled.current(lootWithStats(lootFromText(result.text), tableCatalog()));
   }, [result]);
 
   if (sorted.length === 0) return null;

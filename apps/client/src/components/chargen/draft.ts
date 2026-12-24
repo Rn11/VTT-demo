@@ -11,12 +11,14 @@ import {
   finalScores,
   scoresValid,
   spellCounts,
+  srdKeyOf,
   type AbilityMethod,
   type AncestryKey,
   type AsiAbility,
   type BackgroundKey,
   type ChargenChoice,
   type DndClassKey,
+  type Edition,
   type Scores,
   type SkillKey,
   type SpeciesKey,
@@ -64,7 +66,7 @@ export const STEPS = [
 ] as const;
 export type Step = (typeof STEPS)[number];
 
-export const spellKey = (id: string): string => id.replace(/^srd-s-/, '');
+export const spellKey = srdKeyOf;
 
 export function suggestOrder(cls: DndClassKey): AsiAbility[] {
   const primary = CHARGEN_CLASSES[cls].primary;
@@ -151,7 +153,7 @@ const keep = <T>(xs: readonly T[], ok: (x: T) => boolean, max: number) =>
   xs.filter(ok).slice(0, max);
 
 /** Wahl nach einer Änderung bereinigen (Doppelte, nicht mehr passende Optionen, Höchstzahlen). */
-export function normalize(d: Draft): Draft {
+export function normalize(d: Draft, edition: Edition): Draft {
   const sp = SPECIES[d.species];
   const fixed = fixedSkills(d);
   const freeSkills = keep(d.freeSkills, (s) => !fixed.includes(s), freeSkillCount(d));
@@ -162,8 +164,9 @@ export function normalize(d: Draft): Draft {
     CHARGEN_CLASSES[d.cls].skillCount,
   );
   const all = [...fixed, ...freeSkills, ...skills];
-  const counts = spellCounts(d.cls, finalScores({ ...d, scores: baseScores(d) }));
-  const opts = (level: 0 | 1) => classSpellOptions(d.cls, level).map((e) => spellKey(e.id));
+  const counts = spellCounts(edition, d.cls, finalScores({ ...d, scores: baseScores(d) }));
+  const opts = (level: 0 | 1) =>
+    classSpellOptions(edition, d.cls, level).map((e) => spellKey(e.id));
   return {
     ...d,
     ancestry: sp.ancestry ? d.ancestry : null,
@@ -188,14 +191,15 @@ export const stepsFor = (cls: DndClassKey): Step[] =>
   STEPS.filter((s) => s !== 'spells' || hasSpells(cls));
 
 /** Ist der Schritt vollständig? */
-export function stepDone(step: Step, d: Draft): boolean {
+export function stepDone(step: Step, d: Draft, edition: Edition): boolean {
   const sp = SPECIES[d.species];
   switch (step) {
     case 'species':
       return (
         (!sp.ancestry || d.ancestry !== null) &&
         d.speciesBonus.length === (sp.freeBonus ?? 0) &&
-        (!sp.wizardCantrip || elfCantripOptions().some((e) => spellKey(e.id) === d.speciesCantrip))
+        (!sp.wizardCantrip ||
+          elfCantripOptions(edition).some((e) => spellKey(e.id) === d.speciesCantrip))
       );
     case 'abilities':
       return (d.method !== 'roll' || d.pool !== null) && scoresValid(d.method, baseScores(d));
@@ -206,7 +210,7 @@ export function stepDone(step: Step, d: Draft): boolean {
         d.expertise.length === (CHARGEN_CLASSES[d.cls].expertise ?? 0)
       );
     case 'spells': {
-      const n = spellCounts(d.cls, finalScores({ ...d, scores: baseScores(d) }));
+      const n = spellCounts(edition, d.cls, finalScores({ ...d, scores: baseScores(d) }));
       return d.cantrips.length === n.cantrips && d.spells.length === n.spells;
     }
     default:

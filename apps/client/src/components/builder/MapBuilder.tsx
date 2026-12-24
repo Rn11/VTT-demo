@@ -23,6 +23,7 @@ import {
 } from '@vtt/shared/mapgen';
 import { api } from '../../lib/api';
 import { useGame } from '../../lib/store';
+import { editionOf } from '../../lib/edition';
 import { buildDungeonLayout, type DungeonForm } from '../../lib/dungeon';
 import { t } from '../../i18n';
 import { BuilderCanvas, type CellEvent } from './BuilderCanvas';
@@ -219,8 +220,9 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
   };
   const reroll = (form: DungeonForm) => {
     if (!layout) return;
-    const custom = Object.values(useGame.getState().compendium);
-    const next = buildDungeonLayout(form, newSeed(), custom);
+    const st = useGame.getState();
+    const custom = Object.values(st.compendium);
+    const next = buildDungeonLayout(form, newSeed(), custom, editionOf(st));
     setItem(-1);
     setLayout(next);
     commit(next, layout);

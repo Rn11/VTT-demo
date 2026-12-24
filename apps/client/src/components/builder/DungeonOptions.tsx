@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { SYSTEM_LABEL } from '../../lib/compendium';
 import { buildDungeonLayout, defaultDungeon, type DungeonForm } from '../../lib/dungeon';
 import { useGame } from '../../lib/store';
+import { editionOf } from '../../lib/edition';
 import { t, type TextKey } from '../../i18n';
 import { NumField } from '../NumField';
 import { newSeed } from './seed';
@@ -93,8 +94,9 @@ export function DungeonOptions({
           type="button"
           className="primary"
           onClick={() => {
-            const custom = Object.values(useGame.getState().compendium);
-            onBuild(buildDungeonLayout(form, newSeed(), custom), form);
+            const st = useGame.getState();
+            const custom = Object.values(st.compendium);
+            onBuild(buildDungeonLayout(form, newSeed(), custom, editionOf(st)), form);
           }}
         >
           🎲 {t('dungeonBuild')}

@@ -1,10 +1,12 @@
 # Kompendium
 
 Reiter **Kompendium** (📚): durchsuchbare Bibliothek aus **Monstern**, **Gegenständen** und **Zaubern**.
-Eingebaut sind 303 D&D-Monster (alle aus dem SRD 5.1 bis HG 10, dazu die häufigsten darüber wie ausgewachsene Drachen, Lich und Vampir), 332 Gegenstände (alle 12 SRD-Rüstungen und Schild, **alle magischen Gegenstände des SRD** mit Einstimmung, Boni und Ladungen – siehe [Charakterbögen](Charakterboegen.md#magische-gegenstände-dd-5e)) und alle 319 Zauber der Grade 0–9 aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen und gekürzt,
+Eingebaut sind 303 D&D-Monster (alle aus dem SRD 5.1 bis HG 10, dazu die häufigsten darüber wie ausgewachsene Drachen, Lich und Vampir), 348 Gegenstände (alle Waffen und Rüstungen des SRD, **alle magischen Gegenstände des SRD** mit Einstimmung, Boni und Ladungen – siehe [Charakterbögen](Charakterboegen.md#magische-gegenstände-dd-5e)) und alle 319 Zauber der Grade 0–9 aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen und gekürzt,
 plus eigene Inhalte für **Call of Cthulhu**, **Delta Green** und **Shadowdark** (je 6 Kreaturen, 6–7 Gegenstände,
 3–5 Rituale/Zauber; Shadowdark dazu 23 eigene Zauber der Stufen 2–5)
 und **Mörk Borg** (12 Gegner mit Moral und Rüstungsstufe, Waffen, Rüstungen, Ausrüstung, 12 Kräfte). Dazu kommen eigene Einträge der Spielleitung.
+
+**Regelstand 2024:** Dazu kommen 124 geänderte und 22 neue Zauber sowie 88 geänderte und 19 neue Gegenstände aus dem SRD 5.2.1. Was dort gleich geblieben ist, gilt in beiden Ständen und steht nur einmal da. Monster gibt es bisher nur in der Fassung des SRD 5.1.
 
 Bei **englischer Oberfläche** erscheinen alle eingebauten Einträge auf Englisch (Texte, Werteblock, Bogen beim Setzen;
 Entfernungen dann in Fuß). Eigene Einträge bleiben, wie die SL sie schrieb.
@@ -15,6 +17,8 @@ Entfernungen dann in Fuß). Eigene Einträge bleiben, wie die SL sie schrieb.
 - **System** wählen: Alle Systeme, D&D 5e, Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg. Eigene Einträge bleiben
   immer sichtbar. Einträge des **Systems des Abenteuers** stehen oben (D&D-Goblin vor Shadowdark-Goblin):
   das ist die häufigste Bogenvorlage der Spielercharaktere (ohne solche die der übrigen Bögen).
+- **Regelstand** (D&D 5e, Gegenstände und Zauber): zeigt, was im [Regelstand des Abenteuers](Spielleitung.md#regelstand-2014-oder-2024) gilt. Der andere Stand oder **Beide Regelstände** bleiben wählbar, die Marke `2014` bzw. `2024` nennt dann die Fassung.
+  Suche (Strg+K), Verweise `[[Name]]`, Beutetabellen, Schriftrollen, Stäbe, Läden, Erstellung und Aufstieg nehmen von selbst die Fassung des Abenteuers. Was schon im Bogen steht, bleibt, wie es ist.
 - Suchfeld: Name (deutsch oder englisch), Typ oder Herausforderungsgrad, z. B. `untoter`, `owl`, `hg 1/4`.
   Groß-/Kleinschreibung und Umlaute egal (`eulenbar` findet „Eulenbär“).
 - **Monster filtern** (D&D 5e): nach **Art der Kreatur** (Drachen, Untote, Tiere …) und **HG von/bis**, auch zusammen mit der Suche.
@@ -113,6 +117,7 @@ neu, weil die Skalen verschieden sind; Angriffswert bleibt nur bei gleicher Wurf
 Enthält Material aus dem System Reference Document 5.1 („SRD 5.1“) von Wizards of the Coast LLC
 (<https://dnd.wizards.com/resources/systems-reference-document>), lizenziert unter
 [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/legalcode).
+Dazu Material aus dem System Reference Document 5.2.1 („SRD 5.2.1“) von Wizards of the Coast LLC (<https://www.dndbeyond.com/srd>) unter derselben Lizenz.
 Änderungen: ins Deutsche übertragen, gekürzt, Entfernungen in Meter umgerechnet. Die Nennung steht auch unten im Reiter.
 
 Die Einträge für Call of Cthulhu, Delta Green und Shadowdark sind **selbst geschrieben** (keine Texte oder Werte aus

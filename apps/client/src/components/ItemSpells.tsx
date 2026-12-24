@@ -84,8 +84,8 @@ function SpellRow({ c, it, s, editable }: Props & { s: ItemSpell }) {
   const special =
     buffForSpell(entry.name) ||
     lightForSpell(entry.name, c.templateId) ||
-    areaForSpell(entry.name) ||
-    summonForSpell(entry.name);
+    areaForSpell(edition, entry.name) ||
+    summonForSpell(edition, entry.name);
   const pending = scrollCheck(edition, c, it);
   if (pending)
     return (
@@ -178,7 +178,7 @@ function SpellRow({ c, it, s, editable }: Props & { s: ItemSpell }) {
       {s.save && <SheetSpell {...parts} />}
       <SheetBuff {...parts} />
       <SheetLight {...parts} />
-      {areaForSpell(entry.name) && <SheetArea {...parts} />}
+      {areaForSpell(edition, entry.name) && <SheetArea {...parts} />}
       <SheetSummon {...parts} />
     </div>
   );
