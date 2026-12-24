@@ -3,7 +3,7 @@ import { SKILL_KEYS } from './chargen-data';
 import { damageTypeSchema } from './damage';
 import { INITIATE_LISTS, ORIGIN_FEAT_KEYS } from './feats-data-2024';
 import { DND_CLASS_KEYS, type DndClassKey } from './levelup-data';
-import { refreshSchema } from './refresh';
+import { refreshSchema } from './rest-kinds';
 import { ASI_ABILITIES, type AsiAbility } from './subclasses';
 
 /**

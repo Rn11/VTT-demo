@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { SheetItem } from './types';
-import { refreshSchema } from './refresh';
+import { refreshSchema } from './rest-kinds';
 import { armorStatsSchema } from './armor';
 import { damageTypeSchema } from './damage';
 import { magicSchema } from './magic';

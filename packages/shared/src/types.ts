@@ -1,4 +1,4 @@
-import type { Refresh } from './refresh';
+import type { Refresh } from './rest-kinds';
 import type { TokenLooks } from './looks';
 import type { HealResult } from './heal';
 import type { ItemCast } from './item-spells';
