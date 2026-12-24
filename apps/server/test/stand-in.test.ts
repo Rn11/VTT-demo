@@ -357,6 +357,23 @@ describe('Vertretung hinterlässt nichts', () => {
   });
 });
 
+describe('Vertretung im Kampfrausch', () => {
+  it('sperrt Zauber auch für den Vertreter', async () => {
+    const s = await setup();
+    const a = await standIn(s);
+    await s.g.act({ type: 'character.update', id: s.hero, values: { rage: 5 } }, up('character'));
+    const refused = a.next(isError);
+    a.send({
+      type: 'spell.buff',
+      label: 'Segnen',
+      as: s.hero,
+      buff: 'bless',
+      targetIds: [s.heroToken],
+    });
+    expect(code(await refused)).toBe('rageSpell');
+  });
+});
+
 describe('Heute nicht dabei', () => {
   it('rastet nicht mit, vertreten aber schon', async () => {
     const s = await setup();

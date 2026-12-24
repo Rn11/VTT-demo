@@ -1426,7 +1426,7 @@ function runAction(
   };
   const speaking = 'as' in msg ? sheetOfSpeaker(msg.as) : null;
   // Fremde Bögen lehnt erst `speakerName` ab, ohne etwas über sie zu verraten.
-  if (isGm || (speaking && speaking.ownerPlayerId === playerId)) requireCalm(speaking, msg);
+  if (isGm || (speaking && mine(speaking.ownerPlayerId))) requireCalm(speaking, msg);
   if ('meta' in msg && msg.meta) {
     castMeta({ ...msg, meta: msg.meta });
     return;
