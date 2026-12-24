@@ -62,6 +62,18 @@ Eine Szene ist eine Karte samt Figuren, Raster und Nebel. Ein Abenteuer kann meh
 2. Namen unter „Name der Szene“ eintragen, **+ Neue Szene** klicken.
 3. Mit dem Stift (✎) benennst du um, mit ✕ löschst du.
 
+### Karten auf den Tisch ziehen
+
+Der schnellste Weg: eine oder mehrere Kartendateien aus dem Dateimanager auf den Spieltisch ziehen. Am Handy: Reiter **Szene** → **Karten als Szenen hinzufügen**.
+
+- **Jede Datei wird eine Szene:** Bilder, Videos (WebM/MP4) und Universal VTT (`.dd2vtt`, `.uvtt`, `.df2vtt`, mit Wänden, Türen und Lichtern).
+- **Name** aus dem Dateinamen. **Raster** aus Angaben wie `Mühle_30x20.jpg` (Felder) oder `[70ppi]` (Pixel je Feld), wenn sie zum Bild passen, sonst aus dem Kartenbild vorgeschlagen.
+- **Spieler sehen nichts davon**, bis du **Den Spielern zeigen** klickst. Das gilt auch für die erste Szene eines Abenteuers.
+
+Danach öffnet sich **Szene einrichten**, bei mehreren Karten der Reihe nach: Name, Raster, Wandvorschlag, Nebel, Dunkelheit und Wetter neben einer Vorschau. Alles wirkt sofort. Falsche Wandvorschläge klickst du in der Vorschau weg. Später öffnest du das Fenster über **Szene einrichten** im Reiter **Szene**.
+
+Ist gerade eine Szene offen, fragt der Tisch bei Bildern, was daraus wird: **Neue Szene**, **Figur**, **Objekt** oder **Handout**, bei einer Szene ohne Bild auch **Karte dieser Szene**. Figuren und Objekte landen an der Ablagestelle und sind zunächst versteckt. PDFs werden immer Handouts, die nur du siehst.
+
 ### Karte hochladen und setzen
 
 1. Reiter **Szene**, unten im Abschnitt „Bilder“ auf **Hochladen** klicken und ein Bild wählen. Bilder werden in WebP umgewandelt (maximal 8192 Pixel Kantenlänge, Upload bis 30 MB).

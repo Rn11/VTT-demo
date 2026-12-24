@@ -591,7 +591,7 @@ export const useGame = create<GameState>((set, get) => ({
         const viewSceneId =
           s.me.role === 'gm' && prev.viewSceneId && s.scenes.some((x) => x.id === prev.viewSceneId)
             ? prev.viewSceneId
-            : s.adventure.activeSceneId;
+            : firstView(s.adventure.activeSceneId, s.me.role, s.scenes);
         registerTemplates(s.adventure.id, s.sheetTemplates ?? []);
         set({
           status: 'online',
@@ -697,7 +697,11 @@ export const useGame = create<GameState>((set, get) => ({
           Object.assign(patch, keptSelection(get(), Object.values(current) as { id: string }[]));
         }
         if (msg.kind === 'scene' && get().viewSceneId === msg.id)
-          patch.viewSceneId = get().adventure?.activeSceneId ?? null;
+          patch.viewSceneId = firstView(
+            get().adventure?.activeSceneId ?? null,
+            get().me?.role,
+            Object.values(current) as Scene[],
+          );
         if (msg.kind === 'handout')
           patch.unseenHandouts = get().unseenHandouts.filter((h) => h !== msg.id);
         set(patch);
@@ -988,6 +992,16 @@ export const useGame = create<GameState>((set, get) => ({
   },
   reset: () => set({ ...empty }),
 }));
+
+/** Zeigt die SL den Spielern noch nichts, sieht sie selbst trotzdem ihre erste Szene. */
+function firstView(
+  activeId: string | null,
+  role: 'gm' | 'player' | undefined,
+  scenes: readonly Scene[],
+): string | null {
+  if (activeId || role !== 'gm') return activeId;
+  return [...scenes].sort((a, b) => a.sort - b.sort)[0]?.id ?? null;
+}
 
 export const isGm = () => useGame.getState().me?.role === 'gm';
 
