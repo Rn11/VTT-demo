@@ -51,6 +51,24 @@ export const lookMessages = [
     id,
     list: z.array(z.object({ id: id.optional(), ...lookShape })).max(LOOKS_MAX - 1),
   }),
+  /**
+   * Einzelne Änderungen (SL). Der Server rechnet sie in seinen Stand ein: Schnell aufeinander folgende
+   * Eingaben überschreiben sich so nicht mit einer veralteten Liste.
+   */
+  z.object({ type: z.literal('token.look.add'), id, label: lookShape.label }),
+  z.object({
+    type: z.literal('token.look.edit'),
+    id,
+    look: id,
+    /** `null` bei Name und Größe = wieder wie Grundbild. */
+    patch: z.object({
+      label: lookShape.label.optional(),
+      assetId: lookShape.assetId.optional(),
+      name: lookName.nullable().optional(),
+      size: lookSize.nullable().optional(),
+    }),
+  }),
+  z.object({ type: z.literal('token.look.remove'), id, look: id }),
   /** Bild umschalten (SL oder Besitzer); null = Grundbild. */
   z.object({ type: z.literal('token.look'), id, look: id.nullable() }),
 ] as const;
@@ -86,6 +104,24 @@ export function wearLook(
     size: look.size ?? base.size,
     assetId: look.assetId,
     looks: { list: [...list], shown: look.id, base },
+  };
+}
+
+export type LookPatch = Extract<
+  z.infer<(typeof lookMessages)[number]>,
+  { type: 'token.look.edit' }
+>['patch'];
+
+/** Eintrag mit geänderten Feldern; `null` bei Name und Größe entfernt das Eigene. */
+export function patchLook(look: TokenLook, patch: LookPatch): TokenLook {
+  const name = patch.name === undefined ? look.name : (patch.name ?? undefined);
+  const size = patch.size === undefined ? look.size : (patch.size ?? undefined);
+  return {
+    id: look.id,
+    label: patch.label ?? look.label,
+    assetId: patch.assetId === undefined ? look.assetId : patch.assetId,
+    ...(name !== undefined ? { name } : {}),
+    ...(size !== undefined ? { size } : {}),
   };
 }
 

@@ -228,7 +228,14 @@ import { handlePrefab, type PrefabMessage } from './prefabs';
 import { paidTurn, readScroll } from './scroll';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
-import { editShownLook, setLooks, showBase, switchLook, syncCombatName } from './looks';
+import {
+  changedLooks,
+  editShownLook,
+  setLooks,
+  showBase,
+  switchLook,
+  syncCombatName,
+} from './looks';
 import { handleReward, type RewardMessage } from './rewards';
 import { handOverTokens } from './tokenOwner';
 import { placeEntry, renameFolder } from './folders';
@@ -322,7 +329,7 @@ import {
 import { changePercent, improveParty, percentRolled, planPercent } from './percent';
 import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
 import { declareManeuver } from './percentManeuver';
-import { woundAfterHp } from './wounds';
+import { settleWoundCheck, woundAfterHp } from './wounds';
 import { planRetreat, treat } from './treat';
 import { afterSanityLoss, handleMadness } from './madness';
 import { afterStress, handleBond } from './bonds';
@@ -2253,11 +2260,17 @@ function runAction(
       return;
     }
     case 'token.look':
-    case 'token.looks': {
+    case 'token.looks':
+    case 'token.look.add':
+    case 'token.look.edit':
+    case 'token.look.remove': {
       const t = token(msg.id);
       if (!isGm && (!mine(t.ownerPlayerId) || t.hidden || t.sceneId !== adv.activeSceneId)) deny();
       if (msg.type === 'token.look') switchLook({ db, rooms, advId }, t, msg.look);
-      else setLooks({ db, rooms, advId }, t, msg.list, (id) => requireAsset(ctx, id, 'image'));
+      else {
+        const list = msg.type === 'token.looks' ? msg.list : changedLooks(t, msg);
+        setLooks({ db, rooms, advId }, t, list, (id) => requireAsset(ctx, id, 'image'));
+      }
       syncCombatName({ db, rooms, advId }, t);
       return;
     }
@@ -3011,7 +3024,7 @@ function runAction(
       return;
     }
     case 'character.hitDie': {
-      const r = hitDieCharacter(usesCtx, msg.id, msg.die, serverRng);
+      const r = hitDieCharacter(usesCtx, msg.id, msg.die, serverRng, hand);
       syncTokensFromSheet(r.c.id);
       const con = r.conMod === 0 ? '' : r.conMod > 0 ? ` +${r.conMod}` : ` ${r.conMod}`;
       const params = {
@@ -3023,7 +3036,7 @@ function runAction(
       addMessage(ctx, {
         kind: 'system',
         text: `${params.name} gibt einen W${params.die} aus (${params.detail}): +${params.hp} TP.`,
-        i18n: { key: 'logHitDie', params },
+        i18n: { key: r.own ? 'logHitDieHand' : 'logHitDie', params },
         roll: null,
         hidden: r.c.ownerPlayerId === null,
         who: { name: r.c.id },
@@ -3079,7 +3092,7 @@ function runAction(
     }
     case 'character.levelUp': {
       const post = (m: NewMessage) => addMessage(ctx, m);
-      const c = handleLevelUp({ ...usesCtx, post, rng: serverRng }, msg);
+      const c = handleLevelUp({ ...usesCtx, post, rng: serverRng, hand }, msg);
       syncTokensFromSheet(c.id);
       return;
     }
@@ -3679,6 +3692,7 @@ function runAction(
           commitCombat,
           post: (m) => addMessage(ctx, m),
           broadcast: (m) => rooms.broadcastMessage(advId, m),
+          hand,
         },
         msg,
         serverRng,
@@ -3785,7 +3799,7 @@ function runAction(
       const mode = msg.advantage ?? 'normal';
       const updated = rollChecks(checkCtx, msg.messageId, msg.characterIds, mode, rng, hand);
       if (!updated) return;
-      const { message, rolled } = updated;
+      const { message, rolled, grasp } = updated;
       // Verdeckte Probe: Wer nicht weiß, wie es ausging, würfelt auch nicht neu.
       const holders = message.check?.blind
         ? []
@@ -3798,7 +3812,7 @@ function runAction(
       );
       const reroll = rolled.reduce(
         (list, x) =>
-          x.roll && x.target !== undefined
+          x.roll && x.target !== undefined && !message.check?.wound
             ? (percentRolled(ctx, advId, message, x.characterId, x.roll, x.target) ?? list)
             : list,
         luck,
@@ -3807,9 +3821,21 @@ function runAction(
       // Verdecktes meldet die Spielleitung: Eigene verdeckte Einträge läse der Werfende mit.
       const mind = { ...conditionCtxOf(ctx), post: postSecretAsGm };
       const blind = !!message.check?.blind;
+      const wound = message.check?.wound;
+      if (wound)
+        for (const x of rolled)
+          settleWoundCheck(conditionCtxOf(ctx), x.characterId, wound, x.outcome);
       for (const { characterId, sanity } of rolled)
         if (sanity) {
-          afterSanityLoss(mind, characterId, sanity, blind, ctx.adv.combat, serverRng);
+          afterSanityLoss(
+            mind,
+            characterId,
+            sanity,
+            blind,
+            ctx.adv.combat,
+            serverRng,
+            grasp.get(characterId),
+          );
           const stress = message.check?.stress;
           if (stress) afterStress(mind, characterId, stress, sanity, blind, serverRng);
         }
@@ -3820,7 +3846,7 @@ function runAction(
     case 'madness.care':
     case 'madness.reality':
       if (!ownsSheet(msg.characterId)) notFound('character');
-      handleMadness(conditionCtxOf(ctx), msg, ctx.adv.combat, serverRng);
+      handleMadness(conditionCtxOf(ctx), msg, ctx.adv.combat, serverRng, hand);
       return;
     case 'food.eat':
       handleFood({ ...conditionCtxOf(ctx), viewer: conn.viewer }, msg);
@@ -3830,7 +3856,7 @@ function runAction(
     case 'downtime.open':
     case 'downtime.close':
     case 'downtime.spend':
-      handleBond({ ...conditionCtxOf(ctx), viewer: conn.viewer }, msg, serverRng);
+      handleBond({ ...conditionCtxOf(ctx), viewer: conn.viewer }, msg, serverRng, hand);
       return;
     case 'save.roll': {
       const rng = (sides: number) => randomInt(1, sides + 1);
@@ -3955,6 +3981,7 @@ function runAction(
           rooms,
           advId,
           viewer: conn.viewer,
+          hand,
           planRetreat: (helperId, note, old) =>
             planRetreat(
               { ...typedHpCtx(), combat: ctx.adv.combat, rng: serverRng },
@@ -4005,6 +4032,7 @@ function runAction(
         {
           ...undoCtx(),
           viewer: conn.viewer,
+          hand,
           combat: ctx.adv.combat,
           reactions: reactionCtx,
           undoDamage: (id) => undoHp({ ...undoCtx(), viewer: SERVER_GM }, id),

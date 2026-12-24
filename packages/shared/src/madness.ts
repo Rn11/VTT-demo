@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import type { Rng } from './dice';
 import { HOUR } from './gametime';
 import { BOUTS, COC_TRAITS, DG_DISORDERS, type BoutKey, type MindTrait } from './madness-data';
@@ -58,7 +59,7 @@ export const madnessMessages = [
   /** SL: neuer Anfall. */
   z.object({ type: z.literal('madness.bout'), characterId: id }),
   /** Realitätsprüfung während des Wahnsinns (Spieler selbst oder SL). */
-  z.object({ type: z.literal('madness.reality'), characterId: id }),
+  z.object({ type: z.literal('madness.reality'), characterId: id, ...handShape }),
   /** SL: ein Monat Behandlung. */
   z.object({
     type: z.literal('madness.care'),

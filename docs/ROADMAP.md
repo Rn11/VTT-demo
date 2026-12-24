@@ -1132,17 +1132,23 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Umgesetzt: Grundbild plus sieben weitere (`shared/src/looks.ts`, Spalte `tokens.looks`), angelegt im Reiter „Szene“, umgeschaltet dort oder
      im Kartenmenü. Der Besitzer bekommt Bezeichnungen und Bilder seiner Figur, um wählen zu können; alle anderen nur das gezeigte. Der Name
      wechselt auch in der Kampfliste. Offen: einzelne Bilder vor dem Besitzer verbergen, mehrere Figuren zugleich umschalten.
-232. **[+] Monster auffrischen:** Schon gesetzte Monster holen Trefferfolgen, Zauberknöpfe und Rettungswurf-Aktionen aus dem Kompendium nach,
+232. ✓ **[+] Monster auffrischen:** Schon gesetzte Monster holen Trefferfolgen, Zauberknöpfe und Rettungswurf-Aktionen aus dem Kompendium nach,
      einzeln, je Szene oder im ganzen Abenteuer. Die Vorschau nennt jede Änderung; laufende TP, Zustände und von Hand Geändertes bleiben. Bearbeitete
      eigene Einträge ziehen so ebenfalls nach. Dazu: gehaltene Ziele zählen, wo der Werteblock eine Höchstzahl nennt. (offen aus #217 und #226,
      Roll20 Compendium Sync) `KO` `KF`
+     Umgesetzt: Jeder Monsterbogen merkt sich Eintrag und Stand beim Setzen (`characters.origin`, `apps/server/src/refresh.ts`); nur was
+     seither unverändert ist, zieht nach (`packages/shared/src/refresh.ts`). Ältere Bögen finden ihren Eintrag über Name und Werte.
+     Unverletzte behalten volle TP, Verletzte ihren Stand. Griffe zählen je Angriff bis zur Höchstzahl im Text (`maxHeld`).
+     Offen: Bild und Größe der Figur ziehen nicht nach; umbenannte ältere Bögen ohne Vermerk bleiben außen vor.
 233. **[+] Eigene Klassen, Unterklassen, Völker und Hintergründe:** Die SL legt sie an: Trefferwürfel, geübte Rettungen, Zauberart, Merkmale
      je Stufe mit Nutzungen und Rast. Erstellung und Aufstieg bieten sie an wie die des SRD, für 2014 und 2024. Startpunkt ist eine Kopie des
      SRD-Eintrags. Sie wandern mit dem eigenen Material aus #228. Bisher zählt eine eigene Klasse nur ihre Stufe hoch. Nach #228.
      (D&D Beyond Homebrew, Foundry) `CH`
-234. **[+] Texte einlesen:** Markdown-Dateien (auch mehrere oder ein ZIP, etwa aus Obsidian) werden Notizen, Handouts oder Personen und Orte;
+234. ✓ **[+] Texte einlesen:** Markdown-Dateien (auch mehrere oder ein ZIP, etwa aus Obsidian) werden Notizen, Handouts oder Personen und Orte;
      Ordner bleiben Ordner, `[[Name]]` wird zum Verweis, unbekannte Verweise bleiben Text. Alles landet zuerst verdeckt. Rückweg: Notizen als
      Markdown sichern. Grenzen für Größe und Zahl, mit `security-reviewer`. Nach #230. (Foundry-Module für Obsidian) `LI`
+     Umgesetzt: im Reiter Notizen oder auf den Tisch ziehen, Ziel je Ordner oder Datei wählbar. ZIP und Umwandeln laufen im Browser
+     (`textFiles.ts`, `textConvert.ts`), der Server bekommt nur fertige Einträge. Offen: Bilder aus dem ZIP, Ordner für Personen und Orte.
 235. ✓ **[+] Berechnete Felder in eigenen Vorlagen:** Eine Zahl ergibt sich aus anderen Feldern (`@{Stärke}/2 + 3`, abrunden, kleinster und größter
      Wert), Würfe nehmen mehrere Felder (`W20 + @{Kampf} + @{Stärke}`), dazu Auswahlfelder. Eigener kleiner Rechner in
      `packages/shared`, kein `eval`; Kreisbezüge meldet der Editor. Bisher kennt ein Wurf nur sein eigenes Feld. (Roll20-Bögen,
@@ -1150,9 +1156,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Umgesetzt: `shared/src/formula.ts` (Rechner), `computed.ts` (Reihenfolge, Kreise). Gerechnet wird beim Lesen des Bogens (`toCharacter`),
      auch das Maximum von Balken; Formeln speichern Schlüssel, der Editor zeigt Bezeichnungen. Auswahl zählt die Zahl am Ende („Geübt = 2“).
      Offen: Bedingungen (wenn … dann), Verweise auf Inventar.
-236. **[+] Echte Würfel, Rest:** Eintragen auch für Wiederwürfe mit Inspiration und Glücksmarke, Forcieren, Folgewürfe in Call of Cthulhu und Delta
+236. ✓ **[+] Echte Würfel, Rest:** Eintragen auch für Wiederwürfe mit Inspiration und Glücksmarke, Forcieren, Folgewürfe in Call of Cthulhu und Delta
      Green, Reaktionen, Trefferwürfel und TP beim Aufstieg. Keine Nachfrage verrät einen Ausgang. Mit `security-reviewer`.
      (offen aus #224) `WÜ` `AN`
+     Umgesetzt: Ein Wiederwurf fragt den Schaden gleich mit, wenn er erst jetzt fällig werden könnte. Der Gegenzauber fragt immer nach dem W20,
+     auch wenn der Platz reicht, sonst verriete die Frage den Grad. Stabilität fragt ab 5 Punkten Verlust die Intelligenzprobe mit.
+     Konstitution (schwere Wunde, Sterben) steht als offene Probe im Protokoll; am nächsten Zugende wirft sie sonst der Server. Dazu
+     Realitätsprüfung und Zwischenzeit. Offen: Schlaghagel (#240), Abwälzen auf Bindungen, Gaben in Mörk Borg, der zweite W20 durch „Schutz“.
 237. **[+] Viele Gegner auf einmal:** Alle gleichen Monster einer Gruppe greifen mit einem Klick an, jedes mit eigenem Wurf, nur wer in Reichweite
      steht und seine Aktion noch hat; das Protokoll fasst zusammen („5 Goblins gegen Ada: 3 Treffer, 14 Schaden“) und klappt auf. Beim
      Setzen TP auf Wunsch aus den Trefferwürfeln statt Durchschnitt. Nach #227 und #232. (Foundry: Mob Attack Tool, HP-Würfeln) `KF` `AN`

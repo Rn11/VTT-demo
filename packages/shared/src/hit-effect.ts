@@ -20,13 +20,19 @@ export interface OnHitEffect {
   until?: 'source' | 'target';
   /** SG zum Befreien aus dem Griff. */
   escapeDc?: number;
+  /** So viele Ziele hält dieser Angriff zugleich („von einer von zwei Scheren“); fehlt = ungenannt. */
+  maxHeld?: number;
 }
+
+/** Mehr Ziele hält kein Werteblock (Krake: zehn Tentakel). */
+const HELD_MAX = 20;
 
 export const hitEffectSchema = z.object({
   conditions: z.array(z.enum(HIT_CONDITIONS)).min(1).max(HIT_CONDITIONS.length),
   maxSize: z.number().int().min(1).max(SIZE_CELLS_MAX).optional(),
   until: z.enum(['source', 'target']).optional(),
   escapeDc: z.number().int().min(1).max(40).optional(),
+  maxHeld: z.number().int().min(1).max(HELD_MAX).optional(),
 });
 
 /** Klammern außer dem SG zum Befreien („im Vorteil, wenn das Ziel … gepackt wurde“). */
@@ -71,6 +77,37 @@ const sizeOf = (s: string): Pick<OnHitEffect, 'maxSize'> => {
   return maxSize ? { maxSize } : {};
 };
 
+const COUNTS: Readonly<Record<string, number>> = {
+  ...{ two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 },
+  ...{ beiden: 2, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9 },
+  ...{ zehn: 10 },
+};
+const COUNT = `(${Object.keys(COUNTS).join('|')}|\\d{1,2})`;
+/** Eine Gliedmaße je Ziel, Anzahl genannt: „from one of two pincers“, „zehn Tentakel“. */
+const HELD_COUNT: readonly RegExp[] = [
+  new RegExp(`\\bfrom one of (?:its |the |the \\p{L}+[’']s )?${COUNT}\\b`, 'iu'),
+  new RegExp(`\\bvon eine[mrs] (?:der|seiner|ihrer|von) ${COUNT}(?!\\p{L})`, 'iu'),
+  new RegExp(`\\bat most ${COUNT} (?:creatures|targets)`, 'iu'),
+  new RegExp(`höchstens ${COUNT} (?:Kreaturen|Ziele)`, 'iu'),
+  new RegExp(`\\bone per tentacle, ${COUNT}\\b`, 'iu'),
+  new RegExp(`je Tentakel eines, ${COUNT}(?!\\p{L})`, 'iu'),
+  new RegExp(`\\bhas ${COUNT} \\p{L}+, each of which can grapple`, 'iu'),
+];
+/** Scheren und Klauen gibt es paarweise. */
+const HELD_PAIR = /je (?:Schere|Klaue) eines|\bone per (?:claw|pincer)/i;
+/** Der ganze Griff gilt einem Ziel. */
+const HELD_ONE =
+  /\bfrom (?:both|all)\b|von (?:beiden|allen)(?!\p{L})|only that target|nur dieses Ziel|isn[’']t already constricting|niemanden umschlungen|can[’']t (?:\p{L}+ )+another (?:target|creature)|(?:kein anderes Ziel|keine andere Kreatur)/iu;
+
+/** Höchstzahl gehaltener Ziele, wo der Text eine nennt. */
+function heldOf(text: string): Pick<OnHitEffect, 'maxHeld'> {
+  const word = HELD_COUNT.map((re) => re.exec(text)?.[1]).find(Boolean);
+  const n = word ? (COUNTS[word.toLowerCase()] ?? Number(word)) : 0;
+  if (n >= 1 && n <= HELD_MAX) return { maxHeld: n };
+  if (HELD_PAIR.test(text)) return { maxHeld: 2 };
+  return HELD_ONE.test(text) ? { maxHeld: 1 } : {};
+}
+
 function timedEffect(sentence: string): OnHitEffect | null {
   const de = TURN_DE.exec(sentence);
   const en = TURN_EN.exec(sentence);
@@ -98,6 +135,7 @@ export function parseHitEffect(text: string): OnHitEffect | null {
       conditions: ['grappled', ...GRIP_ALSO.filter(([re]) => re.test(rest)).map(([, c]) => c)],
       ...sizeOf(sentences[gripAt]!),
       escapeDc: Number(m[1] ?? m[2]),
+      ...heldOf(rest),
     };
   }
   const prone = sentences.find((s) => PRONE.test(s));

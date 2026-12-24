@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   acceptFiles,
   applyDrop,
   cancelDrop,
   clearFailed,
   closeSetup,
+  closeTexts,
   useFileDrop,
   type DropUse,
 } from '../lib/fileDrop';
@@ -15,6 +16,9 @@ import { Icon, type IconName } from './Icon';
 import { mapCenter, pageToMap } from './MapView';
 import { SceneSetup } from './SceneSetup';
 import { IMAGE_ACCEPT, Modal } from './ui';
+
+/** Samt Entpacker erst laden, wenn jemand Texte einliest. */
+const TextImportDialog = lazy(() => import('./TextImportDialog'));
 
 const currentScene = () => {
   const s = useGame.getState();
@@ -120,13 +124,14 @@ function DropChoice({ files, sceneId }: { files: File[]; sceneId: string }) {
 /** Dateien auf den Tisch ziehen (nur SL): Hinweis, Rückfrage, Fortschritt und Einrichten der Szenen. */
 export function FileDrop() {
   const over = useFileDrag();
-  const { asking, progress, failed, setup } = useFileDrop();
+  const { asking, progress, failed, setup, texts } = useFileDrop();
   // Vom Tisch gegangen: keine alten Fragen beim nächsten Abenteuer.
   useEffect(
     () => () => {
       cancelDrop();
       clearFailed();
       closeSetup();
+      closeTexts();
     },
     [],
   );
@@ -156,6 +161,11 @@ export function FileDrop() {
       )}
       {!asking && !progress && failed.length === 0 && setup.length > 0 && (
         <SceneSetup key={setup.join()} sceneIds={setup} onClose={closeSetup} />
+      )}
+      {!asking && !progress && failed.length === 0 && setup.length === 0 && texts.length > 0 && (
+        <Suspense fallback={null}>
+          <TextImportDialog files={texts} onClose={closeTexts} />
+        </Suspense>
       )}
     </>
   );

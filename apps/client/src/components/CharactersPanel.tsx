@@ -72,6 +72,7 @@ import { SheetConditions } from './SheetConditions';
 import { mapCenter } from './MapView';
 import { freeTokenSpot } from '../lib/tokenPlacement';
 import { realOwner } from '../lib/standIn';
+import { MonsterRefresh } from './MonsterRefresh';
 import { StandInNote } from './StandIn';
 
 type Value = string | number | boolean;
@@ -253,6 +254,7 @@ export function Sheet({ c }: { c: Character }) {
   // Die Vorlage selbst, nicht nur „gibt es“: Änderungen zeichnen auch das eigene Fenster neu.
   const custom = useGame((s) => s.sheetTemplates.find((x) => x.id === c.templateId));
   const [editingTemplate, setEditingTemplate] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const template = getTemplate(c.templateId);
   const [name, setName] = useState(c.name);
   const [tens, setTens] = useState(0);
@@ -362,7 +364,13 @@ export function Sheet({ c }: { c: Character }) {
             {t('placeOnMap')}
           </button>
         )}
+        {isGm && !c.ownerPlayerId && !c.form && !custom && c.templateId !== 'free' && (
+          <button type="button" className="secondary" onClick={() => setRefreshing(true)}>
+            {t('refreshSheet')}
+          </button>
+        )}
       </div>
+      {refreshing && <MonsterRefresh characterId={c.id} onClose={() => setRefreshing(false)} />}
       {editingTemplate && (
         <TemplateDialog templateId={c.templateId} onClose={() => setEditingTemplate(false)} />
       )}

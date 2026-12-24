@@ -107,11 +107,14 @@ export function safeFileName(title: string, fallback = 'log'): string {
 }
 
 /** Datei im Browser speichern. */
-export function downloadText(name: string, text: string, type = 'text/markdown'): void {
-  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+export function downloadBlob(name: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export const downloadText = (name: string, text: string, type = 'text/markdown'): void =>
+  downloadBlob(name, new Blob([text], { type: `${type};charset=utf-8` }));

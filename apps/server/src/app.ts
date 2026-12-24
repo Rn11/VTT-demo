@@ -40,6 +40,8 @@ import {
   gridOffset,
   DEFAULT_EDITION,
   EDITIONS,
+  TEXT_IMPORT_BYTES,
+  textImportSchema,
   libraryCompendiumSchema,
   sameNameSchema,
 } from '@vtt/shared';
@@ -117,6 +119,7 @@ import {
   uploadsDir,
 } from './assets';
 import { pdfAnswer, savePdfPage } from './pdf';
+import { REFRESH_MAX, applyRefresh, previewRefresh } from './refresh';
 import { adventureSize, cleanupAssets, retagAssets, storageReport } from './storage';
 import { copyAdventure } from './adventureCopy';
 import { registerStoredTemplates } from './sheetTemplates';
@@ -127,6 +130,7 @@ import { STARTER_KEYS, createStarterAdventure } from './starter';
 import { removePortrait, storePortrait } from './portrait';
 import { buildScene, sceneLayout } from './mapbuild';
 import { importUvttScene } from './uvtt';
+import { importTexts } from './textImport';
 import { insertMapScene } from './mapScene';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import { adventureStats } from './stats';
@@ -287,6 +291,7 @@ export async function buildApp(config: Config) {
     log: new RateLimiter(10, 60_000),
     stats: new RateLimiter(30, 60_000),
     storage: new RateLimiter(60, 60_000),
+    refresh: new RateLimiter(60, 60_000),
     /** Einziger Upload der Spieler, je Teilnehmer. */
     portrait: new RateLimiter(10, 60_000),
     characterFile: new RateLimiter(30, 60_000),
@@ -1015,6 +1020,27 @@ export async function buildApp(config: Config) {
     return counts;
   });
 
+  /** Texte aus Markdown-Dateien (nur SL), vom Client schon umgewandelt; alles beginnt verdeckt. */
+  app.post(
+    '/api/adventures/:id/texts',
+    {
+      bodyLimit: TEXT_IMPORT_BYTES,
+      // Vor dem Einlesen der großen Anfrage: Wer nicht leitet, schickt nichts davon.
+      onRequest: async (req) => {
+        ledAdventure(req, parse(idParam, req.params).id);
+        enforce(limits.upload, clientKey(req));
+      },
+    },
+    async (req) => {
+      const { id } = parse(idParam, req.params);
+      // Während des Hochladens kann die Sitzung geendet haben.
+      ledAdventure(req, id);
+      const { entries } = parse(textImportSchema, req.body);
+      importTexts({ db, rooms, advId: id }, entries);
+      return { created: entries.length };
+    },
+  );
+
   /** Gespeicherter Bauplan einer Szene (nur SL; verrät die ganze Karte). */
   app.get('/api/adventures/:id/scenes/:sceneId/layout', async (req) => {
     const { id, sceneId } = parse(
@@ -1181,6 +1207,34 @@ export async function buildApp(config: Config) {
     const { ctx, character } = sheetAccess(req, limits.portrait);
     removePortrait(ctx, character);
     return { ok: true };
+  });
+
+  /* ---------- Gesetzte Monster auffrischen (refresh.ts) ---------- */
+
+  const refreshScope = z.object({
+    scene: idParam.shape.id.optional(),
+    character: idParam.shape.id.optional(),
+  });
+  const refreshBody = z.object({ ids: z.array(idParam.shape.id).min(1).max(REFRESH_MAX) });
+
+  app.get('/api/adventures/:id/refresh', async (req) => {
+    const { id } = parse(idParam, req.params);
+    ledAdventure(req, id);
+    enforce(limits.refresh, clientKey(req));
+    const { scene, character } = parse(refreshScope, req.query);
+    const sheets = previewRefresh(
+      { db, rooms, advId: id },
+      { sceneId: scene, characterId: character },
+    );
+    return { sheets: sheets.slice(0, REFRESH_MAX) };
+  });
+
+  app.post('/api/adventures/:id/refresh', async (req) => {
+    const { id } = parse(idParam, req.params);
+    ledAdventure(req, id);
+    enforce(limits.refresh, clientKey(req));
+    const { ids } = parse(refreshBody, req.body);
+    return { count: applyRefresh({ db, rooms, advId: id }, ids) };
   });
 
   /* ---------- Speicherübersicht, Namen und Schlagworte (storage.ts) ---------- */

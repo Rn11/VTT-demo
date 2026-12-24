@@ -98,8 +98,9 @@ export function handSources(
   hand: Hand | undefined,
   parts: readonly HandPart[],
   rng: Rng,
+  name?: string,
 ): { first: Rng; damage: Rng; own: boolean } {
-  const own = hand?.take(parts) ?? null;
+  const own = hand?.take(parts, name) ?? null;
   return { first: partRng(own, 0, rng), damage: partRng(own, 1, rng), own: !!own };
 }
 
