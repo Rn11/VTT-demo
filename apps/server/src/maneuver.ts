@@ -47,6 +47,7 @@ import {
   skillExpression,
 } from './standard';
 import { setTokenCondition } from './conditions';
+import { feedRage } from './classFeatures';
 import { visibilityContext, sceneTokens, visibleEntity } from './visibility';
 import type { CombatCtx } from './combat';
 
@@ -340,6 +341,8 @@ export function maneuver(
     target,
     secret,
   );
+  // 2024 verlängert ein erzwungener Rettungswurf den Kampfrausch.
+  if (rulesOf(ctx.adv.edition).maneuver === 'save') feedRage(conditionCtx(ctx), cur.characterId);
   if (msg.maneuver === 'grapple') {
     log(ctx, won ? 'grappleOk' : 'grappleFail', params, secret, who);
     if (!won) return spent;

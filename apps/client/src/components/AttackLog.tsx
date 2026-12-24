@@ -6,6 +6,7 @@ import {
   type AdvantageSource,
   type AttackAdvantage,
   type Defense,
+  type Graze,
   type AttackOutcome,
   type AttackTarget,
   type SituationSource,
@@ -37,6 +38,9 @@ const SITUATION: Record<SituationSource['reason'], TextKey> = {
   protection: 'advProtection',
   reckless: 'advReckless',
   recklessTarget: 'advRecklessTarget',
+  sapped: 'advSapped',
+  vexed: 'advVexed',
+  shaken: 'advShaken',
 };
 
 function sourceText(x: AdvantageSource): string {
@@ -89,6 +93,44 @@ export function damageSum(attack: AttackResult): number | null {
   if (!attack.damage) return null;
   const amount = Math.max(0, attack.damage.total - armorOf(attack));
   return damageParts({ amount }, attack.extras).reduce((sum, p) => sum + p.amount, 0);
+}
+
+/** Streifen: Schaden trotz Fehlschlag; die SL wendet ihn an. */
+function GrazeLine(props: {
+  messageId: string;
+  graze: Graze;
+  targets: readonly Pick<AttackTarget, 'tokenId'>[];
+}) {
+  const { messageId, graze, targets } = props;
+  const ids = useGame(
+    useShallow((s) =>
+      s.me?.role === 'gm'
+        ? targets.map((x) => x.tokenId).filter((id) => typeof s.tokens[id]?.hp === 'number')
+        : [],
+    ),
+  );
+  return (
+    <>
+      <div className="attack-damage" data-testid="attack-graze">
+        <span className="muted">
+          {t('mastery_graze')}
+          {graze.damageType && ` (${damageTypeName(graze.damageType)})`}:
+        </span>
+        <strong className="roll-total">{graze.amount}</strong>
+      </div>
+      {ids.length > 0 && (
+        <div className="msg-hp">
+          <HpButtons
+            ids={ids}
+            amount={graze.amount}
+            compact
+            damageType={graze.damageType}
+            source={messageId}
+          />
+        </div>
+      )}
+    </>
+  );
 }
 
 /** Angriff im Protokoll: Ziele mit Treffer/Daneben, Schadenswurf und (SL) Knöpfe zum Anwenden. */
@@ -206,6 +248,9 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
       {extras.map((x) => (
         <ExtraDamage key={x.feature} x={x} />
       ))}
+      {attack.graze && (
+        <GrazeLine messageId={messageId} graze={attack.graze} targets={attack.targets} />
+      )}
       <StrikeButtons messageId={messageId} attack={attack} />
       {applyIds.length > 0 && first && (
         <div className="msg-hp">

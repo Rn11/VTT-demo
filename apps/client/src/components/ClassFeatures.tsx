@@ -2,12 +2,16 @@ import { useState } from 'react';
 import {
   CURE_COST,
   RECKLESS_LEVEL,
+  brutalStrike,
+  isOnTurn,
+  rulesOf,
   RECOVERY_POOLS,
   STYLE_KEYS,
   SURGE_LEVEL,
   classLevel,
   featureUses,
   layPool,
+  masterySlots,
   metaSlots,
   rageRounds,
   raging,
@@ -17,9 +21,11 @@ import {
   type TurnFeature,
 } from '@vtt/shared';
 import { targetNames } from '../lib/attack';
+import { editionOf, editionText } from '../lib/edition';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
+import { MasterySelects } from './MasterySelects';
 import {
   SlotRecovery,
   CasterFeatures,
@@ -43,12 +49,13 @@ function FeatureButton(props: {
   onUse: Use;
 }) {
   const { feature, label, hint, left, used = false, onUse } = props;
+  const edition = useGame(editionOf);
   return (
     <button
       type="button"
       className="small"
       data-testid={`feature-${feature}`}
-      title={t(hint)}
+      title={t(editionText(hint, edition))}
       disabled={left === 0 || used}
       onClick={() => onUse(feature)}
     >
@@ -69,6 +76,7 @@ const layTarget = (s: GameState, sheetId: string): string | null =>
 /** Handauflegen: Betrag, Ziel (ausgewählte Figur, sonst man selbst), Gift heilen. */
 function LayOnHands({ c, onUse }: { c: Character; onUse: Use }) {
   const [text, setText] = useState('');
+  const edition = useGame(editionOf);
   const target = useGame((s) => layTarget(s, c.id));
   const name = useGame((s) => (target ? targetNames(s, [target]) : null));
   const left = layPool(c);
@@ -92,7 +100,7 @@ function LayOnHands({ c, onUse }: { c: Character; onUse: Use }) {
         type="button"
         className="small"
         data-testid="feature-layOnHands"
-        title={t('featureLayHint')}
+        title={t(editionText('featureLayHint', edition))}
         disabled={amount === null || amount > left}
         onClick={() => {
           if (amount === null) return;
@@ -106,7 +114,7 @@ function LayOnHands({ c, onUse }: { c: Character; onUse: Use }) {
         type="button"
         className="small secondary"
         data-testid="feature-cure"
-        title={t('featureCureHint', { n: CURE_COST })}
+        title={t(editionText('featureCureHint', edition), { n: CURE_COST })}
         disabled={left < CURE_COST}
         onClick={() => onUse('cure', at)}
       >
@@ -137,6 +145,8 @@ export function ClassFeatures({ c }: { c: Character }) {
   const reckless = useGame((s) =>
     s.combat.combatants.some((x) => x.characterId === c.id && !!x.reckless),
   );
+  const edition = useGame(editionOf);
+  const { hold } = rulesOf(edition).rage;
   if (!hasClassFeatures(c)) return null;
   const onUse: Use = (feature, extra) => send({ type: 'feature.use', as: c.id, feature, ...extra });
   const fighter = c.form ? 0 : classLevel(c, 'fighter');
@@ -163,6 +173,15 @@ export function ClassFeatures({ c }: { c: Character }) {
           />
         )
       )}
+      {fighting && hold && raging(c) && (
+        <FeatureButton
+          feature="rageHold"
+          label={t('featureRageHold')}
+          hint="featureRageHoldHint"
+          left={null}
+          onUse={onUse}
+        />
+      )}
       {fighting && !c.form && classLevel(c, 'barbarian') >= RECKLESS_LEVEL && (
         <FeatureButton
           feature="reckless"
@@ -173,6 +192,7 @@ export function ClassFeatures({ c }: { c: Character }) {
           onUse={onUse}
         />
       )}
+      {!c.form && <BrutalButtons c={c} onUse={onUse} />}
       {fighter > 0 && (
         <FeatureButton
           feature="secondWind"
@@ -196,6 +216,30 @@ export function ClassFeatures({ c }: { c: Character }) {
       <CasterFeatures c={c} />
     </div>
   );
+}
+
+/** Brutaler Hieb (2024) ansagen: Vorteil des nächsten Angriffs gegen Schaden und eine Wirkung. */
+function BrutalButtons({ c, onUse }: { c: Character; onUse: Use }) {
+  const edition = useGame(editionOf);
+  const self = useGame((s) =>
+    s.combat.active ? s.combat.combatants.find((x) => x.characterId === c.id) : undefined,
+  );
+  const turn = useGame((s) => !!self && isOnTurn(s.combat, self));
+  if (!self?.reckless || !turn || !brutalStrike(edition, c)) return null;
+  return (['forceful', 'hamstring'] as const).map((effect) => (
+    <button
+      key={effect}
+      type="button"
+      className={`small ${self.brutal === effect ? 'armed' : 'secondary'}`}
+      aria-pressed={self.brutal === effect}
+      data-testid={`brutal-${effect}`}
+      title={t(`brutalHint_${effect}`)}
+      disabled={self.brutal === 'used'}
+      onClick={() => onUse(effect === 'forceful' ? 'brutalForceful' : 'brutalHamstring')}
+    >
+      {t(`brutal_${effect}`)}
+    </button>
+  ));
 }
 
 function StyleSelect(props: {
@@ -234,10 +278,12 @@ function StyleSelect(props: {
 
 /** Abschnitt im Bogen: Knöpfe und Kampfstile. */
 export function SheetClassFeatures({ c, editable }: { c: Character; editable: boolean }) {
+  const edition = useGame(editionOf);
   const slots = styleSlots(c);
   const buttons = editable && hasClassFeatures(c);
   const recoveries = editable ? RECOVERY_POOLS.filter((pool) => canRecoverNow(c, pool)) : [];
-  if (!buttons && !slots.length && !recoveries.length && !metaSlots(c)) return null;
+  const chosen = metaSlots(edition, c) > 0 || masterySlots(edition, c) > 0;
+  if (!buttons && !slots.length && !recoveries.length && !chosen) return null;
   return (
     <fieldset data-testid="sheet-class-features">
       <legend>{t('classFeatures')}</legend>
@@ -248,6 +294,7 @@ export function SheetClassFeatures({ c, editable }: { c: Character; editable: bo
       {slots.map((styles, i) => (
         <StyleSelect key={STYLE_KEYS[i]} c={c} slot={i} styles={styles} editable={editable} />
       ))}
+      <MasterySelects c={c} editable={editable} />
       <MetamagicSelects c={c} editable={editable} />
     </fieldset>
   );

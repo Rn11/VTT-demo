@@ -233,7 +233,7 @@ function readyUp(
   const secret = !playerSide(ctx, cur, sheet);
   const r = msg.readied;
   if (!r) return { ...(secret ? { secret } : {}) };
-  const q = sheet && characterQuickRolls(sheet).find((x) => x.label === r.label);
+  const q = sheet && characterQuickRolls(sheet, ctx.adv.edition).find((x) => x.label === r.label);
   if (!sheet || !q) throw new ActionError('notFound', { what: 'character' });
   // Schriftrolle zu hohen Grades: erst entziffern.
   if (q.scroll) throw new ActionError('scrollCheck');

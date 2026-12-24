@@ -36,6 +36,8 @@ export const RULE_TITLES: readonly string[] = [
   'Falling, jumping, suffocating',
   'Initiative und Überraschung',
   'Initiative and surprise',
+  'Waffenbeherrschung',
+  'Weapon Mastery',
   'Heldische Inspiration',
   'Heroic Inspiration',
   'Erfolgsgrade',

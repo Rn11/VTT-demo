@@ -6,8 +6,10 @@ import {
   type CastMetamagic,
   type Character,
   type ClientMessage,
+  type Edition,
 } from '@vtt/shared';
 import { create } from 'zustand';
+import { editionOf } from './edition';
 import { useGame, type GameState } from './store';
 
 /**
@@ -23,8 +25,8 @@ interface Armed {
 const useArmed = create<{ armed: Armed | null }>(() => ({ armed: null }));
 
 /** Metamagie, die der Bogen beim Wirken wählen kann. */
-export const castMetamagics = (c: Character): CastMetamagic[] => {
-  const known = knownMetamagic(c);
+export const castMetamagics = (edition: Edition, c: Character): CastMetamagic[] => {
+  const known = knownMetamagic(edition, c);
   return CAST_METAMAGICS.filter((m) => known.includes(m));
 };
 
@@ -32,7 +34,7 @@ function armedFor(c: Character, armed: Armed | null): CastMetamagic | null {
   const valid =
     armed?.sheetId === c.id &&
     armed.left === poolLeft(c, 'sorcery') &&
-    castMetamagics(c).includes(armed.meta);
+    castMetamagics(editionOf(useGame.getState()), c).includes(armed.meta);
   return valid ? armed.meta : null;
 }
 

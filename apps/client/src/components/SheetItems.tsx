@@ -34,6 +34,7 @@ import {
 } from '@vtt/shared';
 import { healField, healHint } from '../lib/heal';
 import { withMeta } from '../lib/metamagic';
+import { editionOf } from '../lib/edition';
 import { send } from '../lib/socket';
 import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
@@ -143,7 +144,8 @@ export function SheetItems({ c, kind, editable }: Props) {
   const healText = useGame((s) => (c.items.some(isHealing) ? healHint(s) : ''));
   /** Würfelknopf: bei Waffen Schaden mit Attributsmodifikator, sonst mit Verbrauch. */
   const roll = (it: SheetItem) => {
-    const w = weaponAttack(c, it) ?? percentWeaponAttack(c, it);
+    const w =
+      weaponAttack(c, it, false, editionOf(useGame.getState())) ?? percentWeaponAttack(c, it);
     const use = w ? undefined : sheetUse(c, it);
     send(
       withMeta({

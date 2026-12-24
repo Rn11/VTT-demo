@@ -136,6 +136,39 @@ const TEXTS = {
     'Der Schaden ist schon angewendet: erst im Protokoll zurücknehmen.',
     'The damage has already been applied: undo it in the log first.',
   ],
+  offhandUsed: [
+    'Mit der leichten Zweitwaffe geht nur ein Angriff je Zug.',
+    'Only one extra attack with a second light weapon per turn.',
+  ],
+  masteryPlace: [
+    'Dafür muss deine Figur auf derselben Karte stehen.',
+    'Your token has to be on the same map for that.',
+  ],
+  cleaveTarget: [
+    'Spalten: eine zweite Figur direkt neben der ersten als Ziel wählen.',
+    'Cleave: target a second creature right next to the first one.',
+  ],
+  cleaveUsed: ['Spalten geht nur einmal je Zug.', 'Cleave works only once per turn.'],
+  brutalLate: [
+    'Brutaler Hieb geht nur im eigenen Zug nach „Rücksichtsloser Angriff“, einmal je Zug.',
+    'Brutal Strike only works on your turn after Reckless Attack, once per turn.',
+  ],
+  cunningPick: [
+    'Diese Wirkungen passen nicht zu den Würfeln des Hinterhältigen Angriffs.',
+    'These effects do not fit the Sneak Attack dice.',
+  ],
+  stunUsed: [
+    'Betäubender Schlag geht nur einmal je Zug.',
+    'Stunning Strike works only once per turn.',
+  ],
+  metaTwinUpcast: [
+    'Zwillingszauber: nur Zauber, die mit höherem Platz ein weiteres Ziel treffen, und mindestens zwei Ziele.',
+    'Twinned Spell: only spells that affect another target with a higher slot, and at least two targets.',
+  ],
+  sorcererLevel: [
+    'Für einen Platz dieses Grads fehlt die Zaubererstufe.',
+    'Your sorcerer level is too low for a slot of this level.',
+  ],
   sneakUsed: [
     'Hinterhältiger Angriff geht nur einmal je Zug.',
     'Sneak Attack works only once per turn.',

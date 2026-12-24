@@ -6,6 +6,7 @@ import { dawnRecharge } from './recharge';
 import { DND_CLASSES, pactSlots } from './levelup-data';
 import { parseClasses } from './levelup';
 import { rulesOf, type Edition } from './edition';
+import { SMITE_FREE_KEY } from './class-features';
 import { EXHAUSTION_MAX, effectiveHpMax } from './exhaustion';
 import { openPreparation } from './prepare';
 import { MAGE_ARMOR_KEY, computeAc } from './armor';
@@ -151,10 +152,21 @@ function regainHitDice(edition: Edition, c: Pick<Character, 'templateId' | 'valu
  */
 const SHORT_REST_NOTE = /kurze[nr]? rast|short rest/i;
 const SHORT_REST_NAME =
-  /durchatmen|zweiter wind|second wind|tatendrang|action surge|^ki\b|ki-punkte|ki points|göttliche macht|channel divinity|tiergestalt|wild shape|überlegenheit|superiority|kampfüberlegenheit/i;
+  /durchatmen|durchschnaufen|zweiter wind|second wind|tatendrang|action surge|^ki\b|ki-punkte|ki points|fokuspunkte|focus points|göttliche macht|channel divinity|tiergestalt|wild shape|überlegenheit|superiority|kampfüberlegenheit/i;
 
 export function refreshesOnShortRest(it: SheetItem): boolean {
   return SHORT_REST_NOTE.test(it.note) || SHORT_REST_NAME.test(it.name);
+}
+
+/** 2024 bringt eine kurze Rast hiervon nur eine Nutzung zurück. */
+const SHORT_REST_ONE =
+  /^(?:kampfrausch|rage|durchatmen|durchschnaufen|zweiter wind|second wind|göttliche macht|channel divinity|tiergestalt|wild shape)\b/i;
+
+/** Nutzungen nach einer kurzen Rast. */
+function shortRestUses(edition: Edition, c: Sheet, it: SheetItem): number | null {
+  if (c.templateId === 'dnd5e' && rulesOf(edition).shortRestOne && SHORT_REST_ONE.test(it.name))
+    return Math.min(it.usesMax!, (it.uses ?? 0) + 1);
+  return refreshesOnShortRest(it) || bardicOnShortRest(c, it) ? it.usesMax : it.uses;
 }
 
 /** Paktmagie: eine kurze Rast füllt die Plätze des Hexenmeisters auf (Grad + Anzahl aus Stufe). */
@@ -187,9 +199,8 @@ export function restSheet(
       it.usesMax !== null &&
       it.uses !== it.usesMax &&
       !dawnRecharge(it) &&
-      !mbGiftRule(c, it).consumable &&
-      (kind === 'long' || refreshesOnShortRest(it) || bardicOnShortRest(c, it))
-        ? { ...it, uses: it.usesMax }
+      !mbGiftRule(c, it).consumable
+        ? { ...it, uses: kind === 'long' ? it.usesMax : shortRestUses(edition, c, it) }
         : it,
     );
   const dnd = HIT_DICE_TEMPLATES.has(c.templateId);
@@ -211,6 +222,7 @@ export function restSheet(
     const ex = nonNeg(c.values['exhaustion']);
     if (ex > 0 && hungerDays(c.values) === 0)
       values['exhaustion'] = Math.min(EXHAUSTION_MAX, ex) - 1;
+    if (values[SMITE_FREE_KEY]) values[SMITE_FREE_KEY] = false;
     if (nonNeg(c.values['deathSuccess'])) values['deathSuccess'] = 0;
     if (nonNeg(c.values['deathFail'])) values['deathFail'] = 0;
   }

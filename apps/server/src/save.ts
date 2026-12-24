@@ -56,6 +56,8 @@ export interface CastRequest extends SaveEffect {
   /** Metamagie: Ziel mit Nachteil, Ziele ohne Wurf. */
   hampered?: string;
   spared?: readonly string[];
+  /** Verschonte nehmen auch keinen halben Schaden (2024). */
+  unharmed?: boolean;
 }
 
 const notFound = (what: 'token' | 'message'): never => {
@@ -118,7 +120,9 @@ export function castSpell(
       name: t.name,
       outcome: req.spared?.includes(t.id) ? 'success' : 'pending',
       roll: null,
-      ...(req.spared?.includes(t.id) ? { spared: true } : {}),
+      ...(req.spared?.includes(t.id)
+        ? { spared: true, ...(req.unharmed ? { unharmed: true } : {}) }
+        : {}),
       ...(req.hampered === t.id ? { mode: 'disadvantage' as const } : {}),
       ...(secret ? { secret: true } : {}),
       ...(req.damage ? defenseField(ctx.db, ctx.advId, t, req.damageType) : {}),

@@ -1022,11 +1022,15 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      (SRD 5.2.1, Roll20-Bogen 2024) `KF` `AN` `BO`
      Umgesetzt: Unterschiede in `packages/shared/src/edition.ts`, Wahl auf dem SL-Schirm. Dazu Verstecken gegen SG 15, alle Trefferwürfel bei
      langer Rast, Hunger ab dem fünften Tag und Konzentration bis SG 30. Der offizielle deutsche Name ist „Heldische Inspiration“.
-     Offen: Heldische Inspiration auf Schadenswürfel und Weitergabe an andere; Niederstrecken, Magierrüstung vom Bogen und Zauberplätze in Zauberpunkte zählen nicht
-     zur Grenze je Zug (#220); Nachteil Gepackter nur, wenn der Tisch den Packenden kennt.
-220. **[+] Waffenbeherrschung und Klassenmerkmale 2024:** Beherrschungen der Waffen als Folge am Treffer (z. B. Umstoßen mit Rettung, Schieben,
+     Offen: Heldische Inspiration auf Schadenswürfel und Weitergabe an andere; Nachteil Gepackter nur, wenn der Tisch den Packenden kennt.
+220. ✓ **[+] Waffenbeherrschung und Klassenmerkmale 2024:** Beherrschungen der Waffen als Folge am Treffer (z. B. Umstoßen mit Rettung, Schieben,
      Streifen bei Fehlschlag); geänderte Merkmale der Klassen, die der Tisch schon rechnet: Kampfrausch, Niederstrecken, Hinterhältiger
      Angriff, Ki, Metamagie. Nach #219. (SRD 5.2.1) `AN` `BO`
+     Umgesetzt: alle acht Eigenschaften, Wahl im Bogen (`weapon-mastery.ts`), kurze Folgen als Marken im Kampf (`combat-marks.ts`), Brutaler Hieb,
+     Raffinierter Schlag, Niederstrecken als Zauber, Fokuspunkte, Metamagie 2024. Niederstrecken und Magierrüstung zählen als Zauberplatz des Zugs.
+     Offen: Taktischer Meister, weitere Brutale Hiebe ab 13 und zwei zugleich ab 17, Irritieren (Schurke), Zielsuchzauber und
+     Verwandelter Zauber, Kampf mit zweihändigen Waffen 2024, Zahl der Göttlichen Macht und Untote vertreiben 2024, waffenloser Schlag
+     ohne Mönch; Lahmlegen endet nicht von selbst bei Schaden.
 221. **[+] Kompendium 2024, Zauber und Ausrüstung:** Zauber, Waffen und magische Gegenstände des SRD 5.2.1, wo sie abweichen oder neu sind,
      deutsch und englisch, dazu die Klassenlisten. Suche, Verweise, Schriftrollen und Stäbe nehmen den Stand des Abenteuers; der andere bleibt
      über einen Filter erreichbar. Nach #217 und #219. (SRD 5.2.1) `KO`

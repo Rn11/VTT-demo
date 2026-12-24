@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { BUFFS, type BuffKey } from './buffs';
 import { classLevel } from './class-features';
+import { rulesOf, type Edition } from './edition';
 import { sumTerms, type RolledDiceTerm, type RollResult, type Rng } from './dice';
 import { castingCost } from './economy';
 import { ROUNDS_PER_MINUTE } from './save';
@@ -27,35 +28,45 @@ export type CastMetamagic = (typeof CAST_METAMAGICS)[number];
 export const METAMAGICS = [...CAST_METAMAGICS, 'empowered'] as const;
 export type Metamagic = (typeof METAMAGICS)[number];
 
-export const METAMAGIC_KEYS = ['metamagic1', 'metamagic2', 'metamagic3', 'metamagic4'] as const;
+export const METAMAGIC_KEYS = [
+  'metamagic1',
+  'metamagic2',
+  'metamagic3',
+  'metamagic4',
+  'metamagic5',
+  'metamagic6',
+] as const;
 
 export const metaSchema = z.enum(CAST_METAMAGICS);
 
 type Sheet = Pick<Character, 'templateId' | 'values'>;
 
-const FIXED_COST: Readonly<Record<Exclude<Metamagic, 'twinned'>, number>> = {
+const FIXED_COST: Readonly<Record<Exclude<Metamagic, 'twinned' | 'heightened'>, number>> = {
   careful: 1,
   distant: 1,
   empowered: 1,
   extended: 1,
-  heightened: 3,
   quickened: 2,
   subtle: 1,
 };
 
-/** Kosten in Zauberpunkten; Zwilling: Grad des Zaubers, Zaubertrick 1. */
-export const metaCost = (meta: Metamagic, level: number): number =>
-  meta === 'twinned' ? Math.max(1, level) : FIXED_COST[meta];
+/** Kosten in Zauberpunkten; Zwilling 2014: Grad des Zaubers, Zaubertrick 1. */
+export function metaCost(edition: Edition, meta: Metamagic, level: number): number {
+  const { heightened, twin } = rulesOf(edition).metamagic;
+  if (meta === 'heightened') return heightened;
+  if (meta === 'twinned') return twin === 'upcast' ? 1 : Math.max(1, level);
+  return FIXED_COST[meta];
+}
 
 /** Wie viele Metamagie-Arten der Bogen kennt. */
-export function metaSlots(c: Sheet): number {
+export function metaSlots(edition: Edition, c: Sheet): number {
   const level = classLevel(c, 'sorcerer');
-  return level >= 17 ? 4 : level >= 10 ? 3 : level >= 3 ? 2 : 0;
+  return rulesOf(edition).metamagic.slots.find(([from]) => level >= from)?.[1] ?? 0;
 }
 
 /** Gewählte Metamagie, die zur Stufe passt. */
-export function knownMetamagic(c: Sheet): Metamagic[] {
-  const chosen = METAMAGIC_KEYS.slice(0, metaSlots(c)).flatMap((k) =>
+export function knownMetamagic(edition: Edition, c: Sheet): Metamagic[] {
+  const chosen = METAMAGIC_KEYS.slice(0, metaSlots(edition, c)).flatMap((k) =>
     METAMAGICS.filter((m) => m === c.values[k]),
   );
   return [...new Set(chosen)];
@@ -83,13 +94,17 @@ export function spellByLabel(
 const AREA =
   /radius|kegel|\bcone\b|kugel|sphere|linie|\bline\b|zylinder|cylinder|würfel \d|\bcube\b/i;
 
+/** Höhere Plätze treffen weitere Ziele („+1 Ziel je höherem Grad“). */
+const MORE_TARGETS = /\+\s*(?:1|ein|one)\w*\s+(?:\p{L}+\s+)?(?:ziel|target|kreatur|creature)/iu;
+
 const SELF = /\bselbst\b|\bself\b/i;
 /** Trifft schon von sich aus mehrere. */
 const SEVERAL =
   /^(sengender strahl|scorching ray|magisches geschoss|magic missile|säurespritzer|acid splash|schauerlicher strahl|eldritch blast)\b/i;
 
 /** Warum die Metamagie hier nicht geht. */
-export type MetaProblem = 'metaAction' | 'metaTwin' | 'metaDuration' | 'metaSave';
+export type MetaProblem =
+  'metaAction' | 'metaTwin' | 'metaTwinUpcast' | 'metaDuration' | 'metaSave';
 
 export interface MetaCast {
   /** Zahl der Ziele. */
@@ -103,6 +118,7 @@ export interface MetaCast {
 
 /** Passt die Metamagie zum Zauber? null = ja. */
 export function metaProblem(
+  edition: Edition,
   meta: CastMetamagic,
   it: Pick<SheetItem, 'name' | 'note'>,
   cast: MetaCast,
@@ -118,6 +134,10 @@ export function metaProblem(
       return (cast.rounds ?? 0) >= ROUNDS_PER_MINUTE ? null : 'metaDuration';
     case 'twinned': {
       const def = cast.buff && BUFFS[cast.buff];
+      if (rulesOf(edition).metamagic.twin === 'upcast') {
+        const more = def ? def.targetsPerLevel > 0 : MORE_TARGETS.test(it.note);
+        return more && cast.targets >= 2 ? null : 'metaTwinUpcast';
+      }
       const single =
         !AREA.test(info) &&
         !SELF.test(info) &&

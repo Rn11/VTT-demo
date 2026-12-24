@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { classLevel } from './class-features';
 import { crValue } from './compendium';
+import { rulesOf, type Edition } from './edition';
 import { KI_ACTIONS, KI_LEVEL, monkLevel } from './monk';
 import { creatureKind, type CreatureKind } from './creature-kind';
 import { parseClasses, subclassOf } from './levelup';
@@ -55,7 +56,7 @@ const POOLS: Readonly<
   },
   ki: {
     // Nicht „Ki-verstärkte Schläge“.
-    match: /^ki(?:-punkte| points)?\s*(?:$|\()/i,
+    match: /^(?:ki(?:-punkte| points)?|fokuspunkte|focus points)\s*(?:$|\()/i,
     name: ['Ki', 'Ki'],
     max: (c) => from(monkLevel(c), KI_LEVEL),
   },
@@ -145,9 +146,14 @@ export function levelCasterItems(
 
 // ---- Zauberpunkte und Zauberplätze ----
 
-/** Zauberpunkte für einen neuen Platz, Grad 1–5. */
+/** Zauberpunkte für einen neuen Platz, Grad 1–5; Mindeststufe: `createdSlotLevel` in edition.ts. */
 export const SLOT_COST: readonly number[] = [2, 3, 5, 6, 7];
 export const CREATED_SLOT_MAX = SLOT_COST.length;
+
+/** Darf der Zauberer mit seiner Stufe einen Platz dieses Grads schaffen? */
+export const maySlot = (edition: Edition, c: Sheet, level: number): boolean =>
+  level <= CREATED_SLOT_MAX &&
+  classLevel(c, 'sorcerer') >= (rulesOf(edition).createdSlotLevel[level - 1] ?? Infinity);
 
 // ---- Arkane und Natürliche Erholung ----
 

@@ -661,7 +661,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     // Krit nur nach sichtbaren Zielen (Auto-Krit gegen ein verdecktes, gelähmtes Ziel bleibt geheim).
     const crit = hideTarget ? targets.some((x) => x.outcome === 'crit') : m.attack.crit;
     // Nah-/Fernkampf verrät den Abstand zu einem verdeckten Ziel.
-    const { advantage: _hidden, kind, duel, mb, features, extras, ...attack } = m.attack;
+    const { advantage: _hidden, kind, duel, mb, features, extras, graze, ...attack } = m.attack;
     return {
       ...m,
       // Fertigkeitswerte der SL bleiben geheim, das Ergebnis steht am Vergleich.
@@ -673,6 +673,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
         crit,
         ...(advantage ? { advantage } : {}),
         ...(kind && !hideTarget ? { kind } : {}),
+        ...(graze && targets.length ? { graze } : {}),
         ...visibleFeatures(viewer, { features, extras: damage ? extras : undefined }),
         ...(duel ? { duel: visibleDuel(viewer, duel, hideTarget) } : {}),
         // Schon DR und Ausgang verrieten das verdeckte Ziel.
@@ -685,7 +686,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     const targets = m.save.targets
       .filter((x) => mine || !x.secret)
       .map(({ defense: _d, mode: _m, ...x }) => (x.byGm ? { ...x, roll: null } : x));
-    const { empower, ...save } = m.save;
+    const { empower, until: _until, ...save } = m.save;
     // Angebot nur für den Wirker; der Zug verriete, welche verdeckte Figur gerade handelt.
     const { turn: _t, ...offer } = empower ?? { as: '', owner: null };
     const own = owns(viewer, offer.owner);
@@ -724,6 +725,13 @@ export function visibleCombat(
     )
     // Aufladung und legendäre Vorräte bleiben SL-Wissen.
     .map(stripMonsterState)
+    // Wer eine Marke gesetzt hat, könnte verdeckt sein: Spieler sehen nur die Art.
+    .map((c) => (c.marks ? { ...c, marks: c.marks.map(({ kind }) => ({ kind })) } : c))
+    .map((c) =>
+      c.effects.some((e) => e.until)
+        ? { ...c, effects: c.effects.map(({ until: _u, ...e }) => e) }
+        : c,
+    )
     // Wem ein Eintrag folgt, verrät NSC-IDs: Reihenfolge reicht.
     .map(({ follows: _f, ...c }) => c)
     // Womit jemand kämpft, steht höchstens im Protokoll.

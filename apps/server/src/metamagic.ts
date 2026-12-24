@@ -8,6 +8,8 @@ import {
   metaCount,
   metaProblem,
   poolLeft,
+  rulesOf,
+  SLOT_TURN_KEY,
   poolMax,
   spellByLabel,
   type AttackRange,
@@ -24,7 +26,8 @@ import { ActionError } from './actions';
 import { onTurn, playerSide } from './attack';
 import { writeSheet } from './bardic';
 import type { ConditionCtx } from './conditions';
-import { getOne, toCharacter, toToken } from './repo';
+import { editionOf, getOne, toCharacter, toToken } from './repo';
+import { markSlotTurn } from './slotTurn';
 import { buffTargets } from './save';
 import type { Viewer } from './visibility';
 import { owns } from './standIn';
@@ -48,6 +51,8 @@ export interface CastExtras {
   subtle?: boolean;
   hampered?: string;
   spared?: string[];
+  /** Verschonte nehmen auch keinen halben Schaden (2024). */
+  unharmed?: boolean;
   durationFactor?: number;
   /** Erlaubt ein Ziel mehr als der Zauber sonst. */
   twinned?: boolean;
@@ -161,7 +166,9 @@ export function planMeta(
   if (!msg.as) throw new ActionError('metaSpell');
   const c = ownSheet(ctx, msg.as);
   if (c.form) throw new ActionError('formActive');
-  if (!knownMetamagic(c).includes(meta)) throw new ActionError('metaUnknown');
+  const edition = editionOf(ctx);
+  const rules = rulesOf(edition).metamagic;
+  if (!knownMetamagic(edition, c).includes(meta)) throw new ActionError('metaUnknown');
   const spell = spellByLabel(c, msg.label);
   // „⚔“ ist nur der Schaden zu einem schon gewirkten Zauber.
   const loose = msg.label?.endsWith(' ⚔') || ('readied' in msg && msg.readied);
@@ -169,7 +176,7 @@ export function planMeta(
   // Unsichtbare Ziele ablehnen, bevor eine andere Meldung etwas über sie verrät.
   const ids = buffTargets(ctx, targetsOf(msg));
   const rounds = durationOf(msg);
-  const problem = metaProblem(meta, spell, {
+  const problem = metaProblem(edition, meta, spell, {
     targets: ids.length,
     save: msg.type === 'spell.cast',
     ...(rounds ? { rounds } : {}),
@@ -177,8 +184,13 @@ export function planMeta(
   });
   if (problem) throw new ActionError(problem);
   // Der Grad steht im Bogen; ein höherer Platz zählt mit seinem Grad.
-  const cost = metaCost(meta, Math.max(spell.level ?? 0, msg.use?.slot ?? 0));
+  const cost = metaCost(edition, meta, Math.max(spell.level ?? 0, msg.use?.slot ?? 0));
   requirePool(c, 'sorcery', cost, 'Zauberpunkte');
+  // 2024: Beschleunigt verträgt sich nicht mit einem Zauber ab Grad 1 im selben Zug, auch als Zaubertrick.
+  const turnNote =
+    meta === 'quickened' && rules.quickenedAlone && !msg.use?.slot
+      ? markSlotTurn(ctx, c, {})[SLOT_TURN_KEY]
+      : undefined;
 
   const one = (next: MetaMessage, extras: CastExtras = {}) => [{ msg: next, extras }];
   const casts = (): MetaPlan['casts'] => {
@@ -190,11 +202,15 @@ export function planMeta(
       case 'heightened':
         return one(msg, { hampered: ids[0]! });
       case 'careful':
-        return one(msg, { spared: sparedTargets(ctx, c, ids) });
+        return one(msg, {
+          spared: sparedTargets(ctx, c, ids),
+          ...(rules.carefulUnharmed ? { unharmed: true } : {}),
+        });
       case 'extended':
         return one(extended(msg), { durationFactor: 2 });
       case 'twinned':
-        return twins(msg, ids);
+        // 2024 wirkt der Zauber einmal, einen Grad höher und damit auf ein Ziel mehr.
+        return rules.twin === 'upcast' ? one(msg, { twinned: true }) : twins(msg, ids);
       case 'distant':
         return one(
           msg.type === 'dice.roll' && msg.attack?.range
@@ -210,7 +226,10 @@ export function planMeta(
       // Frisch lesen: Das Wirken hat schon den Zauberplatz abgebucht.
       const now = getOne(ctx.db, 'characters', toCharacter, c.id, ctx.advId);
       if (!now) return;
-      writeSheet(ctx, now, { items: changePool(now, 'sorcery', -cost) });
+      writeSheet(ctx, now, {
+        items: changePool(now, 'sorcery', -cost),
+        ...(turnNote ? { values: { ...now.values, [SLOT_TURN_KEY]: turnNote } } : {}),
+      });
       ctx.post({
         kind: 'system',
         text: `${c.name}: ${NAMES[meta]} (${cost} Zauberpunkte).`,
@@ -236,7 +255,8 @@ export function empowerOffer(
   if (!as) return null;
   const id = getOne(ctx.db, 'tokens', toToken, as, ctx.advId)?.characterId ?? as;
   const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
-  if (!c || !spellByLabel(c, label) || !knownMetamagic(c).includes('empowered')) return null;
+  if (!c || !spellByLabel(c, label) || !knownMetamagic(editionOf(ctx), c).includes('empowered'))
+    return null;
   return {
     as: c.id,
     owner: c.ownerPlayerId,
@@ -252,8 +272,9 @@ export function empower(
   roll: RollResult,
   hidden: boolean,
 ): RollResult {
-  if (!knownMetamagic(c).includes('empowered')) throw new ActionError('metaUnknown');
-  const cost = metaCost('empowered', 0);
+  const edition = editionOf(ctx);
+  if (!knownMetamagic(edition, c).includes('empowered')) throw new ActionError('metaUnknown');
+  const cost = metaCost(edition, 'empowered', 0);
   requirePool(c, 'sorcery', cost, 'Zauberpunkte');
   const next = empowerRoll(roll, metaCount(c), ctx.rng);
   if (!next) throw new ActionError('metaDamage');
