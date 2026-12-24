@@ -722,6 +722,10 @@ const TEXTS = {
   ],
   encounterEmpty: ['Die Begegnung enthält keine Monster.', 'The encounter has no monsters.'],
   tooManyPlayerNotes: ['Du hast zu viele Notizen.', 'You have too many notes.'],
+  tooManyTexts: [
+    'Mehr als {max} Notizen oder Handouts gehen nicht in ein Abenteuer.',
+    'An adventure cannot hold more than {max} notes or handouts.',
+  ],
   tooManyLore: ['Zu viele Personen und Orte.', 'Too many people and places.'],
   tooManyRemarks: ['Dieser Eintrag hat zu viele Anmerkungen.', 'This entry has too many comments.'],
   tooManyJournal: ['Zu viele Tagebucheinträge.', 'Too many journal entries.'],

@@ -23,6 +23,8 @@ interface FileDropState {
   failed: { name: string; reason: string }[];
   /** Szenen im Fenster „Szene einrichten“, der Reihe nach. */
   setup: string[];
+  /** Markdown-Dateien und ZIPs, bei denen die SL noch wählt, was daraus wird. */
+  texts: File[];
 }
 
 export const useFileDrop = create<FileDropState>(() => ({
@@ -30,10 +32,12 @@ export const useFileDrop = create<FileDropState>(() => ({
   progress: null,
   failed: [],
   setup: [],
+  texts: [],
 }));
 
 export const cancelDrop = (): void => useFileDrop.setState({ asking: null });
 export const clearFailed = (): void => useFileDrop.setState({ failed: [] });
+export const closeTexts = (): void => useFileDrop.setState({ texts: [] });
 export const closeSetup = (): void => useFileDrop.setState({ setup: [] });
 
 /** Fenster „Szene einrichten“ öffnen; die Karte dahinter zeigt dieselbe Szene. */
@@ -191,6 +195,8 @@ export async function acceptFiles(
   useFileDrop.setState({
     failed: of('other').map((f) => ({ name: f.name, reason: t('fileDropUnknown') })),
   });
+  const texts = of('text');
+  if (texts.length) useFileDrop.setState({ texts });
   const images = of('image');
   await addHandouts(adventureId, of('pdf'));
   if (!sceneId || !images.length)

@@ -3,6 +3,7 @@ import {
   PDF_MIME,
   type Asset,
   type GridPlacement,
+  type TextEntry,
   type LibraryEntry,
   type MaterialResult,
   type SameNameChoice,
@@ -198,6 +199,11 @@ export async function createMapScene(
 ): Promise<string> {
   const r = await api.post<{ sceneId: string }>(`/api/adventures/${adventureId}/scenes`, body);
   return r.sceneId;
+}
+
+/** Eingelesene Texte anlegen (nur SL); alles beginnt verdeckt. */
+export async function importTexts(adventureId: string, entries: TextEntry[]): Promise<void> {
+  await api.post(`/api/adventures/${adventureId}/texts`, { entries });
 }
 
 export async function copyText(text: string): Promise<void> {
