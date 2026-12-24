@@ -2747,6 +2747,102 @@ export const de = {
   logKi_patientDefense: '{name}: Geduldige Verteidigung, weicht aus (1 Ki).',
   logKi_stepDash: '{name}: Schritt des Windes, Spurt (1 Ki).',
   logKi_stepDisengage: '{name}: Schritt des Windes, löst sich (1 Ki).',
+  advSapped: 'ausgelaugt',
+  advVexed: 'Ziel geplagt',
+  advShaken: 'Ziel erschüttert',
+  brutalStrike: 'Brutaler Hieb',
+  brutal_forceful: 'Kraftvoller Hieb',
+  brutal_hamstring: 'Schenkelhieb',
+  brutalHint_forceful:
+    'Der nächste Angriff mit Stärke verzichtet auf den Vorteil: Zusatzschaden und das Ziel 4,5 m wegstoßen. Einmal je Zug.',
+  brutalHint_hamstring:
+    'Der nächste Angriff mit Stärke verzichtet auf den Vorteil: Zusatzschaden und −4,5 m Bewegung für das Ziel. Einmal je Zug.',
+  weaponMastery: 'Waffenbeherrschung',
+  masteryAuto: 'automatisch (Inventar)',
+  masteryNow: 'Beherrscht: {list}',
+  mastery_cleave: 'Spalten',
+  mastery_graze: 'Streifen',
+  mastery_nick: 'Einkerben',
+  mastery_push: 'Stoßen',
+  mastery_sap: 'Auslaugen',
+  mastery_slow: 'Verlangsamen',
+  mastery_topple: 'Umstoßen',
+  mastery_vex: 'Plagen',
+  mastery_forceful: 'Kraftvoller Hieb',
+  masteryHint_cleave:
+    'Einmal je Zug nach einem Treffer: noch ein Angriff gegen eine zweite Figur direkt neben der ersten. Zweite Figur als Ziel auswählen.',
+  masteryHint_graze: 'Auch ein Fehlschlag macht Schaden in Höhe des Attributsmodifikators.',
+  masteryHint_nick:
+    'Der Zusatzangriff mit der leichten Zweitwaffe gehört zur Angriffsaktion und kostet keine Bonusaktion.',
+  masteryHint_push: 'Treffer: das Ziel (höchstens groß) bis zu 3 m wegstoßen.',
+  masteryHint_sap:
+    'Treffer: Nachteil auf den nächsten Angriff des Ziels bis zu deinem nächsten Zug.',
+  masteryHint_slow: 'Treffer: Bewegungsrate des Ziels −3 m bis zu deinem nächsten Zug.',
+  masteryHint_topple: 'Treffer: Rettungswurf auf Konstitution, sonst liegt das Ziel.',
+  masteryHint_vex:
+    'Treffer: Vorteil auf deinen nächsten Angriff gegen das Ziel bis zum Ende deines nächsten Zugs.',
+  masteryHint_forceful: 'Das Ziel 4,5 m gerade wegstoßen.',
+  mark_sap: 'Ausgelaugt: nächster Angriff mit Nachteil',
+  mark_vex: 'Geplagt: nächster Angriff des Peinigers mit Vorteil',
+  mark_slow: 'Verlangsamt: Bewegungsrate −3 m',
+  mark_hamstring: 'Schenkelhieb: Bewegungsrate −4,5 m',
+  mark_shaken: 'Erschüttert: halbe Bewegungsrate, nächster Angriff gegen die Figur mit Vorteil',
+  cunning_poison: 'Gift',
+  cunning_trip: 'Fällen',
+  cunning_withdraw: 'Zurückziehen',
+  cunning_knockOut: 'Lahmlegen',
+  cunning_obscure: 'Verdunkeln',
+  cunningHint_poison:
+    'Rettungswurf auf Konstitution, sonst 1 Minute vergiftet. Setzt ein Giftmischerset voraus.',
+  cunningHint_trip: 'Ziel höchstens groß: Rettungswurf auf Geschicklichkeit, sonst liegt es.',
+  cunningHint_withdraw: 'Danach die halbe Bewegungsrate zusätzlich, ohne Gelegenheitsangriffe.',
+  cunningHint_knockOut:
+    'Rettungswurf auf Konstitution, sonst 1 Minute bewusstlos. Nimmt das Ziel Schaden, von Hand beenden.',
+  cunningHint_obscure:
+    'Rettungswurf auf Geschicklichkeit, sonst bis zum Ende seines nächsten Zugs blind.',
+  strikeSlotFree: 'ohne Platz (1× je lange Rast)',
+  featureRageHold: 'Rausch halten',
+  featureRageHoldHint:
+    'Bonusaktion: Der Kampfrausch hält bis zum Ende des nächsten Zugs, auch ohne Angriff.',
+  caster_freeDisengage: 'Verteidigung: Lösen',
+  caster_freeDisengageHint: 'Bonusaktion ohne Punkt: keine Gelegenheitsangriffe in diesem Zug.',
+  caster_freeDash: 'Schritt: Spurt',
+  caster_freeDashHint: 'Bonusaktion ohne Punkt: doppelte Bewegung in diesem Zug.',
+  featureRageHint2024:
+    'Bonusaktion, höchstens 10 Minuten: mehr Schaden bei Angriffen mit Stärke, Resistenz gegen Hieb, Stich und Wucht, Vorteil auf Stärke, keine Zauber. Hält bis zum Ende des nächsten Zugs; ein Angriff, ein erzwungener Rettungswurf oder eine Bonusaktion verlängert.',
+  featureRecklessHint2024:
+    'Vor dem ersten Angriff im Zug: Vorteil auf Angriffe mit Stärke bis zu deinem nächsten Zug, dafür haben Angriffe gegen dich ebenso lange Vorteil.',
+  featureLayHint2024: 'Bonusaktion: heilt die ausgewählte Figur direkt daneben, sonst dich selbst.',
+  featureCureHint2024: 'Bonusaktion, {n} Punkte aus dem Vorrat: Vergiftung beenden.',
+  strikeSmite2024: 'Göttliches Niederstrecken',
+  strikeSmiteHint2024:
+    'Zauber, Bonusaktion direkt nach dem Treffer: 2W8 gleißender Schaden, +1W8 je Grad über 1, +1W8 gegen Untote und Unholde. Zählt als Zauberplatz dieses Zugs.',
+  boostStunHint2024:
+    '1 Fokuspunkt, einmal je Zug: Misslingt der Rettungswurf auf Konstitution, ist das Ziel bis zu deinem nächsten Zug betäubt; sonst halbe Bewegungsrate und Vorteil für den nächsten Angriff dagegen.',
+  casterKi2024: 'Fokus {left}/{max}',
+  caster_flurryHint2024:
+    '1 Fokuspunkt, Bonusaktion: {n} waffenlose Schläge auf die ausgewählten Ziele.',
+  caster_patientDefenseHint2024:
+    '1 Fokuspunkt, Bonusaktion: ausweichen und keine Gelegenheitsangriffe in diesem Zug.',
+  caster_stepDash2024: 'Schritt: Spurt + Lösen',
+  caster_stepDashHint2024:
+    '1 Fokuspunkt, Bonusaktion: doppelte Bewegung und keine Gelegenheitsangriffe in diesem Zug.',
+  casterConvertHint2024:
+    'Zauberplatz in Zauberpunkte: ohne Aktion. Punkte in einen Platz: Bonusaktion.',
+  metaHint_careful2024:
+    'Verbündete unter den Zielen bestehen den Rettungswurf und nehmen keinen halben Schaden.',
+  metaHint_quickened2024: 'Bonusaktion statt Aktion; im selben Zug kein weiterer Zauber mit Platz.',
+  metaHint_twinned2024:
+    'Zauber, die mit höherem Platz ein weiteres Ziel treffen: ein Ziel mehr, ohne höheren Platz.',
+  logRageHold: '{name} hält den Kampfrausch aufrecht.',
+  logMasteryPush: '{name} stößt {target} weg.',
+  logWithdraw: '{name} zieht sich nach dem Schlag zurück.',
+  logFocus_flurry: '{name}: Schlaghagel (1 Fokuspunkt).',
+  logFocus_patientDefense:
+    '{name}: Geduldige Verteidigung, weicht aus und löst sich (1 Fokuspunkt).',
+  logFocus_stepDash: '{name}: Schritt des Windes, Spurt und Rückzug (1 Fokuspunkt).',
+  logFocus_freeDisengage: '{name}: Geduldige Verteidigung, löst sich.',
+  logFocus_freeDash: '{name}: Schritt des Windes, Spurt.',
   logSlotToPoints: '{name} wandelt einen Zauberplatz (Grad {level}) in {n} Zauberpunkte um.',
   logPointsToSlot: '{name} schafft für {n} Zauberpunkte einen Zauberplatz (Grad {level}).',
   logRecoveryNatural: '{name}: Natürliche Erholung, Zauberplätze zurück (Grad {list}).',

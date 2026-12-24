@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import {
+  CUNNING_RULES,
+  cunningCost,
+  cunningMax,
+  freeSmite,
+  type CunningStrike,
   STRIKE_FEATURES,
   freeSlots,
   isOnTurn,
@@ -10,18 +15,21 @@ import {
   type CasterBoost,
   type StrikeFeature,
 } from '@vtt/shared';
+import { editionOf, editionText } from '../lib/edition';
 import { useSpectator } from '../lib/rights';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { diceExpr, lang, t, type TextKey } from '../i18n';
 import { DefenseTag, damageTypeName } from './DamageType';
 import { RolledDie } from './DieIcon';
+import { MasteryButtons } from './MasteryButtons';
 
 const NAME: Record<AttackExtra['feature'], TextKey> = {
   sneak: 'strikeSneak',
   smite: 'strikeSmite',
   brutal: 'strikeBrutal',
   radiant: 'strikeRadiant',
+  brutalStrike: 'brutalStrike',
 };
 
 /** Eingesetztes Merkmal mit seinen Würfeln. */
@@ -70,6 +78,7 @@ export function BoostButton(props: {
 }) {
   const { messageId, boost, offer } = props;
   const open = useOfferOpen(offer);
+  const edition = useGame(editionOf);
   const left = useGame((s) => {
     const c = offer && s.characters[offer.as];
     return c ? poolLeft(c, BOOSTS[boost].pool) : 0;
@@ -81,7 +90,7 @@ export function BoostButton(props: {
       type="button"
       className="small"
       data-testid={`boost-${boost}`}
-      title={t(hint)}
+      title={t(editionText(hint, edition))}
       onClick={() => send({ type: 'caster.boost', messageId, boost, lang })}
     >
       {icon} {t(name)}
@@ -93,50 +102,79 @@ export function BoostButton(props: {
 export function StrikeButtons({ messageId, attack }: { messageId: string; attack: AttackResult }) {
   const f = attack.features;
   const live = useOfferOpen(f);
-  const values = useGame((s) => (f ? s.characters[f.as]?.values : undefined));
+  const edition = useGame(editionOf);
+  const sheet = useGame((s) => (f ? s.characters[f.as] : undefined));
   const sneaked = useGame(
     (s) => s.combat.active && !!s.combat.combatants.find((c) => c.characterId === f?.as)?.sneaked,
   );
   const [wanted, setWanted] = useState<number | null>(null);
+  const [picked, setPicked] = useState<readonly CunningStrike[]>([]);
   if (!f || !attack.damage || !live) return null;
   const used = new Set((attack.extras ?? []).map((x) => x.feature));
-  const slots = freeSlots(values ?? {}, 1);
+  const slots = freeSlots(sheet?.values ?? {}, 1);
   const slot = slots.find((s) => s.level === wanted)?.level ?? slots[0]?.level;
+  const gratis = !!sheet && freeSmite(edition, sheet);
+  // 0 = ohne Platz (Paladin-Niederstrecken einmal je langer Rast).
+  const free = gratis && (wanted === 0 || wanted === null || slot === undefined);
   const may: Record<StrikeFeature, boolean> = {
     sneak: !!f.sneak && !sneaked,
-    smite: !!f.smite && slot !== undefined,
+    smite: !!f.smite && (slot !== undefined || gratis),
   };
   const open = STRIKE_FEATURES.filter((x) => may[x] && !used.has(x));
-  if (!open.length && !f.stun && !f.empower) return null;
+  if (!open.length && !f.stun && !f.empower && !f.effects?.length) return null;
+  const cunning = open.includes('sneak') ? (f.cunning ?? []) : [];
+  const picks = picked.filter((k) => cunning.includes(k));
+  const dice = (f.sneak ?? 0) - cunningCost(picks);
+  const toggle = (k: CunningStrike) =>
+    setPicked(picks.includes(k) ? picks.filter((x) => x !== k) : [...picks, k]);
+  const mayPick = (k: CunningStrike) =>
+    picks.length < (sheet ? cunningMax(sheet) : 1) && CUNNING_RULES[k].cost < dice;
   const strike = (feature: StrikeFeature) =>
     send({
       type: 'feature.strike',
       messageId,
       feature,
-      ...(feature === 'smite' && slot ? { slot } : {}),
+      lang,
+      ...(feature === 'smite' ? (free ? { free: true } : { slot }) : {}),
+      ...(feature === 'sneak' && picks.length ? { cunning: [...picks] } : {}),
     });
+  const cunningBoxes = cunning.map((k) => (
+    <label key={k} className="inline small" title={t(`cunningHint_${k}`)}>
+      <input
+        type="checkbox"
+        checked={picks.includes(k)}
+        disabled={!picks.includes(k) && !mayPick(k)}
+        data-testid={`cunning-${k}`}
+        onChange={() => toggle(k)}
+      />
+      {t(`cunning_${k}`)} ({diceExpr(`-${CUNNING_RULES[k].cost}d6`)})
+    </label>
+  ));
   return (
     <div className="reaction-offers" data-testid="strike-features">
       {open.map((feature) => (
-        <button
-          key={feature}
-          type="button"
-          className="small"
-          data-testid={`strike-${feature}`}
-          title={t(`${NAME[feature]}Hint` as TextKey)}
-          onClick={() => strike(feature)}
-        >
-          {feature === 'sneak' ? '🗡' : '✨'} {t(NAME[feature])}
-          {feature === 'sneak' && ` ${diceExpr(`+${f.sneak}d6`)}`}
-        </button>
+        <Fragment key={feature}>
+          <button
+            type="button"
+            className="small"
+            data-testid={`strike-${feature}`}
+            title={t(editionText(`${NAME[feature]}Hint` as TextKey, edition))}
+            onClick={() => strike(feature)}
+          >
+            {feature === 'sneak' ? '🗡' : '✨'} {t(editionText(NAME[feature], edition))}
+            {feature === 'sneak' && ` ${diceExpr(`+${dice}d6`)}`}
+          </button>
+          {feature === 'sneak' && cunningBoxes}
+        </Fragment>
       ))}
       {open.includes('smite') && (
         <select
           aria-label={t('strikeSlot')}
           data-testid="strike-slot"
-          value={slot}
+          value={free ? 0 : slot}
           onChange={(e) => setWanted(Number(e.target.value))}
         >
+          {gratis && <option value={0}>{t('strikeSlotFree')}</option>}
           {slots.map((s) => (
             <option key={s.level} value={s.level}>
               {t('strikeSlotOption', { level: s.level, left: s.left })}
@@ -144,6 +182,7 @@ export function StrikeButtons({ messageId, attack }: { messageId: string; attack
           ))}
         </select>
       )}
+      <MasteryButtons messageId={messageId} f={f} hitId={attack.targets[0]?.tokenId} />
       {f.stun && <BoostButton messageId={messageId} boost="stun" offer={f} />}
       {f.empower && <BoostButton messageId={messageId} boost="empower" offer={f} />}
     </div>

@@ -145,7 +145,8 @@ export function SheetItems({ c, kind, editable }: Props) {
   const healText = useGame((s) => (c.items.some(isHealing) ? healHint(s) : ''));
   /** Würfelknopf: bei Waffen Schaden mit Attributsmodifikator, sonst mit Verbrauch. */
   const roll = (it: SheetItem) => {
-    const w = weaponAttack(c, it) ?? percentWeaponAttack(c, it);
+    const w =
+      weaponAttack(c, it, false, editionOf(useGame.getState())) ?? percentWeaponAttack(c, it);
     const use = w ? undefined : sheetUse(c, it);
     send(
       withMeta({

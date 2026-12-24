@@ -90,6 +90,7 @@ import { scrollMessages } from './scrolls';
 import { bardicMessages } from './bardic';
 import { classFeatureMessages } from './class-features';
 import { casterMessages } from './caster-features';
+import { masteryMessage } from './weapon-mastery';
 import { metaSchema } from './metamagic';
 import { mbMessages } from './mb-attack';
 import { percentDuelMessages } from './percentDuel';
@@ -696,6 +697,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...bardicMessages,
   ...classFeatureMessages,
   ...casterMessages,
+  masteryMessage,
 
   // Forcierter Wurf, Glück ausgeben, Steigerungsphase (siehe percent.ts)
   ...percentMessages,
@@ -908,6 +910,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'bardic.give',
   'feature.use',
   'feature.strike',
+  'feature.mastery',
   'caster.use',
   'caster.boost',
   'percent.push',

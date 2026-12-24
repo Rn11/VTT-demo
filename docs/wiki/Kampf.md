@@ -365,6 +365,35 @@ Knöpfe stehen wie bei den Klassenmerkmalen im Bogen und im eigenen Zug. Den Vor
 
 - **Arkane Erholung** (Magier) und **Natürliche Erholung** (Druide ab 2 mit Zirkel des Landes): im Bogen außerhalb des Kampfs verbrauchte Plätze antippen und **Zurückholen**, zusammen höchstens halb so viele Grade wie die Magier- bzw. Druidenstufe (aufgerundet).
 
+### Klassenmerkmale im Regelstand 2024
+
+Gilt nur, wenn das Abenteuer nach [2024](Spielleitung.md#regelstand-2014-oder-2024) läuft. Alles andere bleibt wie oben.
+
+**Waffenbeherrschung** (Barbar, Kämpfer, Paladin, Schurke, Waldläufer): Im Bogen unter **Klassenmerkmale** die beherrschten Waffenarten wählen; freie Plätze füllen die Waffen im Inventar. Die Art erkennt der Tisch am Namen („Langschwert +1“, „Mondklinge (Langschwert)“), die Eigenschaft steht neben der Waffe.
+
+| Eigenschaft  | Wirkung                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| Auslaugen    | von selbst: nächster Angriff des Ziels mit Nachteil (💧 in der Zugleiste)                                 |
+| Plagen       | von selbst: eigener nächster Angriff gegen das Ziel mit Vorteil (👁)                                       |
+| Verlangsamen | von selbst: −3 m Bewegung bis zum eigenen nächsten Zug (🐌)                                               |
+| Streifen     | von selbst: Fehlschlag macht Schaden in Höhe des Modifikators; die SL wendet ihn an                       |
+| Einkerben    | „… (BA)“ nach der Angriffsaktion kostet keine Bonusaktion                                                 |
+| Umstoßen     | Knopf am Treffer: Rettungswurf auf Konstitution, sonst liegend                                            |
+| Stoßen       | Knopf am Treffer: 3 m weg, höchstens große Ziele; Wände halten auf, Gruben und Fallen wirken              |
+| Spalten      | Knopf am Treffer, einmal je Zug: zweite Figur direkt daneben als Ziel auswählen, Schaden ohne Modifikator |
+
+- **Zweite Waffe:** ein Zusatzangriff je Zug.
+- **Kampfrausch:** hält bis zum Ende des nächsten Zugs, höchstens 10 Minuten. Es verlängern ein Angriff im eigenen Zug, Packen oder Stoßen oder die Bonusaktion **Rausch halten**; erlittener Schaden nicht mehr. Der Schadensbonus zählt für jeden Angriff mit Stärke.
+- **Tollkühn** gilt bis zum eigenen nächsten Zug, auch für Gelegenheitsangriffe. **Brutaler Hieb** (ab 9): nach Tollkühn **Kraftvoller Hieb** oder **Schenkelhieb** antippen; der nächste Angriff verzichtet auf den Vorteil und macht dafür Zusatzschaden und die Wirkung.
+- **Göttliches Niederstrecken:** Zauber mit Bonusaktion, zählt als Zauberplatz des Zugs, nicht im Kampfrausch, Würfel ohne Obergrenze. Einmal je langer Rast **ohne Platz**. **Handauflegen** ist eine Bonusaktion.
+- **Raffinierter Schlag** (Schurke ab 5): neben dem Hinterhältigen Angriff Wirkungen ankreuzen, jede kostet Würfel.
+- **Mönch:** größere Kampfkunstwürfel; Schlaghagel auch ohne Angriff, ab 10 drei Schläge. Lösen und Spurt als Bonusaktion ohne Punkt. **Betäubender Schlag** einmal je Zug, betäubt bis zum eigenen nächsten Zug; besteht das Ziel, ist es erschüttert (💫: halbe Bewegung, nächster Angriff mit Vorteil).
+- **Zauberer:** Plätze in Punkte ohne Aktion. Behutsam erspart auch den halben Schaden, Gesteigert kostet 2, Beschleunigt verträgt sich nicht mit einem Zauberplatz im selben Zug, Zwilling (1 Punkt) gibt Zaubern, die mit höherem Platz mehr Ziele treffen, ein Ziel mehr.
+
+Nimmt ein Ziel nach **Lahmlegen** Schaden, beendet die SL die Bewusstlosigkeit von Hand.
+
+### Was der Tisch bei Zaubermerkmalen nicht prüft
+
 Darauf achtet der Tisch: nur ein Zaubertrick neben einem beschleunigten Zauber, Plätze über das Höchste hinaus, ob der Paladin die geheiligte Waffe noch in der Hand hält.
 
 ## Todesrettungswürfe (D&D 5e)

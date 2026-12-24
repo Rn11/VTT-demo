@@ -4575,6 +4575,10 @@ button {
 .reaction-offers select {
   width: auto;
 }
+/* Raffinierter Schlag: Beschriftung in der Farbe des Pergaments statt der blassen Feldfarbe. */
+.reaction-offers label {
+  color: inherit;
+}
 /* Auf dem Pergament des Protokolls erbt die Auswahl sonst dunkle Schrift auf dunklem Grund. */
 .reaction-offers select {
   color: var(--ink);

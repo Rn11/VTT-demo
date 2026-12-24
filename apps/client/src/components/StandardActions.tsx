@@ -8,6 +8,7 @@ import {
   slotSpent,
   type Combatant,
   type StandardAction,
+  type MarkKind,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { editionOf, editionText } from '../lib/edition';
@@ -80,7 +81,7 @@ export function StandardActions({ c }: Props) {
   const [what, setWhat] = useState('');
   if (!allowed) return null;
   const percent = !!sheet && percentSystem(sheet.templateId) !== null;
-  const choices = readyChoices(sheet);
+  const choices = readyChoices(edition, sheet);
   const run = (
     action: StandardAction,
     extra: {
@@ -161,6 +162,14 @@ export function StandardActions({ c }: Props) {
   );
 }
 
+const MARK_ICON: Readonly<Record<MarkKind, string>> = {
+  sap: '💧',
+  vex: '👁',
+  slow: '🐌',
+  hamstring: '🦵',
+  shaken: '💫',
+};
+
 const BADGES: {
   key: 'disengage' | 'dodge' | 'help' | 'ready' | 'reckless';
   icon: string;
@@ -189,7 +198,8 @@ export function StandardBadges({ c }: Props) {
     ...(c.dive ? [{ key: 'dive', icon: '🧱', label: 'diveOn' as const }] : []),
     ...(c.dove ? [{ key: 'dove', icon: '🚫', label: 'doveOn' as const }] : []),
   ];
-  if (!on.length && !state.length && !c.grapples?.length) return null;
+  const marks = [...new Set((c.marks ?? []).map((m) => m.kind))];
+  if (!on.length && !state.length && !marks.length && !c.grapples?.length) return null;
   const what = c.readied?.label;
   return (
     <span className="std-badges" data-testid="std-badges">
@@ -210,6 +220,17 @@ export function StandardBadges({ c }: Props) {
           aria-label={t(b.label)}
         >
           {b.icon}
+        </span>
+      ))}
+      {marks.map((kind) => (
+        <span
+          key={kind}
+          className="std-badge"
+          data-testid={`mark-${kind}`}
+          title={t(`mark_${kind}`)}
+          aria-label={t(`mark_${kind}`)}
+        >
+          {MARK_ICON[kind]}
         </span>
       ))}
       <GrappleBadge c={c} own={own} />

@@ -5,8 +5,11 @@ import type { RollResult } from './dice';
 import { creatureKind } from './creature-kind';
 import { parseClasses } from './levelup';
 import type { DndClassKey } from './levelup-data';
+import { CUNNING_STRIKES, type CunningStrike } from './cunning-keys';
+import { rulesOf, type Edition } from './edition';
 import { RAGE_FED_KEY, rageMode, ragingValues } from './rage';
 import type { Character, SheetItem } from './types';
+import type { HitEffect, Mastery } from './weapon-mastery';
 
 /**
  * Klassenmerkmale im Kampf (D&D 5e, SRD 5.1): Kampfrausch, Hinterhältiger Angriff, Göttliches
@@ -18,7 +21,10 @@ import type { Character, SheetItem } from './types';
 export const TURN_FEATURES = [
   'rage',
   'rageEnd',
+  'rageHold',
   'reckless',
+  'brutalForceful',
+  'brutalHamstring',
   'secondWind',
   'actionSurge',
   'layOnHands',
@@ -30,7 +36,7 @@ export type TurnFeature = (typeof TURN_FEATURES)[number];
 export const STRIKE_FEATURES = ['sneak', 'smite'] as const;
 export type StrikeFeature = (typeof STRIKE_FEATURES)[number];
 /** Merkmale, die der Server von selbst an den Treffer hängt. */
-export type AutoStrike = 'brutal' | 'radiant';
+export type AutoStrike = 'brutal' | 'radiant' | 'brutalStrike';
 
 type Sheet = Pick<Character, 'templateId' | 'values'>;
 
@@ -49,7 +55,7 @@ type Counted = 'rage' | 'secondWind' | 'actionSurge' | 'layOnHands';
 
 const NAMES: Record<Counted | 'sneak', RegExp> = {
   rage: /^(kampfrausch|rage)\b/i,
-  secondWind: /^(durchatmen|zweiter wind|second wind)\b/i,
+  secondWind: /^(durchatmen|durchschnaufen|zweiter wind|second wind)\b/i,
   actionSurge: /^(tatendrang|action surge)\b/i,
   layOnHands: /^(handauflegen|lay on hands)\b/i,
   sneak: /^(hinterhältiger angriff|sneak attack)\b/i,
@@ -87,9 +93,13 @@ const RAGE_USES: readonly (readonly [level: number, uses: number])[] = [
   [1, 2],
 ];
 
-/** Endet der Kampfrausch am Zugende, weil weder Angriff noch Schaden dazukam? */
-export const rageStarves = (c: Sheet): boolean =>
-  classLevel(c, 'barbarian') < PERSISTENT_RAGE_LEVEL && c.values[RAGE_FED_KEY] !== true;
+/** Endet der Kampfrausch am Zugende: nicht genährt (weder Angriff noch Schaden) oder außer Gefecht? */
+export function rageEnds(edition: Edition, c: Sheet & Pick<Character, 'conditions'>): boolean {
+  if (c.conditions.includes('unconscious')) return true;
+  if (classLevel(c, 'barbarian') >= PERSISTENT_RAGE_LEVEL) return false;
+  const { endsOn } = rulesOf(edition).rage;
+  return c.values[RAGE_FED_KEY] !== true || c.conditions.some((x) => endsOn.includes(x));
+}
 
 /** Vorteil des Kampfrauschs in einen fertigen Ausdruck einbauen. */
 export function ragedExpression(
@@ -129,11 +139,18 @@ export const canSneakWith = (it: SheetItem | null): boolean =>
   it?.weapon === 'finesse' || it?.weapon === 'dex';
 
 export const SMITE_LEVEL = 2;
-const SMITE_DICE_MAX = 5;
+/** Bogenwert (2024): kostenloses Niederstrecken seit der letzten langen Rast verbraucht. */
+export const SMITE_FREE_KEY = 'smiteUsed';
 
-/** Würfel des Niederstreckens (W8): Grad + 1, höchstens 5; gegen Untote und Unholde einer mehr. */
-export const smiteDice = (slot: number, unholy: boolean): number =>
-  Math.min(SMITE_DICE_MAX, slot + 1) + (unholy ? 1 : 0);
+/** Niederstrecken ohne Zauberplatz noch übrig? */
+export const freeSmite = (edition: Edition, c: Sheet): boolean =>
+  rulesOf(edition).smite.free &&
+  classLevel(c, 'paladin') >= SMITE_LEVEL &&
+  c.values[SMITE_FREE_KEY] !== true;
+
+/** Würfel des Niederstreckens (W8): Grad + 1, 2014 höchstens 5; gegen Untote und Unholde einer mehr. */
+export const smiteDice = (edition: Edition, slot: number, unholy: boolean): number =>
+  Math.min(rulesOf(edition).smite.diceMax, slot + 1) + (unholy ? 1 : 0);
 
 const kindOf = (c: Pick<Character, 'values'> | null | undefined) =>
   creatureKind(String(c?.values['species'] ?? ''));
@@ -152,6 +169,22 @@ export interface AttackFeatures {
   smite?: boolean;
   /** Brutaler kritischer Treffer: Zusatzwürfel, falls der Angriff kritisch trifft. */
   brutal?: string;
+  /** Brutaler Hieb (2024): Vorteil ist geopfert, der Treffer bringt diese Würfel. */
+  brutalStrike?: string;
+  /** Beherrschung der Waffe; Auslaugen, Plagen, Verlangsamen und Streifen wirken von selbst. */
+  mastery?: Mastery;
+  /** Schenkelhieb: wirkt von selbst. */
+  hamstring?: boolean;
+  /** Folgen, die der Angreifer noch auslösen kann. */
+  effects?: HitEffect[];
+  /** SG der Rettungswürfe gegen Umstoßen. */
+  dc?: number;
+  /** Streifen: Schaden bei Fehlschlag. */
+  graze?: number;
+  /** Waffe im Bogen (Spalten greift mit ihr noch einmal an). */
+  weapon?: string;
+  /** Raffinierter Schlag: wählbare Wirkungen. */
+  cunning?: CunningStrike[];
   /** Verbessertes göttliches Niederstrecken: jeder Treffer. */
   radiant?: boolean;
   /** Betäubender Schlag (Mönch) noch möglich. */
@@ -345,5 +378,10 @@ export const classFeatureMessages = [
     messageId: id,
     feature: z.enum(STRIKE_FEATURES),
     slot: z.number().int().min(1).max(9).optional(),
+    /** Niederstrecken ohne Zauberplatz (2024, einmal je langer Rast). */
+    free: z.boolean().optional(),
+    /** Raffinierter Schlag: Wirkungen für Würfel des Hinterhältigen Angriffs. */
+    cunning: z.array(z.enum(CUNNING_STRIKES)).max(2).optional(),
+    lang: z.enum(['de', 'en']).optional(),
   }),
 ] as const;

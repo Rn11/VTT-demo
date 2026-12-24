@@ -11,6 +11,7 @@ import {
   pathMeters,
   difficultExtra,
   loseAim,
+  markedSpeed,
   movementLeft,
   speedFromValues,
   threatReaches,
@@ -104,7 +105,8 @@ function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant, ride = false): number |
   // Schwere Rüstung ohne genug Stärke: −3 m (Zwerge ausgenommen).
   const base = speedFromValues(editionOf(ctx), ch?.values, t.conditions, armorSpeedPenalty(ch));
   // Hast verdoppelt, Verlangsamen halbiert die Bewegungsrate.
-  return base === null ? null : base * buffSpeedFactor(t.buffs);
+  if (base === null) return null;
+  return markedSpeed(base * buffSpeedFactor(t.buffs), combatantOf(ctx.combat, t)?.marks);
 }
 
 /** Erlaubte Bewegung für diesen Zug; null = unbekannt. */
@@ -121,10 +123,10 @@ export function moveLimit(ctx: MoveCtx, t: Token, c: Combatant, ride = false): n
     t.size,
     carried.map((r) => r.size),
   );
-  return (
-    turnSpeed(editionOf(ctx), base, t.conditions, c.dash ?? false) *
-    Math.min(dragFactor(t.size, held), load)
-  );
+  // Raffinierter Schlag „Zurückziehen“: halbe Bewegungsrate zusätzlich.
+  const speed = turnSpeed(editionOf(ctx), base, t.conditions, c.dash ?? false);
+  const slip = c.slip && !ride ? turnSpeed(editionOf(ctx), base, t.conditions, false) / 2 : 0;
+  return (speed + slip) * Math.min(dragFactor(t.size, held), load);
 }
 
 /** Bewegung planen und prüfen; undefined = keine Figur am Zug (nicht zählen). */

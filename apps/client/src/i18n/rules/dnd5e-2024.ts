@@ -104,6 +104,15 @@ const NEW_2024: readonly RuleSource[] = [
     ],
   },
   {
+    key: 'mastery',
+    group: 'combat',
+    title: ['Waffenbeherrschung', 'Weapon Mastery'],
+    text: [
+      '- Barbaren, Kämpfer, Paladine, Schurken und Waldläufer beherrschen einige Waffenarten (im Bogen wählbar).\n- Auslaugen: Nachteil auf den nächsten Angriff des Ziels.\n- Einkerben: Zusatzangriff mit der leichten Zweitwaffe ohne Bonusaktion.\n- Plagen: Vorteil auf den nächsten eigenen Angriff gegen das Ziel.\n- Spalten: einmal je Zug ein zweiter Angriff gegen eine Figur daneben, ohne Attributsmodifikator im Schaden.\n- Stoßen: bis zu 3 m weg, höchstens große Ziele.\n- Streifen: Fehlschlag macht Schaden in Höhe des Modifikators.\n- Umstoßen: Rettungswurf auf Konstitution, sonst liegend.\n- Verlangsamen: Bewegungsrate −3 m.',
+      '- Barbarians, fighters, paladins, rangers and rogues master some kinds of weapons (chosen on the sheet).\n- Cleave: once per turn a second attack against a creature next to the first, without the ability modifier in the damage.\n- Graze: a miss deals damage equal to the modifier.\n- Nick: the extra attack with a second light weapon needs no bonus action.\n- Push: up to 10 ft away, Large or smaller.\n- Sap: disadvantage on the target’s next attack.\n- Slow: speed −10 ft.\n- Topple: Constitution save or prone.\n- Vex: advantage on your next attack against the target.',
+    ],
+  },
+  {
     key: 'inspiration',
     group: 'checks',
     title: ['Heldische Inspiration', 'Heroic Inspiration'],

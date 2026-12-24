@@ -6,6 +6,7 @@ import type { AttackKind } from './range';
 import type { AttackDuel } from './percentDuel';
 import type { MbAttack } from './mb-attack';
 import type { AttackExtra, AttackFeatures } from './class-features';
+import type { Graze } from './weapon-mastery';
 import { parseDamageTypes, type DamageType, type Defense } from './damage';
 
 /** Ergebnis eines Angriffswurfs gegen ein Ziel. `unknown` = Ziel ohne Rüstungsklasse. */
@@ -53,6 +54,8 @@ export interface AttackResult {
   features?: AttackFeatures;
   /** … und was eingesetzt wurde. */
   extras?: AttackExtra[];
+  /** Streifen (Waffenbeherrschung): Schaden trotz Fehlschlag. */
+  graze?: Graze;
 }
 
 /** Trifft der Wurf? Natürliche 20 trifft immer kritisch, natürliche 1 nie. */
@@ -81,6 +84,14 @@ export function attackD20(r: RollResult): number | null {
 /** Ziele, auf die der Schaden wirkt. */
 export function damagedTargets(a: AttackResult): AttackTarget[] {
   return a.targets.filter((x) => x.outcome !== 'miss');
+}
+
+/** Streifen gilt genau dann, wenn der Angriff verfehlt; nach jeder neuen Bewertung aufrufen. */
+export function withGraze({ graze: _old, ...a }: AttackResult): AttackResult {
+  const amount = a.features?.graze ?? 0;
+  const missed = a.targets.length > 0 && a.targets.every((x) => x.outcome === 'miss');
+  if (!missed || amount <= 0) return a;
+  return { ...a, graze: { amount, ...(a.damageType ? { damageType: a.damageType } : {}) } };
 }
 
 /** Rüstungsklasse aus Bogenwerten (Feld `ac`), sonst null. */
