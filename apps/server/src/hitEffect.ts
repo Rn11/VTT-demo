@@ -23,9 +23,10 @@ import { getOne, toToken } from './repo';
 /** „Bis zum Ende seines nächsten Zugs“: Runden zählen am Zugbeginn herunter, das Ende braucht zwei. */
 const TIMED_ROUNDS = 2;
 
-const LOG: Readonly<Partial<Record<HitCondition, readonly [string, string]>>> = {
+const LOG: Readonly<Partial<Record<HitCondition | 'full', readonly [string, string]>>> = {
   prone: ['{target} wird umgestoßen (liegend).', 'logHitProne'],
   grappled: ['{name} packt {target}.', 'logGrappleOk'],
+  full: ['{name} hält schon so viele, wie es geht, und packt {target} nicht.', 'logGripFull'],
   restrained: ['{target} ist festgesetzt.', 'logHitRestrained'],
   poisoned: ['{target} ist vergiftet.', 'logHitPoisoned'],
   frightened: ['{target} ist verängstigt.', 'logHitFrightened'],
@@ -35,8 +36,8 @@ const LOG: Readonly<Partial<Record<HitCondition, readonly [string, string]>>> = 
   blinded: ['{target} ist blind.', 'logHitBlinded'],
 };
 
-function log(ctx: ConditionCtx, msg: Message, x: AttackTarget, condition: HitCondition): void {
-  const entry = LOG[condition];
+function log(ctx: ConditionCtx, msg: Message, x: AttackTarget, what: HitCondition | 'full'): void {
+  const entry = LOG[what];
   if (!entry) return;
   const params = { name: msg.characterName ?? '?', target: x.name };
   ctx.post({
@@ -53,15 +54,28 @@ function log(ctx: ConditionCtx, msg: Message, x: AttackTarget, condition: HitCon
 }
 
 /** Griff eintragen: im Kampf mit SG und mitgehenden Zuständen, sonst nur der Zustand. */
-function grip(combat: Combat, self: Combatant | undefined, t: Token, e: OnHitEffect): Combat {
+function grip(
+  combat: Combat,
+  self: Combatant | undefined,
+  t: Token,
+  e: OnHitEffect,
+  by: string,
+): Combat {
   if (!self) return combat;
   const also = e.conditions.filter((c) => c !== 'grappled' && !t.conditions.includes(c));
   return addGrapple(
     releaseGrapple(combat, t.id),
     self.id,
     t.id,
-    e.escapeDc ? { dc: e.escapeDc, also } : undefined,
+    e.escapeDc ? { dc: e.escapeDc, also, ...(e.maxHeld ? { by } : {}) } : undefined,
   );
+}
+
+/** Hält dieser Angriff schon so viele Ziele, wie sein Werteblock erlaubt? */
+function handsFull(combat: Combat, self: Combatant | undefined, by: string, e: OnHitEffect) {
+  if (!self || !e.maxHeld || !e.conditions.includes('grappled')) return false;
+  const holds = combat.combatants.find((c) => c.id === self.id)?.holds ?? {};
+  return Object.values(holds).filter((h) => h.by === by).length >= e.maxHeld;
 }
 
 /** Folge, die der Bogen selbst für diesen Wurf nennt. */
@@ -150,11 +164,17 @@ export function applyHitEffect(
     const fresh = effect.conditions.filter((c) => !t.conditions.includes(c));
     // Wen schon jemand hält, den hält er weiter.
     if (effect.conditions.includes('grappled') && grapplerOf(state, t.id)) return state;
+    if (handsFull(state, self, msg.text, effect)) {
+      log(ctx, msg, x, 'full');
+      return state;
+    }
     for (const c of fresh) log(ctx, msg, x, c);
     if (!effect.until || effect.conditions.includes('grappled')) {
       for (const c of fresh) setTokenCondition(ctx, t.id, c, true);
       remember(msg.id, t.id, { conditions: fresh, effects: [] });
-      return effect.conditions.includes('grappled') ? grip(state, self, t, effect) : state;
+      return effect.conditions.includes('grappled')
+        ? grip(state, self, t, effect, msg.text)
+        : state;
     }
     const lasting = {
       rounds: TIMED_ROUNDS,

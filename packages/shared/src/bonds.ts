@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import { rollDice, type Rng, type RollResult } from './dice';
 import { MIND_TRAITS, mindTraits, packTraits } from './madness';
 import { duelLevel } from './percentDuel';
@@ -158,6 +159,7 @@ export const bondMessages = [
     name: oneLine.optional(),
     /** Fertigkeit oder Wert zum Üben. */
     field: z.string().min(1).max(40).optional(),
+    ...handShape,
   }),
 ] as const;
 

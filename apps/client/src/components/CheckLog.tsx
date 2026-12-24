@@ -122,7 +122,9 @@ export function CheckLog({ messageId, check, label }: Props) {
     <div className="attack-log check-log" data-testid="check-log">
       <div className="check-head">
         <strong>
-          {check.spell ? (
+          {check.wound ? (
+            <>🩸 {t(check.wound === 'awake' ? 'logConAwake' : 'logConDying')}</>
+          ) : check.spell ? (
             <>🔮 {t('sdCastTitle', { name: check.spell.name, tier: check.spell.tier })}</>
           ) : check.scroll ? (
             <>📜 {t('scrollReadTitle', check.scroll)}</>

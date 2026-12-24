@@ -1,5 +1,6 @@
 import {
   checkOutcome,
+  byHand,
   earnsTick,
   hasPercentOptions,
   improve,
@@ -21,6 +22,7 @@ import {
 import { checkWithEffects } from './effects';
 import { ActionError, type NewMessage } from './actions';
 import type { Db } from './db';
+import { handSources, type Hand } from './handDice';
 import { commitParty, partyLog } from './party';
 import { getOne, toCharacter, toToken } from './repo';
 import {
@@ -155,6 +157,8 @@ const gone = (): never => {
 export function changePercent(
   ctx: PercentCtx & {
     viewer: Viewer;
+    /** Echte Würfel fürs Forcieren. */
+    hand?: Hand | undefined;
     /** Hilfe am Verletzten: prüft vorab, das Ergebnis wendet sie an. */
     planRetreat: (
       helperId: string,
@@ -177,7 +181,15 @@ export function changePercent(
     msg.type === 'percent.luck' ? options.luck.find((x) => x.level === msg.level)?.cost : undefined;
   if (msg.type === 'percent.push' ? !options.push : cost === undefined) return gone();
   const treated = note.treat && ctx.planRetreat(sheet.id, note.treat, old.total);
-  const roll = cost === undefined ? pushRoll(old, mark, rng) : lowerRoll(old, mark, cost);
+  const thrown = handSources(
+    cost === undefined ? ctx.hand : undefined,
+    [{ part: 'roll', expression: old.expression }],
+    rng,
+    sheet.name,
+  );
+  const pushed = () => pushRoll(old, mark, thrown.first);
+  const roll =
+    cost !== undefined ? lowerRoll(old, mark, cost) : thrown.own ? byHand(pushed()) : pushed();
 
   const left = without(notes, sheet.id);
   const open = withReroll(message, Object.keys(left));
