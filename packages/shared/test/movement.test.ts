@@ -12,23 +12,23 @@ import {
 
 describe('Bewegung im Kampf', () => {
   it('liest die Bewegungsrate aus dem Bogen', () => {
-    expect(speedFromValues({ speed: 9 })).toBe(9);
-    expect(speedFromValues({ speed: '7,5' })).toBe(7.5);
-    expect(speedFromValues({ speed: '' })).toBeNull();
-    expect(speedFromValues({})).toBeNull();
-    expect(speedFromValues(undefined)).toBeNull();
-    expect(speedFromValues({ speed: 'schnell' })).toBeNull();
+    expect(speedFromValues('2014', { speed: 9 })).toBe(9);
+    expect(speedFromValues('2014', { speed: '7,5' })).toBe(7.5);
+    expect(speedFromValues('2014', { speed: '' })).toBeNull();
+    expect(speedFromValues('2014', {})).toBeNull();
+    expect(speedFromValues('2014', undefined)).toBeNull();
+    expect(speedFromValues('2014', { speed: 'schnell' })).toBeNull();
   });
 
   it('Spurt verdoppelt, liegend halbiert, gepackt/festgesetzt = 0', () => {
-    expect(turnSpeed(9, [], false)).toBe(9);
-    expect(turnSpeed(9, [], true)).toBe(18);
-    expect(turnSpeed(9, ['prone'], false)).toBe(4.5);
-    expect(turnSpeed(9, ['prone'], true)).toBe(9);
-    expect(turnSpeed(9, ['grappled'], true)).toBe(0);
-    expect(turnSpeed(9, ['restrained'], false)).toBe(0);
-    expect(turnSpeed(9, ['unconscious'], false)).toBe(0);
-    expect(turnSpeed(9, ['poisoned'], false)).toBe(9);
+    expect(turnSpeed('2014', 9, [], false)).toBe(9);
+    expect(turnSpeed('2014', 9, [], true)).toBe(18);
+    expect(turnSpeed('2014', 9, ['prone'], false)).toBe(4.5);
+    expect(turnSpeed('2014', 9, ['prone'], true)).toBe(9);
+    expect(turnSpeed('2014', 9, ['grappled'], true)).toBe(0);
+    expect(turnSpeed('2014', 9, ['restrained'], false)).toBe(0);
+    expect(turnSpeed('2014', 9, ['unconscious'], false)).toBe(0);
+    expect(turnSpeed('2014', 9, ['poisoned'], false)).toBe(9);
   });
 
   it('misst Felder, Diagonale zählt wie gerade', () => {

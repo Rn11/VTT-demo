@@ -1,3 +1,4 @@
+import { rulesOf, type Edition } from './edition';
 import type { Condition } from './types';
 
 /**
@@ -9,8 +10,9 @@ import type { Condition } from './types';
 export const CONCENTRATION_DC_MIN = 10;
 
 /** SG des Konzentrationswurfs nach `damage` Schaden. */
-export function concentrationDc(damage: number): number {
-  return Math.max(CONCENTRATION_DC_MIN, Math.floor(Math.max(0, damage) / 2));
+export function concentrationDc(edition: Edition, damage: number): number {
+  const dc = Math.max(CONCENTRATION_DC_MIN, Math.floor(Math.max(0, damage) / 2));
+  return Math.min(rulesOf(edition).concentrationDcMax, dc);
 }
 
 /** Erwähnt die Kurzinfo eines Zaubers Konzentration („9 m, Konzentration“ / „concentration“)? */

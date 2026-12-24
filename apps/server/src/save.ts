@@ -21,7 +21,7 @@ import {
 import { throwDice, type Hand } from './handDice';
 import type { Db } from './db';
 import { defenseField } from './damage';
-import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
+import { getOne, toCharacter, toMessage, toScene, toToken, editionOf } from './repo';
 import { ActionError } from './actions';
 import { canResist } from './legendary';
 import { auraSaveTerm } from './areas';
@@ -217,7 +217,7 @@ export function rollSaves(
     const adv = dodge || buffSaveAdvantage(tok?.buffs, save.ability);
     const roll = throwDice(
       hand,
-      saveExpression(c ?? null, save.ability, saveMode(adv, x.mode)) +
+      saveExpression(editionOf(ctx), c ?? null, save.ability, saveMode(adv, x.mode)) +
         buffSaveTerm(tok?.buffs, save.ability) +
         auraSaveTerm(ctx, x.tokenId),
       rng,

@@ -30,6 +30,7 @@ import { macroDragProps } from '../lib/macroDrag';
 import { commandMacro } from '../lib/macros';
 import { setSpeaker, speakerOptions, useSpeaker } from '../lib/speaker';
 import { shownSceneId, useGame } from '../lib/store';
+import { editionOf } from '../lib/edition';
 import { describeDice, diceExpr, messageText, spokenName, t, type TextKey } from '../i18n';
 import { DieIcon, RolledDie } from './DieIcon';
 import { DiceHelp } from './DiceHelp';
@@ -487,7 +488,8 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
   const sheet = useGame((s) => (speaker ? s.characters[speaker] : undefined));
   // Prozentsysteme kennen Bonus- und Strafwürfel am Wurf selbst, keinen Vorteil auf den W20.
   const percent = sheet !== undefined && percentSystem(sheet.templateId) !== null;
-  const quickRolls = sheet ? characterQuickRolls(sheet) : undefined;
+  const edition = useGame(editionOf);
+  const quickRolls = sheet ? characterQuickRolls(sheet, edition) : undefined;
   const [chat, setChat] = useState('');
   const [whisper, setWhisper] = useState('');
   const [big, setBig] = useState(false);

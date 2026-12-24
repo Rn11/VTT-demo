@@ -18,7 +18,7 @@ import { ActionError } from './actions';
 import { saveCombat } from './combat';
 import type { ConditionCtx } from './conditions';
 import { throwDice } from './handDice';
-import { getOne, toCharacter } from './repo';
+import { getOne, toCharacter, editionOf } from './repo';
 import { sheetOf, type CastCtx } from './sdMagic';
 
 /**
@@ -114,7 +114,7 @@ export function readScroll(ctx: ScrollCtx, msg: ReadMessage): void {
   const characterName = ctx.speaker(msg.as);
   const c = sheetOf(ctx, msg.as);
   const it = findScroll(c, msg.item, msg.spell);
-  const plan = it && scrollCheck(c, it, msg.advantage);
+  const plan = it && scrollCheck(editionOf(ctx), c, it, msg.advantage);
   // Keine Rolle, keine Probe nötig oder schon entziffert.
   if (!plan) throw new ActionError('notFound', { what: 'spell' });
   const { spell, level, dc, expression } = plan;

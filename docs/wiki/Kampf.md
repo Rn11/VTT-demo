@@ -71,6 +71,8 @@ Nur Spielleitung, unter **Gruppen, Timer, Hort, Überraschung** im Reiter: **Gle
 
 😲 am Eintrag oder an der Gruppe, oder **Spieler überrascht** / **NSC überrascht** für eine ganze Seite. Wer überrascht ist, hat bis zum **Ende seines ersten Zugs** keine Bewegung, keine Aktion und keine Reaktion (D&D 5e); danach fällt die Marke von selbst weg. Der Server lehnt Versuche von Spielern ab, die Spielleitung darf trotzdem.
 
+[Regelstand 2024](Spielleitung.md#regelstand-2014-oder-2024): Kein Zug geht verloren, dafür würfeln Überraschte die Initiative mit Nachteil. Die Marke also **vor** dem Wurf setzen. Gelähmte, Betäubte und Bewusstlose würfeln ebenso, Unsichtbare und Versteckte mit Vorteil.
+
 ### Hortaktion (D&D 5e)
 
 Nur Spielleitung, unter **Gruppen, Timer, Hort, Überraschung**: **Hortaktion bei Initiative 20** nimmt den Ort als eigenen Eintrag „Hort“ auf, nach allen anderen mit 20. Er ist zuerst verdeckt (Spieler sehen „Verdeckter Zug“); 👁 deckt ihn auf.
@@ -298,7 +300,7 @@ Je Charakter höchstens eine Marke: **Inspiration** (D&D 5e) oder **Glücksmarke
 
 - **Vergeben:** Die SL klickt im Reiter **Gruppe** am Charakter auf **✨ Inspiration** bzw. **✨ Glücksmarke** (oder kreuzt das Feld im Bogen an). Das Protokoll meldet es. Spieler können sich selbst keine Marke geben, nur eine ablegen.
 - **Einsetzen:** Wer beim Würfeln eine Marke hat, sieht am letzten eigenen W20-Wurf im Protokoll **✨ … neu würfeln** (Angriff, angeforderte Probe, Rettungswurf, freier Wurf, Initiative, misslungener Todesrettungs- oder Konzentrationswurf; in Shadowdark auch Zauberprobe, Stabilisieren und Sterbeuhr). Die SL kann es für den Spieler tun. Der alte Würfel bleibt sichtbar.
-- **Inspiration:** Das **bessere** Ergebnis zählt. **Glücksmarke:** Das **neue** Ergebnis gilt, auch wenn es schlechter ist.
+- **Inspiration:** Das **bessere** Ergebnis zählt; im Regelstand 2024 (**Heldische Inspiration**) gilt das neue, bei Vorteil oder Nachteil würfelt nur der niedrigere W20 neu. **Glücksmarke:** Das **neue** Ergebnis gilt, auch wenn es schlechter ist.
 - **Neu bewertet:** Treffer, kritischer Treffer und Schaden (samt Zusatzwirkung, wenn erst der neue Wurf trifft); Erfolg der Probe; beim Rettungswurf gehen Zustand, Dauerwirkung und von selbst abgezogener Schaden (Zauberfläche, Falle) zurück und werden passend neu angewendet.
 - **Schon angewendeter Schaden:** Hat die SL den Schaden dieses Wurfs per Knopf angewendet, muss sie ihn erst im Protokoll **↶ Zurücknehmen**.
 - **Todesrettung und Sterbeuhr:** Der alte Wurf gilt als nie gefallen, auch wenn er tödlich war. Bei der Sterbeuhr hilft nur eine natürliche 20. Nach neuem Schaden oder Heilung ist es zu spät.
@@ -614,11 +616,11 @@ Neben 👣/🏃 der Figur am Zug (SL oder Besitzer): fünf Knöpfe. Jede verbrau
 
 Neben den Standardaktionen stehen an der Figur am Zug drei weitere Knöpfe. Erst ein fremdes Ziel direkt daneben auswählen.
 
-- **🤼 Packen**, **⤵ Umstoßen**, **⇥ Wegstoßen** ersetzen je **einen Angriff** der Angriffsaktion (mit Zusätzlichem Angriff/Mehrfachangriff bleiben die übrigen Angriffe). Der Server würfelt eine vergleichende Probe: **Athletik** des Angreifers gegen die bessere von **Athletik/Akrobatik** des Ziels; Gleichstand = misslungen.
+- **🤼 Packen**, **⤵ Umstoßen**, **⇥ Wegstoßen** ersetzen je **einen Angriff** der Angriffsaktion (mit Zusätzlichem Angriff/Mehrfachangriff bleiben die übrigen Angriffe). Der Server würfelt eine vergleichende Probe: **Athletik** des Angreifers gegen die bessere von **Athletik/Akrobatik** des Ziels; Gleichstand = misslungen. Im Regelstand 2024 würfelt nur das Ziel: Rettungswurf auf Stärke oder Geschicklichkeit (das Bessere) gegen 8 + ST-Modifikator + Übungsbonus des Angreifers.
 - Das Ziel darf höchstens **eine Größenkategorie größer** sein (Figurengröße auf der Karte: ½ winzig, 1 klein/mittel, 2 groß, 3 riesig, 4 gigantisch).
 - Erfolg: **gepackt** (Bewegungsrate 0), **liegend** bzw. **1,5 m weggestoßen** (nicht durch Wände). Wegstoßen aus der Reichweite des Packenden löst dessen Griff.
 - Wer jemanden gepackt hält, bewegt sich **halb so schnell** (außer das Ziel ist zwei Kategorien kleiner); die gepackte Figur **zieht mit**. 🤼 am Eintrag zeigt, wen die Figur hält, **✋** lässt los (frei, jederzeit).
-- **🔓 Befreien** (Aktion, nur wenn gepackt): Athletik/Akrobatik gegen die Athletik des Packenden. Wurde „gepackt“ von Hand gesetzt, würfelt die Figur und die SL entscheidet.
+- **🔓 Befreien** (Aktion, nur wenn gepackt): Athletik/Akrobatik gegen die Athletik des Packenden, im Regelstand 2024 gegen dessen festen SG. Wurde „gepackt“ von Hand gesetzt, würfelt die Figur und die SL entscheidet.
 - Kampfende löst alle Griffe. Spieler erfahren nicht, welche unsichtbaren Figuren gepackt sind.
 
 ## Reaktionszauber: Schild und Gegenzauber

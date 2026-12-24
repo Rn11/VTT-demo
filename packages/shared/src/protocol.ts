@@ -72,6 +72,7 @@ import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
 import { standInMessages } from './standIn';
 import { knowledgeMessages } from './knowledge';
+import { editionMessage } from './edition';
 import { pauseMessages } from './pause';
 import { tableScreenMessages } from './tableScreen';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
@@ -819,6 +820,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...standInMessages,
   // Was Spieler über Gegner wissen (nur Spielleitung, siehe knowledge.ts)
   ...knowledgeMessages,
+  editionMessage,
   // Spiel anhalten (nur Spielleitung, siehe pause.ts)
   ...pauseMessages,
 

@@ -17,7 +17,7 @@ import {
   nameUnknown,
 } from '@vtt/shared';
 import { isUnknown } from './knowledge';
-import { getOne, parseJson, toCharacter, toScene, toToken } from './repo';
+import { getOne, parseJson, toCharacter, toScene, toToken, editionOf } from './repo';
 import { linkedTokens } from './hplink';
 import { buffsOf, clearBuffs } from './buffs';
 import { clearConcentrationSummons } from './summons';
@@ -333,7 +333,7 @@ export function concentrationDamage(
   const ch = caster.sheet ? getOne(ctx.db, 'characters', toCharacter, caster.key, ctx.advId) : null;
   // Shadowdark: Der Zauber hält nur mit einer neuen Zauberprobe.
   const spell = ch && heldSdSpell(ch, load(ctx)[caster.key]?.spell ?? '');
-  const dc = spell ? sdSpellDc(spell.level!) : concentrationDc(damage);
+  const dc = spell ? sdSpellDc(spell.level!) : concentrationDc(editionOf(ctx), damage);
   rollFocus(ctx, caster, ch, { spell, dc, figureId: targetId }, rng);
 }
 
@@ -380,7 +380,9 @@ function rollFocus(
   const roll = rollDice(
     ch && spell
       ? sdCastExpression(ch)
-      : saveExpression(ch, 'con') + buffSaveTerm(buffs, 'con') + auraSaveTerm(ctx, caster.key),
+      : saveExpression(editionOf(ctx), ch, 'con') +
+          buffSaveTerm(buffs, 'con') +
+          auraSaveTerm(ctx, caster.key),
     rng,
   );
   const ok = roll.total >= dc;

@@ -1,3 +1,4 @@
+import { auraSaveTerm } from './areas';
 import { randomInt } from 'node:crypto';
 import {
   MAX_GRAPPLES,
@@ -22,6 +23,14 @@ import {
   type Combatant,
   type Scene,
   type Token,
+  dodging,
+  buffSaveAdvantage,
+  buffSaveTerm,
+  maneuverDc,
+  rulesOf,
+  saveExpression,
+  saveModifier,
+  type SaveAbility,
 } from '@vtt/shared';
 import { carryAlong, liftAlong, setCarrier, type CarryCtx } from './carry';
 import { getOne, toCharacter, toScene, toToken } from './repo';
@@ -44,13 +53,16 @@ import type { CombatCtx } from './combat';
 /**
  * Packen, Stoßen, Befreien, Loslassen (D&D 5e). Packen/Stoßen ersetzen einen Angriff der
  * Angriffsaktion (Mehrfachangriff zählt), Befreien kostet die Aktion, Loslassen ist frei.
- * Vergleichende Probe auf dem Server; Gepackte ziehen mit, wenn der Packende sich bewegt.
+ * Wer gewinnt, entscheidet der Regelstand (Probe oder Rettungswurf); Gepackte ziehen mit, wenn der Packende sich bewegt.
  */
 
 type ManeuverMessage = Extract<ClientMessage, { type: 'combat.maneuver' }>;
 
 const ATHLETICS = 'athletics';
 const ACROBATICS = 'acrobatics';
+
+/** Vorteil auf einen W20 ist ungefähr so viel wert (Wahl zwischen ST und GE). */
+const ADVANTAGE_WORTH = 4;
 
 const rng = (sides: number) => randomInt(1, sides + 1);
 
@@ -71,6 +83,8 @@ type LogKey = keyof typeof LOG;
 const ROLL_TEXT = {
   athletics: ['Athletik', 'skillAthletics'],
   acrobatics: ['Akrobatik', 'skillAcrobatics'],
+  str: ['ST-Rettungswurf', 'saveStr'],
+  dex: ['GE-Rettungswurf', 'saveDex'],
 } as const;
 
 function activeScene(ctx: CombatCtx): Scene {
@@ -114,51 +128,98 @@ function maneuverTarget(ctx: CombatCtx, scene: Scene, mine: Token[], targetId?: 
   return t;
 }
 
-interface Contest {
-  won: boolean;
-  secret: boolean;
+/** Wer an einem Wurf dieses Manövers beteiligt ist. */
+interface Roller {
+  name: string;
+  ref: FigureRef;
+  sheet: Character | undefined;
 }
 
-/** Vergleichende Probe würfeln und beide Würfe ins Protokoll. */
-function contest(
+type RollTextKey = keyof typeof ROLL_TEXT;
+
+/** Einen Wurf ins Protokoll schreiben; liefert das Ergebnis. */
+function postRoll(
   ctx: CombatCtx,
-  a: {
-    name: string;
-    ref: FigureRef;
-    sheet: Character | undefined;
-    skill: 'athletics' | 'acrobatics';
-  },
-  d: {
-    name: string;
-    ref: FigureRef;
-    sheet: Character | undefined;
-    skill: 'athletics' | 'acrobatics';
-  },
+  who: Roller,
+  label: RollTextKey,
+  expression: string,
   secret: boolean,
-): Contest {
-  const roll = (who: typeof a) => {
-    const expr = exhaustedExpression(
-      skillExpression(who.sheet, who.skill),
+): number {
+  const r = rollDice(expression, rng);
+  const [text, key] = ROLL_TEXT[label];
+  ctx.post({
+    kind: 'roll',
+    text,
+    i18n: { key, params: {} },
+    roll: r,
+    hidden: secret,
+    characterName: who.name,
+    who: { speaker: who.ref },
+    target: null,
+  });
+  return r.total;
+}
+
+/** Fertigkeitsprobe samt Erschöpfung. */
+const skillCheck = (
+  ctx: CombatCtx,
+  who: Roller,
+  skill: 'athletics' | 'acrobatics',
+  secret: boolean,
+): number =>
+  postRoll(
+    ctx,
+    who,
+    skill,
+    exhaustedExpression(
+      ctx.adv.edition,
+      skillExpression(who.sheet, skill),
       exhaustionLevel(who.sheet?.values),
       'check',
-    );
-    const r = rollDice(expr, rng);
-    const [text, key] = ROLL_TEXT[who.skill];
-    ctx.post({
-      kind: 'roll',
-      text,
-      i18n: { key, params: {} },
-      roll: r,
-      hidden: secret,
-      characterName: who.name,
-      who: { speaker: who.ref },
-      target: null,
-    });
-    return r.total;
-  };
-  const att = roll(a);
-  const def = roll(d);
-  return { won: contestWon(att, def), secret };
+    ),
+    secret,
+  );
+
+/** Vergleichende Probe (2014): Athletik des Angreifers gegen die bessere Abwehr. */
+function contest(ctx: CombatCtx, att: Roller, def: Roller, secret: boolean): boolean {
+  const a = skillCheck(ctx, att, ATHLETICS, secret);
+  return contestWon(a, skillCheck(ctx, def, defenseSkill(def.sheet), secret));
+}
+
+/** Rettungswurf des Ziels (2024), Stärke oder Geschicklichkeit: das bessere von beiden. */
+function resists(ctx: CombatCtx, def: Roller, target: Token, dc: number, secret: boolean): boolean {
+  const sheet = def.sheet ?? null;
+  const dodge = dodging(ctx.adv.combat, target);
+  const edge = (a: SaveAbility) =>
+    (a === 'dex' && dodge) || buffSaveAdvantage(target.buffs, a) ? ADVANTAGE_WORTH : 0;
+  const worth = (a: SaveAbility) => saveModifier(sheet, a) + edge(a);
+  const ability: SaveAbility = worth('dex') > worth('str') ? 'dex' : 'str';
+  const expression =
+    saveExpression(ctx.adv.edition, sheet, ability, edge(ability) ? 'advantage' : 'normal') +
+    buffSaveTerm(target.buffs, ability) +
+    auraSaveTerm({ db: ctx.db, advId: ctx.adv.id }, target.id);
+  return postRoll(ctx, def, ability, expression, secret) >= dc;
+}
+
+/** Gelingt das Packen oder Stoßen nach dem Regelstand des Abenteuers? */
+function overpowers(
+  ctx: CombatCtx,
+  att: Roller,
+  def: Roller,
+  target: Token,
+  secret: boolean,
+): boolean {
+  return rulesOf(ctx.adv.edition).maneuver === 'save'
+    ? !resists(ctx, def, target, maneuverDc(att.sheet), secret)
+    : contest(ctx, att, def, secret);
+}
+
+/** Gelingt das Befreien? 2014 vergleichende Probe, 2024 Probe gegen den SG des Griffs. */
+function breaksFree(ctx: CombatCtx, held: Roller, holder: Roller, secret: boolean): boolean {
+  const own = skillCheck(ctx, held, defenseSkill(held.sheet), secret);
+  return rulesOf(ctx.adv.edition).maneuver === 'save'
+    ? own >= maneuverDc(holder.sheet)
+    : contestWon(own, skillCheck(ctx, holder, ATHLETICS, secret));
 }
 
 function log(
@@ -258,17 +319,13 @@ export function maneuver(
   if (msg.maneuver === 'grapple' && (cur.grapples?.length ?? 0) >= MAX_GRAPPLES)
     throw new ActionError('forbidden');
   const spent = spendFor(ectx, cur, 'attack', sheet) ?? combat;
-  const won = contest(
+  const won = overpowers(
     ctx,
-    { name: cur.name, ref: cur, sheet, skill: ATHLETICS },
-    {
-      name: target.name,
-      ref: target.id,
-      sheet: sheetOfToken(ctx, target),
-      skill: defenseSkill(sheetOfToken(ctx, target)),
-    },
+    { name: cur.name, ref: cur, sheet },
+    { name: target.name, ref: target.id, sheet: sheetOfToken(ctx, target) },
+    target,
     secret,
-  ).won;
+  );
   if (msg.maneuver === 'grapple') {
     log(ctx, won ? 'grappleOk' : 'grappleFail', params, secret, who);
     if (!won) return spent;
@@ -303,7 +360,7 @@ export function maneuver(
   return spent;
 }
 
-/** Befreien (Aktion): Athletik/Akrobatik gegen Athletik des Packenden. */
+/** Befreien (Aktion): Athletik/Akrobatik gegen den Packenden. */
 function escape(
   ctx: CombatCtx,
   ectx: EconomyCtx,
@@ -318,29 +375,18 @@ function escape(
   const spent = spendFor(ectx, cur, 'action', sheet) ?? ectx.combat;
   const secret = secrecy(ctx, cur, undefined) || (!!holder && secrecy(ctx, holder, undefined));
   if (!held || !holder) {
-    const r = rollDice(skillExpression(sheet, defenseSkill(sheet)), rng);
-    const [text, key] = ROLL_TEXT[defenseSkill(sheet)];
-    ctx.post({
-      kind: 'roll',
-      text,
-      i18n: { key, params: {} },
-      roll: r,
-      hidden: secret,
-      characterName: cur.name,
-      who: { speaker: cur },
-      target: null,
-    });
+    skillCheck(ctx, { name: cur.name, ref: cur, sheet }, defenseSkill(sheet), secret);
     log(ctx, 'escapeUnknown', { name: cur.name, target: '' }, secret, { name: cur });
     return spent;
   }
   const params = { name: cur.name, target: holder.name };
   const who = { name: cur, target: holder };
-  const won = contest(
+  const won = breaksFree(
     ctx,
-    { name: cur.name, ref: cur, sheet, skill: defenseSkill(sheet) },
-    { name: holder.name, ref: holder, sheet: combatantSheet(ectx, holder), skill: ATHLETICS },
+    { name: cur.name, ref: cur, sheet },
+    { name: holder.name, ref: holder, sheet: combatantSheet(ectx, holder) },
     secret,
-  ).won;
+  );
   log(ctx, won ? 'escapeOk' : 'escapeFail', params, secret, who);
   if (!won) return spent;
   setTokenCondition(conditionCtx(ctx), held.id, 'grappled', false);

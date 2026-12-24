@@ -92,9 +92,9 @@ describe('Mörk Borg: Last', () => {
   it('zu viel erschwert Stärke und Gewandtheit; Esel und Knappe helfen', () => {
     const heavy = [item('Steine', { qty: 9 })];
     const c = hero(heavy, { strength: 0, agility: 1, presence: 1 });
-    expect(checkRoll(c, 'strength')!.expression).toMatch(/-2$/);
-    expect(checkRoll(c, 'agility')!.expression).toMatch(/-2$/);
-    expect(checkRoll(c, 'presence')!.expression).not.toMatch(/-2/);
+    expect(checkRoll('2014', c, 'strength')!.expression).toMatch(/-2$/);
+    expect(checkRoll('2014', c, 'agility')!.expression).toMatch(/-2$/);
+    expect(checkRoll('2014', c, 'presence')!.expression).not.toMatch(/-2/);
     expect(mbLoad(hero([...heavy, item('Störrischer Esel')]))).toMatchObject({ used: 9, max: 18 });
     const squire = item('Treuer Knappe', { kind: 'ability' });
     expect(mbLoad(hero([...heavy, squire]))).toMatchObject({ max: 16, over: false });
@@ -165,7 +165,7 @@ describe('Mörk Borg: Gaben', () => {
   it('Heilmittel füllen sich nachts nicht auf, Gaben „einmal am Tag“ schon', () => {
     const spent = { uses: 0, usesMax: 2 };
     const c = hero([item('Bitterwurz', { ...spent, roll: '1d6' }), item('Brandbibel', spent)]);
-    expect(restSheet(c, 'long').items.map((it) => it.uses)).toEqual([0, 2]);
+    expect(restSheet('2014', c, 'long').items.map((it) => it.uses)).toEqual([0, 2]);
     expect(mbGiftsWith(c, 'heal')).toEqual([]);
   });
 

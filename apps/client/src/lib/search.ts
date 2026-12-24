@@ -3,6 +3,7 @@ import type { CompendiumEntry, CompendiumKind } from '@vtt/shared';
 import { lang, sheetText, t, type TextKey } from '../i18n';
 import type { IconName } from '../components/Icon';
 import { plainText } from './markdown';
+import { editionOf } from './edition';
 import { RULE_GROUP_LABEL, rulesFor, rulesSystem } from './rules';
 import { QUEST_LABEL } from './sessionPlan';
 import type { GameState } from './store';
@@ -217,7 +218,7 @@ function ownDocs(s: SearchState): Doc[] {
       extra: '',
       body: r.rows.join(' · '),
     })),
-    ...rulesFor(rulesSystem(s), isGm).map((r): Doc => ({
+    ...rulesFor(rulesSystem(s), isGm, editionOf(s)).map((r): Doc => ({
       kind: 'rule',
       id: r.key,
       title: r.title,

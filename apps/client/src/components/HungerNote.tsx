@@ -6,13 +6,16 @@ import {
   type Character,
 } from '@vtt/shared';
 import { t } from '../i18n';
+import { editionOf } from '../lib/edition';
+import { useGame } from '../lib/store';
 import { send } from '../lib/socket';
 
 /** Hunger im Bogen: Tage ohne Essen, was daraus folgt, und der Knopf zum Sattessen. */
 export function HungerNote({ c, editable }: { c: Character; editable: boolean }) {
+  const edition = useGame(editionOf);
   const days = hungerDays(c.values);
   if (days === 0) return null;
-  const limit = hungerLimit(c);
+  const limit = hungerLimit(edition, c);
   const effects = [
     ...(restsHungry(c) ? [t('hungerNoRest')] : []),
     ...(HIT_DICE_TEMPLATES.has(c.templateId) ? [t('hungerNoRelief')] : []),

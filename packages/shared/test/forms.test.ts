@@ -86,7 +86,7 @@ describe('Erlaubte Gestalten', () => {
 
 describe('takeForm / endForm', () => {
   it('Tiergestalt: Körper vom Tier, Geist und Übungen bleiben', () => {
-    const f = takeForm(druid, wolf.monster!, 'wild');
+    const f = takeForm('2014', druid, wolf.monster!, 'wild');
     const m = wolf.monster!;
     expect(f.values).toMatchObject({
       str: m.abilities[0],
@@ -109,7 +109,7 @@ describe('takeForm / endForm', () => {
   });
 
   it('Verwandlung ersetzt auch Geist und Merkmale', () => {
-    const f = takeForm(druid, wolf.monster!, 'polymorph');
+    const f = takeForm('2014', druid, wolf.monster!, 'polymorph');
     expect(f.values['wis']).toBe(wolf.monster!.abilities[4]);
     expect(f.values['saveWis']).toBe('');
     expect(f.values['features']).not.toContain('Druidisch');
@@ -117,14 +117,14 @@ describe('takeForm / endForm', () => {
   });
 
   it('zurück: exakt der alte Bogen, laufende Werte und neue Beute bleiben', () => {
-    const f = takeForm(druid, wolf.monster!, 'wild');
+    const f = takeForm('2014', druid, wolf.monster!, 'wild');
     const used = f.items.map((i) => ({ ...i, uses: 1 }));
     const later = {
       ...f,
       values: { ...f.values, slot1: 1, gold: 12 },
       items: [...used, item('item', 'Rubin')],
     };
-    const back = endForm(later, f.saved, 'wild');
+    const back = endForm('2014', later, f.saved, 'wild');
     expect(back.values).toEqual({ ...druid.values, slot1: 1, gold: 12 });
     expect(back.quickRolls).toEqual(druid.quickRolls);
     expect(back.items.map((i) => i.name)).toEqual([
@@ -137,14 +137,14 @@ describe('takeForm / endForm', () => {
   });
 
   it('Restschaden trifft die eigenen TP, nie unter 0', () => {
-    const f = takeForm(druid, wolf.monster!, 'wild');
-    expect(endForm(f, f.saved, 'wild', 7).values['hp']).toBe(20);
-    expect(endForm(f, f.saved, 'wild', 99).values['hp']).toBe(0);
+    const f = takeForm('2014', druid, wolf.monster!, 'wild');
+    expect(endForm('2014', f, f.saved, 'wild', 7).values['hp']).toBe(20);
+    expect(endForm('2014', f, f.saved, 'wild', 99).values['hp']).toBe(0);
   });
 
   it('Erschöpfung Stufe 4 halbiert auch die TP der Gestalt', () => {
     const tired = { ...druid, values: { ...druid.values, exhaustion: 4 } };
-    const f = takeForm(tired, wolf.monster!, 'wild');
+    const f = takeForm('2014', tired, wolf.monster!, 'wild');
     expect(f.values['hp']).toBe(Math.floor(wolf.monster!.hp / 2));
   });
 });

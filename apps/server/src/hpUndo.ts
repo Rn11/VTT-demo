@@ -13,6 +13,7 @@ import {
   type HpLogTarget,
   type Message,
   type Token,
+  type Edition,
 } from '@vtt/shared';
 import { isDeepStrictEqual } from 'node:util';
 import { ActionError } from './actions';
@@ -27,7 +28,7 @@ import { mbNoteApplied } from './mbDamage';
 import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
 import { linkedTokens, sheetNumber } from './hplink';
 import { chainPatch, diffJson, revertJson, type Patch } from './jsonPatch';
-import { getOne, parseJson, toCharacter, toMessage, toScene, toToken } from './repo';
+import { getOne, parseJson, toCharacter, toMessage, toScene, toToken, editionOf } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { owns } from './standIn';
@@ -242,7 +243,7 @@ function revertExhaustion(p: Patch, now: unknown): unknown {
   return Math.max(0, Math.min(EXHAUSTION_MAX, num(now) + num(p.b) - num(p.a)));
 }
 
-function revertValues(p: Patch, now: unknown): unknown {
+function revertValues(edition: Edition, p: Patch, now: unknown): unknown {
   if (p.t !== 'object') return revertJson(p, now);
   const {
     hp,
@@ -257,7 +258,7 @@ function revertValues(p: Patch, now: unknown): unknown {
   const values = exhaustion
     ? { ...plain, exhaustion: revertExhaustion(exhaustion, plain['exhaustion']) }
     : plain;
-  const max = effectiveHpMax(values as Parameters<typeof effectiveHpMax>[0]);
+  const max = effectiveHpMax(edition, values as Parameters<typeof effectiveHpMax>[1]);
   // Felder, die es vorher nicht gab, verschwinden wieder (JSON lässt undefined weg).
   return {
     ...values,
@@ -268,7 +269,12 @@ function revertValues(p: Patch, now: unknown): unknown {
   };
 }
 
-function revertRow(table: Table, now: Row, cols: Record<string, ColumnPatch>): Row {
+function revertRow(
+  edition: Edition,
+  table: Table,
+  now: Row,
+  cols: Record<string, ColumnPatch>,
+): Row {
   // Höchst-TP zuerst: danach richten sich die TP.
   const maxCol = cols['hp_max'];
   const max = maxCol ? revertJson(maxCol.patch, now['hp_max']) : now['hp_max'];
@@ -282,7 +288,7 @@ function revertRow(table: Table, now: Row, cols: Record<string, ColumnPatch>): R
       if (value === undefined) return [c, cur];
       const next =
         table === 'characters' && c === 'data'
-          ? revertValues(patch, value)
+          ? revertValues(edition, patch, value)
           : revertJson(patch, value);
       return [c, JSON.stringify(next)];
     }),
@@ -363,6 +369,7 @@ interface Written {
 
 function writeAll(ctx: ConditionCtx, undo: HpUndo, now: Snapshot): Written {
   const { db } = ctx;
+  const edition = editionOf(ctx);
   const changed: Written['changed'] = { tokens: [], characters: [], scenes: [] };
   const hpBefore = new Map<string, number | null>();
   // Bögen vor Figuren: Figuren verweisen auf sie.
@@ -375,7 +382,7 @@ function writeAll(ctx: ConditionCtx, undo: HpUndo, now: Snapshot): Written {
           const values = parseJson<Row>(row['data'], {});
           hpBefore.set(id, sheetNumber(values['hp']));
         }
-        writeCols(db, table, id, revertRow(table, row, p.cols));
+        writeCols(db, table, id, revertRow(edition, table, row, p.cols));
       }
       changed[table].push(id);
     }
@@ -515,12 +522,13 @@ function planRevert(
     ([id, form]) => now.rows.characters.has(id) && formOf(now.rows.characters.get(id)) !== form,
   );
   // Verwandlung käme zurück, ihr Wirker hält inzwischen aber einen anderen Zauber.
+  const edition = editionOf(ctx);
   const unheld =
     replaced &&
     Object.entries(undo.tables.characters).some(([id, p]) => {
       const row = now.rows.characters.get(id);
       if (!row || !p.cols?.['form']) return false;
-      const old = revertRow('characters', row, { form: p.cols['form'] });
+      const old = revertRow(edition, 'characters', row, { form: p.cols['form'] });
       const caster = parseJson<{ caster?: string } | null>(old['form'], null)?.caster;
       return caster !== undefined && ended.includes(caster);
     });

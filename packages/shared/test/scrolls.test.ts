@@ -35,20 +35,24 @@ describe('Schriftrollen lesen (D&D 5e)', () => {
 
   it('verlangt die Probe nur über dem eigenen Grad: SG 10 + Grad, Zauberattribut', () => {
     const low = sheet({ class: 'Magier 4', int: 16, prof: 2 });
-    expect(scrollCheck(low, scroll)).toMatchObject({ level: 3, dc: 13, expression: '1d20+3' });
-    expect(scrollCheck(sheet({ class: 'Magier 5', int: 16 }), scroll)).toBeNull();
+    expect(scrollCheck('2014', low, scroll)).toMatchObject({
+      level: 3,
+      dc: 13,
+      expression: '1d20+3',
+    });
+    expect(scrollCheck('2014', sheet({ class: 'Magier 5', int: 16 }), scroll)).toBeNull();
     // Attributsprobe: Erschöpfung gibt Nachteil.
     expect(
-      scrollCheck({ ...low, values: { ...low.values, exhaustion: 1 } }, scroll)!.expression,
+      scrollCheck('2014', { ...low, values: { ...low.values, exhaustion: 1 } }, scroll)!.expression,
     ).toBe('2d20kl1+3');
   });
 
   it('nicht bei Zaubertricks, NSC, Stäben und nach gelungener Probe', () => {
     const c = sheet({});
-    expect(scrollCheck(c, catalogItem('Schriftrolle: Feuerpfeil')!)).toBeNull();
-    expect(scrollCheck({ ...c, ownerPlayerId: null }, scroll)).toBeNull();
+    expect(scrollCheck('2014', c, catalogItem('Schriftrolle: Feuerpfeil')!)).toBeNull();
+    expect(scrollCheck('2014', { ...c, ownerPlayerId: null }, scroll)).toBeNull();
     expect(scrollSpell(catalogItem('Stab des Feuers')!)).toBeNull();
-    expect(scrollCheck(c, markRead(scroll))).toBeNull();
+    expect(scrollCheck('2014', c, markRead(scroll))).toBeNull();
   });
 
   it('der Schnellwurf liest erst und wirkt dann unter demselben Namen', () => {
@@ -66,7 +70,7 @@ describe('Schriftrollen lesen (D&D 5e)', () => {
     const { items } = spendUse(c, use);
     expect(items[0]).toBe(scroll);
     expect(items[1]).toEqual({ ...scroll, qty: 2 });
-    expect(restSheet(sheet({}, [pile]), 'short').items[0]!.read).toBeUndefined();
+    expect(restSheet('2014', sheet({}, [pile]), 'short').items[0]!.read).toBeUndefined();
     expect(itemStats(pile)).not.toHaveProperty('read');
     expect(sheetItemSchema.parse(pile).read).toBe(true);
   });

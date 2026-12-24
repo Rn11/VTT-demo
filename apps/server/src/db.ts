@@ -432,6 +432,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'adventures', 'scene_audio', "scene_audio TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'soundboard', "soundboard TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'paused', 'paused INTEGER NOT NULL DEFAULT 0');
+  // Regelstand für D&D 5e (edition.ts): Bestehende bleiben auf 2014.
+  ensureColumn(db, 'adventures', 'edition', "edition TEXT NOT NULL DEFAULT '2014'");
   // Ausschnitt und Drehung des Tisch-Bildschirms (tableScreen.ts).
   ensureColumn(db, 'adventures', 'table_view', "table_view TEXT NOT NULL DEFAULT '{}'");
   // Linien und Schleier, offene X-Karte (safety.ts).

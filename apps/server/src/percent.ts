@@ -22,7 +22,7 @@ import {
 import { ActionError, type NewMessage } from './actions';
 import type { Db } from './db';
 import { commitParty, partyLog } from './party';
-import { getOne, toCharacter, toToken } from './repo';
+import { getOne, toCharacter, toToken, editionOf } from './repo';
 import {
   expireOffers,
   noteReroll,
@@ -72,7 +72,7 @@ export function planPercent(
 ): PercentPlan | null {
   if (!msg.as || !msg.field) return null;
   const c = sheetOf(db, advId, msg.as);
-  const plan = c && checkRoll(c, msg.field, 'normal', msg.tens);
+  const plan = c && checkRoll(editionOf({ db, advId }), c, msg.field, 'normal', msg.tens);
   if (!plan || plan.target === null) return null;
   const { expression, target } = plan;
   return { sheetId: c.id, expression, target, mark: { field: msg.field } };

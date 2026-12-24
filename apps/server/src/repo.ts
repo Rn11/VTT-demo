@@ -1,3 +1,4 @@
+import { normalizeEdition, type Edition } from '@vtt/shared';
 import type {
   Adventure,
   Asset,
@@ -147,6 +148,7 @@ export interface AdventureRow {
   rights: PlayerRights;
   foeKnowledge: TokenKnowledge;
   paused: boolean;
+  edition: Edition;
   tableView: TableView;
   boundaries: Boundary[];
   safetyCard: SafetyCard | null;
@@ -176,6 +178,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
     foeKnowledge: normalizeKnowledge(parseJson<unknown>(r.foe_knowledge, {})),
     paused: Boolean(r.paused),
+    edition: normalizeEdition(r.edition),
     tableView: normalizeTableView(parseJson<unknown>(r.table_view, {})),
     boundaries: normalizeBoundaries(parseJson<unknown>(r.boundaries, [])),
     safetyCard: normalizeSafetyCard(parseJson<unknown>(r.safety_card, null)),
@@ -191,6 +194,7 @@ export function toAdventure(a: AdventureRow): Adventure {
     rights: a.rights,
     foeKnowledge: a.foeKnowledge,
     paused: a.paused,
+    edition: a.edition,
   };
 }
 
@@ -639,6 +643,19 @@ export const MESSAGE_HISTORY = 200;
 export function getAdventure(db: Db, id: string): AdventureRow | null {
   const r = db.prepare('SELECT * FROM adventures WHERE id = ?').get(id) as Row | undefined;
   return r ? toAdventureRow(r) : null;
+}
+
+/** Regelstand des Abenteuers (D&D 5e) für Rechenwege, die nur `db` und `advId` kennen. */
+export function editionOf({ db, advId }: { db: Db; advId: string }): Edition {
+  const r = db.prepare('SELECT edition FROM adventures WHERE id = ?').get(advId) as Row | undefined;
+  return normalizeEdition(r?.edition);
+}
+
+/** Kennung des laufenden Zugs, frisch gelesen; ohne Kampf null. */
+export function turnIdOf({ db, advId }: { db: Db; advId: string }): string | null {
+  const r = db.prepare('SELECT combat FROM adventures WHERE id = ?').get(advId) as Row | undefined;
+  const combat = parseJson<Partial<Combat>>(r?.combat, {});
+  return (combat.active && combat.turnId) || null;
 }
 
 export function loadAdventureData(db: Db, id: string): AdventureData | null {

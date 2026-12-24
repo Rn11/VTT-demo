@@ -56,6 +56,7 @@ import {
   toPlayer,
   toScene,
   toToken,
+  editionOf,
 } from './repo';
 import {
   calendarRefs,
@@ -603,6 +604,7 @@ export class Rooms {
       (id) => getOne(this.db, 'handouts', toHandout, id, adventureId),
       (id) => getOne(this.db, 'characters', toCharacter, id, adventureId),
       this.refs(adventureId),
+      () => editionOf({ db: this.db, advId: adventureId }),
     );
   }
 

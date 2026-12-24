@@ -58,6 +58,7 @@ import type { Explored } from './explored';
 import type { Below } from './openings';
 import type { SceneLevel } from './floors';
 import type { Speech } from './speech';
+import type { Edition } from './edition';
 
 export type Role = 'gm' | 'player';
 
@@ -73,6 +74,8 @@ export interface Adventure {
   foeKnowledge?: TokenKnowledge;
   /** Spiel angehalten: Figuren der Spieler stehen still (siehe `pause.ts`). */
   paused: boolean;
+  /** Regelstand für D&D 5e (siehe `edition.ts`). */
+  edition: Edition;
 }
 
 export interface Player {

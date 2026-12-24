@@ -1,3 +1,4 @@
+import type { Edition } from './edition';
 import { expressionAdvantage } from './advantage';
 import { checkRoll, type CheckRoll } from './check';
 import { rollDice } from './dice';
@@ -38,13 +39,17 @@ type Sheet = Pick<Character, 'templateId' | 'values' | 'items' | 'custom'>;
 export const PLAIN_GUIDE: CheckRoll = { expression: 'd20', target: null };
 
 /** Wurf zum Orientieren bzw. Jagen; null = Vorlage ohne passende Fertigkeit. */
-export function guideRoll(c: Sheet, skill: WildSkill = 'navigate'): CheckRoll | null {
+export function guideRoll(
+  edition: Edition,
+  c: Sheet,
+  skill: WildSkill = 'navigate',
+): CheckRoll | null {
   if (PERCENT_TEMPLATES.has(c.templateId)) {
     const own = c.custom.find((f) => OWN_SKILL[skill].test(f.label.trim()));
     return { expression: 'd100', target: fieldNumber(own?.value) ?? SKILL_BASE };
   }
   const key = GUIDE_FIELD[c.templateId];
-  return key ? checkRoll(c, key) : null;
+  return key ? checkRoll(edition, c, key) : null;
 }
 
 /** Aussicht auf Erfolg von 0 bis 1. */
@@ -58,12 +63,13 @@ function chance({ expression, target }: CheckRoll, dc: number): number {
 
 /** Wer sich am besten auskennt, führt; null = niemand hat einen passenden Bogen. */
 export function bestGuide<T extends Sheet>(
+  edition: Edition,
   sheets: readonly T[],
   dc: number,
   skill: WildSkill = 'navigate',
 ): { sheet: T; roll: CheckRoll } | null {
   return sheets.reduce<{ sheet: T; roll: CheckRoll; odds: number } | null>((best, sheet) => {
-    const roll = guideRoll(sheet, skill);
+    const roll = guideRoll(edition, sheet, skill);
     if (!roll) return best;
     const odds = chance(roll, dc);
     return best && best.odds >= odds ? best : { sheet, roll, odds };

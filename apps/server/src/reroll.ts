@@ -26,6 +26,7 @@ import {
   type RollResult,
   type Rng,
   type SaveTarget,
+  type Edition,
 } from '@vtt/shared';
 import { ActionError, type NewMessage } from './actions';
 import { reevaluateAttack, type AttackNote } from './attack';
@@ -41,7 +42,7 @@ import { rescueScroll, type ScrollNote } from './scroll';
 import type { PowerNote, retryPower } from './mbPower';
 import type { HpUndo } from './hpUndo';
 import { shieldOffers, type ReactionCtx } from './reactions';
-import { getOne, parseJson, toCharacter, toMessage, toToken } from './repo';
+import { getOne, parseJson, toCharacter, toMessage, toToken, editionOf } from './repo';
 import type { Rooms } from './rooms';
 import type { RolledSaves } from './save';
 import { resettleClock } from './sdDying';
@@ -336,7 +337,7 @@ export function spendLuck(ctx: LuckCtx, req: RollRequest, rng: Rng): void {
   const note = offer.note ?? gone();
   // Per Gegenzauber unterbrochen: da gibt es nichts mehr zu treffen.
   if (msg.reactions?.countered?.ok) gone();
-  const change = changeWith(sheet, msg, req, rng);
+  const change = changeWith(editionOf(ctx), sheet, msg, req, rng);
   if (!change) throw new ActionError('luckNone');
   if (!req.gift && note.held && !note.held[req.bardic ? 'bardic' : 'luck'])
     throw new ActionError('rerollLate');
@@ -357,6 +358,7 @@ export function spendLuck(ctx: LuckCtx, req: RollRequest, rng: Rng): void {
 
 /** Womit der Bogen den Wurf ändert; null = hält nichts Passendes. */
 function changeWith(
+  edition: Edition,
   c: Character,
   m: Message,
   { bardic, ease, gift }: RollRequest,
@@ -376,7 +378,7 @@ function changeWith(
     if (!mbMayEase(c, m)) throw new ActionError('mbOmenGone');
     return { use: kind, apply: mbEased };
   }
-  return kind && { use: kind, apply: (roll) => rerollD20(roll, kind, rng) };
+  return kind && { use: kind, apply: (roll) => rerollD20(edition, roll, kind, rng) };
 }
 
 /** Bogenwerte nach dem Einsatz: Omen zählen herunter, alles andere ist weg. */

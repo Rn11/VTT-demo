@@ -44,6 +44,7 @@ CI (`.github/workflows/ci.yml`): lint, typecheck, test, e2e, Docker-Build mit St
   prüft Rechte, speichert, verteilt **pro Empfänger gefiltert** (`apps/server/src/visibility.ts`).
 - SL-Geheimnisse (versteckte Figuren, Notizen, verdeckte Handouts, verdeckte Würfe) verlassen nie den
   Server Richtung Spieler. Jede neue Nachricht/Entität braucht Sichtbarkeitsregel + Test.
+- D&D-Regelstand (2014/2024) je Abenteuer: Unterschiede nur in `packages/shared/src/edition.ts` (`rulesOf(edition)`), nie `edition === '2024'` in der Regellogik.
 - Würfeln nur auf dem Server. Einzige Ausnahme: echte Würfel (Recht `ownDice`, Vorgabe aus): Der Client liefert nur die Augen,
   der Server prüft Recht, Anzahl und Bereich (`apps/server/src/handDice.ts`) und rechnet alles Weitere; Eintrag „von Hand“. Deutsche Schreibweise `W` statt `d` in der Anzeige.
 - Alle UI-Texte zentral in `apps/client/src/i18n/de.ts` + `en.ts`; Bogen-Texte englisch in `i18n/sheets-en.ts`.
@@ -56,7 +57,7 @@ CI (`.github/workflows/ci.yml`): lint, typecheck, test, e2e, Docker-Build mit St
 
 ## Stand (2026-12-24)
 
-- Version 1.3. Fortschritt und Nummern: `docs/ROADMAP.md` (Phasen 1–12, #1–#215 umgesetzt, Reste je Punkt unter „Offen“; Phase 13 ab #216 geplant).
+- Version 1.3. Fortschritt und Nummern: `docs/ROADMAP.md` (Phasen 1–12, #1–#215 umgesetzt, Reste je Punkt unter „Offen“; Phase 13 ab #216 läuft).
 - Neue Version: Schritte in `docs/wiki/Entwicklung.md` (Nummer, `CHANGELOG.md` und `i18n/changelog.ts` gehören zusammen, Test prüft).
 - Umbau der Datenbank: `apps/server/src/db.ts` vergleicht mit frischem Schema und sichert vorher (`backup.ts`).
 - Licht/Wände/Sichtlinien zeichnet der Client; Server filtert trotzdem pro Spieler (Kartenbild eingebrannt, Figuren/Wände nach Sicht: `apps/server/src/sight.ts`).

@@ -400,13 +400,14 @@ function postHideDetail(ctx: CombatCtx, seen: readonly Watcher[]): void {
 }
 
 /**
- * Heimlichkeitswurf gegen die passive Wahrnehmung sehender Feinde. Sieht ein Feind klar (helles
+ * Heimlichkeitswurf gegen die passive Wahrnehmung sehender Feinde (2024: gegen festen SG). Sieht ein Feind klar (helles
  * Licht, keine Deckung), misslingt es immer. Erfolg: Zustand „versteckt“. Spieler sehen nur Wurf
  * und Ergebnis, Werte und Sicht der Feinde nur die SL.
  */
 function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character | undefined): void {
   const roll = rollDice(
     exhaustedExpression(
+      ctx.adv.edition,
       skillExpression(sheet, STEALTH_FIELD),
       exhaustionLevel(sheet?.values),
       'check',
@@ -431,6 +432,7 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
   const ok =
     !seen.some((w) => w.clear) &&
     hideOutcome(
+      ctx.adv.edition,
       roll.total,
       seen.map((w) => w.passive),
     );

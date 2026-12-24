@@ -56,6 +56,7 @@ import {
   visibleMessage,
   type Viewer,
 } from './visibility';
+import { markSlotTurn } from './slotTurn';
 import { owns } from './standIn';
 
 /**
@@ -302,7 +303,10 @@ function spendSlot(ctx: CastCtx, sheet: Character, min: number, wanted?: number)
   const free = freeSlots(sheet.values, min);
   const pick = free.find((x) => x.level === wanted) ?? free[0];
   if (!pick) throw new ActionError('noSpellSlot');
-  const values = { ...sheet.values, [slotKey(pick.level)]: pick.left - 1 };
+  const values = markSlotTurn(ctx.uses, sheet, {
+    ...sheet.values,
+    [slotKey(pick.level)]: pick.left - 1,
+  });
   ctx.db
     .prepare('UPDATE characters SET data = ? WHERE id = ? AND adventure_id = ?')
     .run(JSON.stringify(values), sheet.id, ctx.advId);

@@ -19,7 +19,7 @@ import {
 } from '@vtt/shared';
 import { ActionError, type NewMessage } from './actions';
 import type { Db } from './db';
-import { getOne, toCharacter, toScene, toToken } from './repo';
+import { getOne, toCharacter, toScene, toToken, editionOf } from './repo';
 import { isDragged } from './regions';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
@@ -135,7 +135,7 @@ export function attempt(ctx: AttemptCtx, a: Attempt): CheckOutcome {
   if (isDragged(ctx.advId, token)) throw new ActionError('tokenMoving');
   const payAction = ctx.planAction(token.id);
   const sheet = sheetOf(ctx, token);
-  const plan = deedRoll(sheet, deed, a.mode);
+  const plan = deedRoll(editionOf(ctx), sheet, deed, a.mode);
   const roll = rollDice(plan.expression, ctx.rng);
   const outcome = a.settle(roll.total, plan.target);
   const templateId = sheet?.templateId ?? 'free';

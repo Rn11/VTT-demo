@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COMPENDIUM_SYSTEMS, CONDITIONS, RULE_TITLES, type Character } from '@vtt/shared';
 import { de } from '../src/i18n/de';
 import { en } from '../src/i18n/en';
-import { RULE_BOOKS } from '../src/i18n/rules';
+import { RULE_BOOKS, ruleBook } from '../src/i18n/rules';
 import { parseMarkdown } from '../src/lib/markdown';
 import { chooseSystem, conditionKey, rulesFor, rulesSystem } from '../src/lib/rules';
 
@@ -19,8 +19,11 @@ describe('Regelhilfe', () => {
     expect(new Set(rules.map((r) => r.key)).size).toBe(rules.length);
   });
 
-  it.each(COMPENDIUM_SYSTEMS)('%s: beide Sprachen gleich gegliedert', (system) => {
-    const { entries, conditions } = RULE_BOOKS[system];
+  it.each([
+    ...COMPENDIUM_SYSTEMS.map((system) => [system, '2014'] as const),
+    ['dnd5e', '2024'] as const,
+  ])('%s (%s): beide Sprachen gleich gegliedert', (system, edition) => {
+    const { entries, conditions } = ruleBook(system, edition);
     const shape = (text: string) =>
       parseMarkdown(text).map((b) => {
         if (b.type === 'list') return `list${b.items.length}`;
@@ -33,9 +36,21 @@ describe('Regelhilfe', () => {
     }
   });
 
+  it('D&D 2024: nur die geänderten Texte weichen ab, Zusätze nur dort', () => {
+    const text = (edition: '2014' | '2024', key: string) =>
+      rulesFor('dnd5e', false, edition).find((r) => r.key === key)?.text;
+    expect(rulesFor('dnd5e', false)).toEqual(rulesFor('dnd5e', false, '2014'));
+    expect(text('2024', 'exhaustion')).toContain('−2');
+    expect(text('2024', 'exhaustion')).not.toBe(text('2014', 'exhaustion'));
+    expect(text('2024', 'cover')).toBe(text('2014', 'cover'));
+    expect(text('2024', 'surprise')).toBeTruthy();
+    expect(text('2014', 'surprise')).toBeUndefined();
+    expect(ruleBook('coc7', '2024')).toBe(RULE_BOOKS.coc7);
+  });
+
   it('der Server kennt genau die Titel, die Spieler nachschlagen können', () => {
     const lower = (s: string) => s.toLowerCase();
-    const entries = Object.values(RULE_BOOKS)
+    const entries = [...Object.values(RULE_BOOKS), ruleBook('dnd5e', '2024')]
       .flatMap((b) => b.entries)
       .filter((e) => !e.gm)
       .flatMap((e) => e.title);

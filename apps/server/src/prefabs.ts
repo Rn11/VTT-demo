@@ -27,7 +27,7 @@ import {
   type Wall,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { getOne, toCharacter, toDrawing, toPrefab, toScene, toToken } from './repo';
+import { getOne, toCharacter, toDrawing, toPrefab, toScene, toToken, editionOf } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { ownShapes } from './forms';
@@ -88,7 +88,7 @@ function collect({ db, advId }: PrefabCtx, scene: Scene, msg: CreateMessage): Pa
     picked.flatMap(({ sheet }) => (sheet ? [[sheet.id, sheet] as const] : [])),
   );
   // Verwandelte NSC gehen in eigener Gestalt mit.
-  const own = ownShapes(db, {
+  const own = ownShapes(db, editionOf({ db, advId }), {
     tokens: picked.map((p) => p.token),
     characters: [...sheets.values()],
   });

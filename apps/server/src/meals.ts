@@ -27,7 +27,7 @@ import { loadTime } from './gametime';
 import { sheetNumber, syncTokensFromSheet } from './hplink';
 import { mbAfterHp } from './mbBroken';
 import { loadParty } from './party';
-import { getOne, toCharacter } from './repo';
+import { getOne, toCharacter, editionOf } from './repo';
 import { announce, writeValues } from './sdDying';
 import type { Viewer } from './visibility';
 import { woundAfterHp } from './wounds';
@@ -58,7 +58,7 @@ export function tire(ctx: ConditionCtx, id: string, levels: number): void {
   if (!c) return;
   const exhaustion = Math.min(EXHAUSTION_DEAD, exhaustionLevel(c.values) + levels);
   const values = { ...c.values, exhaustion };
-  writeValues(ctx, id, { exhaustion, ...exhaustionHpClamp(values) });
+  writeValues(ctx, id, { exhaustion, ...exhaustionHpClamp(editionOf(ctx), values) });
   syncTokensFromSheet(ctx, id);
   exhaustionDeath(ctx, c, load(ctx, id) ?? c);
 }
@@ -76,7 +76,7 @@ function weaken(ctx: ConditionCtx, id: string, damage: number, rng: Rng): void {
 function starve(ctx: ConditionCtx, c: Character, missing: number, before: number, rng: Rng): void {
   const days = hungerDays(c.values);
   announce(ctx, c, 'logHungry', `bleibt ${missing} Tag(e) ohne Essen.`, { n: missing });
-  const toll = hungerToll(c, before, days, rng);
+  const toll = hungerToll(editionOf(ctx), c, before, days, rng);
   if (toll.exhaustion > 0) {
     const n = toll.exhaustion;
     announce(ctx, c, 'logHungerTired', `hungert seit ${days} Tagen: Erschöpfung +${n}.`, {

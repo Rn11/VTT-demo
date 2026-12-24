@@ -9,6 +9,7 @@ import {
   type Combatant,
   type Token,
 } from '@vtt/shared';
+import { editionOf } from './edition';
 import type { GameState } from './store';
 import { topCarrier } from './carry';
 import { lang } from '../i18n';
@@ -59,14 +60,15 @@ function limitOf(
   c: Combatant,
 ): number | null {
   if (c.surprised) return 0;
+  const edition = editionOf(s);
   const load = loadOf(s, tok, c);
   // Reittier der SL: Der Server nennt dem Reiter die Rate, der Bogen bleibt verborgen.
   if (tok?.rideSpeed !== undefined) return tok.rideSpeed * (c.dash ? 2 : 1) * load;
   const sheet = charId ? s.characters[charId] : undefined;
   const conditions = tok?.conditions ?? [];
-  const raw = speedFromValues(sheet?.values, conditions, armorSpeedPenalty(sheet));
+  const raw = speedFromValues(edition, sheet?.values, conditions, armorSpeedPenalty(sheet));
   if (raw === null) return null;
-  return turnSpeed(raw * buffSpeedFactor(tok?.buffs), conditions, c.dash ?? false) * load;
+  return turnSpeed(edition, raw * buffSpeedFactor(tok?.buffs), conditions, c.dash ?? false) * load;
 }
 
 /** Bewegung des Teilnehmers in diesem Zug (gleiche Regeln wie der Server). */

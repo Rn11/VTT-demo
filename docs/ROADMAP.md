@@ -1007,11 +1007,15 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      Dateinamen, Rastergröße aus Angaben wie „30x20“, sonst aus dem Bild vorgeschlagen; UVTT-Dateien bringen Wände mit. Danach ein
      Fenster mit Raster, Wandvorschlag, Nebel und Dunkelheit statt vier verstreuter Stellen. Neue Szenen bleiben für Spieler verborgen.
      Bild auf eine offene Szene ziehen: Figur, Objekt oder Handout wählen. (Roll20, Owlbear Map Alignment) `SZ` `BI`
-219. **[+] Regelstand 2024, Grundlage:** Auswahl je Abenteuer, Vorgabe 2014. Mit 2024 rechnen anders: Erschöpfung, Überraschung (Nachteil auf
+219. ✓ **[+] Regelstand 2024, Grundlage:** Auswahl je Abenteuer, Vorgabe 2014. Mit 2024 rechnen anders: Erschöpfung, Überraschung (Nachteil auf
      Initiative statt verlorener Zug), Packen und Stoßen mit Rettungswurf, Heiltrank als Bonusaktion, ein Zauberplatz je Zug, geänderte
      Zustände, Heldenhafte Inspiration. Regelhilfe und SL-Schirm zeigen den passenden Stand; Umstellen nennt vorher die Folgen. Alle
      Unterschiede an einer Stelle in `packages/shared`, nicht verstreut als Abfragen. Jede Regel vor dem Bauen am SRD 5.2.1 prüfen.
      (SRD 5.2.1, Roll20-Bogen 2024) `KF` `AN` `BO`
+     Umgesetzt: Unterschiede in `packages/shared/src/edition.ts`, Wahl auf dem SL-Schirm. Dazu Verstecken gegen SG 15, alle Trefferwürfel bei
+     langer Rast, Hunger ab dem fünften Tag und Konzentration bis SG 30. Der offizielle deutsche Name ist „Heldische Inspiration“.
+     Offen: Heldische Inspiration auf Schadenswürfel und Weitergabe an andere; Niederstrecken und Zauberplätze in Zauberpunkte zählen nicht
+     zur Grenze je Zug (#220); Nachteil Gepackter nur, wenn der Tisch den Packenden kennt.
 220. **[+] Waffenbeherrschung und Klassenmerkmale 2024:** Beherrschungen der Waffen als Folge am Treffer (z. B. Umstoßen mit Rettung, Schieben,
      Streifen bei Fehlschlag); geänderte Merkmale der Klassen, die der Tisch schon rechnet: Kampfrausch, Niederstrecken, Hinterhältiger
      Angriff, Ki, Metamagie. Nach #219. (SRD 5.2.1) `AN` `BO`

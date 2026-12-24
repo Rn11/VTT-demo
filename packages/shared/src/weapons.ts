@@ -15,6 +15,7 @@ import { canUse, itemUse } from './uses';
 import { spellRoll } from './upcast';
 import { MELEE_REACH, parseAttackRange, type AttackRange } from './range';
 import { castingCost } from './economy';
+import { DEFAULT_EDITION, type Edition } from './edition';
 import {
   ARCHERY_BONUS,
   DUELING_BONUS,
@@ -343,13 +344,14 @@ export function itemSpellRolls(
 
 /** Schnellwürfe aller Zauber in vorhandenen, eingestimmten Gegenständen (D&D 5e). */
 function itemSpellQuickRolls(
+  edition: Edition,
   c: Pick<Character, 'templateId' | 'values' | 'items'> & Partial<Pick<Character, 'ownerPlayerId'>>,
 ): QuickRoll[] {
   if (!SAVE_TEMPLATES.has(c.templateId)) return [];
   return c.items.flatMap((it) => {
     if (it.qty <= 0 || needsAttunement(it)) return [];
     const rolls = (it.spells ?? []).flatMap((s) => itemSpellRolls(c, it, s));
-    const check = scrollCheck(c, it);
+    const check = scrollCheck(edition, c, it);
     if (!check || !rolls[0]) return rolls;
     // Gleicher Name wie der Zauber: Ein Makro liest erst und wirkt beim nächsten Mal.
     const { expression, dc } = check;
@@ -395,6 +397,8 @@ const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>
 export function characterQuickRolls(
   c: Pick<Character, 'templateId' | 'values' | 'items' | 'quickRolls'> &
     Partial<Pick<Character, 'ownerPlayerId'>>,
+  /** Wirkt nur auf den gezeigten Ausdruck der Probe an Schriftrollen. */
+  edition: Edition = DEFAULT_EDITION,
 ): QuickRoll[] {
   const own = c.quickRolls.map((q) => ({
     ...q,
@@ -413,7 +417,7 @@ export function characterQuickRolls(
     ...percentWeaponRolls(c),
     ...mbWeaponRolls(c, (it) => useOf(c, it)),
     ...itemQuickRolls(c),
-    ...itemSpellQuickRolls(c),
+    ...itemSpellQuickRolls(edition, c),
   ];
   if (!derived.length) return quick;
   const taken = new Set(quick.map((q) => q.label));

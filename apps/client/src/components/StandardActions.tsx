@@ -10,6 +10,7 @@ import {
   type StandardAction,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { editionOf, editionText } from '../lib/edition';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { isOwn } from '../lib/ownTurn';
@@ -71,6 +72,7 @@ function cunning(s: GameState, c: Combatant): boolean {
 export function StandardActions({ c }: Props) {
   const allowed = useGame((s) => s.me?.role === 'gm' || isOwn(s, c));
   const target = useGame((s) => helpTarget(s, c));
+  const edition = useGame(editionOf);
   const asBonus = useGame((s) => cunning(s, c));
   const sheet = useGame((s) => combatantSheet(s, c));
   const [readying, setReadying] = useState(false);
@@ -113,7 +115,7 @@ export function StandardActions({ c }: Props) {
             type="button"
             className={`icon std ${a}`}
             aria-label={t(LABEL[a])}
-            title={`${t(LABEL[a])}${bonus}: ${t(noTarget ? 'stdHelpPick' : HINT[a])}`}
+            title={`${t(LABEL[a])}${bonus}: ${t(noTarget ? 'stdHelpPick' : editionText(HINT[a], edition))}`}
             aria-pressed={a === 'ready' ? readying : undefined}
             onClick={() => click(a)}
           >

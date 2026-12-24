@@ -5,6 +5,7 @@ import { slotKey, spellSlots } from './uses';
 import { dawnRecharge } from './recharge';
 import { DND_CLASSES, pactSlots } from './levelup-data';
 import { parseClasses } from './levelup';
+import { rulesOf, type Edition } from './edition';
 import { EXHAUSTION_MAX, effectiveHpMax } from './exhaustion';
 import { openPreparation } from './prepare';
 import { MAGE_ARMOR_KEY, computeAc } from './armor';
@@ -98,22 +99,23 @@ export interface HitDieResult {
 }
 
 /**
- * Einen Trefferwürfel ausgeben: Wurf + KO-Mod (mindestens 0) heilt bis zum Maximum.
+ * Einen Trefferwürfel ausgeben: Wurf + KO-Mod (mindestens 0, 2024: 1) heilt bis zum Maximum.
  * `rng(n)` liefert 1…n. Wirft `RestError`.
  */
 export function spendHitDie(
+  edition: Edition,
   c: Pick<Character, 'templateId' | 'values'>,
   die: number,
   rng: (sides: number) => number,
 ): HitDieResult {
   const pool = hitDicePools(c).find((p) => p.die === die);
   if (!pool || pool.left <= 0) throw new RestError('noHitDice');
-  const hpMax = effectiveHpMax(c.values);
+  const hpMax = effectiveHpMax(edition, c.values);
   const hp = nonNeg(c.values['hp']);
   if (hpMax !== null && hpMax > 0 && hp >= hpMax) throw new RestError('hpFull');
   const roll = rng(die);
   const conMod = abilityModifier(fieldNumber(c.values['con']) ?? 10);
-  const gain = Math.max(0, roll + conMod);
+  const gain = Math.max(rulesOf(edition).hitDieMin, roll + conMod);
   const next = hpMax !== null && hpMax > 0 ? Math.min(hpMax, hp + gain) : hp + gain;
   return {
     values: {
@@ -127,11 +129,11 @@ export function spendHitDie(
   };
 }
 
-/** Lange Rast: die Hälfte aller Trefferwürfel (mind. 1) zurück, große zuerst. */
-function regainHitDice(c: Pick<Character, 'templateId' | 'values'>): Values {
+/** Lange Rast: die Hälfte aller Trefferwürfel (mind. 1; 2024: alle) zurück, große zuerst. */
+function regainHitDice(edition: Edition, c: Pick<Character, 'templateId' | 'values'>): Values {
   const pools = hitDicePools(c);
   const total = pools.reduce((s, p) => s + p.max, 0);
-  let budget = Math.max(1, Math.floor(total / 2));
+  let budget = rulesOf(edition).restHitDice === 'all' ? total : Math.max(1, Math.floor(total / 2));
   const out: Values = {};
   for (const p of pools) {
     const spent = p.max - p.left;
@@ -169,10 +171,14 @@ function pactRefill(values: Values): Values {
 /**
  * Rast. Kurz: Kurzrast-Merkmale, Paktmagie. Lang: alle Nutzungen (außer Gegenständen, die bei
  * Morgendämmerung aufladen – recharge.ts) und Zauberplätze,
- * TP voll, temporäre TP weg, halbe Trefferwürfel zurück, Erschöpfung −1, Todesrettungen auf 0.
+ * TP voll, temporäre TP weg, halbe (2024: alle) Trefferwürfel zurück, Erschöpfung −1, Todesrettungen auf 0.
  * Hungrig baut niemand Erschöpfung ab, in Shadowdark bringt die lange Rast dann gar nichts.
  */
-export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; values: Values } {
+export function restSheet(
+  edition: Edition,
+  c: Sheet,
+  kind: RestKind,
+): { items: SheetItem[]; values: Values } {
   if (kind === 'long' && c.templateId === 'shadowdark' && restsHungry(c))
     return { items: c.items, values: c.values };
   const items = c.items
@@ -201,7 +207,7 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
   const rested = items.map(restSpell);
   for (const s of spellSlots(c.values)) values[slotKey(s.level)] = s.max;
   if (dnd) {
-    Object.assign(values, regainHitDice(c));
+    Object.assign(values, regainHitDice(edition, c));
     const ex = nonNeg(c.values['exhaustion']);
     if (ex > 0 && hungerDays(c.values) === 0)
       values['exhaustion'] = Math.min(EXHAUSTION_MAX, ex) - 1;
@@ -216,7 +222,7 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
   if (values[DEATH_TIMER_KEY]) values[DEATH_TIMER_KEY] = '';
   if (REST_HEAL_TEMPLATES.has(c.templateId)) {
     // Nach dem Abbau der Erschöpfung: TP bis zum dann wirksamen Maximum.
-    const hpMax = effectiveHpMax(values);
+    const hpMax = effectiveHpMax(edition, values);
     if (hpMax !== null && hpMax > 0) values['hp'] = hpMax;
     if (nonNeg(c.values['hpTemp'])) values['hpTemp'] = 0;
   }

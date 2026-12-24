@@ -6561,3 +6561,19 @@ button.cond-chip {
   padding-top: 8px;
   border-top: 1px solid var(--line-soft);
 }
+.edition-picker {
+  margin-bottom: 12px;
+}
+.edition-picker select {
+  width: auto;
+}
+.edition-confirm {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.edition-confirm ul {
+  margin: 6px 0 10px;
+  padding-left: 20px;
+}

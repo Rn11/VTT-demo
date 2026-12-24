@@ -54,9 +54,9 @@ describe('Bardische Inspiration', () => {
   it('Nutzungen: abbuchen, ab Stufe 5 füllt die kurze Rast', () => {
     expect(bardicUses({ items: spendBardic([item(3, 3)]) })).toBe(2);
     expect(bardicUses({ items: [item(null, null)] })).toBeNull();
-    expect(bardicUses(restSheet(bard('Barde 4'), 'short'))).toBe(0);
-    expect(bardicUses(restSheet(bard('Barde 5'), 'short'))).toBe(3);
+    expect(bardicUses(restSheet('2014', bard('Barde 4'), 'short'))).toBe(0);
+    expect(bardicUses(restSheet('2014', bard('Barde 5'), 'short'))).toBe(3);
     const held = { ...bard('Barde 1'), values: { class: 'Barde 1', bardicDie: 6 } };
-    expect(bardicDie({ templateId: 'dnd5e', ...restSheet(held, 'short') })).toBeNull();
+    expect(bardicDie({ templateId: 'dnd5e', ...restSheet('2014', held, 'short') })).toBeNull();
   });
 });

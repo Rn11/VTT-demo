@@ -1,3 +1,4 @@
+import { DEFAULT_EDITION, type Edition } from '@vtt/shared';
 import type {
   PlayingLoop,
   Character,
@@ -112,7 +113,11 @@ type PlayerViewer = Extract<Viewer, { role: 'player' }>;
 /** Wessen Figuren entscheiden, was dieser Betrachter sieht (Zuschauer: alle Spielerfiguren). */
 export const eyesOf = (v: PlayerViewer): string => (v.spectator ? GROUP_EYES : actingEyes(v));
 
+const defaultEdition = () => DEFAULT_EDITION;
+
 export interface VisibilityContext {
+  /** Regelstand des Abenteuers: bestimmt angezeigte Höchst-TP und Bewegung. */
+  edition: () => Edition;
   /** Szene, die dieser Spieler gerade sieht (aktive Szene oder eigene bei aufgeteilter Gruppe). */
   sceneOf: (playerId: string) => string | null;
   /** Nebel dieser Szene (null = keine Szene). */
@@ -163,6 +168,7 @@ export function visibilityContext(
     handout,
     sheet,
     refs,
+    edition: defaultEdition,
     token: (_playerId, id) => (tokens ??= loadTokens()).find((t) => t.id === id) ?? null,
     riders: (_playerId, t) => ridersOf((tokens ??= loadTokens()), t),
     sight: (playerId, eyes = playerId) => {
@@ -189,6 +195,7 @@ export function splitVisibilityContext(
   handout: LoadHandout = NO_HANDOUTS,
   sheet: LoadSheet = NO_SHEETS,
   refs: RefFilter = NO_REFS,
+  edition: () => Edition = defaultEdition,
 ): VisibilityContext {
   const perScene = new Map<string | null, VisibilityContext>();
   const forPlayer = (playerId: string): VisibilityContext => {
@@ -206,6 +213,7 @@ export function splitVisibilityContext(
     handout,
     sheet,
     refs,
+    edition,
     fogOf: (playerId) => forPlayer(playerId).fogOf(playerId),
     token: (playerId, id) => forPlayer(playerId).token(playerId, id),
     riders: (playerId, t) => forPlayer(playerId).riders(playerId, t),
@@ -270,9 +278,16 @@ function rideSpeed(
   const mine = (r: Token) => owns(viewer, r.ownerPlayerId) && !r.hidden;
   if (!ctx.riders(viewer.playerId, t).some(mine)) return {};
   const sheet = ctx.sheet(t.characterId);
-  const base = speedFromValues(sheet?.values, t.conditions, armorSpeedPenalty(sheet));
+  const base = speedFromValues(
+    ctx.edition(),
+    sheet?.values,
+    t.conditions,
+    armorSpeedPenalty(sheet),
+  );
   if (base === null) return {};
-  return { rideSpeed: turnSpeed(base * buffSpeedFactor(t.buffs), t.conditions, false) };
+  return {
+    rideSpeed: turnSpeed(ctx.edition(), base * buffSpeedFactor(t.buffs), t.conditions, false),
+  };
 }
 
 export function visibleEntity<K extends EntityKind>(
@@ -723,7 +738,7 @@ export function visibleCombat(
     });
   const currentId = visibleTurn(combat, combatants, isDown);
   // Ausstehende Verstärkung bleibt SL-Wissen.
-  const { reinforcements: _r, ...open } = combat;
+  const { reinforcements: _r, turnId: _i, ...open } = combat;
   if (currentId !== null) return { ...open, currentId, combatants };
   // Verdeckter Zug: Der Zeitstempel verriete, wie viele Verdeckte nacheinander handeln.
   const { turnStartedAt: _t, ...rest } = open;
@@ -867,6 +882,7 @@ export function buildSnapshot(
         activeSceneId: data.adventure.activeSceneId,
       }),
     ),
+    () => data.adventure.edition,
   );
   const adventure = visibleEntity(viewer, 'adventure', toAdventure(data.adventure), ctx)!;
   return {
