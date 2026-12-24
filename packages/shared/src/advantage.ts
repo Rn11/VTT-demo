@@ -18,7 +18,7 @@ export interface ConditionSource {
 /**
  * Lage statt Zustand: lange Reichweite, Feind daneben, Ziel weicht aus, Hilfe eines Verbündeten,
  * Ziel bzw. Angreifer nicht zu sehen (Dunkelheit, Wand), Erschöpfung ab Stufe 3, Tollkühner Angriff
- * des Angreifers bzw. des Ziels.
+ * des Angreifers bzw. des Ziels, Folgen früherer Treffer (combat-marks.ts).
  */
 export interface SituationSource {
   reason:
@@ -31,7 +31,10 @@ export interface SituationSource {
     | 'exhaustion'
     | 'protection'
     | 'reckless'
-    | 'recklessTarget';
+    | 'recklessTarget'
+    | 'sapped'
+    | 'vexed'
+    | 'shaken';
   effect: 'advantage' | 'disadvantage';
 }
 

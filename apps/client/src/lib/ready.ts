@@ -7,7 +7,9 @@ import {
   type Combatant,
   type QuickRoll,
   withSpentScrolls,
+  type Edition,
 } from '@vtt/shared';
+import { editionOf } from './edition';
 import { send } from './socket';
 import { allowed } from './rights';
 import type { GameState } from './store';
@@ -28,9 +30,9 @@ export function combatantSheet(s: GameState, c: Combatant): Character | undefine
 }
 
 /** Bereithaltbare Schnellwürfe: Angriffe (W20) und Zauber, ohne leere Vorräte. */
-export function readyChoices(sheet: Character | undefined): QuickRoll[] {
+export function readyChoices(edition: Edition, sheet: Character | undefined): QuickRoll[] {
   if (!sheet) return [];
-  return characterQuickRolls(sheet).filter((q, i, all) => {
+  return characterQuickRolls(sheet, edition).filter((q, i, all) => {
     if (q.usable === false) return false;
     const slot = slotChoice(q, sheet.values);
     if (slot && slot.free.length === 0) return false;
@@ -61,7 +63,7 @@ export function releaseReadied(s: GameState, c: Combatant, hidden: boolean): boo
   const sheet = combatantSheet(s, c);
   const r = c.readied;
   if (!sheet || !r?.label) return false;
-  const rolls = characterQuickRolls(r.spell ? withSpentScrolls(sheet) : sheet);
+  const rolls = characterQuickRolls(r.spell ? withSpentScrolls(sheet) : sheet, editionOf(s));
   const i = rolls.findIndex((q) => q.label === r.label);
   const q = rolls[i];
   if (!q) return false;

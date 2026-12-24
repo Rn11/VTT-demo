@@ -55,8 +55,18 @@ import {
   combatTurnKey,
   isOnTurn,
   rageTerm,
+  brutalStrike,
+  cunningOptions,
+  isSapped,
+  isShaken,
+  isVexedBy,
+  masteryOf,
+  weaponModifier,
+  withGraze,
+  type BrutalEffect,
+  type HitEffect,
   sacredTerm,
-  strengthMelee,
+  strengthAttack,
   brutalTerm,
   combatantOfToken,
   IMPROVED_SMITE_DICE,
@@ -73,6 +83,7 @@ import {
   type SheetItem,
   byHand,
   exhaustionTerm,
+  fieldNumber,
   rulesOf,
   grapplerOf,
 } from '@vtt/shared';
@@ -81,6 +92,7 @@ import { nameFor } from './knowledge';
 import { buffsOf, casterKeyOf } from './buffs';
 import type { Db } from './db';
 import { defenseField } from './damage';
+import { combatantFor, isMovable } from './weaponMastery';
 import { speakerCombatant } from './economy';
 import { getOne, toCharacter, toScene, toToken, editionOf } from './repo';
 import { ActionError } from './actions';
@@ -95,6 +107,8 @@ export interface AttackRequest {
   cover?: CoverChoice;
   /** Name des Wurfs: führt zur Waffe im Bogen (Klassenmerkmale). */
   label?: string | undefined;
+  /** Zusatzangriff ohne eigene Aktion: spaltet nicht noch einmal. */
+  free?: boolean | undefined;
 }
 
 interface AttackCtx {
@@ -110,6 +124,8 @@ interface AttackCtx {
 export interface AttackUsed {
   helpers: string[];
   reveal: boolean;
+  /** Der angesagte Brutale Hieb ist verbraucht. */
+  brutal: boolean;
 }
 
 const notFound = (): never => {
@@ -157,23 +173,35 @@ export function resolveAttack(
   // Feinde daneben: nur Figuren, die der Werfer sieht (verrät sonst Figuren in Nebel/Dunkelheit).
   const seen = (t: Token) => visibleEntity(ctx.viewer, 'token', t, vis) !== null;
   const sheet = sheetOf(ctx, as);
+  const edition = editionOf(ctx);
   const weapon = weaponByLabel(sheet?.items ?? [], req.label);
   const situation = attackSituation(ctx, scene, as, tokens, req, seen, (ranged) =>
     Boolean(
-      sheet && strengthMelee(sheet, weapon, ranged) && recklessNow(ctx, ctx.combat, sheet.id),
+      sheet &&
+      strengthAttack(edition, sheet, weapon, ranged) &&
+      recklessNow(ctx, ctx.combat, sheet.id),
     ),
   );
-  const advantage = situation.sources.length
-    ? {
-        mode: combineAdvantage(expressionAdvantage(expression), situation.sources),
-        sources: situation.sources,
-      }
-    : undefined;
+  const given = expressionAdvantage(expression);
+  const brutal =
+    sheet && tokens.length === 1 && combineAdvantage(given, situation.sources) !== 'disadvantage'
+      ? armedBrutal(ctx, sheet, weapon, situation.kind === 'ranged')
+      : null;
+  // Brutaler Hieb: Der Barbar verzichtet auf jeden Vorteil dieses Wurfs.
+  const advantage = brutal
+    ? { mode: 'normal' as const, sources: [] }
+    : situation.sources.length
+      ? {
+          mode: combineAdvantage(given, situation.sources),
+          sources: situation.sources,
+        }
+      : undefined;
   // Segnen/Verderben des Angreifers: ±1W4 auf den Angriffswurf; Geheiligte Waffe: + Charisma.
   const buffed =
     expression + situation.tired + buffRollTerm(buffsOf(ctx, as)) + sacredTerm(sheet, weapon);
   const attackExpr = advantage ? withAdvantage(buffed, advantage.mode) : buffed;
-  const base = req.damage && req.damage + rageTerm(sheet, weapon, situation.kind === 'ranged');
+  const base =
+    req.damage && req.damage + rageTerm(edition, sheet, weapon, situation.kind === 'ranged');
   const dice = handSources(
     hand,
     [
@@ -218,20 +246,20 @@ export function resolveAttack(
     base && anyHit
       ? rollDamage(base + markTerm(ctx, as, tokens, targets), crit, dice.damage)
       : null;
-  const mode = advantage?.mode ?? expressionAdvantage(expression);
+  const mode = advantage?.mode ?? given;
   const features =
     base && sheet && die !== null && tokens.length === 1
       ? attackFeatures(
           ctx,
           sheet,
-          { weapon, label: req.label, damage: base },
+          { weapon, label: req.label, damage: base, free: !!req.free, brutal, target: tokens[0]! },
           situation.kind,
           mode,
           () => isFlanked(ctx, scene, as, tokens[0]!, seen),
         )
       : null;
   // Ohne echten W20 greift kein Vorteil/Nachteil.
-  const shown = die === null ? undefined : advantage;
+  const shown = die === null || brutal ? undefined : advantage;
   const damageType = req.damage ? req.damageType : undefined;
   const settled: AttackResult = {
     targets,
@@ -244,10 +272,10 @@ export function resolveAttack(
   };
   return {
     roll,
-    used: situation.used,
+    used: { ...situation.used, brutal: !!brutal },
     autoCrit: situation.autoCrit,
     ...(base ? { damage: base } : {}),
-    attack: damage ? withAutoExtras(ctx, settled, rng) : settled,
+    attack: withGraze(damage ? withAutoExtras(ctx, settled, rng) : settled),
   };
 }
 
@@ -265,24 +293,46 @@ function attackFeatures(
     weapon,
     label,
     damage,
-  }: { weapon: SheetItem | null; label: string | undefined; damage: string },
+    free,
+    brutal: effect,
+    target,
+  }: {
+    weapon: SheetItem | null;
+    label: string | undefined;
+    damage: string;
+    free: boolean;
+    brutal: BrutalEffect | null;
+    target: Token;
+  },
   kind: AttackKind | null,
   mode: Advantage,
   flanks: () => boolean,
 ): AttackFeatures | null {
   const { combat } = ctx;
+  const edition = editionOf(ctx);
   const unarmed = isUnarmed(sheet, label);
   const rogue = canSneakWith(weapon) && !unarmed ? classLevel(sheet, 'rogue') : 0;
   // Vorteil, oder ein anderer Feind des Ziels steht daneben; mit Nachteil nie.
   const flanked = rogue > 0 && mode !== 'disadvantage' && flanks();
   const sneak = flanked || mode === 'advantage' ? sneakDice(rogue) : 0;
   const melee = kind !== 'ranged' && !!weapon && weapon.weapon !== 'dex';
-  const smite = melee && classLevel(sheet, 'paladin') >= SMITE_LEVEL;
+  const smite =
+    (melee || (unarmed && rulesOf(edition).smite.unarmed)) &&
+    classLevel(sheet, 'paladin') >= SMITE_LEVEL;
   const stun = (melee || unarmed) && monkLevel(sheet) >= STUN_LEVEL;
-  const empower = !!spellByLabel(sheet, label) && knownMetamagic(sheet).includes('empowered');
-  const brutal = melee ? brutalTerm(sheet, damage) : null;
+  const empower =
+    !!spellByLabel(sheet, label) && knownMetamagic(edition, sheet).includes('empowered');
+  const brutal = melee ? brutalTerm(edition, sheet, damage) : null;
   const radiant = melee && classLevel(sheet, 'paladin') >= IMPROVED_SMITE_LEVEL;
-  if (!sneak && !smite && !stun && !empower && !brutal && !radiant) return null;
+  const cunning = sneak ? cunningOptions(edition, sheet, sneak - 1) : [];
+  const mastered = masteryFeatures(ctx, sheet, weapon, { melee, free, target });
+  const hieb = effect && brutalStrike(edition, sheet);
+  if (!sneak && !smite && !stun && !empower && !brutal && !radiant && !mastered && !hieb)
+    return null;
+  const effects: HitEffect[] = [
+    ...(mastered?.effects ?? []),
+    ...(effect === 'forceful' ? (['forceful'] as const) : []),
+  ];
   return {
     as: sheet.id,
     owner: sheet.ownerPlayerId,
@@ -290,12 +340,60 @@ function attackFeatures(
     ...(flanked ? { flanked } : {}),
     ...(smite ? { smite } : {}),
     ...(brutal ? { brutal } : {}),
+    ...(cunning.length ? { cunning } : {}),
+    ...mastered,
+    ...(hieb ? { brutalStrike: hieb } : {}),
+    ...(effect === 'hamstring' ? { hamstring: true } : {}),
+    ...(effects.length ? { effects } : {}),
     ...(radiant ? { radiant } : {}),
     ...(stun ? { stun } : {}),
     ...(empower ? { empower } : {}),
     ...(combat?.active ? { round: combat.round, turn: combatTurnKey(combat) } : {}),
     ...(combat && onTurn(ctx, combat, sheet.id) ? { ownTurn: true } : {}),
   };
+}
+
+/** Beherrschung der Waffe an diesem Angriff; null = keine, die beim Treffen oder Verfehlen zählt. */
+function masteryFeatures(
+  ctx: AttackCtx,
+  sheet: Character,
+  weapon: SheetItem | null,
+  { melee, free, target }: { melee: boolean; free: boolean; target: Token },
+): Pick<AttackFeatures, 'mastery' | 'effects' | 'dc' | 'graze' | 'weapon'> | null {
+  const edition = editionOf(ctx);
+  const mastery = masteryOf(edition, sheet, weapon);
+  if (!weapon || !mastery || mastery === 'nick') return null;
+  const mod = weaponModifier(edition, sheet, weapon);
+  switch (mastery) {
+    case 'topple':
+      return {
+        mastery,
+        effects: ['topple'],
+        dc: 8 + mod + (fieldNumber(sheet.values['prof']) ?? 0),
+      };
+    case 'push':
+      return isMovable(target) ? { mastery, effects: ['push'] } : null;
+    case 'cleave':
+      return melee && !free ? { mastery, effects: ['cleave'], weapon: weapon.name } : null;
+    case 'graze':
+      return mod > 0 ? { mastery, graze: mod } : null;
+    default:
+      return { mastery };
+  }
+}
+
+/** Angesagter Brutaler Hieb, falls dieser Angriff im eigenen Zug mit Stärke geführt wird. */
+function armedBrutal(
+  ctx: AttackCtx,
+  sheet: Character,
+  weapon: SheetItem | null,
+  ranged: boolean,
+): BrutalEffect | null {
+  const { combat } = ctx;
+  if (!combat?.active || !strengthAttack(editionOf(ctx), sheet, weapon, ranged)) return null;
+  const self = speakerCombatant({ db: ctx.db, advId: ctx.advId, combat, isGm: false }, sheet.id);
+  if (!self?.brutal || self.brutal === 'used' || !isOnTurn(combat, self)) return null;
+  return self.brutal;
 }
 
 /**
@@ -323,6 +421,17 @@ function withAutoExtras(ctx: DbCtx, attack: AttackResult, rng: Rng): AttackResul
           },
         ]
       : []),
+    ...(features?.brutalStrike && missing('brutalStrike')
+      ? [
+          {
+            feature: 'brutalStrike' as const,
+            dice: features.brutalStrike,
+            roll: rollDamage(features.brutalStrike, crit, rng),
+            ...(damageType ? { damageType } : {}),
+            ...(target?.defense ? { defense: target.defense } : {}),
+          },
+        ]
+      : []),
     ...(features?.radiant && missing('radiant')
       ? [
           {
@@ -338,11 +447,11 @@ function withAutoExtras(ctx: DbCtx, attack: AttackResult, rng: Rng): AttackResul
   return added.length ? { ...attack, extras: [...old, ...added] } : attack;
 }
 
-/** Greift der Bogen in diesem eigenen Zug tollkühn an? */
+/** Greift der Bogen tollkühn an? 2014 nur im eigenen Zug, 2024 bis zu dessen nächstem Beginn. */
 export function recklessNow(ctx: DbCtx, combat: Combat | undefined, sheetId: string): boolean {
   if (!combat?.active) return false;
   const c = speakerCombatant({ db: ctx.db, advId: ctx.advId, combat, isGm: false }, sheetId);
-  return !!c?.reckless && isOnTurn(combat, c);
+  return !!c?.reckless && (rulesOf(editionOf(ctx)).recklessAway || isOnTurn(combat, c));
 }
 
 /** Ist der Bogen im laufenden Kampf gerade am Zug? */
@@ -399,7 +508,7 @@ export function reevaluateAttack(
   const crit = targets.some((x) => x.outcome === 'crit');
   if (!note.damage || targets.every((x) => x.outcome === 'miss')) {
     const { extras: _missed, ...rest } = attack;
-    return { ...rest, targets, crit, damage: null };
+    return withGraze({ ...rest, targets, crit, damage: null });
   }
   const tokens = targets.flatMap((x) => {
     const t = getOne(ctx.db, 'tokens', toToken, x.tokenId, ctx.advId);
@@ -408,7 +517,7 @@ export function reevaluateAttack(
   const mark = markTerm(ctx, note.as, tokens, targets);
   // Schaden bleibt, solange sich an „kritisch“ und am Zusatzschaden (Mal des Jägers) nichts ändert.
   const sameMark = mark === markTerm(ctx, note.as, tokens, attack.targets);
-  if (attack.damage && attack.crit === crit && sameMark) return { ...attack, targets };
+  if (attack.damage && attack.crit === crit && sameMark) return withGraze({ ...attack, targets });
   const expression = note.damage + mark;
   const next: AttackResult = {
     ...attack,
@@ -417,7 +526,7 @@ export function reevaluateAttack(
     damage: rollDamage(expression, crit, rng),
     ...(attack.crit === crit ? {} : rerolledExtras(attack, crit, rng)),
   };
-  return withAutoExtras(ctx, next, rng);
+  return withGraze(withAutoExtras(ctx, next, rng));
 }
 
 /** Kritisch geworden oder nicht mehr: Würfel der Klassenmerkmale neu werfen. */
@@ -679,11 +788,24 @@ function attackSituation(
   if (reckless(kind === 'ranged')) sources.push({ reason: 'reckless', effect: 'advantage' });
   if (combat?.active && target && combatantOfToken(combat, target)?.reckless)
     sources.push({ reason: 'recklessTarget', effect: 'advantage' });
+  if (combat?.active) {
+    const mover = as
+      ? speakerCombatant({ db: ctx.db, advId: ctx.advId, combat, isGm: false }, as)
+      : undefined;
+    const aim = target && combatantFor(combat, target);
+    if (isSapped(mover)) sources.push({ reason: 'sapped', effect: 'disadvantage' });
+    if (aim && isVexedBy(aim, mover?.id)) sources.push({ reason: 'vexed', effect: 'advantage' });
+    if (aim && isShaken(aim)) sources.push({ reason: 'shaken', effect: 'advantage' });
+  }
   if (helpers.length) sources.push({ reason: 'help', effect: 'advantage' });
   if (grappledByOther(ctx, self, target)) sources.push(GRAPPLED);
   if (exhaustionDisadvantage(edition, self.exhaustion, 'attack'))
     sources.push({ reason: 'exhaustion', effect: 'disadvantage' });
-  const used = { helpers: helpers.map((c) => c.id), reveal: self.conditions.includes('hidden') };
+  const used = {
+    helpers: helpers.map((c) => c.id),
+    reveal: self.conditions.includes('hidden'),
+    brutal: false,
+  };
   return {
     sources,
     autoCrit: target ? autoCrit(target.conditions, close) : false,

@@ -12,9 +12,6 @@ type Values = Readonly<Record<string, unknown>>;
 export const RAGE_KEY = 'rage';
 /** Bogenwert: seit dem letzten eigenen Zugende angegriffen oder verletzt worden. */
 export const RAGE_FED_KEY = 'rageFed';
-/** 1 Minute. */
-export const RAGE_ROUNDS = 10;
-
 export const clearedRage: Readonly<Record<string, number | boolean>> = {
   [RAGE_KEY]: 0,
   [RAGE_FED_KEY]: false,

@@ -109,6 +109,7 @@ export function applyFailedSaves(
       rounds: save.rounds,
       condition,
       ...(save.repeat ? { save: { ability: save.ability, dc: save.dc } } : {}),
+      ...(save.until ? { until: save.until } : {}),
     };
     const same = (e: CombatEffect) => e.condition === condition && e.name === effect.name;
     next = {

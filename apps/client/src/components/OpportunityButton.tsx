@@ -4,7 +4,9 @@ import {
   type Character,
   type Combatant,
   type Message,
+  type Edition,
 } from '@vtt/shared';
+import { editionOf } from '../lib/edition';
 import { send } from '../lib/socket';
 import { actorId, useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
@@ -14,9 +16,9 @@ import { t } from '../i18n';
 type Props = { m: Message };
 
 /** Erster Nahkampfangriff aus dem Bogen gegen das Ziel; undefined = keiner. */
-function opportunity(sheet: Character | undefined, targetId: string) {
+function opportunity(edition: Edition, sheet: Character | undefined, targetId: string) {
   if (!sheet) return undefined;
-  const rolls = characterQuickRolls(sheet);
+  const rolls = characterQuickRolls(sheet, edition);
   for (let i = 0; i < rolls.length; i++) {
     const attack = quickAttack(rolls, i, [targetId]);
     if (attack && (!attack.range || attack.range.melee !== undefined))
@@ -64,7 +66,8 @@ export function OpportunityButton({ m }: Props) {
     const turn = p['turn'];
     return turn !== undefined && (!s.combat.active || combatTurnKey(s.combat) !== String(turn));
   });
-  const found = opportunity(sheet, targetId);
+  const edition = useGame(editionOf);
+  const found = opportunity(edition, sheet, targetId);
   if (!allowed || !mayRoll || !attackerId || !targetId) return null;
   const blocked = expired
     ? t('opportunityExpired')

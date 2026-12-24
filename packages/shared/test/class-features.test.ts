@@ -6,7 +6,7 @@ import {
   damageParts,
   layPool,
   levelFeatureItems,
-  rageStarves,
+  rageEnds,
   ragedExpression,
   smiteDice,
   sneakDice,
@@ -15,7 +15,7 @@ import {
   type AttackExtra,
 } from '../src/class-features';
 import { damageDefense } from '../src/damage';
-import { brutalTerm, rageTerm, strengthMelee } from '../src/melee';
+import { brutalTerm, rageTerm, strengthAttack } from '../src/melee';
 import { rollDice } from '../src/dice';
 import { setSlot, spend } from '../src/economy';
 import { fightingStyles, greatWeaponDice, styleSlots } from '../src/fighting-styles';
@@ -62,18 +62,18 @@ describe('Klassenmerkmale', () => {
 
   it('Würfel nach Stufe und Zauberplatz', () => {
     expect([1, 2, 3, 19].map(sneakDice)).toEqual([1, 1, 2, 10]);
-    expect([1, 3, 4, 9].map((s) => smiteDice(s, false))).toEqual([2, 4, 5, 5]);
-    expect(smiteDice(4, true)).toBe(6);
+    expect([1, 3, 4, 9].map((s) => smiteDice('2014', s, false))).toEqual([2, 4, 5, 5]);
+    expect(smiteDice('2014', 4, true)).toBe(6);
   });
 
   it('Kampfrausch: Zusatzschaden nur im Nahkampf mit Stärke', () => {
     const c = sheet({ class: 'Barbar 9', rage: 5, str: 16, dex: 12 }, [SWORD, SHORT, BOW]);
-    expect(rageTerm(c, SWORD, false)).toBe('+3');
-    expect(rageTerm(c, SHORT, false)).toBe('+3');
-    expect(rageTerm(c, SWORD, true)).toBe('');
-    expect(rageTerm(c, BOW, false)).toBe('');
-    expect(rageTerm({ ...c, values: { ...c.values, dex: 18 } }, SHORT, false)).toBe('');
-    expect(rageTerm({ ...c, values: { ...c.values, rage: 0 } }, SWORD, false)).toBe('');
+    expect(rageTerm('2014', c, SWORD, false)).toBe('+3');
+    expect(rageTerm('2014', c, SHORT, false)).toBe('+3');
+    expect(rageTerm('2014', c, SWORD, true)).toBe('');
+    expect(rageTerm('2014', c, BOW, false)).toBe('');
+    expect(rageTerm('2014', { ...c, values: { ...c.values, dex: 18 } }, SHORT, false)).toBe('');
+    expect(rageTerm('2014', { ...c, values: { ...c.values, rage: 0 } }, SWORD, false)).toBe('');
   });
 
   it('Kampfrausch: Resistenz, Vorteil auf Stärke, hungert ohne Angriff', () => {
@@ -84,9 +84,13 @@ describe('Klassenmerkmale', () => {
     expect(ragedExpression('d20+3', values, 'saveStr')).toBe('2d20kh1+3');
     expect(ragedExpression('2d20kl1+3', values, 'athletics')).toBe('1d20+3');
     expect(ragedExpression('d20+3', values, 'dex')).toBe('d20+3');
-    expect(rageStarves(sheet(values))).toBe(true);
-    expect(rageStarves(sheet({ ...values, rageFed: true }))).toBe(false);
-    expect(rageStarves(sheet({ class: 'Barbar 15', rage: 5 }))).toBe(false);
+    expect(rageEnds('2014', { ...sheet(values), conditions: [] })).toBe(true);
+    expect(rageEnds('2014', { ...sheet({ ...values, rageFed: true }), conditions: [] })).toBe(
+      false,
+    );
+    expect(rageEnds('2014', { ...sheet({ class: 'Barbar 15', rage: 5 }), conditions: [] })).toBe(
+      false,
+    );
   });
 
   it('Waffe zum Namen des Wurfs, auch Schaden und zweite Waffe', () => {
@@ -239,7 +243,7 @@ describe('Schutz: nachträglicher Nachteil', () => {
 describe('Nahkampf der Barbaren und Mönche', () => {
   it('Brutaler kritischer Treffer: Stufe und Würfel der Waffe', () => {
     const of = (level: number, damage: string) =>
-      brutalTerm(sheet({ class: `Barbar ${level}` }), damage);
+      brutalTerm('2014', sheet({ class: `Barbar ${level}` }), damage);
     expect(of(8, '1d12+4')).toBeNull();
     expect(of(9, '1d12+4')).toBe('1d12');
     expect(of(13, '2d6r2+4')).toBe('2d6r2');
@@ -275,9 +279,9 @@ describe('Nahkampf der Barbaren und Mönche', () => {
   });
 
   it('Mönchswaffe mit Geschick zählt nicht als Angriff mit Stärke', () => {
-    expect(strengthMelee(monk(1, [STAFF]), STAFF, false)).toBe(false);
-    expect(strengthMelee(sheet({ str: 10, dex: 16 }), STAFF, false)).toBe(true);
-    expect(strengthMelee(sheet({}), STAFF, true)).toBe(false);
-    expect(strengthMelee(sheet({}), null, false)).toBe(false);
+    expect(strengthAttack('2014', monk(1, [STAFF]), STAFF, false)).toBe(false);
+    expect(strengthAttack('2014', sheet({ str: 10, dex: 16 }), STAFF, false)).toBe(true);
+    expect(strengthAttack('2014', sheet({}), STAFF, true)).toBe(false);
+    expect(strengthAttack('2014', sheet({}), null, false)).toBe(false);
   });
 });

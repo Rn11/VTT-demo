@@ -77,13 +77,13 @@ describe('Mönch', () => {
   const monk = sheet({ class: 'Mönch 5', dex: 16, str: 10, wis: 14, prof: 3 });
 
   it('waffenloser Schlag mit Kampfkunstwürfel und besserem Attribut', () => {
-    expect(unarmedStrike(monk)).toEqual({ attack: 'd20+6', damage: '1d6+3' });
+    expect(unarmedStrike('2014', monk)).toEqual({ attack: 'd20+6', damage: '1d6+3' });
     expect(kiDc(monk)).toBe(13);
-    const rolls = unarmedRolls(monk);
+    const rolls = unarmedRolls('2014', monk);
     expect(rolls.map((r) => r.cost)).toEqual(['attack', undefined, 'bonus', undefined]);
     expect(isUnarmed(monk, rolls[2]!.label)).toBe(true);
     expect(isUnarmed(monk, 'Kampfstab')).toBe(false);
-    expect(unarmedRolls(sheet({ class: 'Kämpfer 5' }))).toEqual([]);
+    expect(unarmedRolls('2014', sheet({ class: 'Kämpfer 5' }))).toEqual([]);
   });
 });
 
@@ -91,35 +91,35 @@ describe('Metamagie', () => {
   const chosen = { metamagic1: 'quickened', metamagic2: 'twinned', metamagic3: 'subtle' };
 
   it('nur gewählte Arten, so viele wie die Stufe erlaubt', () => {
-    expect(knownMetamagic(sheet({ class: 'Zauberer 2', ...chosen }))).toEqual([]);
-    expect(knownMetamagic(sheet({ class: 'Zauberer 3', ...chosen }))).toEqual([
+    expect(knownMetamagic('2014', sheet({ class: 'Zauberer 2', ...chosen }))).toEqual([]);
+    expect(knownMetamagic('2014', sheet({ class: 'Zauberer 3', ...chosen }))).toEqual([
       'quickened',
       'twinned',
     ]);
-    expect(knownMetamagic(sheet({ class: 'Zauberer 10', ...chosen }))).toHaveLength(3);
+    expect(knownMetamagic('2014', sheet({ class: 'Zauberer 10', ...chosen }))).toHaveLength(3);
   });
 
   it('Kosten', () => {
-    expect([metaCost('twinned', 0), metaCost('twinned', 3)]).toEqual([1, 3]);
-    expect([metaCost('quickened', 5), metaCost('heightened', 1)]).toEqual([2, 3]);
+    expect([metaCost('2014', 'twinned', 0), metaCost('2014', 'twinned', 3)]).toEqual([1, 3]);
+    expect([metaCost('2014', 'quickened', 5), metaCost('2014', 'heightened', 1)]).toEqual([2, 3]);
   });
 
   it('prüft, ob sie zum Zauber passt', () => {
     const at = (note: string, name = 'Zauber') => ({ name, note });
     const cast = { targets: 1, save: true };
-    expect(metaProblem('quickened', at('Aktion, 36 m'), cast)).toBeNull();
-    expect(metaProblem('quickened', at('Bonusaktion, 18 m'), cast)).toBe('metaAction');
-    expect(metaProblem('careful', at(''), { targets: 1, save: false })).toBe('metaSave');
-    expect(metaProblem('extended', at(''), { ...cast, rounds: 1 })).toBe('metaDuration');
-    expect(metaProblem('extended', at(''), { ...cast, rounds: 10 })).toBeNull();
-    expect(metaProblem('twinned', at('Aktion, 36 m'), { ...cast, targets: 2 })).toBeNull();
+    expect(metaProblem('2014', 'quickened', at('Aktion, 36 m'), cast)).toBeNull();
+    expect(metaProblem('2014', 'quickened', at('Bonusaktion, 18 m'), cast)).toBe('metaAction');
+    expect(metaProblem('2014', 'careful', at(''), { targets: 1, save: false })).toBe('metaSave');
+    expect(metaProblem('2014', 'extended', at(''), { ...cast, rounds: 1 })).toBe('metaDuration');
+    expect(metaProblem('2014', 'extended', at(''), { ...cast, rounds: 10 })).toBeNull();
+    expect(metaProblem('2014', 'twinned', at('Aktion, 36 m'), { ...cast, targets: 2 })).toBeNull();
     for (const it of [at('Aktion, 36 m', 'Sengender Strahl'), at('Aktion, selbst')])
-      expect(metaProblem('twinned', it, { ...cast, targets: 2 })).toBe('metaTwin');
-    expect(metaProblem('twinned', at('Aktion, 36 m'), cast)).toBe('metaTwin');
-    expect(metaProblem('twinned', at('Aktion, 45 m, 6 m Radius'), { ...cast, targets: 2 })).toBe(
-      'metaTwin',
-    );
-    expect(metaProblem('twinned', at(''), { targets: 2, save: false, buff: 'bless' })).toBe(
+      expect(metaProblem('2014', 'twinned', it, { ...cast, targets: 2 })).toBe('metaTwin');
+    expect(metaProblem('2014', 'twinned', at('Aktion, 36 m'), cast)).toBe('metaTwin');
+    expect(
+      metaProblem('2014', 'twinned', at('Aktion, 45 m, 6 m Radius'), { ...cast, targets: 2 }),
+    ).toBe('metaTwin');
+    expect(metaProblem('2014', 'twinned', at(''), { targets: 2, save: false, buff: 'bless' })).toBe(
       'metaTwin',
     );
   });

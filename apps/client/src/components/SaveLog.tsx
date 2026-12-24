@@ -60,7 +60,7 @@ export function SaveLog({ messageId, save, damage }: Props) {
   };
   // Schaden nach Rettung; angezeigt nach Abwehr (Server rechnet sie beim Anwenden selbst ein).
   const rawOf = (x: SaveTarget) =>
-    damage === null ? null : saveDamage(damage, save.half, x.outcome);
+    damage === null ? null : saveDamage(damage, save.half && !x.unharmed, x.outcome);
   const amountOf = (x: SaveTarget) => {
     const n = rawOf(x);
     return n === null ? null : applyDefense(n, x.defense);

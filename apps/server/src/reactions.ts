@@ -38,10 +38,12 @@ import {
   type Rng,
   type Token,
   nameUnknown,
+  withGraze,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { ActionError, type NewMessage } from './actions';
+import { settleMarks } from './weaponMastery';
 import { attacker, playerSide, rerolledExtras, rollDamage } from './attack';
 import { appliedDamage } from './reroll';
 import { spendFor, speakerCombatant, unsneaked, type EconomyCtx } from './economy';
@@ -354,6 +356,14 @@ function store(ctx: CastCtx, msg: Message): void {
   ctx.broadcast(msg);
 }
 
+/** Ergebnis eines Angriffs geändert: Streifen und Marken ziehen nach. */
+function storeAttack(ctx: CastCtx, msg: Message, before: AttackResult): void {
+  const next = { ...msg, attack: msg.attack ? withGraze(msg.attack) : null };
+  store(ctx, next);
+  const combat = settleMarks(ctx.cond, next, before);
+  if (combat) ctx.commitCombat(combat);
+}
+
 const notice = (
   text: string,
   key: string,
@@ -390,11 +400,15 @@ function applyShield(ctx: CastCtx, a: Applied, ac: number): void {
   const offers = a.reactions.offers.filter(
     (o) => !(o.spell === 'shield' && o.tokenId === a.tok.id),
   );
-  store(ctx, {
-    ...a.msg,
-    attack: { ...attack, targets, damage: hit ? attack.damage : null },
-    reactions: { ...a.reactions, offers },
-  });
+  storeAttack(
+    ctx,
+    {
+      ...a.msg,
+      attack: { ...attack, targets, damage: hit ? attack.damage : null },
+      reactions: { ...a.reactions, offers },
+    },
+    attack,
+  );
   const name = reactorName(a.tok);
   ctx.post(
     miss
@@ -439,12 +453,16 @@ function protect(
   const name = reactorName(tok);
   const apply = () => {
     ctx.db.prepare('UPDATE messages SET roll = ? WHERE id = ?').run(JSON.stringify(roll), msg.id);
-    store(ctx, {
-      ...msg,
-      roll,
-      attack: next,
-      reactions: { ...reactions, offers: missed ? [] : offers },
-    });
+    storeAttack(
+      ctx,
+      {
+        ...msg,
+        roll,
+        attack: next,
+        reactions: { ...reactions, offers: missed ? [] : offers },
+      },
+      attack,
+    );
     const text = missed
       ? `${name} schützt mit dem Schild: der Angriff verfehlt.`
       : `${name} schützt mit dem Schild: trifft trotzdem.`;

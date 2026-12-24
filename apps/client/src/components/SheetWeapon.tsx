@@ -1,6 +1,7 @@
 import {
   WEAPON_TEMPLATES,
   canUse,
+  masteryOf,
   germanExpression,
   itemUse,
   signed,
@@ -14,6 +15,7 @@ import { send } from '../lib/socket';
 import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { attackTargets, targetNames } from '../lib/attack';
+import { editionOf } from '../lib/edition';
 import { t, type TextKey } from '../i18n';
 
 const ABILITIES: { value: WeaponAbility; key: TextKey }[] = [
@@ -31,9 +33,9 @@ interface Props {
 
 /** Angriff mit einer Waffe: gegen ausgewählte Ziele mit Treffer-/Schadensprüfung beim Server. */
 function attackWith(c: Character, it: SheetItem): void {
-  const a = weaponAttack(c, it);
-  if (!a) return;
   const state = useGame.getState();
+  const a = weaponAttack(c, it, false, editionOf(state));
+  if (!a) return;
   const targetIds = attackTargets(state, c.id);
   const range = weaponRange(it);
   send({
@@ -60,9 +62,11 @@ function attackWith(c: Character, it: SheetItem): void {
 export function SheetWeapon({ c, it, editable, onChange }: Props) {
   const targets = useGame((s) => (editable ? attackTargets(s, c.id).length : 0));
   const names = useGame((s) => (targets ? targetNames(s, attackTargets(s, c.id)) : ''));
+  const edition = useGame(editionOf);
   const mayRoll = useAllowed('dice');
   if (!Object.hasOwn(WEAPON_TEMPLATES, c.templateId) || it.kind !== 'item') return null;
-  const a = weaponAttack(c, it);
+  const a = weaponAttack(c, it, false, edition);
+  const mastery = masteryOf(edition, c, it);
   if (!editable && !a) return null;
   return (
     <div className="row sheet-weapon" data-testid={`weapon-${it.name}`}>
@@ -85,6 +89,15 @@ export function SheetWeapon({ c, it, editable, onChange }: Props) {
           <span className="small weapon-stats" data-testid="weapon-stats">
             ⚔ {signed(a.bonus)} · {germanExpression(a.damage)}
           </span>
+          {mastery && (
+            <span
+              className="muted small"
+              title={t(`masteryHint_${mastery}`)}
+              data-testid="weapon-mastery"
+            >
+              {t(`mastery_${mastery}`)}
+            </span>
+          )}
           {editable && mayRoll && (
             <button
               type="button"

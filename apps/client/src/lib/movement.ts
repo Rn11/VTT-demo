@@ -5,6 +5,7 @@ import {
   ridersOf,
   buffSpeedFactor,
   speedFromValues,
+  markedSpeed,
   turnSpeed,
   type Combatant,
   type Token,
@@ -68,7 +69,12 @@ function limitOf(
   const conditions = tok?.conditions ?? [];
   const raw = speedFromValues(edition, sheet?.values, conditions, armorSpeedPenalty(sheet));
   if (raw === null) return null;
-  return turnSpeed(edition, raw * buffSpeedFactor(tok?.buffs), conditions, c.dash ?? false) * load;
+  // Marken (Verlangsamen u. a.) treffen die Figur selbst, nicht ihr Reittier.
+  const marks = tok && tok.id !== combatantToken(s, c)?.id ? undefined : c.marks;
+  const base = markedSpeed(raw * buffSpeedFactor(tok?.buffs), marks);
+  const speed = turnSpeed(edition, base, conditions, c.dash ?? false);
+  const slip = c.slip ? turnSpeed(edition, base, conditions, false) / 2 : 0;
+  return (speed + slip) * load;
 }
 
 /** Bewegung des Teilnehmers in diesem Zug (gleiche Regeln wie der Server). */
