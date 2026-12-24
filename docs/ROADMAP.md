@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 2026-12-23, Version 1.2 (Phasen 1–11 umgesetzt). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
+Stand: 2026-12-24, Version 1.3 (Phasen 1–12 umgesetzt, Phase 13 geplant). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
 und weitere Features nach Ermessen. three.js erlaubt für Effekte/Animationen, aber sparsam. Reihenfolge = Umsetzung, je Block ein PR.
 
 Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
@@ -981,5 +981,72 @@ Geprüft und nicht aufgenommen: Bluetooth-Würfel (nur in manchen Browsern, #206
 Effektflächen aus der Foundry-Abstimmung (Effekte bleiben dezent), Einlesen aus D&D Beyond (keine offene Schnittstelle).
 
 Weiter zurückgestellt und bewusst nicht: wie in Phase 10.
+
+## Phase 13: Regelstand 2024 und Vorbereitung ohne Umwege (Recherche 2026-12-24)
+
+Abgeglichen mit Owlbear Rodeo (Blog bis Dezember 2026), Roll20 (Änderungen September bis Dezember 2026), der Foundry-Abstimmung zu v15 und
+Wunschlisten von Spielleitungen, dazu die offenen Reste bis Phase 12 und eine Durchsicht von Wiki und Code. Bei Karte und Kampf fehlt
+kaum noch etwas. Vier Lücken bleiben: Spieler haben keinen Platz für private Notizen, Monster zaubern nur als Text, jede Karte wird
+in mehreren Schritten zur Szene, und D&D-Runden mit den Regeln von 2024 rechnen gegen die Automatik. Reihenfolge = Nutzen am Tisch,
+die Punkte zu 2024 stehen zusammen. Funktion vor Leistung, Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am
+Ende die Bereiche (Kürzel).
+
+**Entscheidung zu 2024:** Phase 8 schloss einen Wechsel auf SRD 5.2 aus. Das gilt weiter als Wechsel, nicht mehr als Wahl: Ein Abenteuer
+stellt „D&D 5e (2014)“ oder „D&D 5e (2024)“ ein, bestehende bleiben unverändert auf 2014. Grundlage ist nur das SRD 5.2.1 (CC BY 4.0,
+auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
+
+216. **[+] Eigene Notizen der Spieler:** Reiter „Notizen“ auch für Spieler: private Einträge mit Formatierung und Verweisen, die nur der
+     Verfasser sieht; je Eintrag „mit der SL teilen“. Bisher gibt es nur das Tagebuch, und auch den Bogen sehen alle. Die SL
+     erfährt nicht, dass es private Notizen gibt, auch nicht in Spieleransicht, Suche, Export oder Vertretung. Dem Spieler sagt ein Satz, dass der
+     Betreiber des Servers die Datenbank lesen kann. Mit `security-reviewer`. (Wunschlisten, Foundry-Journal) `LI` `SI`
+217. **[+] Monster zaubern:** Das Merkmal „Zauberwirken“ wird zu Knöpfen: jeder genannte Zauber kommt aus dem Kompendium, mit SG,
+     Angriffsbonus und Plätzen des Monsters (auch „3/Tag“ und „beliebig oft“); Rettung, Fläche, Konzentration und Gegenzauber laufen wie
+     bei Spielern. Gilt für SRD-Monster, eigene und aus Text eingefügte; Unbekanntes bleibt sichtbarer Text. Verdeckt Gewirktes
+     bleibt bei der SL. (offen aus #208, Foundry) `KO` `AN`
+218. **[+] Von der Karte zur Szene:** Eine oder mehrere Kartendateien auf den Tisch ziehen (am Handy auswählen), jede wird eine Szene: Name aus dem
+     Dateinamen, Rastergröße aus Angaben wie „30x20“, sonst aus dem Bild vorgeschlagen; UVTT-Dateien bringen Wände mit. Danach ein
+     Fenster mit Raster, Wandvorschlag, Nebel und Dunkelheit statt vier verstreuter Stellen. Neue Szenen bleiben für Spieler verborgen.
+     Bild auf eine offene Szene ziehen: Figur, Objekt oder Handout wählen. (Roll20, Owlbear Map Alignment) `SZ` `BI`
+219. **[+] Regelstand 2024, Grundlage:** Auswahl je Abenteuer, Vorgabe 2014. Mit 2024 rechnen anders: Erschöpfung, Überraschung (Nachteil auf
+     Initiative statt verlorener Zug), Packen und Stoßen mit Rettungswurf, Heiltrank als Bonusaktion, ein Zauberplatz je Zug, geänderte
+     Zustände, Heldenhafte Inspiration. Regelhilfe und SL-Schirm zeigen den passenden Stand; Umstellen nennt vorher die Folgen. Alle
+     Unterschiede an einer Stelle in `packages/shared`, nicht verstreut als Abfragen. Jede Regel vor dem Bauen am SRD 5.2.1 prüfen.
+     (SRD 5.2.1, Roll20-Bogen 2024) `KF` `AN` `BO`
+220. **[+] Waffenbeherrschung und Klassenmerkmale 2024:** Beherrschungen der Waffen als Folge am Treffer (z. B. Umstoßen mit Rettung, Schieben,
+     Streifen bei Fehlschlag); geänderte Merkmale der Klassen, die der Tisch schon rechnet: Kampfrausch, Niederstrecken, Hinterhältiger
+     Angriff, Ki, Metamagie. Nach #219. (SRD 5.2.1) `AN` `BO`
+221. **[+] Kompendium 2024, Zauber und Ausrüstung:** Zauber, Waffen und magische Gegenstände des SRD 5.2.1, wo sie abweichen oder neu sind,
+     deutsch und englisch, dazu die Klassenlisten. Suche, Verweise, Schriftrollen und Stäbe nehmen den Stand des Abenteuers; der andere bleibt
+     über einen Filter erreichbar. Nach #217 und #219. (SRD 5.2.1) `KO`
+222. **[+] Kompendium 2024, Monster:** Monster des SRD 5.2.1 mit Initiativebonus, Angriffen, Zusatzwirkungen und Zaubern, umbenannte über den
+     alten Namen auffindbar; Begegnungen rechnen die Schwierigkeit mit dem EP-Budget von 2024. Mindestens die 303 vorhandenen,
+     soweit im SRD 5.2.1 enthalten. Nach #221. (SRD 5.2.1) `KO`
+223. **[+] Geführte Erstellung und Aufstieg 2024:** Hintergrund mit Attributen und Herkunftstalent, Spezies, zwölf Klassen mit je einer
+     Unterklasse des SRD, Waffenbeherrschung, vorbereitete Zauber; Stufenaufstieg mit Talenten. Bögen von 2014 rechnet niemand um, sie
+     bekommen einen Hinweis. Nach #220 und #221. (D&D Beyond, SRD 5.2.1) `CH`
+224. **[+] Echte Würfel überall:** Eintragen gilt auch für Kampfvergleiche in Call of Cthulhu und Delta Green, Stabilitätswurf samt Verlust,
+     Packen, Verstecken, Schlösser und Fallen. Nachfragen verraten weder SG noch Ergebnis der Gegenseite. Die SL trägt auf Wunsch ihre
+     eigenen Würfe ein, je Wurf abwählbar. Mit `security-reviewer`. (offen aus #206) `WÜ` `AN`
+225. **[+] Reichweite im Nahkampf:** Gelegenheitsangriffe erkennen 3 m und mehr (Peitsche, Stangenwaffen, große Monster), gemessen ab der
+     verlassenen Reichweite des einzelnen Angriffs; die Reichweite zeigt sich dezent beim Ziehen der Figur, für Spieler nur die eigene.
+     Bisher zählt nur direkt daneben. (offen im Wiki, Kampf) `KF`
+226. **[+] Version 1.4:** Probeabend mit den Regeln von 2024 am echten Server: die SL bereitet ihn nur aus eigenen Karten vor, Spieler erstellen
+     ihre Charaktere geführt, ein zaubernder Gegner, private Notizen; dazu ein Kampf in Call of Cthulhu mit echten Würfeln und ein bestehendes
+     Abenteuer mit 2014 als Gegenprobe. Funde beheben, Änderungsliste, Wiki, Vorschau neu veröffentlichen. Als Letztes. `OB`
+
+### Parallel bauen (Phase 13)
+
+Kürzel wie in Phase 7 und 8. In Wellen (höchstens fünf Threads, kein Kürzel doppelt):
+
+1. #216, #218, #219
+2. #217, #225
+3. #220, #221
+4. #222, #223, #224
+5. #226
+
+Geprüft und nicht aufgenommen: Türen und Wände in der Mehrfachauswahl, Malwerkzeuge und Effektflächen (selten gebraucht bzw. Effekte
+bleiben dezent), Schrittgeräusche, isometrisches Raster, Bögen von 2014 nach 2024 umrechnen (zu viele Entscheidungen des Spielers).
+
+Weiter zurückgestellt und bewusst nicht: wie in Phase 10 und 12.
 
 ## Später / offen
