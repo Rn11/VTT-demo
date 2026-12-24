@@ -58,7 +58,7 @@ const notFound = (): never => {
 };
 
 /** Monster brauchen Werte, alles andere keine. */
-function cleanData(d: CompendiumData): CompendiumData {
+export function cleanData(d: CompendiumData): CompendiumData {
   const isMonster = d.kind === 'monster';
   // Kreaturwerte nur mit Nicht-D&D-System (D&D-Monster brauchen echte Monsterwerte).
   if (isMonster && !d.monster && (!d.creature || d.system === 'dnd5e'))
@@ -96,8 +96,10 @@ const withHpMax = (system: string, values: Record<string, string | number>) =>
   percentSystem(system) && values['hp'] !== undefined ? { hpMax: values['hp'], ...values } : values;
 
 /** Eigene Einträge der SL: Ihre Zauber gehen den eingebauten vor. */
-function customEntries(db: Db, advId: string): CompendiumEntry[] {
-  const rows = db.prepare('SELECT * FROM compendium WHERE adventure_id = ?').all(advId);
+export function customEntries(db: Db, advId: string): CompendiumEntry[] {
+  const rows = db
+    .prepare('SELECT * FROM compendium WHERE adventure_id = ? ORDER BY rowid')
+    .all(advId);
   return (rows as Record<string, unknown>[]).map(toCompendium);
 }
 
