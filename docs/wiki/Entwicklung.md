@@ -106,6 +106,7 @@ Gemergt wird erst bei grüner CI.
 - **Server = Wahrheit:** Der Client rechnet nichts Spielentscheidendes selbst. Würfeln nur auf dem Server.
   Ausnahme echte Würfel (`ownDice`): Neue Würfe eines Spielers nehmen `throwDice(hand, …)` aus `handDice.ts`, bevor
   irgendetwas gebucht oder gesendet ist; die Nachricht bekommt `...handShape` und steht in `HAND_TYPES`.
+  Die Frage lässt sich gratis abbrechen: Sie darf nur zeigen, was der Werfende schon weiß, sonst immer fragen (Gegenzauber).
 - **Validierung an der Grenze:** jede neue Nachricht bekommt ein zod-Schema mit Grenzen ([Protokoll](Protokoll.md)).
   SQL nur mit Platzhaltern (`?`).
 - **Sichtbarkeit:** jede neue Nachricht/Entität braucht eine Regel und einen Test ([Sichtbarkeit](Sichtbarkeit.md)).

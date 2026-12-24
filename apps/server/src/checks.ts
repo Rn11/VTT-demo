@@ -9,6 +9,8 @@ import {
   type SanityLoss,
   type StressKind,
   type HandPart,
+  type HandThrow,
+  madnessOf,
   byHand,
   rollDice,
   isAdapted,
@@ -21,7 +23,7 @@ import {
   validSanityLoss,
 } from '@vtt/shared';
 import { checkWithEffects } from './effects';
-import { partRng, type Hand } from './handDice';
+import { partRng, partThrows, type Hand } from './handDice';
 import type { Db } from './db';
 import { ActionError } from './actions';
 import { getOne, toCharacter, toMessage } from './repo';
@@ -115,6 +117,13 @@ function mayRoll(ctx: CheckCtx, characterId: string): boolean {
   return !!c && owns(ctx.viewer, c.ownerPlayerId);
 }
 
+export interface RolledChecks {
+  message: Message;
+  rolled: CheckTarget[];
+  /** Gleich mitgefragte Augen der Intelligenzprobe je Bogen (echte Würfel). */
+  grasp: ReadonlyMap<string, readonly HandThrow[]>;
+}
+
 /**
  * Offene Proben würfeln: Ausdruck vom aktuellen Bogen, Ergebnis gegen SG bzw. Prozentziel.
  * Liefert die aktualisierte Nachricht samt neuen Würfen oder null, wenn nichts mehr offen war.
@@ -126,7 +135,7 @@ export function rollChecks(
   mode: Advantage,
   rng: Rng,
   hand?: Hand,
-): { message: Message; rolled: CheckTarget[] } | null {
+): RolledChecks | null {
   const row = ctx.db
     .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
     .get(messageId, ctx.advId);
@@ -141,6 +150,7 @@ export function rollChecks(
     if (!mayRoll(ctx, id)) throw new ActionError('forbidden');
   }
   const rolled: CheckTarget[] = [];
+  const grasp = new Map<string, readonly HandThrow[]>();
   const targets = check.targets.map((x): CheckTarget => {
     if (!wanted.has(x.characterId) || x.outcome !== 'pending') return x;
     const c = getOne(ctx.db, 'characters', toCharacter, x.characterId, ctx.advId);
@@ -152,10 +162,11 @@ export function rollChecks(
     if (!plan) return x;
     const adapted = !!check.sanity && isAdapted(c!, check.stress);
     // Verdeckte Probe: Kein Spieler soll wissen, was gefallen ist.
+    const parts = checkParts(plan, check, adapted, c!);
     const own =
-      check.blind && ctx.viewer.role !== 'gm'
-        ? null
-        : (hand?.take(checkParts(plan, check, adapted), x.name) ?? null);
+      check.blind && ctx.viewer.role !== 'gm' ? null : (hand?.take(parts, x.name) ?? null);
+    const at = parts.findIndex(({ part }) => part === 'grasp');
+    if (own && at >= 0) grasp.set(x.characterId, partThrows(own, at));
     const fallen = rollDice(plan.expression, partRng(own, 0, rng));
     const thrown = own ? byHand(fallen) : fallen;
     const roll = plan.target === null ? thrown : { ...thrown, percent: { field: check.field } };
@@ -182,17 +193,19 @@ export function rollChecks(
   ctx.db
     .prepare('UPDATE messages SET check_req = ? WHERE id = ?')
     .run(JSON.stringify(next), msg.id);
-  return { message: { ...msg, check: next }, rolled };
+  return { message: { ...msg, check: next }, rolled, grasp };
 }
 
 /**
  * Welche Würfel die Probe braucht. Stabilität: Beide Verluste werden gleich mitgewürfelt, sonst
- * verriete die zweite Frage den Ausgang, bevor der Wurf gilt.
+ * verriete die zweite Frage den Ausgang, bevor der Wurf gilt. Ebenso die Intelligenzprobe (Call of
+ * Cthulhu), sobald einer der Verluste sie nach sich ziehen kann.
  */
 function checkParts(
   plan: { expression: string; target: number | null },
   { sanity }: Pick<CheckResult, 'sanity'>,
   adapted: boolean,
+  c: Character,
 ): HandPart[] {
   const roll: HandPart = { part: 'roll', expression: plan.expression };
   if (!sanity || plan.target === null) return [roll];
@@ -200,6 +213,9 @@ function checkParts(
     roll,
     { part: 'lossPass', expression: sanity.success },
     ...(adapted ? [] : [{ part: 'lossFail' as const, expression: sanity.fail }]),
+    ...(c.templateId === 'coc7' && !madnessOf(c)
+      ? [{ part: 'grasp' as const, expression: 'd100' }]
+      : []),
   ];
 }
 

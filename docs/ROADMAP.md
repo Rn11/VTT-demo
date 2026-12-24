@@ -1147,9 +1147,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Wert), Würfe nehmen mehrere Felder (`W20 + @{Kampf} + @{Stärke}`), dazu Auswahlfelder. Eigener kleiner Rechner in
      `packages/shared`, kein `eval`; Kreisbezüge meldet der Editor. Bisher kennt ein Wurf nur sein eigenes Feld. (Roll20-Bögen,
      Wunschlisten: Bögen selbst bauen) `BO`
-236. **[+] Echte Würfel, Rest:** Eintragen auch für Wiederwürfe mit Inspiration und Glücksmarke, Forcieren, Folgewürfe in Call of Cthulhu und Delta
+236. ✓ **[+] Echte Würfel, Rest:** Eintragen auch für Wiederwürfe mit Inspiration und Glücksmarke, Forcieren, Folgewürfe in Call of Cthulhu und Delta
      Green, Reaktionen, Trefferwürfel und TP beim Aufstieg. Keine Nachfrage verrät einen Ausgang. Mit `security-reviewer`.
      (offen aus #224) `WÜ` `AN`
+     Umgesetzt: Ein Wiederwurf fragt den Schaden gleich mit, wenn er erst jetzt fällig werden könnte. Der Gegenzauber fragt immer nach dem W20,
+     auch wenn der Platz reicht, sonst verriete die Frage den Grad. Stabilität fragt ab 5 Punkten Verlust die Intelligenzprobe mit.
+     Konstitution (schwere Wunde, Sterben) steht als offene Probe im Protokoll; am nächsten Zugende wirft sie sonst der Server. Dazu
+     Realitätsprüfung und Zwischenzeit. Offen: Schlaghagel (#240), Abwälzen auf Bindungen, Gaben in Mörk Borg, der zweite W20 durch „Schutz“.
 237. **[+] Viele Gegner auf einmal:** Alle gleichen Monster einer Gruppe greifen mit einem Klick an, jedes mit eigenem Wurf, nur wer in Reichweite
      steht und seine Aktion noch hat; das Protokoll fasst zusammen („5 Goblins gegen Ada: 3 Treffer, 14 Schaden“) und klappt auf. Beim
      Setzen TP auf Wunsch aus den Trefferwürfeln statt Durchschnitt. Nach #227 und #232. (Foundry: Mob Attack Tool, HP-Würfeln) `KF` `AN`

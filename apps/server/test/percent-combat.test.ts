@@ -750,11 +750,12 @@ describe('Echte Würfel', () => {
     });
     const first = await request();
     const asked = asks((await run(a, roll(first))).alex)[0]!;
-    expect(asked.parts.map((p) => p.part)).toEqual(['roll', 'lossPass', 'lossFail']);
+    expect(asked.parts.map((p) => p.part)).toEqual(['roll', 'lossPass', 'lossFail', 'grasp']);
     expect(sheet(ivy.id).values['san']).toBe(50);
     await run(a, roll(first, [80, 2, 3]));
     expect(sheet(ivy.id).values['san']).toBe(46);
-    await run(a, roll(await request(), [12, 2, 6]));
+    // Der Wurf gelingt: Der hohe Verlust und die Intelligenzprobe daneben zählen nicht.
+    await run(a, roll(await request(), [12, 2, 6, 90]));
     expect(sheet(ivy.id).values['san']).toBe(44);
   });
 });

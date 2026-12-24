@@ -55,9 +55,14 @@ Wer am Tisch selbst würfelt, trägt die Augen ein. Die Spielleitung schaltet da
 - Gilt für freie Würfe, Proben, Angriffe, Schaden, Hinterhältigen Angriff, Niederstrecken, Zauberschaden, Heilung, Rettungswürfe, Initiative, Todesrettung, Sterbeuhr, Zauberproben, Erste Hilfe, Verstecken, Packen, Stoßen und Befreien, Schlösser, Suchen und Entschärfen, in Mörk Borg für Angriff und Abwehr. Mehrere eigene Figuren fragen nacheinander; **Alle vom Server** beantwortet den Rest auf einmal.
 - **Call of Cthulhu und Delta Green:** Der Angreifer trägt Wurf und Schaden schon beim Ansagen ein. Bis zur Verteidigung sieht das niemand, auch die Spielleitung nicht. Der Verteidiger würfelt seine Abwehr, beim Zurückschlagen gleich mit Schaden. Kommt danach ein Strafwürfel dazu (Sprung in Deckung), wirft ihn der Server.
 - **Stabilität:** Prozentwurf und die Verluste für Erfolg und Misserfolg kommen zusammen; es zählt der zum Ausgang passende. Höchstverlust bei einem Patzer rechnet der Server.
+- **Intelligenzprobe** (Call of Cthulhu): Ab 5 Punkten eingetragenem Verlust erscheint ihr Feld gleich mit; sie zählt nur, wenn dieser Verlust eintritt.
+- **Konstitution** (Call of Cthulhu, schwere Wunde oder im Sterben): Sie steht als offene Probe im Protokoll. Ob du bei Bewusstsein bleibst, wirft spätestens zu Beginn deines Zugs der Server, das Durchhalten im Sterben am Ende deines nächsten Zugs. Am Kampfende wirft er alles Offene, ebenso sofort, wenn du nicht am Tisch bist. Außerhalb des Kampfs kann die Spielleitung für dich würfeln.
+- **Wiederwurf** mit Inspiration, Glücksmarke oder Omen, Bardische Inspiration und **Forcieren** fragen ebenso. Ging der Angriff daneben, kommt der Schaden gleich mit dazu.
+- **Gegenzauber:** Der W20 wird immer verlangt, zählt aber nur, wenn dein Zauberplatz nicht von selbst reicht. So verrät die Frage den Grad des Zaubers nicht. Im Regelstand 2024 entfällt er: Dort würfelt der Server den Rettungswurf des Unterbrochenen.
+- **Trefferwürfel** und **TP beim Aufstieg** (gewürfelt), Realitätsprüfung und Zwischenzeit fragen auch.
 - **Spielleitung:** Mit dem Haken **Eigene Würfe eintragen** im Reiter **Protokoll** fragen auch deine Würfe, nur auf diesem Gerät und unabhängig vom Recht der Spieler. Je Wurf geht **Server würfelt**; bei mehr als acht Figuren auf einmal würfelt immer der Server.
 - Die Frage nennt nie SG, Rüstung oder den Wurf der Gegenseite.
-- Weiter vom Server: **verdeckte Proben** der Spieler (sonst wüsstest du das Ergebnis), Würfe der Gegenseite, alles mit mehr als 40 Würfeln und Folgewürfe (Mal des Jägers, kritisch gegen Gelähmte, zusätzlicher Würfel gegen Untote, Forcieren, Wiederwurf mit Inspiration).
+- Weiter vom Server: **verdeckte Proben** der Spieler (sonst wüsstest du das Ergebnis), Würfe der Gegenseite, alles mit mehr als 40 Würfeln und Folgewürfe (Mal des Jägers, kritisch gegen Gelähmte, zusätzlicher Würfel gegen Untote, zweiter W20 durch den Kampfstil „Schutz“).
 
 ## Offen oder verdeckt
 

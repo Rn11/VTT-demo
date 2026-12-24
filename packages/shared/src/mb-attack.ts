@@ -42,6 +42,7 @@ export const mbMessages = [
     messageId: id,
     characterId: id,
     use: z.enum(MB_OMEN_USES),
+    ...handShape,
   }),
   /** Gabe am Treffer: mehr Schaden (Angreifer) oder nur 1 Schaden (Getroffener). */
   z.object({ type: z.literal('mb.strike'), messageId: id, characterId: id, item: itemName }),

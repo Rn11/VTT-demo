@@ -31,6 +31,7 @@ import {
   type Advantage,
   adjacent,
   attackD20,
+  byHand,
   attackOutcome,
   bestView,
   combineAdvantage,
@@ -62,6 +63,7 @@ import { withEffects } from './effects';
 import { linkedTokens } from './hplink';
 import { canResist, spendResist } from './legendary';
 import type { ConditionCtx } from './conditions';
+import { handSources, type Hand } from './handDice';
 import {
   sceneTokens,
   visibilityContext,
@@ -277,6 +279,8 @@ export function reactionsFor(
 }
 
 export interface CastCtx extends ReactionCtx {
+  /** Echte Würfel für die Probe des Gegenzaubers. */
+  hand?: Hand | undefined;
   viewer: Viewer;
   econ: EconomyCtx;
   uses: UsesCtx;
@@ -333,10 +337,18 @@ export function castReaction(ctx: CastCtx, req: CastRequest, rng: Rng): void {
   const check = req.spell === 'shield' ? shieldTarget(msg, tok.id) : counterTarget(msg, r);
   // Reaktion erst prüfen, dann Platz abbuchen, dann Kampfstand speichern.
   const spent = spendFor(ctx.econ, c, 'reaction', sheet) ?? ctx.combat;
+  // Immer fragen, auch wenn der Platz reicht: Sonst verriete die Frage den Grad des Zaubers.
+  // Regelstand 2024: Es würfelt der Unterbrochene, der Reagierende braucht keinen W20.
+  const probes = check.kind === 'counter' && rulesOf(editionOf(ctx)).counterspell === 'check';
+  if (probes && ctx.hand && !innate(sheet, reactionSpellItem(sheet.items, req.spell)!))
+    markSlotTurn(ctx.uses, sheet, {});
+  const probe = probes
+    ? handSources(ctx.hand, [{ part: 'roll', expression: counterRoll(sheet) }], rng, sheet.name)
+    : null;
   const slot = payReaction(ctx, sheet, req.spell, req.slot);
   const base = { msg, reactions: r, tok, sheet, spent };
   if (check.kind === 'shield') applyShield(ctx, base, check.ac);
-  else applyCounter(ctx, base, slot, check.level, rng);
+  else applyCounter(ctx, base, slot, check.level, probe, rng);
 }
 
 /** Reaktionszauber bezahlen: Nutzung des Monsters („3/Tag“), sonst Zauberplatz. Gibt den Grad zurück. */
@@ -573,6 +585,11 @@ function afterProtection(
   return { ...base, damage, ...rerolledExtras(base, false, rng) };
 }
 
+/** Wurf des Reagierenden: vom Server oder mit echten Würfeln. */
+type Probe = Pick<ReturnType<typeof handSources>, 'first' | 'own'>;
+
+const counterRoll = (c: Character): string => `1d20${signed(spellcastingModifier(c.values))}`;
+
 interface CounterTry {
   ok: boolean;
   /** Kampfstand danach (Reaktion, legendäre Resistenz). */
@@ -580,10 +597,17 @@ interface CounterTry {
 }
 
 /** 2014: Platz ≥ Grad gelingt sofort, sonst Probe gegen SG 10 + Grad. */
-function counterCheck(ctx: CastCtx, a: Applied, slot: number, level: number, rng: Rng): CounterTry {
+function counterCheck(
+  ctx: CastCtx,
+  a: Applied,
+  slot: number,
+  level: number,
+  { first, own }: Probe,
+): CounterTry {
   if (counterAuto(slot, level)) return { ok: true, combat: a.spent };
   const dc = counterDc(level);
-  const roll = rollDice(`1d20${signed(spellcastingModifier(a.sheet.values))}`, rng);
+  const fallen = rollDice(counterRoll(a.sheet), first);
+  const roll = own ? byHand(fallen) : fallen;
   ctx.post({
     kind: 'roll',
     text: `Gegenzauber (SG ${dc})`,
@@ -651,9 +675,17 @@ function returnSlot(ctx: CastCtx, r: MessageReactions): void {
   ctx.uses.broadcastCharacter(sheet.id);
 }
 
-function applyCounter(ctx: CastCtx, a: Applied, slot: number, level: number, rng: Rng): void {
-  const saves = rulesOf(editionOf(ctx)).counterspell === 'save';
-  const { ok, combat } = saves ? counterSave(ctx, a, rng) : counterCheck(ctx, a, slot, level, rng);
+function applyCounter(
+  ctx: CastCtx,
+  a: Applied,
+  slot: number,
+  level: number,
+  probe: Probe | null,
+  rng: Rng,
+): void {
+  const { ok, combat } = probe
+    ? counterCheck(ctx, a, slot, level, probe)
+    : counterSave(ctx, a, rng);
   ctx.commitCombat(combat);
   const name = reactorName(a.tok);
   const attack = a.msg.attack;
@@ -675,7 +707,7 @@ function applyCounter(ctx: CastCtx, a: Applied, slot: number, level: number, rng
     },
   });
   if (ok) {
-    if (saves) returnSlot(ctx, a.reactions);
+    if (!probe) returnSlot(ctx, a.reactions);
     endConcentrationFor(ctx.cond, a.msg.id);
     dropAreas(ctx.cond, a.msg.id);
   }
