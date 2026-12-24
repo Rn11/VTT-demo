@@ -5,6 +5,7 @@ import {
   pairedDamageType,
   type DamageType,
   type AttackRider,
+  type OnHitEffect,
   type AttackRange,
   type CoverChoice,
   type QuickRoll,
@@ -36,6 +37,7 @@ export function quickAttack(
       damage?: string;
       damageType?: DamageType;
       onHit?: AttackRider;
+      hitEffect?: OnHitEffect;
       range?: AttackRange;
       cover?: CoverChoice;
     }
@@ -51,6 +53,7 @@ export function quickAttack(
     ...(damage ? { damage } : {}),
     ...(damageType ? { damageType } : {}),
     ...(q.onHit ? { onHit: q.onHit } : {}),
+    ...(q.hitEffect ? { hitEffect: q.hitEffect } : {}),
     ...(q.range ? { range: q.range } : {}),
     ...(cover !== 'auto' ? { cover } : {}),
   };

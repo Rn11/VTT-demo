@@ -47,6 +47,7 @@ import {
   skillExpression,
 } from './standard';
 import { setTokenCondition } from './conditions';
+import { letGo } from './hitEffect';
 import { feedRage } from './classFeatures';
 import { visibilityContext, sceneTokens, visibleEntity } from './visibility';
 import type { CombatCtx } from './combat';
@@ -229,9 +230,19 @@ function overpowers(
     : contest(ctx, att, def, secret);
 }
 
-/** Gelingt das Befreien? 2014 vergleichende Probe, 2024 Probe gegen den SG des Griffs. */
-function breaksFree(ctx: CombatCtx, held: Roller, holder: Roller, secret: boolean): boolean {
+/**
+ * Gelingt das Befreien? 2014 vergleichende Probe, 2024 Probe gegen den SG des Griffs. Griffe von
+ * Monstern nennen ihren SG selbst (`dc`), in beiden Regelständen.
+ */
+function breaksFree(
+  ctx: CombatCtx,
+  held: Roller,
+  holder: Roller,
+  secret: boolean,
+  dc?: number,
+): boolean {
   const own = skillCheck(ctx, held, defenseSkill(held.sheet), secret, ctx.hand);
+  if (dc !== undefined) return own >= dc;
   return rulesOf(ctx.adv.edition).maneuver === 'save'
     ? own >= maneuverDc(holder.sheet)
     : contestWon(own, skillCheck(ctx, holder, ATHLETICS, secret));
@@ -323,9 +334,8 @@ export function maneuver(
   const secret = secrecy(ctx, cur, target);
   if (msg.maneuver === 'release') {
     if (!cur.grapples?.includes(target.id)) throw new ActionError('notGrappling');
-    setTokenCondition(conditionCtx(ctx), target.id, 'grappled', false);
     log(ctx, 'release', params, secret, who);
-    return releaseGrapple(combat, target.id);
+    return letGo(conditionCtx(ctx), combat, target.id);
   }
   if (!self) throw new ActionError('notFound', { what: 'token' });
   if (!isGm && !adjacent(self, target, scene.gridSize))
@@ -371,8 +381,7 @@ export function maneuver(
   const holder = grapplerOf(spent, target.id);
   const holderTokens = holder ? ownTokens(ctx, holder) : [];
   if (holder && !holderTokens.some((h) => adjacent(h, { ...target, ...to }, scene.gridSize))) {
-    setTokenCondition(conditionCtx(ctx), target.id, 'grappled', false);
-    return releaseGrapple(spent, target.id);
+    return letGo(conditionCtx(ctx), spent, target.id);
   }
   return spent;
 }
@@ -404,11 +413,11 @@ function escape(
     { name: cur.name, ref: cur, sheet },
     { name: holder.name, ref: holder, sheet: combatantSheet(ectx, holder) },
     secret,
+    holder.holds?.[held.id]?.dc,
   );
   log(ctx, won ? 'escapeOk' : 'escapeFail', params, secret, who);
   if (!won) return spent;
-  setTokenCondition(conditionCtx(ctx), held.id, 'grappled', false);
-  return releaseGrapple(spent, held.id);
+  return letGo(conditionCtx(ctx), spent, held.id);
 }
 
 /** Teilnehmer dieser Figur, wenn er jemanden gepackt hält. */
@@ -490,20 +499,15 @@ export function dragGrappled(
   const dy = to.y - mover.y;
   if (dx === 0 && dy === 0) return combat;
   const walls = movementWalls(scene.walls, scene.doors);
+  const quiet = { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: () => undefined };
   let next = combat;
   for (const id of holder.grapples) {
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.adv.id);
     // Von Hand gelöst oder woanders: Griff vergessen.
     if (!t || t.sceneId !== scene.id || !t.conditions.includes('grappled')) {
       // Auf einem anderen Stockwerk: niemand hält die Figur mehr.
-      if (t && t.sceneId !== scene.id && t.conditions.includes('grappled'))
-        setTokenCondition(
-          { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: () => undefined },
-          t.id,
-          'grappled',
-          false,
-        );
-      next = releaseGrapple(next, id);
+      const away = t && t.sceneId !== scene.id && t.conditions.includes('grappled');
+      next = away ? letGo(quiet, next, id) : releaseGrapple(next, id);
       continue;
     }
     // Sitzt der Gepackte auf dem Packenden (Schulter), zieht er schon als Getragener mit.
@@ -511,13 +515,7 @@ export function dragGrappled(
     const dest = { x: t.x + dx, y: t.y + dy };
     if (crossesWall(t.x, t.y, dest.x, dest.y, walls, heightOf(t))) {
       if (!adjacent({ ...mover, ...to }, t, scene.gridSize)) {
-        setTokenCondition(
-          { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: () => undefined },
-          t.id,
-          'grappled',
-          false,
-        );
-        next = releaseGrapple(next, id);
+        next = letGo(quiet, next, id);
       }
       continue;
     }
@@ -535,5 +533,5 @@ export function dragGrappled(
 /** Kampfende: alle Griffe lösen (Zustand „gepackt“ fällt weg). */
 export function releaseAll(ctx: CombatCtx, combat: Combat): void {
   for (const c of combat.combatants)
-    for (const id of c.grapples ?? []) setTokenCondition(conditionCtx(ctx), id, 'grappled', false);
+    for (const id of c.grapples ?? []) letGo(conditionCtx(ctx), combat, id);
 }

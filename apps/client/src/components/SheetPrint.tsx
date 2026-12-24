@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { spellSlots, type Character } from '@vtt/shared';
+import { NO_DAMAGE, spellSlots, type Character } from '@vtt/shared';
 import { getTemplate } from '@vtt/shared/sheets';
 import { assetUrl } from '../lib/api';
 import { printItems, printSections, type PrintItem } from '../lib/sheetPrint';
@@ -100,7 +100,13 @@ export function SheetPrint({ c, request }: { c: Character; request: number }) {
       {c.quickRolls.length > 0 && (
         <section>
           <h2>{t('quickRolls')}</h2>
-          <p>{c.quickRolls.map((q) => `${q.label}: ${diceExpr(q.expression)}`).join(' · ')}</p>
+          <p>
+            {c.quickRolls
+              .map((q) =>
+                q.expression === NO_DAMAGE ? q.label : `${q.label}: ${diceExpr(q.expression)}`,
+              )
+              .join(' · ')}
+          </p>
         </section>
       )}
     </article>,

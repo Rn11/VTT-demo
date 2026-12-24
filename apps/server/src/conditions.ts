@@ -91,7 +91,8 @@ function combatantOf(ctx: ConditionCtx, combat: Combat, tokenId: string): Combat
 export function applyFailedSaves(
   ctx: ConditionCtx,
   combat: Combat,
-  save: SaveResult,
+  save: Pick<SaveResult, 'condition' | 'rounds' | 'until'> &
+    Partial<Pick<SaveResult, 'repeat' | 'ability' | 'dc'>>,
   label: string,
   failedTokenIds: readonly string[],
 ): Combat {
@@ -108,7 +109,9 @@ export function applyFailedSaves(
       name: label.slice(0, 60),
       rounds: save.rounds,
       condition,
-      ...(save.repeat ? { save: { ability: save.ability, dc: save.dc } } : {}),
+      ...(save.repeat && save.ability && save.dc
+        ? { save: { ability: save.ability, dc: save.dc } }
+        : {}),
       ...(save.until ? { until: save.until } : {}),
     };
     const same = (e: CombatEffect) => e.condition === condition && e.name === effect.name;

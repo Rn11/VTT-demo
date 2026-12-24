@@ -15,7 +15,6 @@ import {
   metersPerCell,
   movementWalls,
   pushDirection,
-  releaseGrapple,
   rulesOf,
   sizeRank,
   weaponAttack,
@@ -38,10 +37,10 @@ import { carryAlong } from './carry';
 import { postSave, saveAttack, type CasterCtx } from './casterFeatures';
 import { gone, loadStrike, say } from './classFeatures';
 import { saveCombat } from './combat';
-import { setTokenCondition } from './conditions';
 import type { Db } from './db';
 import { speakerCombatant, type EconomyCtx } from './economy';
 import { linkedTokens } from './hplink';
+import { letGo } from './hitEffect';
 import type { Push } from './maneuver';
 import { editionOf, getAdventure, getOne, toCharacter, toScene, toToken } from './repo';
 import type { Rooms } from './rooms';
@@ -207,8 +206,7 @@ function releaseApart(ctx: CasterCtx, tokenId: string, scene: Scene): void {
     ? [getOne(ctx.db, 'tokens', toToken, holder.tokenId, ctx.advId)]
     : linkedTokens(ctx.db, ctx.advId, holder.characterId ?? '');
   if (hands.some((h) => h && h.sceneId === scene.id && adjacent(h, token, scene.gridSize))) return;
-  setTokenCondition(ctx, tokenId, 'grappled', false);
-  ctx.commitCombat(releaseGrapple(combat, tokenId));
+  ctx.commitCombat(letGo(ctx, combat, tokenId));
 }
 
 interface Hit {

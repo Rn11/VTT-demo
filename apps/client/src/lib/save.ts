@@ -1,4 +1,5 @@
 import {
+  NO_DAMAGE,
   SAVE_MAX_TARGETS,
   hasD20,
   type QuickRoll,
@@ -63,6 +64,7 @@ export interface CastOptions extends SaveEffect {
 
 /** Zauber wirken: Server würfelt Schaden, Ziele würfeln danach ihre Rettung. */
 export function castSpell(o: CastOptions): boolean {
+  const damage = o.damage === NO_DAMAGE ? undefined : o.damage || undefined;
   const msg = withMeta({
     type: 'spell.cast' as const,
     label: o.label,
@@ -70,8 +72,8 @@ export function castSpell(o: CastOptions): boolean {
     ability: o.ability,
     dc: o.dc,
     half: o.half,
-    damage: o.damage || undefined,
-    ...(o.damage && o.damageType ? { damageType: o.damageType } : {}),
+    damage,
+    ...(damage && o.damageType ? { damageType: o.damageType } : {}),
     targetIds: o.targetIds,
     hidden: o.hidden,
     use: o.use,

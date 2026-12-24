@@ -291,7 +291,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
               </span> ⚔ {t('quickDamageOnly')}
             </>
           )}
-          {q.onHit && ' ✦'}
+          {(q.onHit || q.hitEffect) && ' ✦'}
           {q.concentration && ' ◎'}
           {attack && ` 🎯 ${t('quickAttack')}`}
           {recharging && ' ⏳'}

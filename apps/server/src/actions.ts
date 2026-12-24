@@ -93,6 +93,7 @@ import {
   isRevealed,
   damagedTargets,
   type AttackRider,
+  type OnHitEffect,
   type Rng,
   type HpLogTarget,
   type Token,
@@ -179,6 +180,7 @@ import {
 import { planSpend, speakerCombatant, type EconomyCtx } from './economy';
 import { spokenLanguage } from './languages';
 import { planRelease } from './standard';
+import { applyHitEffect, dropGrips } from './hitEffect';
 import { heldBy, dragAlong, liftGrappled, type Push } from './maneuver';
 import {
   carrierFor,
@@ -588,6 +590,7 @@ function tokenConcentration(
   if (typeof msg.hp !== 'number' || before.hp === null || msg.hp >= before.hp) return;
   concentrationDamage(cc, before.id, before.hp - msg.hp, own ?? msg.hp, serverRng);
   endTurning(ctx, before.id);
+  endGrips(ctx, before.id, own ?? msg.hp);
 }
 
 /** Bogen bearbeitet: gesunkene TP = Schaden (Konzentrationswurf), Zustände abgleichen. */
@@ -606,6 +609,7 @@ function sheetConcentration(
   if (old === null || now === null || now >= old) return;
   concentrationDamage(cc, before.id, old - now, own ?? now, serverRng);
   endTurning(ctx, before.id);
+  endGrips(ctx, before.id, own ?? now);
 }
 
 function finishSaves(ctx: Ctx, updated: RolledSaves): void {
@@ -732,6 +736,16 @@ function endTurning(ctx: Ctx, id: string): void {
   ctx.adv = { ...ctx.adv, combat: next };
 }
 
+/** Auf 0 TP gefallen: Wen die Figur gepackt hielt, der ist frei. */
+function endGrips(ctx: Ctx, id: string, hp: number | null): void {
+  if (hp === null || hp > 0) return;
+  const combat = getAdventure(ctx.db, ctx.adv.id)?.combat ?? ctx.adv.combat;
+  const next = dropGrips(conditionCtxOf(ctx), combat, id);
+  if (!next) return;
+  saveCombat(ctx.db, ctx.rooms, ctx.adv.id, next);
+  ctx.adv = { ...ctx.adv, combat: next };
+}
+
 /** Betäubender Schlag (2024) widerstanden: halbe Bewegungsrate, nächster Angriff mit Vorteil. */
 function shakeSteadfast(ctx: Ctx, { message, rolled }: RolledSaves): void {
   const by = message.save?.until;
@@ -820,6 +834,19 @@ function applyRider(ctx: Ctx, attackMsg: Message, rider: AttackRider, rng: Rng):
   const gmCtx = { ...saveCtx, viewer: GM_SERVER };
   const updated = rollSaves(gmCtx, msg.id, npcs, rng);
   if (updated) finishSaves(ctx, updated);
+}
+
+/** Folge eines Treffers ohne Rettungswurf (umgestoßen, gepackt, vergiftet). */
+function strikeEffect(
+  ctx: Ctx,
+  sent: Message,
+  as: string | null | undefined,
+  effect: OnHitEffect,
+): void {
+  const combat = applyHitEffect(asGmCtx(ctx), ctx.adv.combat, sent, as, effect);
+  if (combat === ctx.adv.combat) return;
+  saveCombat(ctx.db, ctx.rooms, ctx.adv.id, combat);
+  ctx.adv = { ...ctx.adv, combat };
 }
 
 /** Auslösen von Regionen auf dieser Szene (Protokoll und Rettungswürfe als Spielleitung). */
@@ -2496,6 +2523,7 @@ function runAction(
           seen.add(key);
           concentrationDamage(conditionCtxOf(ctx), t.id, taken, token(t.id).hp, serverRng);
           endTurning(ctx, t.id);
+          endGrips(ctx, t.id, token(t.id).hp);
         }
         dropFallenSummons(conditionCtxOf(ctx));
       }
@@ -3285,6 +3313,7 @@ function runAction(
         });
         const marked = settleMarks({ db, rooms, advId }, sent);
         if (marked) ctx.adv = { ...ctx.adv, combat: marked };
+        if (msg.attack?.hitEffect) strikeEffect(ctx, sent, msg.as, msg.attack.hitEffect);
         if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);
         // Auch ohne gewähltes Ziel: ein Waffenwurf vom Bogen ist ein Angriff.
         const armed = weaponByLabel(sheetOfSpeaker(msg.as)?.items ?? [], msg.label);
@@ -3298,12 +3327,13 @@ function runAction(
         }
         const holder = msg.target === undefined ? luckHolder({ db, advId }, msg.as) : null;
         if (holder && msg.as && attackD20(roll) !== null && ownerSees(db, advId, holder, sent)) {
-          const { onHit } = msg.attack ?? {};
+          const { onHit, hitEffect } = msg.attack ?? {};
           const reroll = noteReroll(ctx, advId, sent.id, holder.id, {
             as: msg.as,
             ...(damage ? { damage } : {}),
             ...(autoCrit ? { autoCrit } : {}),
             ...(onHit ? { onHit } : {}),
+            ...(hitEffect ? { hitEffect } : {}),
           });
           rooms.broadcastMessage(advId, { ...sent, reroll });
         }
@@ -3901,10 +3931,11 @@ function runAction(
             if (fresh) ctx.adv = { ...ctx.adv, combat: fresh.combat };
             finishSaves(ctx, updated);
           },
-          rider: (message, onHit) => {
+          rider: (message, note) => {
             // Marken des Treffers stehen schon im Kampf.
             ctx.adv = getAdventure(db, advId) ?? ctx.adv;
-            applyRider(ctx, message, onHit, serverRng);
+            if (note.hitEffect) strikeEffect(ctx, message, note.as, note.hitEffect);
+            if (note.onHit) applyRider(ctx, message, note.onHit, serverRng);
           },
           recast: (id, note, roll) => recast(castCtx(), id, note, roll),
           retryPower: (id, note, roll) => retryPower(powerCtx(), id, note, roll),
