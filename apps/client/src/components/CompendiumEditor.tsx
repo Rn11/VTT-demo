@@ -3,10 +3,14 @@ import {
   COMPENDIUM_KINDS,
   COMPENDIUM_SYSTEMS,
   SCALE_MAX_LENGTH,
+  blankBuild,
   blankCreature,
+  buildNamesOk,
   blankMonster,
   compendiumDataSchema,
+  isBuildKind,
   isCreatureSystem,
+  localizeError,
   switchCreatureSystem,
   type CompendiumData,
   type CompendiumEntry,
@@ -14,20 +18,15 @@ import {
   type CompendiumSystem,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
-import { t, type TextKey } from '../i18n';
+import { lang, t } from '../i18n';
 import { ImagePicker, Modal } from './ui';
-import { SYSTEM_LABEL, suggestMeta } from '../lib/compendium';
+import { KIND_LABEL, SYSTEM_LABEL, suggestMeta } from '../lib/compendium';
 import { ItemSpellEditor } from './ItemSpellEditor';
 import { NumField } from './NumField';
+import { BuildFields } from './BuildFields';
 import { MonsterFields } from './MonsterFields';
 import { CreatureFields } from './CreatureFields';
 import { CompendiumPreview } from './CompendiumDetail';
-
-const KIND_LABEL: Record<CompendiumKind, TextKey> = {
-  monster: 'compMonsters',
-  item: 'compItems',
-  spell: 'compSpells',
-};
 
 /** Leerer eigener Eintrag (id '' = neu anlegen). */
 export function blankEntry(
@@ -50,6 +49,7 @@ export function blankEntry(
     assetId: null,
     source: 'custom',
   };
+  if (isBuildKind(kind)) return { ...base, build: blankBuild(kind, lang) };
   if (system === 'dnd5e') return base;
   const { id: _i, source: _s, ...data } = base;
   return { ...base, ...switchCreatureSystem(data, system) };
@@ -62,6 +62,7 @@ function cleaned(data: CompendiumData): CompendiumData {
     ...data,
     monster: data.monster ? { ...data.monster, actions: named(data.monster.actions) } : null,
     creature: data.creature ? { ...data.creature, attacks: named(data.creature.attacks) } : null,
+    ...(data.build ? { build: { ...data.build, features: named(data.build.features) } } : {}),
   };
   return d.meta.trim() ? d : { ...d, meta: suggestMeta(d) };
 }
@@ -79,7 +80,8 @@ export function CompendiumEditor({
 }) {
   const { id: _id, source: _source, ...initial } = entry;
   const [data, setData] = useState<CompendiumData>(initial);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const building = isBuildKind(data.kind);
   const isNew = entry.id === '';
   const set = (p: Partial<CompendiumData>) => setData((d) => ({ ...d, ...p }));
 
@@ -87,7 +89,8 @@ export function CompendiumEditor({
   const save = () => {
     // Gleiches Schema wie der Server.
     const parsed = compendiumDataSchema.safeParse(clean);
-    if (!parsed.success) return setError(true);
+    if (!parsed.success) return setError(t('compInvalid'));
+    if (!buildNamesOk(parsed.data)) return setError(localizeError({ code: 'className' }, lang));
     send(
       isNew
         ? { type: 'compendium.create', entry: parsed.data }
@@ -110,8 +113,15 @@ export function CompendiumEditor({
                 onChange={(e) => {
                   const kind = e.target.value as CompendiumKind;
                   const isMonster = kind === 'monster';
+                  if (isBuildKind(kind)) {
+                    const { meta, text, name, nameEn, assetId } = data;
+                    const { id: _i, source: _s, ...blank } = blankEntry(kind);
+                    setData({ ...blank, meta, text, name, nameEn, assetId });
+                    return;
+                  }
                   set({
                     kind,
+                    build: undefined,
                     monster:
                       isMonster && data.system === 'dnd5e'
                         ? (data.monster ?? blankMonster())
@@ -131,21 +141,23 @@ export function CompendiumEditor({
                 ))}
               </select>
             </label>
-            <label>
-              {t('compSystem')}
-              <select
-                value={data.system}
-                onChange={(e) =>
-                  setData((d) => switchCreatureSystem(d, e.target.value as CompendiumSystem))
-                }
-              >
-                {COMPENDIUM_SYSTEMS.map((sys) => (
-                  <option key={sys} value={sys}>
-                    {SYSTEM_LABEL[sys]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {!building && (
+              <label>
+                {t('compSystem')}
+                <select
+                  value={data.system}
+                  onChange={(e) =>
+                    setData((d) => switchCreatureSystem(d, e.target.value as CompendiumSystem))
+                  }
+                >
+                  {COMPENDIUM_SYSTEMS.map((sys) => (
+                    <option key={sys} value={sys}>
+                      {SYSTEM_LABEL[sys]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="grow">
               {t('name')}
               <input
@@ -182,7 +194,7 @@ export function CompendiumEditor({
               onChange={(e) => set({ text: e.target.value })}
             />
           </label>
-          {data.kind !== 'monster' && (
+          {data.kind !== 'monster' && !building && (
             <div className="row wrap">
               <label className="grow">
                 {t('compRoll')}
@@ -233,6 +245,9 @@ export function CompendiumEditor({
               onChange={(spells) => set({ spells: spells.length ? spells : undefined })}
             />
           )}
+          {data.build && (
+            <BuildFields build={data.build} isNew={isNew} set={(build) => set({ build })} />
+          )}
           {data.monster && <MonsterFields m={data.monster} set={(monster) => set({ monster })} />}
           {data.creature && isCreatureSystem(data.system) && (
             <CreatureFields
@@ -249,7 +264,11 @@ export function CompendiumEditor({
               label={t('compImage')}
             />
           </label>
-          {error && <p className="error-text">{t('compInvalid')}</p>}
+          {error && (
+            <p className="error-text" role="alert">
+              {error}
+            </p>
+          )}
           <div className="row">
             <span className="grow" />
             <button type="button" className="secondary" onClick={onClose}>

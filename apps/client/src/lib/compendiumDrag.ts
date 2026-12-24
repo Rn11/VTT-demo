@@ -48,7 +48,9 @@ export function targetAt(entry: CompendiumEntry, x: number, y: number): DropTarg
   const chip = el.closest(`[${DROP_CHARACTER_ATTR}]`)?.getAttribute(DROP_CHARACTER_ATTR);
   if (chip) {
     const c = allowed.get(chip);
-    return c && entry.kind !== 'monster' ? { kind: 'character', id: c.id, name: c.name } : null;
+    return c && entry.kind !== 'monster' && !entry.build
+      ? { kind: 'character', id: c.id, name: c.name }
+      : null;
   }
   if (!el.closest('.map')) return null;
   if (entry.kind === 'monster') {

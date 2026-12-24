@@ -1,7 +1,8 @@
 import { BUILTIN_ENTRIES, fold, inEdition, getTemplate, localizeEntry } from '@vtt/shared';
-import type { CompendiumEntry, CompendiumKind } from '@vtt/shared';
+import type { CompendiumEntry } from '@vtt/shared';
 import { lang, sheetText, t, type TextKey } from '../i18n';
 import type { IconName } from '../components/Icon';
+import { KIND_LABEL } from './compendium';
 import { plainText } from './markdown';
 import { editionOf } from './edition';
 import { RULE_GROUP_LABEL, rulesFor, rulesSystem } from './rules';
@@ -80,18 +81,12 @@ const FORMATTED: ReadonlySet<HitKind> = new Set([
   'rule',
 ]);
 
-const COMPENDIUM_LABEL: Record<CompendiumKind, TextKey> = {
-  monster: 'compMonsters',
-  item: 'compItems',
-  spell: 'compSpells',
-};
-
 const compendiumDoc = (e: CompendiumEntry): Doc => ({
   kind: 'compendium',
   id: e.id,
   title: lang === 'en' && e.nameEn ? e.nameEn : e.name,
   otherName: lang === 'en' ? e.name : e.nameEn,
-  label: COMPENDIUM_LABEL[e.kind],
+  label: KIND_LABEL[e.kind],
   icon: 'books',
   extra: [e.name, e.nameEn, ...(e.aliases ?? []), e.meta].join(' '),
   body: '',

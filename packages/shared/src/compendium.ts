@@ -1,4 +1,5 @@
 import { mentionsConcentration } from './concentration';
+import { BUILD_KINDS, buildSchema, type Build } from './builds';
 import { z } from 'zod';
 import type { Edition } from './edition';
 import type { ItemSpell, QuickRoll, SheetItem, WeaponAbility } from './types';
@@ -31,7 +32,8 @@ import {
  * Monster sind SL-Sache, Gegenstände und Zauber sehen auch Spieler (für ihre Bögen).
  */
 
-export const COMPENDIUM_KINDS = ['monster', 'item', 'spell'] as const;
+/** Bauteile für Charaktere (Klassen, Völker …) gibt es nur als eigene Einträge, siehe builds.ts. */
+export const COMPENDIUM_KINDS = ['monster', 'item', 'spell', ...BUILD_KINDS] as const;
 export type CompendiumKind = (typeof COMPENDIUM_KINDS)[number];
 
 /** Porträts, die der Server im Code malt (siehe portraits.ts). */
@@ -152,6 +154,8 @@ export interface CompendiumEntry {
   system: CompendiumSystem;
   /** Kreatur anderer Systeme (statt `monster`). */
   creature: CreatureStats | null;
+  /** Eigene Klasse, Unterklasse, Volk oder Hintergrund (gleiche Art wie `kind`). */
+  build?: Build;
   /** D&D 5e: gilt nur in diesem Regelstand; fehlt = in beiden. */
   edition?: Edition;
   /** Eigenes Bild (nur eigene Einträge). */
@@ -237,6 +241,7 @@ export const compendiumDataSchema = z.object({
   system: z.enum(COMPENDIUM_SYSTEMS).default('dnd5e'),
   creature: creatureSchema.nullable().default(null),
   assetId: id.nullable(),
+  build: buildSchema.optional(),
 });
 export type CompendiumData = z.infer<typeof compendiumDataSchema>;
 

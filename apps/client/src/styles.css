@@ -6768,3 +6768,22 @@ button.cond-chip {
   margin: 6px 0 10px;
   padding-left: 20px;
 }
+
+/* Eigene Klassen, Völker und Hintergründe: Merkmale je Stufe zum Aufklappen */
+.build-feature {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.build-feature > summary {
+  cursor: pointer;
+}
+.build-feature[open] > summary {
+  margin-bottom: 8px;
+}
+.comp-editor .chargen-checks label.check,
+.comp-editor label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}

@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  fold,
-  type CompendiumKind,
-  type LibraryEntry,
-  type MaterialResult,
-  type SameNameChoice,
-} from '@vtt/shared';
+import { fold, type LibraryEntry, type MaterialResult, type SameNameChoice } from '@vtt/shared';
 import {
   assetUrl,
   importMaterialFile,
@@ -13,17 +7,11 @@ import {
   materialFileUrl,
   takeLibraryEntries,
 } from '../lib/api';
-import { entryName } from '../lib/compendium';
+import { KIND_ICON, entryName } from '../lib/compendium';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 import { Modal } from './ui';
-
-const KIND_ICON: Record<CompendiumKind, IconName> = {
-  monster: 'books',
-  item: 'shield',
-  spell: 'sparkle',
-};
 
 const CHOICES: { choice: SameNameChoice; label: TextKey }[] = [
   { choice: 'keep', label: 'materialKeep' },

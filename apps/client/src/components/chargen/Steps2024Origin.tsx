@@ -1,34 +1,27 @@
 import {
   ABILITY_SHORT,
   ALIGNMENTS,
-  BACKGROUNDS_2024,
-  BACKGROUND_2024_KEYS,
+  ASI_ABILITIES,
   BOOST_POINTS,
-  CHARGEN_CLASSES,
-  CHARGEN_CLASSES_2024,
   CLASS_OPTIONS,
   DAMAGE_TYPE_NAMES,
-  DND_CLASSES,
-  DND_CLASS_KEYS,
   FEATS,
   FIGHTING_STYLES,
   SKILL_NAMES,
-  SPECIES_2024,
-  SPECIES_2024_KEYS,
-  lineagesOf,
+  fromBook,
   srdEntry,
   type AsiAbility,
-  type Background2024Key,
-  type DndClassKey,
+  type Background2024,
   type FightingStyle,
   type Lineage,
-  type Species2024Key,
+  type Species2024,
 } from '@vtt/shared';
-import { diceExpr, lang, t } from '../../i18n';
+import { useBook } from '../../lib/book';
+import { lang, t } from '../../i18n';
 import { suggestOrder } from './draft';
 import { boosted, type Draft2024 } from './draft2024';
 import { AbilityFields } from './StepAbilities';
-import { Cards, spellName, tr } from './StepsBasics';
+import { Cards, classInfo, spellName, tr } from './StepsBasics';
 
 export interface Step2024Props {
   d: Draft2024;
@@ -38,26 +31,20 @@ export interface Step2024Props {
 const abilityList = (keys: readonly AsiAbility[]) =>
   keys.map((k) => tr(ABILITY_SHORT[k])).join(', ');
 
-function classInfo(k: DndClassKey): string {
-  return [
-    t('chargenHitDie', { die: diceExpr(`d${DND_CLASSES[k].die}`) }),
-    t('chargenSaves', { list: abilityList(CHARGEN_CLASSES[k].saves) }),
-    ...(CHARGEN_CLASSES_2024[k].spellAbility ? [t('chargenCaster')] : []),
-  ].join(' · ');
-}
-
 export function Step2024Class({ d, set }: Step2024Props) {
-  const { options, style } = CHARGEN_CLASSES_2024[d.cls];
+  const book = useBook();
+  const { classes } = book;
+  const { options, style } = fromBook(classes, d.cls).create2024;
   return (
     <div className="stack">
       <Cards
         name="class"
         label={t('chargenStepClass')}
-        keys={DND_CLASS_KEYS}
+        keys={Object.keys(classes)}
         value={d.cls}
-        onChange={(cls) => set({ cls, order: suggestOrder(cls) })}
-        title={(k) => tr(DND_CLASSES[k].name)}
-        info={classInfo}
+        onChange={(cls) => set({ cls, order: suggestOrder(cls, book) })}
+        title={(k) => tr(classes[k]!.name)}
+        info={(k) => classInfo(classes[k]!)}
       />
       {options && (
         <>
@@ -93,10 +80,9 @@ export function Step2024Class({ d, set }: Step2024Props) {
   );
 }
 
-function backgroundInfo(k: Background2024Key): string {
-  const b = BACKGROUNDS_2024[k];
+function backgroundInfo(b: Background2024): string {
   return [
-    k === 'custom' ? t('chargenAnyAbility') : abilityList(b.abilities),
+    b.abilities.length === ASI_ABILITIES.length ? t('chargenAnyAbility') : abilityList(b.abilities),
     b.feat ? tr(FEATS[b.feat].name) : t('chargenAnyFeat'),
     ...b.skills.map((s) => tr(SKILL_NAMES[s])),
     ...(b.freeSkills ? [t('chargenAnySkills', { n: b.freeSkills })] : []),
@@ -105,6 +91,7 @@ function backgroundInfo(k: Background2024Key): string {
 
 /** Drei Attributspunkte des Hintergrunds verteilen (höchstens zwei auf eines). */
 function BoostFields({ d, set }: Step2024Props) {
+  const { backgrounds2024 } = useBook();
   const count = (k: AsiAbility) => d.boost.filter((x) => x === k).length;
   const left = BOOST_POINTS - d.boost.length;
   const drop = (k: AsiAbility) => {
@@ -114,7 +101,7 @@ function BoostFields({ d, set }: Step2024Props) {
   return (
     <fieldset className="chargen-checks" data-testid="chargen-boost">
       <legend>{t('chargenBoost', { n: left })}</legend>
-      {BACKGROUNDS_2024[d.background].abilities.map((k) => (
+      {fromBook(backgrounds2024, d.background).abilities.map((k) => (
         <span key={k} className="chargen-stepper">
           <button
             type="button"
@@ -145,16 +132,17 @@ function BoostFields({ d, set }: Step2024Props) {
 }
 
 export function Step2024Background({ d, set }: Step2024Props) {
+  const { backgrounds2024 } = useBook();
   return (
     <div className="stack">
       <Cards
         name="background"
         label={t('chargenStepBackground')}
-        keys={BACKGROUND_2024_KEYS}
+        keys={Object.keys(backgrounds2024)}
         value={d.background}
         onChange={(background) => set({ background })}
-        title={(k) => tr(BACKGROUNDS_2024[k].name)}
-        info={backgroundInfo}
+        title={(k) => tr(backgrounds2024[k]!.name)}
+        info={(k) => backgroundInfo(backgrounds2024[k]!)}
       />
       {d.background === 'custom' && (
         <label className="field">
@@ -182,10 +170,8 @@ export function Step2024Background({ d, set }: Step2024Props) {
   );
 }
 
-const speciesInfo = (k: Species2024Key): string => {
-  const s = SPECIES_2024[k];
-  return [t('chargenSpeed', { m: s.speed.toLocaleString(lang) }), ...s.traits.map(tr)].join(' · ');
-};
+const speciesInfo = (s: Species2024): string =>
+  [t('chargenSpeed', { m: s.speed.toLocaleString(lang) }), ...s.traits.map(tr)].join(' · ');
 
 function lineageInfo(l: Lineage): string {
   const spell = (k: string) => {
@@ -205,18 +191,18 @@ function lineageInfo(l: Lineage): string {
 }
 
 export function Step2024Species({ d, set }: Step2024Props) {
-  const lineages = lineagesOf(d.species);
-  const label = SPECIES_2024[d.species].lineageLabel;
+  const { species2024 } = useBook();
+  const { lineages = {}, lineageLabel: label } = fromBook(species2024, d.species);
   return (
     <div className="stack">
       <Cards
         name="species"
         label={t('chargenStepSpecies2024')}
-        keys={SPECIES_2024_KEYS}
+        keys={Object.keys(species2024)}
         value={d.species}
         onChange={(species) => set({ species })}
-        title={(k) => tr(SPECIES_2024[k].name)}
-        info={speciesInfo}
+        title={(k) => tr(species2024[k]!.name)}
+        info={(k) => speciesInfo(species2024[k]!)}
       />
       {label && (
         <>

@@ -4,6 +4,7 @@ import {
   parseItemText,
   parseSpellText,
   parseStatblock,
+  type BuildKind,
   type CompendiumData,
   type CompendiumEntry,
   type CompendiumKind,
@@ -20,9 +21,12 @@ interface TextResult {
   unknown: readonly string[];
 }
 
+/** Eigene Klassen, Völker und Hintergründe entstehen nur im Editor. */
+export type TextKind = Exclude<CompendiumKind, BuildKind>;
+
 /** Was eingefügt werden kann: je Art eigener Leser und eigene Hinweise. */
 const READERS: Record<
-  CompendiumKind,
+  TextKind,
   { read: (text: string) => TextResult | null; label: TextKey; hint: TextKey; failed: TextKey }
 > = {
   monster: {
@@ -89,7 +93,7 @@ function ImportNote({ result, onBack }: { result: TextResult; onBack: () => void
 }
 
 /** Werteblock, Zauber oder Gegenstand einfügen, auslesen und im Editor prüfen; gespeichert wird erst dort. */
-export function StatblockImport({ kind, onClose }: { kind: CompendiumKind; onClose: () => void }) {
+export function StatblockImport({ kind, onClose }: { kind: TextKind; onClose: () => void }) {
   const reader = READERS[kind];
   const [text, setText] = useState('');
   const [failed, setFailed] = useState(false);

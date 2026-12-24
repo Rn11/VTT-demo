@@ -18,6 +18,7 @@ import {
 import { send } from '../../lib/socket';
 import { useAllowed } from '../../lib/rights';
 import { useGame } from '../../lib/store';
+import { useBook } from '../../lib/book';
 import { t } from '../../i18n';
 import { assignSlot, baseScores, poolOf, suggestOrder, type AbilityDraft } from './draft';
 import { tr, type StepProps } from './StepsBasics';
@@ -98,7 +99,7 @@ function pointBuyOps({ d, set }: AbilityProps) {
 }
 
 export function StepAbilities({ d, set }: StepProps) {
-  const final = finalScores({ ...d, scores: baseScores(d) });
+  const final = finalScores({ ...d, scores: baseScores(d) }, useBook());
   return <AbilityFields d={d} set={set} final={final} finalLabel={t('chargenFinal')} />;
 }
 
@@ -109,7 +110,10 @@ export function AbilityFields({
   final,
   finalLabel,
 }: AbilityProps & { final: Scores; finalLabel: string }) {
-  const { roll, waiting } = useAbilityRoll((pool) => set({ pool, order: suggestOrder(d.cls) }));
+  const book = useBook();
+  const { roll, waiting } = useAbilityRoll((pool) =>
+    set({ pool, order: suggestOrder(d.cls, book) }),
+  );
   const mayRoll = useAllowed('dice');
   const pool = poolOf(d);
   const base = baseScores(d);
@@ -183,7 +187,7 @@ export function AbilityFields({
           <button
             type="button"
             className="secondary"
-            onClick={() => set({ order: suggestOrder(d.cls) })}
+            onClick={() => set({ order: suggestOrder(d.cls, book) })}
           >
             {t('chargenSuggest')}
           </button>

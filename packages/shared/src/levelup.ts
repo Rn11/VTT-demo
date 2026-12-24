@@ -21,8 +21,8 @@ import {
   type AsiChoice,
   type AsiResult,
 } from './asi';
-import { DRACONIC_HP_PER_LEVEL, SUBCLASS_MAX_CHARS } from './subclasses';
-import { classRows, isSrdSubclass, subclassData } from './levelup-data-2024';
+import { DRACONIC_HP_PER_LEVEL, SUBCLASS_MAX_CHARS, type Subclass } from './subclasses';
+import { classRows, isSrdSubclass, subclassData, type ClassRows } from './levelup-data-2024';
 import { ALERT_KEY, FeatError, applyFeat, freeSpell } from './feats-2024';
 import { SPECIES_LEVELS } from './species-2024';
 import {
@@ -37,6 +37,15 @@ import {
   type SpellSwap,
 } from './levelup-spells';
 import { srdEntry } from './compendium-i18n';
+import type { BuildFeature } from './builds';
+import {
+  ownClassOf,
+  ownSpeciesOf,
+  ownSubclassOf,
+  srdBook,
+  type BookClass,
+  type Rulebook,
+} from './rulebook';
 import { DEFAULT_EDITION, rulesOf, sheetEdition, type Edition } from './edition';
 import { alwaysPreparedKeys, freeCasts } from './domain-spells';
 import type { CompendiumEntry } from './compendium';
@@ -61,6 +70,8 @@ export type HitDie = (typeof HIT_DICE)[number];
 export type HpMode = 'roll' | 'average' | 'fixed';
 export const HP_FIXED_MAX = 99;
 const SPELL_KEY_MAX = 64;
+/** Verweis auf eine Klasse, ein Volk oder einen Hintergrund (SRD-Schlüssel oder `own:…`). */
+export const REF_MAX = 80;
 const SPELL_PICKS_MAX = 12;
 const SPELL_NAME_MAX = 80;
 
@@ -69,7 +80,8 @@ export const levelUpMessages = [
   z.object({
     type: z.literal('character.levelUp'),
     id: z.string().min(1).max(64),
-    cls: z.enum(DND_CLASS_KEYS).optional(),
+    /** SRD-Klasse oder eigene (`own:<Kennung>`). */
+    cls: z.string().min(1).max(REF_MAX).optional(),
     die: z
       .number()
       .int()
@@ -106,7 +118,12 @@ type Lang = 'de' | 'en';
 export class LevelUpError extends Error {
   constructor(
     readonly code:
-      'levelUpMax' | 'levelUpUnsupported' | 'levelUpAsiCap' | 'levelUpSpells' | 'levelUpFeat',
+      | 'levelUpMax'
+      | 'levelUpUnsupported'
+      | 'levelUpAsiCap'
+      | 'levelUpSpells'
+      | 'levelUpFeat'
+      | 'buildGone',
   ) {
     super(code);
   }
@@ -116,8 +133,26 @@ export class LevelUpError extends Error {
 export interface ClassPart {
   label: string;
   key: DndClassKey | null;
+  /** Eigene Klasse aus dem Kompendium (dann ist `key` null). */
+  own?: BookClass;
   level: number;
 }
+
+/** Eintrag im Regelbuch; null = unbekannte Klasse. */
+const bookClass = (book: Rulebook, p: ClassPart): BookClass | null =>
+  p.own ?? (p.key ? book.classes[p.key]! : null);
+
+/** SRD-Klasse, deren Zauberplätze und Zauberzahlen gelten; null = zaubert nicht. */
+export function castKey(p: ClassPart): DndClassKey | null {
+  if (p.own) return p.own.cast?.like ?? null;
+  return p.key && DND_CLASSES[p.key].caster !== 'none' ? p.key : null;
+}
+
+/** Attributsmodifikator für die Zahl der Zauber; eigene Klassen nennen ihr Zauberattribut selbst. */
+export const castMod =
+  (p: ClassPart, values: Values) =>
+  (a: string): number =>
+    abilityModifier(fieldNumber(values[p.own?.cast?.ability ?? a]) ?? 10);
 
 const tr = (n: Name, lang: Lang) => n[lang === 'en' ? 1 : 0];
 
@@ -144,14 +179,16 @@ function splitTopLevel(text: string): string[] {
   return [...out, cur];
 }
 
-export function parseClasses(text: string): ClassPart[] {
+export function parseClasses(text: string, book?: Rulebook): ClassPart[] {
   const parts = splitTopLevel(text)
     .map((s) => s.trim())
     .filter(Boolean)
     .map((s): ClassPart => {
       const m = /^(.*?)\s*(\d+)\s*$/.exec(s);
       const label = (m ? m[1]! : s).trim();
-      return { label, key: classKeyOf(label), level: m ? Number(m[2]) : 0 };
+      const own = book && ownClassOf(book, label);
+      const level = m ? Number(m[2]) : 0;
+      return own ? { label, key: null, own, level } : { label, key: classKeyOf(label), level };
     });
   if (parts.length > 0 && parts.every((p) => p.level === 0)) parts[0] = { ...parts[0]!, level: 1 };
   return parts;
@@ -161,22 +198,21 @@ export function formatClasses(parts: readonly ClassPart[]): string {
   return parts.map((p) => (p.level > 0 ? `${p.label} ${p.level}`.trim() : p.label)).join(' / ');
 }
 
-/** Klassenabschnitte nach dem Aufstieg; `cls` = SRD-Klasse, die eine Stufe bekommt. */
+/** Klassenabschnitte nach dem Aufstieg; `cls` = Klasse, die eine Stufe bekommt. */
 export function bumpClasses(
   parts: readonly ClassPart[],
-  cls: DndClassKey | undefined,
+  cls: BookClass | undefined,
   oldLevel: number,
   lang: Lang,
 ): { parts: ClassPart[]; index: number } {
   if (cls) {
-    const i = parts.findIndex((p) => p.key === cls);
+    const i = parts.findIndex((p) => (p.own?.ref ?? p.key) === cls.ref);
     if (i >= 0)
       return { parts: parts.map((p, j) => (j === i ? { ...p, level: p.level + 1 } : p)), index: i };
-    const name = tr(DND_CLASSES[cls].name, lang);
+    const fresh = { label: tr(cls.name, lang), key: cls.srd, ...(cls.srd ? {} : { own: cls }) };
     // Leeres Feld: wird zur gewählten Klasse; Unbekanntes (Eigenbau) bleibt, neue Klasse kommt dazu.
-    if (parts.length === 0)
-      return { parts: [{ label: name, key: cls, level: oldLevel + 1 }], index: 0 };
-    return { parts: [...parts, { label: name, key: cls, level: 1 }], index: parts.length };
+    if (parts.length === 0) return { parts: [{ ...fresh, level: oldLevel + 1 }], index: 0 };
+    return { parts: [...parts, { ...fresh, level: 1 }], index: parts.length };
   }
   const i = parts.map((p) => p.level > 0).lastIndexOf(true);
   if (i < 0) return { parts: [{ label: '', key: null, level: oldLevel + 1 }], index: 0 };
@@ -189,19 +225,21 @@ export const profBonus = (level: number): number => 2 + Math.floor((Math.max(lev
 /** Erwartete Zauberplätze (Grad 1–9) nach SRD, inkl. Mehrfachklassen und Paktmagie. */
 export function expectedSlots(edition: Edition, parts: readonly ClassPart[]): number[] {
   const out = Array.from({ length: SPELL_LEVEL_MAX }, () => 0);
-  const casters = parts.filter(
-    (p) => p.key && ['full', 'half'].includes(DND_CLASSES[p.key].caster),
-  );
+  const casters = parts.flatMap((p) => {
+    const key = castKey(p);
+    const { caster } = key ? DND_CLASSES[key] : { caster: 'none' };
+    return caster === 'full' || caster === 'half' ? [{ caster, level: p.level }] : [];
+  });
   const up = rulesOf(edition).halfCasterUp;
   const half = (level: number) =>
     up || (casters.length === 1 && level >= 2) ? Math.ceil(level / 2) : Math.floor(level / 2);
   const casterLevel = casters.reduce(
-    (sum, p) => sum + (DND_CLASSES[p.key!].caster === 'full' ? p.level : half(p.level)),
+    (sum, p) => sum + (p.caster === 'full' ? p.level : half(p.level)),
     0,
   );
   (SLOT_TABLE[Math.min(casterLevel, CHARACTER_LEVEL_MAX)] ?? []).forEach((n, i) => (out[i] = n));
   for (const p of parts) {
-    const pact = p.key === 'warlock' ? pactSlots(p.level) : null;
+    const pact = castKey(p) === 'warlock' ? pactSlots(p.level) : null;
     if (pact) out[pact[1] - 1]! += pact[0];
   }
   return out;
@@ -214,20 +252,30 @@ export interface SlotChange {
 }
 
 /** Unterklasse eines Abschnitts: SRD (mit Merkmalen), eigene (Platzhalter) oder keine. */
-export type SubState = { kind: 'none' } | { kind: 'srd' | 'custom'; name: string; chosen: boolean };
+export type SubState =
+  | { kind: 'none' }
+  | { kind: 'srd' | 'custom'; name: string; chosen: boolean }
+  /** Aus dem eigenen Material. */
+  | { kind: 'own'; name: string; chosen: boolean; features: readonly BuildFeature[] };
 const NO_SUB: SubState = { kind: 'none' };
 
 const subText = (label: string) => /\(([^)]*)\)/.exec(label)?.[1]?.trim() ?? '';
 
-export function subclassOf(part: ClassPart, chosen = false): SubState {
+export function subclassOf(part: ClassPart, chosen = false, book: Rulebook = srdBook()): SubState {
   const name = subText(part.label);
-  if (!part.key || !name) return NO_SUB;
+  const cls = bookClass(book, part);
+  if (!cls || !name) return NO_SUB;
+  const own = ownSubclassOf(book, cls, name);
+  if (own) return { kind: 'own', name, chosen, features: own.build.features };
+  if (!part.key) return { kind: 'custom', name, chosen };
   return { kind: isSrdSubclass(part.key, name) ? 'srd' : 'custom', name, chosen };
 }
 
 /** Stufe, ab der die Klasse eine Unterklasse wählt. */
+const subLevelOf = (rows: ClassRows): number =>
+  Math.min(...rows.features.filter(([, f]) => f === 'sub').map(([l]) => l));
 export const firstSubLevel = (edition: Edition, key: DndClassKey): number =>
-  classRows(edition, key).features.find(([, f]) => f === 'sub')?.[0] ?? 1;
+  subLevelOf(classRows(edition, key));
 
 /** Neue Klassenmerkmale einer Klassenstufe (mit Unterklasse, falls bekannt). */
 export function classFeatures(
@@ -237,24 +285,38 @@ export function classFeatures(
   lang: Lang,
   sub: SubState = NO_SUB,
 ): string[] {
-  const c = classRows(edition, key);
-  const firstSub = firstSubLevel(edition, key);
+  return featureNames(classRows(edition, key), subclassData(edition, key), level, lang, sub);
+}
+
+function featureNames(
+  c: ClassRows,
+  srd: Pick<Subclass, 'features'> | null,
+  level: number,
+  lang: Lang,
+  sub: SubState,
+): string[] {
+  const firstSub = subLevelOf(c);
   const head = sub.kind === 'none' ? [] : [`${tr(c.sub, lang)}: ${sub.name}`];
-  const own = subclassData(edition, key)
-    .features.filter(([l]) => l === level)
-    .map(([, n]) => tr(n, lang));
+  const own = (srd?.features ?? []).filter(([l]) => l === level).map(([, n]) => tr(n, lang));
   const rows = c.features.filter(([l]) => l === level);
   const hasSubRow = rows.some(([, f]) => f === 'sub');
   const out = rows.flatMap(([, f]) => {
     if (f === 'asi') return [tr(ASI_NAME, lang)];
     if (f === 'boon') return [tr(BOON_NAME, lang)];
     if (f !== 'sub') return [tr(f, lang)];
+    if (sub.kind === 'own') return [];
     if (sub.kind === 'none' && level === firstSub)
       return [lang === 'en' ? `Choose ${c.sub[1]}` : `${c.sub[0]} wählen`];
     const first = sub.kind !== 'none' && (sub.chosen || level === firstSub) ? head : [];
     if (sub.kind === 'srd') return [...first, ...own];
     return [...first, lang === 'en' ? `${c.sub[1]} feature` : `Merkmal: ${c.sub[0]}`];
   });
+  if (sub.kind === 'own') {
+    const from = sub.chosen ? 1 : level;
+    const names = sub.features.filter((f) => f.level >= from && f.level <= level);
+    const first = sub.chosen || level === firstSub ? head : [];
+    return [...out, ...first, ...names.map((f) => f.name)];
+  }
   return sub.kind !== 'none' && sub.chosen && !hasSubRow ? [...head, ...out] : out;
 }
 
@@ -262,8 +324,8 @@ export interface LevelUpPlan {
   /** Gesamtstufe vorher/nachher. */
   from: number;
   to: number;
-  /** Klasse, die aufsteigt (null = ohne SRD-Klasse), und deren neue Stufe. */
-  cls: DndClassKey | null;
+  /** Klasse, die aufsteigt (null = unbekannt), und deren neue Stufe. */
+  cls: BookClass | null;
   classLevel: number;
   /** Trefferwürfel und KO-Modifikator (Shadowdark: 0). */
   die: HitDie;
@@ -273,6 +335,8 @@ export interface LevelUpPlan {
   features: string[];
   /** Unterklasse jetzt wählbar (Stufe erreicht, noch keine in Klammern). */
   subPick: boolean;
+  /** Stufe, auf der die Klasse ihre Unterklasse wählt. */
+  subLevel: number;
   /** Attributswerterhöhung auf dieser Klassenstufe. */
   asiPick: boolean;
   /** Statt der Attributswerterhöhung ist eine Epische Gabe dran (2024, Stufe 19). */
@@ -308,10 +372,10 @@ const DEFAULT_DIE: HitDie = 8;
 
 function hitDiceText(parts: readonly ClassPart[], lang: Lang): string | null {
   const numbered = parts.filter((p) => p.level > 0);
-  if (numbered.length === 0 || numbered.some((p) => !p.key)) return null;
+  if (numbered.length === 0 || numbered.some((p) => !p.key && !p.own)) return null;
   const byDie = new Map<number, number>();
   for (const p of numbered) {
-    const d = DND_CLASSES[p.key!].die;
+    const d = p.own?.die ?? DND_CLASSES[p.key!].die;
     byDie.set(d, (byDie.get(d) ?? 0) + p.level);
   }
   const w = lang === 'en' ? 'd' : 'W';
@@ -368,7 +432,7 @@ function appendFeatures(text: unknown, head: string, features: string[]): string
 }
 
 export interface LevelUpChoice {
-  cls?: DndClassKey;
+  cls?: string;
   die?: number;
   sub?: string;
   asi?: AsiChoice;
@@ -394,8 +458,7 @@ const NO_SPELLS = {
 function spellsOf(
   edition: Edition,
   c: Sheet,
-  key: DndClassKey | null,
-  level: number,
+  part: ClassPart | null,
   choice: LevelUpChoice,
   lang: Lang,
 ) {
@@ -403,14 +466,22 @@ function spellsOf(
     if (choice.swap) throw new LevelUpError('levelUpSpells');
     return NO_SPELLS;
   };
-  if (!key || DND_CLASSES[key].caster === 'none') return none();
-  const mod = (a: string) => abilityModifier(fieldNumber(c.values[a]) ?? 10);
+  const key = part && castKey(part);
+  if (!key) return none();
+  const { level } = part;
+  const mod = castMod(part, c.values);
   const pick = spellPicks(edition, key, level, maxSlotLevel(edition, key, level), mod);
   const items = c.items ?? [];
   const swapPick = SWAP_CLASSES[edition].has(key) && pick.maxLevel > 0 && items.some(isSwappable);
   if (pick.cantrips === 0 && pick.spells === 0 && pick.prepared === null && !swapPick)
     return none();
-  const options = levelUpSpellOptions(edition, key, pick.maxLevel, items, level);
+  const options = levelUpSpellOptions(
+    edition,
+    part.own?.cast?.list ?? key,
+    pick.maxLevel,
+    items,
+    level,
+  );
   const chosen = pickedSpells(choice.spells ?? [], pick, options);
   if (!chosen) throw new LevelUpError('levelUpSpells');
   const swapIn = choice.swap ? swappedSpell(items, choice.swap, options, chosen) : null;
@@ -482,12 +553,14 @@ function withSub(
   edition: Edition,
   part: ClassPart,
   sub: string | undefined,
-): { part: ClassPart; pick: boolean } {
-  const pick =
-    part.key !== null && !subText(part.label) && part.level >= firstSubLevel(edition, part.key);
+  book: Rulebook,
+): { part: ClassPart; pick: boolean; subLevel: number } {
+  const cls = bookClass(book, part);
+  const subLevel = cls ? subLevelOf(cls.rows(edition)) : Infinity;
+  const pick = !subText(part.label) && part.level >= subLevel;
   const name = sub?.replace(/[()\n\r/,;]/g, '').trim();
-  if (!pick || !name) return { part, pick };
-  return { part: { ...part, label: `${part.label} (${name})` }, pick };
+  if (!pick || !name) return { part, pick, subLevel };
+  return { part: { ...part, label: `${part.label} (${name})` }, pick, subLevel };
 }
 
 /** Attributswerterhöhung oder Talent; Talente aus der Liste bringen auch Einträge mit. */
@@ -516,6 +589,7 @@ export function planLevelUp(
   choice: LevelUpChoice,
   lang: Lang = 'de',
   edition: Edition = DEFAULT_EDITION,
+  book: Rulebook = srdBook(),
 ): LevelUpPlan {
   if (!LEVEL_TEMPLATES.has(c.templateId)) throw new LevelUpError('levelUpUnsupported');
   const from = characterLevel(c.values);
@@ -531,25 +605,38 @@ export function planLevelUp(
     return {
       ...{ from, to: from + 1, cls: null, classLevel: from + 1, die, conMod: 0 },
       ...{ prof: null, slots: [], features: [], values: { level: from + 1 } },
-      ...{ subPick: false, asiPick: false, boonPick: false, abilities: [], hpRetro: 0, hpBonus: 0 },
+      ...{
+        subPick: false,
+        subLevel: 0,
+        asiPick: false,
+        boonPick: false,
+        abilities: [],
+        hpRetro: 0,
+        hpBonus: 0,
+      },
       ...NO_SPELLS,
       alwaysMark: [],
     };
   }
 
-  const oldParts = parseClasses(String(c.values['class'] ?? ''));
-  const bumped = bumpClasses(oldParts, choice.cls, from, lang);
+  const oldParts = parseClasses(String(c.values['class'] ?? ''), book);
+  const picked = choice.cls;
+  if (picked !== undefined && !Object.hasOwn(book.classes, picked))
+    throw new LevelUpError('buildGone');
+  const bumped = bumpClasses(oldParts, picked ? book.classes[picked] : undefined, from, lang);
   const { index } = bumped;
   const to = bumped.parts.reduce((s, p) => s + p.level, 0);
   if (to > CHARACTER_LEVEL_MAX) throw new LevelUpError('levelUpMax');
-  const subbed = withSub(edition, bumped.parts[index]!, choice.sub);
+  const subbed = withSub(edition, bumped.parts[index]!, choice.sub, book);
   const part = subbed.part;
   const parts = bumped.parts.map((p, i) => (i === index ? part : p));
   const key = part.key;
-  const die = key ? DND_CLASSES[key].die : (pick ?? DEFAULT_DIE);
-  const sub = subclassOf(part, part !== bumped.parts[index]);
-  const rows = key ? classRows(edition, key).features : [];
-  const pickRow = (kind: 'asi' | 'boon') => rows.some(([l, f]) => l === part.level && f === kind);
+  const cls = bookClass(book, part);
+  const die = cls?.die ?? pick ?? DEFAULT_DIE;
+  const sub = subclassOf(part, part !== bumped.parts[index], book);
+  const rows = cls?.rows(edition);
+  const pickRow = (kind: 'asi' | 'boon') =>
+    !!rows?.features.some(([l, f]) => l === part.level && f === kind);
   const boonPick = pickRow('boon');
   const asiPick = boonPick || pickRow('asi');
   const asiName = tr(boonPick ? BOON_NAME : ASI_NAME, lang);
@@ -565,22 +652,25 @@ export function planLevelUp(
           choice.asi,
           {
             ...{ oldLevel: from, prof: newProf, epic: boonPick },
-            caster: parts.some((p) => p.key && DND_CLASSES[p.key].caster !== 'none'),
+            caster: parts.some((p) => castKey(p) !== null),
           },
           lang,
         )
       : null;
-  const slots = key ? slotValues(edition, c.values, oldParts, parts) : { values: {}, changes: [] };
-  const features = (key ? classFeatures(edition, key, part.level, lang, sub) : []).map((f) => {
+  const slots = cls ? slotValues(edition, c.values, oldParts, parts) : { values: {}, changes: [] };
+  const features = (
+    rows ? featureNames(rows, key && subclassData(edition, key), part.level, lang, sub) : []
+  ).map((f) => {
     if (!asi || f !== asiName) return f;
     return choice.asi && 'plus' in choice.asi ? `${tr(ASI_NAME, lang)}: ${asi.text}` : asi.text;
   });
   const hitDice = hitDiceText(parts, lang);
   const head = lang === 'en' ? `Level ${part.level} ${part.label}` : `${part.label} ${part.level}`;
   const draconic = key === 'sorcerer' && sub.kind === 'srd';
+  const species = ownSpeciesOf(book, c.values['species']);
   const hpBonus =
     (draconic ? DRACONIC_HP_PER_LEVEL * (sub.chosen ? part.level : 1) : 0) +
-    SPECIES_LEVELS[sheetEdition(c)].hpPerLevel(c.values);
+    (species?.build.hpPerLevel ?? SPECIES_LEVELS[sheetEdition(c)].hpPerLevel(c.values));
   const after = { ...c.values, ...asi?.values };
   const known = [...(c.items ?? []), ...(asi?.items ?? [])];
   const always = alwaysOf(
@@ -593,7 +683,7 @@ export function planLevelUp(
   );
   // Was ohnehin dazukommt, steht nicht mehr zur Wahl.
   const sheet = { ...c, values: after, items: [...known, ...always.alwaysItems] };
-  const spells = spellsOf(edition, sheet, key, part.level, choice, lang);
+  const spells = spellsOf(edition, sheet, cls ? part : null, choice, lang);
 
   const values: Values = {
     ...profValues,
@@ -605,12 +695,18 @@ export function planLevelUp(
     ...(features.length ? { features: appendFeatures(c.values['features'], head, features) } : {}),
   };
   return {
-    ...{ from, to, cls: key, classLevel: part.level, die },
+    ...{ from, to, cls, classLevel: part.level, die },
     conMod: asi ? abilityModifier(fieldNumber(after['con']) ?? 10) : con,
     prof: newProf !== oldProf ? { from: oldProf, to: newProf } : null,
     slots: slots.changes,
     features,
-    ...{ subPick: subbed.pick, asiPick, boonPick, abilities: asi?.abilities ?? [] },
+    ...{
+      subPick: subbed.pick,
+      subLevel: subbed.subLevel,
+      asiPick,
+      boonPick,
+      abilities: asi?.abilities ?? [],
+    },
     ...{ hpRetro: asi?.hpRetro ?? 0, hpBonus },
     ...spells,
     items: [...(asi?.items ?? []), ...spells.items, ...always.alwaysItems],

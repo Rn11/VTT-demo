@@ -8,6 +8,7 @@ import {
   preparationActive,
   type Character,
 } from '@vtt/shared';
+import { useBook } from '../lib/book';
 import { editionOf } from '../lib/edition';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
@@ -24,7 +25,7 @@ export function SheetPrepare({ c, editable, isGm }: Props) {
   // null = Stand aus dem Bogen (nach dem Speichern oder bei Änderungen von außen).
   const [draft, setDraft] = useState<readonly string[] | null>(null);
   const edition = useGame(editionOf);
-  const limit = preparedLimit(edition, c);
+  const limit = preparedLimit(edition, c, useBook());
   if (limit === null) return null;
   const spells = [...c.items.filter(isPreparable)].sort(
     (a, b) => (a.level ?? 0) - (b.level ?? 0) || a.name.localeCompare(b.name),

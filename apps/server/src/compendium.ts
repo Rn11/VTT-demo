@@ -9,6 +9,9 @@ import {
   percentSystem,
   localizeEntry,
   addEntryToItems,
+  buildNamesOk,
+  isBuildKind,
+  rulebook,
   addToItems,
   addMonsterSpells,
   monsterSpells,
@@ -19,6 +22,7 @@ import {
   type CompendiumData,
   type CatalogOptions,
   type CompendiumEntry,
+  type Rulebook,
   type Stance,
 } from '@vtt/shared';
 import type { Db } from './db';
@@ -57,8 +61,20 @@ const notFound = (): never => {
   throw new ActionError('notFound', { what: 'compendium' });
 };
 
-/** Monster brauchen Werte, alles andere keine. */
-export function cleanData(d: CompendiumData): CompendiumData {
+/** Eigene Klasse, Unterklasse, Volk oder Hintergrund: nur D&D 5e, ohne Werte von Gegenständen. */
+function cleanBuild(d: CompendiumData): CompendiumData {
+  if (d.build?.type !== d.kind) throw new ActionError('buildMissing');
+  if (!buildNamesOk(d)) throw new ActionError('className');
+  return {
+    ...d,
+    ...{ system: 'dnd5e', monster: null, creature: null, roll: '', level: null, uses: null },
+  };
+}
+
+/** Monster und Bauteile für Charaktere brauchen ihre Angaben, alles andere hat keine. */
+export function cleanData(input: CompendiumData): CompendiumData {
+  if (isBuildKind(input.kind)) return cleanBuild(input);
+  const { build: _b, ...d } = input;
   const isMonster = d.kind === 'monster';
   // Kreaturwerte nur mit Nicht-D&D-System (D&D-Monster brauchen echte Monsterwerte).
   if (isMonster && !d.monster && (!d.creature || d.system === 'dnd5e'))
@@ -102,6 +118,9 @@ export function customEntries(db: Db, advId: string): CompendiumEntry[] {
     .all(advId);
   return (rows as Record<string, unknown>[]).map(toCompendium);
 }
+
+/** Regelbuch des Abenteuers: SRD samt eigenen Klassen, Völkern und Hintergründen. */
+export const bookOf = (db: Db, advId: string): Rulebook => rulebook(customEntries(db, advId));
 
 /** Woher die Zauber der Monster kommen: eigene Einträge, dann der Regelstand des Abenteuers. */
 const spellCatalog = (db: Db, advId: string): CatalogOptions => ({
@@ -150,6 +169,7 @@ function giveEntry(ctx: CompendiumCtx, msg: GiveMessage): void {
     if (!isGm) notFound();
     throw new ActionError('notAnItem');
   }
+  if (isBuildKind(found.kind)) throw new ActionError('notAnItem');
   let charId = msg.target.id;
   if (msg.target.kind === 'token') {
     const tok = getOne(db, 'tokens', toToken, msg.target.id, advId);

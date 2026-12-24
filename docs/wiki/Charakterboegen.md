@@ -33,6 +33,8 @@ Im Dialog **+ Neuer Charakter** führt **✨ Geführt erstellen (D&D 5e)** Schri
 
 Der fertige Bogen enthält Attribute, geübte Rettungswürfe und Fertigkeiten als Gesamtbonus, TP (Trefferwürfel + KO, Zwerg +1), Bewegung, Dunkelsicht, Resistenz, Übungsbonus, Zauberplätze, Übungen, Sprachen, Merkmale, Gold und das Inventar: Waffen mit Angriff, Rüstung und Schild **angelegt** ([RK automatisch](#rüstung-und-rüstungsklasse-dd-5e)), Zauber mit Grad/Rettungswurf, Klassenfähigkeiten mit Nutzungen (z. B. Kampfrausch 2, Zweiter Wind). Der Server prüft die Wahl und baut den Bogen; danach ist alles frei änderbar.
 
+Eigene Klassen, Völker und Hintergründe der SL ([Kompendium](Kompendium.md#eigene-klassen-unterklassen-völker-und-hintergründe-dd-5e)) stehen in denselben Listen.
+
 #### Mit den Regeln von 2024
 
 Steht das Abenteuer auf dem [Regelstand 2024](Spielleitung.md#regelstand-2014-oder-2024), fragt derselbe Knopf nach dem SRD 5.2.1:
@@ -163,7 +165,7 @@ Bögen für **D&D 5e** und **Shadowdark** haben oben den Knopf **⬆ Stufenaufst
 
 **D&D 5e** (Regeldaten SRD 5.1):
 
-- **Klasse**: erkannt aus „Klasse & Stufe“ (deutsch/englisch, auch „Kämpferin“, „Magier (Hervorrufung) 5“). Eine andere Klasse wählen = **Mehrfachklasse** („Kämpfer 2 / Magier 1“). Leeres Feld wird zur gewählten Klasse; eine unbekannte eigene Klasse bleibt stehen (SRD-Klasse kommt als Mehrfachklasse dazu), „Eigene Klasse“ zählt nur ihre Stufe hoch (Trefferwürfel wählbar).
+- **Klasse**: erkannt aus „Klasse & Stufe“ (deutsch/englisch, auch „Kämpferin“, „Magier (Hervorrufung) 5“). Eine andere Klasse wählen = **Mehrfachklasse** („Kämpfer 2 / Magier 1“). Leeres Feld wird zur gewählten Klasse; eine unbekannte eigene Klasse bleibt stehen (SRD-Klasse kommt als Mehrfachklasse dazu), „Eigene Klasse“ zählt nur ihre Stufe hoch (Trefferwürfel wählbar). Klassen und Unterklassen, die die SL im [Kompendium](Kompendium.md#eigene-klassen-unterklassen-völker-und-hintergründe-dd-5e) angelegt hat, steigen wie eingebaute auf.
 - **Trefferpunkte**: **Würfeln** (Server würfelt den Trefferwürfel), **Durchschnitt** (halber Würfel + 1) oder **Fester Wert** (am Tisch gewürfelt, Zuwachs gesamt). Würfeln und Durchschnitt addieren den KO-Modifikator, mindestens 1. TP maximal und aktuell steigen gleich.
 - **Übungsbonus** (Stufe 5, 9, 13, 17): Feld wird angepasst; geübte Rettungswürfe und Fertigkeiten (Wert = Modifikator + Übungsbonus, Expertise doppelt) wachsen mit, ebenso der Zauber-SG.
 - **Zauberplätze**: nach SRD-Tabelle (Voll-, Halbzauberer, Mehrfachklassen, Paktmagie des Hexenmeisters). Eigene Änderungen bleiben, nur der Unterschied kommt dazu; neue Plätze sind voll.

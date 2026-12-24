@@ -4,7 +4,8 @@ import { abilityModifier, fieldNumber } from './sheets';
 import { slotKey, spellSlots } from './uses';
 import { dawnRecharge } from './recharge';
 import { DND_CLASSES, pactSlots } from './levelup-data';
-import { parseClasses } from './levelup';
+import { castKey, parseClasses } from './levelup';
+import { srdBook, type Rulebook } from './rulebook';
 import { rulesOf, type Edition } from './edition';
 import { SMITE_FREE_KEY } from './class-features';
 import { EXHAUSTION_MAX, effectiveHpMax } from './exhaustion';
@@ -155,23 +156,30 @@ const SHORT_REST_NAME =
   /durchatmen|durchschnaufen|zweiter wind|second wind|tatendrang|action surge|^ki\b|ki-punkte|ki points|fokuspunkte|focus points|göttliche macht|channel divinity|tiergestalt|wild shape|überlegenheit|superiority|kampfüberlegenheit/i;
 
 export function refreshesOnShortRest(it: SheetItem): boolean {
+  if (it.refresh) return it.refresh === 'short';
   return SHORT_REST_NOTE.test(it.note) || SHORT_REST_NAME.test(it.name);
 }
 
 /** 2024 bringt eine kurze Rast hiervon nur eine Nutzung zurück. */
-const SHORT_REST_ONE =
+export const SHORT_REST_ONE =
   /^(?:kampfrausch|rage|durchatmen|durchschnaufen|zweiter wind|second wind|göttliche macht|channel divinity|tiergestalt|wild shape)\b/i;
 
 /** Nutzungen nach einer kurzen Rast. */
 function shortRestUses(edition: Edition, c: Sheet, it: SheetItem): number | null {
-  if (c.templateId === 'dnd5e' && rulesOf(edition).shortRestOne && SHORT_REST_ONE.test(it.name))
-    return Math.min(it.usesMax!, (it.uses ?? 0) + 1);
-  return refreshesOnShortRest(it) || bardicOnShortRest(c, it) ? it.usesMax : it.uses;
+  const one = it.refresh
+    ? it.refresh === 'shortOne'
+    : c.templateId === 'dnd5e' && rulesOf(edition).shortRestOne && SHORT_REST_ONE.test(it.name);
+  if (one) return Math.min(it.usesMax!, (it.uses ?? 0) + 1);
+  return refreshesOnShortRest(it) || (!it.refresh && bardicOnShortRest(c, it))
+    ? it.usesMax
+    : it.uses;
 }
 
 /** Paktmagie: eine kurze Rast füllt die Plätze des Hexenmeisters auf (Grad + Anzahl aus Stufe). */
-function pactRefill(values: Values): Values {
-  const warlock = parseClasses(String(values['class'] ?? '')).find((p) => p.key === 'warlock');
+function pactRefill(values: Values, book: Rulebook): Values {
+  const warlock = parseClasses(String(values['class'] ?? ''), book).find(
+    (p) => castKey(p) === 'warlock',
+  );
   const pact = warlock ? pactSlots(warlock.level) : null;
   if (!pact) return {};
   const [count, level] = pact;
@@ -190,6 +198,7 @@ export function restSheet(
   edition: Edition,
   c: Sheet,
   kind: RestKind,
+  book: Rulebook = srdBook(),
 ): { items: SheetItem[]; values: Values } {
   if (kind === 'long' && c.templateId === 'shadowdark' && restsHungry(c))
     return { items: c.items, values: c.values };
@@ -211,7 +220,7 @@ export function restSheet(
     ...(c.values[SACRED_KEY] ? clearedSacred : {}),
   };
   if (kind === 'short') {
-    const pact = { ...(dnd ? pactRefill(c.values) : {}), ...faded };
+    const pact = { ...(dnd ? pactRefill(c.values, book) : {}), ...faded };
     return { items, values: Object.keys(pact).length ? { ...c.values, ...pact } : c.values };
   }
   const values: Values = { ...c.values, ...faded };
@@ -238,5 +247,5 @@ export function restSheet(
     if (hpMax !== null && hpMax > 0) values['hp'] = hpMax;
     if (nonNeg(c.values['hpTemp'])) values['hpTemp'] = 0;
   }
-  return { items: rested, values: dnd ? openPreparation(edition, c, values) : values };
+  return { items: rested, values: dnd ? openPreparation(edition, c, values, book) : values };
 }

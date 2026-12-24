@@ -14,6 +14,9 @@ import {
   profBonus,
   sheetEdition,
   SPECIES_LEVELS,
+  gainFeatures,
+  ownSpeciesOf,
+  type Rulebook,
   type Edition,
   type SheetItem,
   preparationActive,
@@ -23,6 +26,7 @@ import {
   type Rng,
 } from '@vtt/shared';
 import { editionOf, getOne, toCharacter } from './repo';
+import { bookOf } from './compendium';
 import { ActionError, SHEET_MAX_CHARS, type NewMessage } from './actions';
 import type { UsesCtx } from './uses';
 import { owns } from './standIn';
@@ -61,13 +65,16 @@ function itemsAfter(
   after: Character,
   plan: LevelUpPlan,
   lang: 'de' | 'en',
+  book: Rulebook,
 ): SheetItem[] {
   const [was, now] = [inRules(c, edition), inRules(after, edition)];
   const counted = levelFeatureItems(levelUpItems(c.items, plan), was, now, lang);
   const cast = levelCasterItems(counted, was, now, lang);
+  const own = gainFeatures(cast, book, edition, c.values, after.values, lang);
+  if (ownSpeciesOf(book, c.values['species'])) return own;
   const prof = plan.prof ?? { from: profBonus(plan.from), to: profBonus(plan.to) };
   return SPECIES_LEVELS[sheetEdition(c)].items(
-    cast,
+    own,
     { values: c.values, level: plan.from, prof: prof.from },
     { values: after.values, level: plan.to, prof: prof.to },
     lang,
@@ -80,6 +87,7 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
     throw new ActionError('notFound', { what: 'character' });
   if (c.form) throw new ActionError('formActive');
   const edition = editionOf(ctx);
+  const book = bookOf(ctx.db, ctx.advId);
   let plan;
   try {
     plan = planLevelUp(
@@ -94,6 +102,7 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
       },
       msg.lang ?? 'de',
       edition,
+      book,
     );
   } catch (err) {
     if (err instanceof LevelUpError) throw new ActionError(err.code);
@@ -105,13 +114,13 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const detail = rolled.detail;
   // Neue Stufe: vorbereitende Klassen dürfen gleich neu vorbereiten (neue Zauber, höhere Grenze).
   const merged = { ...c.values, ...plan.values };
-  const values = preparationActive(c) ? openPreparation(edition, c, merged) : merged;
+  const values = preparationActive(c) ? openPreparation(edition, c, merged, book) : merged;
   const next = { ...values, ...withHp(values, gain) };
   const withAc = { ...next, ...acAfterUpdate(c, { ...c, values: next }) };
   const data = JSON.stringify(withAc);
   const after = { ...c, values: withAc };
   const lang = msg.lang ?? 'de';
-  const items = itemsAfter(edition, c, after, plan, lang);
+  const items = itemsAfter(edition, c, after, plan, lang, book);
   if (data.length > SHEET_MAX_CHARS || items.length > SHEET_ITEMS_MAX)
     throw new ActionError('sheetTooLarge');
   ctx.db

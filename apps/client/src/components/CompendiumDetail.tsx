@@ -30,6 +30,7 @@ import { assetUrl } from '../lib/api';
 import { hitEffectText, riderText } from './SheetRider';
 import { diceExpr, lang, sheetText, t } from '../i18n';
 import { confirmDelete } from './ui';
+import { BuildBlock } from './BuildBlock';
 import { Icon } from './Icon';
 import { DEFENSE_LABEL, damageTypeName } from './DamageType';
 import { mapCenter } from './MapView';
@@ -261,6 +262,7 @@ export function CompendiumPreview({ entry }: { entry: CompendiumEntry }) {
         </span>
       </div>
       {entry.text && <p className="small">{entry.text}</p>}
+      {entry.build && <BuildBlock build={entry.build} />}
       {entry.monster && <StatBlock m={entry.monster} name={name} hidden />}
       {entry.creature && (
         <CreatureBlock c={entry.creature} system={entry.system} name={name} hidden />
@@ -334,6 +336,7 @@ export function CompendiumDetail({ entry, onEdit }: Props) {
   return (
     <div className="stack comp-detail">
       {entry.text && <p className="small">{entry.text}</p>}
+      {entry.build && <BuildBlock build={entry.build} />}
       {entry.monster && <StatBlock m={entry.monster} name={name} hidden={isGm && hidden} />}
       {entry.creature && (
         <CreatureBlock
@@ -359,7 +362,7 @@ export function CompendiumDetail({ entry, onEdit }: Props) {
           )}
         </div>
       )}
-      {entry.kind !== 'monster' && <GiveTo entry={entry} />}
+      {entry.kind !== 'monster' && !entry.build && <GiveTo entry={entry} />}
       {isGm && (
         <div className="row wrap comp-gm">
           {entryPortrait(entry) && (
