@@ -29,7 +29,7 @@ import { freeTokenSpot } from './tokenPlacement';
 import { lang, t } from '../i18n';
 
 /** Angezeigter Name je Sprache. */
-export const entryName = (e: CompendiumEntry): string =>
+export const entryName = (e: Pick<CompendiumEntry, 'name' | 'nameEn'>): string =>
   lang === 'en' && e.nameEn ? e.nameEn : e.name;
 
 /** Sortierung: Monster nach HG, Zauber nach Grad, dann Name. */

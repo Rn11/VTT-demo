@@ -60,7 +60,7 @@ const notFound = (): never => {
 };
 
 /** Monster brauchen Werte, alles andere keine. */
-function cleanData(d: CompendiumData): CompendiumData {
+export function cleanData(d: CompendiumData): CompendiumData {
   const isMonster = d.kind === 'monster';
   // Kreaturwerte nur mit Nicht-D&D-System (D&D-Monster brauchen echte Monsterwerte).
   if (isMonster && !d.monster && (!d.creature || d.system === 'dnd5e'))
@@ -99,7 +99,9 @@ const withHpMax = (system: string, values: Record<string, string | number>) =>
 
 /** Eigene Einträge der SL: Ihre Zauber gehen den eingebauten vor. */
 export function customEntries(db: Db, advId: string): CompendiumEntry[] {
-  const rows = db.prepare('SELECT * FROM compendium WHERE adventure_id = ?').all(advId);
+  const rows = db
+    .prepare('SELECT * FROM compendium WHERE adventure_id = ? ORDER BY rowid')
+    .all(advId);
   return (rows as Record<string, unknown>[]).map(toCompendium);
 }
 
@@ -328,7 +330,7 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
     }
     case 'compendium.update': {
       const before = own(msg.id);
-      if (before.kind === 'monster') noteOrigins(db, advId, msg.id);
+      if (before.kind === 'monster') noteOrigins(db, advId, [msg.id]);
       const raw = cleanData(msg.entry);
       const data = { ...raw, assetId: validImage(raw.assetId) };
       db.prepare('UPDATE compendium SET kind = ?, data = ?, updated_at = ? WHERE id = ?').run(

@@ -95,6 +95,16 @@ einzelner Bogen hat dafür **Aus dem Kompendium auffrischen**.
   kann bei ihnen wiederkommen; die Vorschau weist darauf hin.
 - Bögen von Spielern und Monster in fremder Gestalt bleiben unberührt, ebenso Bild und Größe der Figur.
 
+### Eigenes Material aus anderen Abenteuern
+
+**Eigenes Material** oben im Reiter öffnet die eigenen Einträge aller anderen Abenteuer desselben Kontos.
+
+- **Übernehmen** holt einen Eintrag, **Alle übernehmen** alle eines Abenteuers (mit Suche: nur die Treffer). Es entsteht eine Kopie samt Bild; spätere Änderungen wirken nur dort, wo sie gemacht werden.
+- **Als Datei → Sichern** lädt alle eigenen Einträge dieses Abenteuers samt Bildern als ZIP herunter, **Einlesen** holt sie herein, auch auf einem anderen Server.
+- **Gleichnamige:** Gibt es einen Eintrag gleicher Art und gleichen Systems schon, aber mit anderem Inhalt, fragt der Spieltisch: **Vorhandene behalten**, **Ersetzen** (Begegnungen zeigen weiter auf den Eintrag, schon gesetzte Figuren ändern sich erst beim [Auffrischen](#gesetzte-monster-auffrischen)) oder **Beide** (der neue heißt dann „Name (2)“). Genau gleiche Einträge zählen als „unverändert“.
+- Gegenstände und Zauber sehen danach auch die Spieler, Monster nicht.
+- Die zweite Spielleitung kann sichern und einlesen, sieht aber die anderen Abenteuer nicht.
+
 ### Monster aus Text einfügen
 
 Bei den Monstern: **Aus Text einfügen**. Werteblock aus dem eigenen Buch oder PDF kopieren, einfügen, **Auslesen**; danach öffnet
@@ -108,6 +118,15 @@ sich der Editor mit ausgefüllten Feldern. Gespeichert wird erst dort.
 - Ein Hinweis oben nennt Werte, die fehlen (dann gelten Vorgaben), und Zeilen, die zu keinem Feld passen. Diese stehen in der Beschreibung.
 - **Text ändern** führt zurück zum eingefügten Text, z. B. wenn im PDF zwei Spalten durcheinander geraten sind. Änderungen im Editor gehen dabei verloren.
 - Der Text wird nur im Browser gelesen, kein fremder Dienst. Der Eintrag gehört zum Abenteuer; Spieler sehen ihn nicht.
+
+### Zauber und Gegenstände aus Text einfügen
+
+Bei Zaubern und Gegenständen ebenso: **Aus Text einfügen**, **Auslesen**, prüfen, speichern.
+
+- **Zauber** (D&D 5e, deutsch oder englisch, Aufbau von 2014 und 2024; Shadowdark mit „Tier 2, wizard“): Grad, Schule, Zeitaufwand, Reichweite, Dauer, Konzentration, Ritual, Würfel und Zusatzwürfel je Grad. Rettungswurf, Zustand und Schadensart liest der Bogen aus dem Text. Komponenten und Klassen stehen am Ende der Beschreibung.
+- **Magische Gegenstände** (D&D 5e): Art, Seltenheit, Einstimmung, Ladungen, Boni und Rettungswurf. Zu „Waffe (Langschwert)“ oder „Rüstung (Plattenpanzer)“ kommen Schaden bzw. RK aus dem Kompendium, ein Bonus auf die RK ist eingerechnet.
+- Zauber in einem Stab trägt **Zauber bearbeiten** im Editor nach.
+- „Je zwei Grade“ mehr Schaden passt nicht zum Feld **+/Grad** und bleibt nur im Text.
 
 ### Kreaturen-Editor
 

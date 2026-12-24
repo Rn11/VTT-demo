@@ -85,7 +85,8 @@ export const cantripSteps = (level: number): number =>
   CANTRIP_TIERS.filter((tier) => level >= tier).length;
 
 /** „1W8 + Zaubermodifikator“ in der Notiz. */
-const OWN_MODIFIER = /\d[wd]\d+ ?\+ ?(dein |your )?(zaubermodifikator|spellcasting modifier)/i;
+const OWN_MODIFIER =
+  /\d[wd]\d+ ?(?:\+|plus) ?(?:deine?[mn]? |your )?(?:zauber(?:attributs)?modifikator|modifikator (?:deines|für das) zauber|spellcasting (?:ability )?modifier)/i;
 
 /** Zaubermodifikator dazu, wenn die Notiz ihn nennt und im Wurf noch keine feste Zahl steht. */
 function withOwnModifier(

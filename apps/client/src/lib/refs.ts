@@ -49,6 +49,8 @@ export function playersSee(s: SearchState, hit: SearchHit): boolean {
       return s.handouts[hit.id]?.visibility === 'all';
     case 'character':
       return !!s.characters[hit.id]?.ownerPlayerId;
+    case 'lore':
+      return s.lore[hit.id]?.shown === true;
     case 'journal':
       return true;
     case 'compendium':

@@ -1357,6 +1357,8 @@ class MapRenderer {
       // Spieler bekommen weitere Bilder nur bei eigenen Figuren mitgeschickt.
       hasLooks: !!tokenId && !!s.tokens[tokenId]!.looks,
       hasConditions: !!tokenId && s.tokens[tokenId]!.conditions.length > 0,
+      mayIntroduce:
+        !!tokenId && !s.tokens[tokenId]!.ownerPlayerId && s.tokens[tokenId]!.name.trim() !== '',
       allHidden:
         targets.tokens.every((id) => s.tokens[id]!.hidden) && props.every((p) => !p.visible),
       allLocked: targets.tokens.every((id) => s.tokens[id]!.locked) && props.every((p) => p.locked),

@@ -1,19 +1,17 @@
-import fs from 'node:fs';
 import {
   MAX_PREFABS,
   SHEET_TEMPLATES,
-  animationFormat,
   isTemplateId,
   registerTemplates,
   templatesOf,
   type LibraryPrefab,
 } from '@vtt/shared';
-import { animationFile, assetPath, copyAssetFiles, insertAssetRow, publicAsset } from './assets';
+import { insertAssetRow, publicAsset } from './assets';
 import { ActionError } from './actions';
-import { dataDirOf, tx, type Db } from './db';
+import { adventureFiles, bringFiles, dropFiles, type Files } from './bringFiles';
+import { tx, type Db } from './db';
 import { insertPrefab, loadPrefabData, prefabAssets, relinkPrefab } from './prefabData';
-import { assetRowsOf } from './exporter';
-import { getAssetRow, getOne, toPrefab, type AssetRow } from './repo';
+import { getOne, toPrefab } from './repo';
 import type { Rooms } from './rooms';
 import { adoptTemplate, publishTemplates } from './sheetTemplates';
 
@@ -36,58 +34,6 @@ export function listLibraryPrefabs(db: Db, gmId: string, advId: string): Library
     adventureId: String(r.adventure_id),
     adventureName: String(r.adventure_name),
   }));
-}
-
-/** Gleiche Datei samt bewegter Fassung? Übernommenes ist Byte für Byte kopiert. */
-async function sameFile(dataDir: string, a: AssetRow, b: AssetRow): Promise<boolean> {
-  const alike =
-    a.kind === b.kind &&
-    a.name === b.name &&
-    a.width === b.width &&
-    a.height === b.height &&
-    animationFormat(a.id) === animationFormat(b.id);
-  if (!alike) return false;
-  const equal = async (x: string | null, y: string | null): Promise<boolean> => {
-    if (!x || !y) return x === y;
-    const files = [assetPath(dataDir, x), assetPath(dataDir, y)] as const;
-    if (!files.every((f) => fs.existsSync(f))) return false;
-    const [p, q] = await Promise.all(files.map((f) => fs.promises.readFile(f)));
-    return p!.equals(q!);
-  };
-  return (await equal(a.file, b.file)) && equal(animationFile(a), animationFile(b));
-}
-
-interface Files {
-  /** Alte → neue Datei-ID. */
-  ids: Map<string, string>;
-  /** Neu kopiert, noch ohne Datenbank. */
-  added: AssetRow[];
-}
-
-/** Dateien bereitstellen; was das Abenteuer schon hat, wird wiederverwendet. */
-async function bringFiles(
-  ctx: TakeCtx,
-  sourceId: string,
-  assetIds: readonly string[],
-  files: Files,
-): Promise<void> {
-  const dataDir = dataDirOf(ctx.db);
-  const own = assetRowsOf(ctx.db, ctx.advId);
-  for (const id of assetIds) {
-    const src = getAssetRow(ctx.db, id);
-    // Gelöschte Dateien fehlen im neuen Abenteuer wie im alten.
-    if (src?.adventureId !== sourceId || !fs.existsSync(assetPath(dataDir, src.file))) continue;
-    let known: AssetRow | undefined;
-    for (const row of own) if (!known && (await sameFile(dataDir, src, row))) known = row;
-    if (!known) files.added.push((known = await copyAssetFiles(dataDir, src, ctx.advId)));
-    files.ids.set(id, known.id);
-  }
-}
-
-function dropFiles(db: Db, rows: readonly AssetRow[]): void {
-  for (const row of rows)
-    for (const rel of [row.file, row.thumb, animationFile(row)])
-      if (rel) fs.rmSync(assetPath(dataDirOf(db), rel), { force: true });
 }
 
 interface TakeCtx {
@@ -125,7 +71,8 @@ export async function takePrefab(
   let newTemplates = false;
   let id: string;
   try {
-    await bringFiles(ctx, source.adventureId, prefabAssets(data), files);
+    const from = adventureFiles(db, new Set([source.adventureId]));
+    await bringFiles(db, advId, from, prefabAssets(data), files);
     recheck();
     checkRoom(ctx);
     before = templatesOf(advId);

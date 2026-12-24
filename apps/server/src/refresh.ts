@@ -203,10 +203,10 @@ export function applyRefresh(ctx: RefreshCtx, ids: readonly string[]): number {
 }
 
 /**
- * Vor dem Bearbeiten eines eigenen Eintrags: Ältere Bögen ohne Vermerk merken sich noch den alten
+ * Vor dem Bearbeiten oder Ersetzen eigener Einträge: Ältere Bögen ohne Vermerk merken sich noch den alten
  * Stand. Danach wäre nicht mehr zu erkennen, was von Hand und was am Eintrag geändert wurde.
  */
-export function noteOrigins(db: Db, advId: string, entryId: string): void {
+export function noteOrigins(db: Db, advId: string, entryIds: readonly string[]): void {
   const rows = db
     .prepare(
       'SELECT * FROM characters WHERE adventure_id = ? AND owner_player_id IS NULL AND form IS NULL AND origin IS NULL',
@@ -217,6 +217,6 @@ export function noteOrigins(db: Db, advId: string, entryId: string): void {
   const write = db.prepare('UPDATE characters SET origin = ? WHERE id = ?');
   for (const c of rows.map(toCharacter)) {
     const origin = guess(c);
-    if (origin?.entryId === entryId) write.run(JSON.stringify(origin), c.id);
+    if (origin && entryIds.includes(origin.entryId)) write.run(JSON.stringify(origin), c.id);
   }
 }

@@ -309,6 +309,7 @@ describe('Kompendium-Sichtbarkeit', () => {
       sight: () => null,
       token: () => null,
       riders: () => [],
+      lore: { placeShown: () => false, daysShown: () => false },
       handout: () => null,
       sheet: () => null,
       refs: NO_REFS,
