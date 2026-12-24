@@ -161,6 +161,8 @@ function readSpells(ctx: CompendiumCtx, characterId: string, lang: 'de' | 'en'):
   const { db, advId, viewer } = ctx;
   const c = getOne(db, 'characters', toCharacter, characterId, advId);
   if (!c || viewer.role !== 'gm') throw new ActionError('notFound', { what: 'character' });
+  // Texte eigener Einträge gehören nicht ungefragt auf den Bogen eines Spielers.
+  if (c.ownerPlayerId !== null) throw new ActionError('noMonsterSpells');
   if (c.form) throw new ActionError('formActive');
   const spells = sheetSpells(c, { custom: customEntries(db, advId), lang });
   if (!spells?.items.length) throw new ActionError('noMonsterSpells');
@@ -213,6 +215,7 @@ export function createMonsterSheet(
   const entry = localizeEntry(found, lang);
   const sheet = spawnSheet(entry, lang, customEntries(db, advId));
   if (entry.kind !== 'monster' || !sheet) throw new ActionError('notAMonster');
+  if (JSON.stringify(sheet.items).length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
   const shownName = lang === 'en' && entry.nameEn ? entry.nameEn : entry.name;
   const name = numberedName(db, advId, shownName).slice(0, 120);
   const charId = newId();

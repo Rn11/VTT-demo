@@ -165,27 +165,29 @@ describe('Monster zaubern', () => {
   });
 
   it('Couatl reagiert mit Schild aus „3/Tag“ statt aus einem Zauberplatz', async () => {
-    const { g, a, id, ada, tok, sheet } = await setup('srd-m-couatl');
+    const { g, id, ada, tok, sheet } = await setup('srd-m-couatl');
     await g.act(
       { type: 'character.update', id, values: { ac: 18 } },
       (m) => charOf(m)?.values['ac'] === 18,
     );
-    // RK 18 knapp treffen, damit Schild etwas ausrichtet.
-    const hit = msgOf(
-      await a.act(
-        {
-          type: 'dice.roll',
-          expression: 'd2+17',
-          label: 'Dolch',
-          as: ada.id,
-          attack: { targetIds: [tok.id], damage: '1d4' },
-        },
-        (m) => !!msgOf(m)?.attack || m.type === 'error',
-      ),
-    );
-    expect(hit?.attack?.targets[0]?.outcome).toBe('hit');
-    const seen = g.messages.map(msgOf).find((m) => m?.id === hit!.id);
-    expect(seen?.reactions?.offers).toMatchObject([{ spell: 'shield', tokenId: tok.id }]);
+    // Angreifen, bis Schild den Treffer abwenden kann (18–22 gegen RK 18, je Wurf 25 %).
+    let hit: Message | null = null;
+    for (let i = 0; i < 80 && !hit; i++) {
+      const m = msgOf(
+        await g.act(
+          {
+            type: 'dice.roll',
+            expression: 'd20+8',
+            label: 'Dolch',
+            as: ada.id,
+            attack: { targetIds: [tok.id], damage: '1d4' },
+          },
+          (x) => msgOf(x)?.kind === 'roll',
+        ),
+      )!;
+      if (m.reactions?.offers?.length) hit = m;
+    }
+    expect(hit?.reactions?.offers).toMatchObject([{ spell: 'shield', tokenId: tok.id }]);
     g.send({ type: 'reaction.cast', messageId: hit!.id, tokenId: tok.id, spell: 'shield' });
     expect(itemOf(await sheet(), 'Schild').uses).toBe(2);
   });

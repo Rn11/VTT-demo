@@ -82,12 +82,15 @@ function prepared(c: Character, spell: ReactionSpell): boolean {
   if (spell === 'protection')
     return !c.form && hasStyle(c, 'protection') && computeAc(c).shield !== null;
   const it = reactionSpellItem(c.items, spell);
-  return !!it && (innate(c, it) || freeSlots(c.values, REACTION_LEVEL[spell]).length > 0);
+  if (!it) return false;
+  return innate(c, it)
+    ? it.uses === null || it.uses > 0
+    : freeSlots(c.values, REACTION_LEVEL[spell]).length > 0;
 }
 
-/** Monster ohne Zauberplatz dafür: „3/Tag“ (noch übrig) oder „beliebig oft“. */
+/** Monster mit eigenem Vorrat dafür („3/Tag“, „beliebig oft“): Zauberplätze zählen dann nie. */
 const innate = (c: Character, it: SheetItem): boolean =>
-  c.ownerPlayerId === null && (it.atWill === true || (it.uses ?? 0) > 0);
+  c.ownerPlayerId === null && (it.atWill === true || it.uses !== null);
 
 /** Darf die Figur jetzt mit diesem Zauber reagieren? Liefert ihren Bogen. */
 function reactor(ctx: ReactionCtx, t: Token, spell: ReactionSpell): Character | null {

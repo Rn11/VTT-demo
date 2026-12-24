@@ -41,6 +41,8 @@ export interface Spellcasting {
 /** Mehr liest niemand aus einem Merkmal (der Lich hat 26). */
 const SPELLS_MAX = 60;
 const NAME_MAX = 60;
+/** Längere Merkmale liest niemand ganz; die Muster unten brauchen quadratisch Zeit. */
+const TEXT_MAX = 6000;
 /** Übungsbonus und Modifikator stecken schon im SG: Zauberangriff = SG − 8. */
 const DC_BASE = 8;
 
@@ -108,7 +110,9 @@ const AT_LEVEL = /(?:level|grad)\s*(\d)|(\d)(?:st|nd|rd|th|\.)[- ]*(?:level|grad
 
 /** Zaubernamen einer Liste: bis zum Satzende, an Kommas außerhalb von Klammern getrennt. */
 function namesOf(list: string): { name: string; at?: number }[] {
-  const flat = list.replace(/\s+/g, ' ');
+  // Leerzeile oder Fußnote („*Diese Zauber wirkt er vor dem Kampf“) beendet die Liste auch ohne Punkt.
+  const block = list.trimStart().split(/\n[^\S\n]*(?:\n|[*†])/)[0] ?? '';
+  const flat = block.replace(/\s+/g, ' ');
   const sentence = flat.split(/\.(?=\s|$)(?![^(]*\))/)[0] ?? '';
   return sentence.split(/[,;](?![^(]*\))/).flatMap((part) => {
     const level = AT_LEVEL.exec(/\(([^)]*)\)/.exec(part)?.[1] ?? '');
@@ -132,7 +136,8 @@ const firstNumber = (text: string, ...patterns: RegExp[]): number | null => {
 };
 
 /** Merkmal „Zauberwirken“ lesen; null = keine Zauberliste. */
-export function parseSpellcasting(text: string): Spellcasting | null {
+export function parseSpellcasting(source: string): Spellcasting | null {
+  const text = source.slice(0, TEXT_MAX);
   const heads = headersOf(text);
   if (!heads.length) return null;
   const intro = text.slice(0, heads[0]!.from);
@@ -179,7 +184,7 @@ function mergeCasting(
     attack: first('attack'),
     level: first('level'),
     slots: all[0]!.slots.map((_, i) => Math.max(...all.map((s) => s.slots[i]!))),
-    spells: all.flatMap((s) => s.spells),
+    spells: all.flatMap((s) => s.spells).slice(0, SPELLS_MAX),
     dcs: all.flatMap((s) => s.spells.map(() => s.dc)),
   };
 }

@@ -67,9 +67,10 @@ export function MonsterTurn() {
   // Schnellwürfe samt Waffenangriffen aus dem Inventar.
   const quickRolls = sheet ? characterQuickRolls(sheet) : NO_QUICK_ROLLS;
   // Zauber stehen eigens darunter, sonst verschwänden die Angriffe des Lichs zwischen ihnen.
-  const shownRolls = sheet
-    ? characterQuickRolls({ ...sheet, items: sheet.items.filter((it) => !isSpellItem(it)) })
-    : NO_QUICK_ROLLS;
+  const shownRolls =
+    sheet?.templateId === 'dnd5e'
+      ? characterQuickRolls({ ...sheet, items: sheet.items.filter((it) => !isSpellItem(it)) })
+      : quickRolls;
   // Verborgene Monster würfeln standardmäßig verdeckt.
   const hidden = hiddenOverride ?? c.hidden;
 

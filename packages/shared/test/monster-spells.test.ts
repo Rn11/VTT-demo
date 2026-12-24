@@ -205,3 +205,22 @@ describe('Vorhandene Bögen', () => {
     expect(addMonsterSpells(once, sheetSpells(old)!).items).toHaveLength(3);
   });
 });
+
+describe('Liste ohne Punkt am Ende', () => {
+  const names = (text: string) => parseSpellcasting(text)?.spells.map((s) => s.name);
+
+  it('Leerzeile und Fußnote gehören nicht zum letzten Zauber', () => {
+    expect(names('3/day each: misty step, fly\n\nThe mage can swap places, too.')).toEqual([
+      'misty step',
+      'fly',
+    ]);
+    expect(names('9th level (1 slot): time stop\n\n*The archmage casts these first.')).toEqual([
+      'time stop',
+    ]);
+    expect(names('1. Grad (4 Plätze): Schild*\n*Der Magier wirkt ihn vorher.')).toEqual(['Schild']);
+  });
+
+  it('umgebrochene Listen laufen weiter', () => {
+    expect(names('At will: light,\nmage hand\n1/day: fly')).toEqual(['light', 'mage hand', 'fly']);
+  });
+});

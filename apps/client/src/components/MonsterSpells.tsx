@@ -34,7 +34,7 @@ function SpellRow({ c, it, hidden }: { c: Character; it: SheetItem; hidden: bool
   const probe = it.uses === 0 ? { ...it, uses: 1 } : it;
   const rolls = it.save
     ? []
-    : itemQuickRolls({ ...c, items: [probe] }).map((q) => (q.use ? { ...q, usable } : q));
+    : itemQuickRolls(c, [probe]).map((q) => (q.use ? { ...q, usable } : q));
   return (
     <div className="item-spell" data-testid={`monster-spell-${it.name}`}>
       <SpellActions
