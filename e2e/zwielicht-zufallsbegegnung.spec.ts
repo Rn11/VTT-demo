@@ -98,7 +98,8 @@ test('Würfelergebnis als Begegnung setzen, auch von der Überlandkarte', async 
   await goblins.press('Tab');
   await result.getByRole('checkbox', { name: 'Figuren verdeckt' }).uncheck();
   await result.getByRole('checkbox', { name: 'Gleich in den Kampf' }).check();
-  await result.scrollIntoViewIfNeeded();
+  await gm.getByRole('button', { name: 'Verstanden' }).click();
+  await place.scrollIntoViewIfNeeded();
   if (process.env.SHOT) await gm.screenshot({ path: `${process.env.SHOT}-1.png` });
   await place.click();
   await expect(result).toHaveCount(0);
@@ -107,7 +108,7 @@ test('Würfelergebnis als Begegnung setzen, auch von der Überlandkarte', async 
   await player.goto(`/a/${adv.id}`);
   const bar = player.locator('.initiative-bar');
   await expect(bar).toContainText('Runde 1');
-  await expect(bar.locator('li')).toHaveCount(4);
+  await expect(bar.locator('li', { hasText: 'oblin' })).toHaveCount(3);
   await expect(bar.locator('li', { hasText: 'Mira' })).toHaveCount(1);
   const now = await state(gm);
   expect(now.adventure.activeSceneId).toBe(road);

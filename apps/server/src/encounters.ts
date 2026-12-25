@@ -51,7 +51,10 @@ export interface EncounterCtx {
   run: (
     msg: Extract<
       ClientMessage,
-      { type: `combat.${string}` | 'token.paste' | 'scene.activate' | 'table.accept' }
+      {
+        type:
+          `combat.${string}` | 'token.paste' | 'token.update' | 'scene.activate' | 'table.accept';
+      }
     >,
   ) => void;
   /** Antwort nur an die anfragende Verbindung. */
@@ -255,6 +258,15 @@ function bringParty(ctx: EncounterCtx, guests: readonly Token[], scene: Scene): 
   };
   const copies = guests.map((t) => ({ id: t.id, ...spotOf(t) }));
   if (copies.length > 0) ctx.run({ type: 'token.paste', sceneId: scene.id, copies });
+  // Kopien ohne Bogen bekommen eine Nummer („Mira 2“): Es ist aber dieselbe Person.
+  const sheetless = guests.filter((t) => t.characterId === null);
+  for (const copy of sceneTokens(ctx.db, ctx.advId, scene)) {
+    const guest = sheetless.find(
+      (t) => t.ownerPlayerId === copy.ownerPlayerId && baseName(t.name) === baseName(copy.name),
+    );
+    if (guest && copy.characterId === null && copy.name !== guest.name)
+      ctx.run({ type: 'token.update', id: copy.id, name: guest.name });
+  }
   ctx.run({ type: 'scene.activate', id: scene.id });
 }
 

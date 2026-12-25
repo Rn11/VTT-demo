@@ -140,7 +140,11 @@ function PlaceForm({ found, result }: FormProps) {
       {tooMany && <p className="hint">{t('encounterTooMany', { max: MAX_ENCOUNTER_MONSTERS })}</p>}
       <label>
         {t('tableEncounterScene')}
-        <select value={sceneId} onChange={(e) => setChoice(e.target.value)}>
+        <select
+          value={sceneId}
+          aria-label={t('tableEncounterScene')}
+          onChange={(e) => setChoice(e.target.value)}
+        >
           <option value="">{t('tableEncounterPickScene')}</option>
           {scenes.map((s) => (
             <option key={s.id} value={s.id}>
