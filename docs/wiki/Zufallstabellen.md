@@ -105,6 +105,20 @@ Zwei Knöpfe je Tabelle (aktiv erst, wenn mindestens ein Eintrag da ist):
 - Verworfene oder neu gewürfelte Vorschläge landen nirgends, auch nicht in der Datenbank.
 - Eine leere Tabelle meldet „Die Tabelle ist leer.“
 
+## Als Begegnung setzen
+
+Nennt das Ergebnis Monster aus dem [Kompendium](Kompendium.md), steht darunter der Knopf **Als Begegnung setzen**, z. B. „7× Goblin, 1× Hobgoblin“. Das gilt im Reiter **Tabellen**, in den [Erkundungsrunden und auf der Reise](Spielleitung.md#reisen-auf-der-überlandkarte).
+
+- **Erkannt** werden Einzahl und Mehrzahl, Zahlen und Zahlwörter: „2W6 Goblins und 1 Hobgoblin“, „Drei hungrige Wölfe“, „Zombies (3)“. Es zählen eigene Einträge zuerst, dann die Monster des Systems und Regelstands der Runde. Fehlt die Anzahl, ist es eines.
+- **Anzahl:** vor dem Setzen je Monster änderbar, 0 lässt es weg. Zusammen höchstens 50. Bei D&D 5e steht die Schwierigkeit für eure Gruppe dabei.
+- **Nicht im Kompendium** nennt, was der Tisch nicht zuordnen konnte. Es bleibt im Ergebnis stehen, setzen musst du es selbst.
+- **Setzen** stellt die Figuren beieinander auf, etwa 9 m von der Gruppe entfernt und auf ihrer Seite von Wänden und geschlossenen Türen. Ist dort zu wenig Platz, wartet der Rest nebenan. Ohne Figuren der Spieler stehen sie in der Mitte der Karte. In einer Szene ohne Karte kommen alle in eine Gruppe neben eurer.
+- **Figuren verdeckt** (Vorgabe: an): Spieler sehen sie erst, wenn du sie aufdeckst.
+- **Gleich in den Kampf:** nimmt Gegner und Gruppe auf, würfelt die Initiative der Gegner wie beim [Starten einer Begegnung](Kampf.md#begegnungen-vorbereiten) und beginnt den Kampf. Läuft schon einer, stoßen sie dazu.
+- **Szene:** vorbelegt ist die angezeigte. Auf der Überlandkarte wählst du sie selbst; **Gruppe mitnehmen und Szene zeigen** stellt die Figuren der Spieler dort in die Mitte und wechselt für alle die Szene. Auf der Überlandkarte bleiben sie stehen, für die Weiterreise zeigst du wieder diese.
+
+Das Ergebnis gilt damit als übernommen: Der Eintrag ist abgehakt, die Karte im Protokoll siehst nur du.
+
 Allgemeines zum Würfeln: [Würfeln](Wuerfeln.md).
 
 ---

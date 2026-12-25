@@ -647,7 +647,7 @@ Zugfolge ohne Kampf, z. B. im Verlies: Jede Figur kommt einmal dran, danach rüc
 3. **Zugfolge auswürfeln** sortiert nach Initiative, mit ▲ ▼ ✕ änderst du sie von Hand. **Figuren dazunehmen** ergänzt Ausgewählte.
 4. **Zug zurück** geht auch über den letzten Rundenwechsel und stellt dann die Uhr zurück. Nach einem Neustart des Servers endet das am Rundenanfang.
 
-**Dauer und Begegnungen dieser Szene:** Minuten je Runde (Vorgabe 10), dazu eine [Zufallstabelle](Zufallstabellen.md), die Chance je Probe (17 % entspricht 1 auf W6) und wie oft geprüft wird. Der Server würfelt am Rundenende. Bei einer Begegnung siehst du das Ergebnis zum Übernehmen. Spieler erfahren von Tabelle und Probe nichts. Steht die Gruppe auf mehreren Szenen, gilt die längste Dauer, geprüft wird je Szene bis zur ersten Begegnung.
+**Dauer und Begegnungen dieser Szene:** Minuten je Runde (Vorgabe 10), dazu eine [Zufallstabelle](Zufallstabellen.md), die Chance je Probe (17 % entspricht 1 auf W6) und wie oft geprüft wird. Der Server würfelt am Rundenende. Bei einer Begegnung siehst du das Ergebnis zum Übernehmen; Monster darin stellst du mit [Als Begegnung setzen](Zufallstabellen.md#als-begegnung-setzen) auf die Karte. Spieler erfahren von Tabelle und Probe nichts. Steht die Gruppe auf mehreren Szenen, gilt die längste Dauer, geprüft wird je Szene bis zur ersten Begegnung.
 
 **In den Kampf** trägt alle Figuren der Runde als Teilnehmer ein, Gegner ergänzt du wie gewohnt. Während des Kampfes ruht die Erkundung und läuft danach an derselben Stelle weiter. Hältst du das Spiel an, können Spieler ihren Zug nicht beenden.
 
@@ -666,7 +666,7 @@ Für Landkarten mit Hex- oder Quadratraster. Das Kartenwerkzeug **Reisen** (nur 
 | normal  | 4,5 km/h              | 2,25 km/h                          |
 | schnell | 6 km/h                | 3 km/h                             |
 
-**Begegnungen:** Wähle je Gelände eine [Zufallstabelle](Zufallstabellen.md). Für jedes betretene Feld wird mit der eingestellten Chance gewürfelt. Kommt etwas dazwischen, hält die Gruppe in diesem Feld an und du siehst das Ergebnis zum Übernehmen. Spieler erfahren vom Gelände, von den Tabellen und vom Wurf nichts.
+**Begegnungen:** Wähle je Gelände eine [Zufallstabelle](Zufallstabellen.md). Für jedes betretene Feld wird mit der eingestellten Chance gewürfelt. Kommt etwas dazwischen, hält die Gruppe in diesem Feld an und du siehst das Ergebnis zum Übernehmen. [Als Begegnung setzen](Zufallstabellen.md#als-begegnung-setzen) bringt Monster und Gruppe auf eine Szene deiner Wahl. Spieler erfahren vom Gelände, von den Tabellen und vom Wurf nichts.
 
 **Tagesmarsch** (Vorgabe: nicht zählen):
 

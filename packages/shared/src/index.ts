@@ -134,6 +134,8 @@ export * from './maneuver';
 export * from './reactions';
 export * from './lighting';
 export * from './encounters';
+export * from './tableEncounter';
+export * from './encounterSpots';
 export * from './rewards';
 export * from './rollstats';
 export * from './levelup';

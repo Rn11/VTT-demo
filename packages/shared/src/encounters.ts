@@ -108,6 +108,31 @@ export const encounterMessages = [
     /** TP aus den Trefferwürfeln statt Durchschnitt. */
     rollHp: z.boolean().optional(),
   }),
+  /** Ausgewürfelte Begegnung setzen: Den Platz nahe der Gruppe sucht der Server. */
+  z.object({
+    type: z.literal('encounter.place'),
+    sceneId: id,
+    monsters: z
+      .array(
+        z.object({
+          entryId: id,
+          count: z.number().int().min(1).max(MAX_ENCOUNTER_MONSTERS),
+          assetId: id.nullable(),
+        }),
+      )
+      .min(1)
+      .max(MAX_ENCOUNTER_GROUPS)
+      .refine((m) => encounterMonsterCount(m) <= MAX_ENCOUNTER_MONSTERS),
+    hidden: z.boolean(),
+    /** Gleich in den Kampf aufnehmen (beginnt ihn, wenn keiner läuft). */
+    fight: z.boolean(),
+    /** Von dieser Szene (Überlandkarte) die Gruppe dazustellen und die Zielszene allen zeigen. */
+    bringFrom: id.optional(),
+    /** Würfelergebnis, aus dem sie stammt: gilt mit dem Setzen als übernommen (Karte nur für die SL). */
+    result: z.object({ tableId: id, resultId: id }).optional(),
+    lang: z.enum(['de', 'en']).optional(),
+    rollHp: z.boolean().optional(),
+  }),
 ] as const;
 
 /**

@@ -1277,9 +1277,12 @@ Herkunft, am Ende die Bereiche (Kürzel).
      bzw. Angriffe umleiten, Schneidende Worte, Höllischer Tadel. Kostet die Reaktion und was das Merkmal verlangt, geht auch mit echten
      Würfeln; dazu der Rettungswurf beim Gegenzauber 2024 von Hand. Angebote verraten nichts über verborgene Gegner. Nach #242.
      (Midi-QOL, offen aus #217, #239) `AN` `KF`
-248. **[+] Vom Würfelergebnis zur Begegnung:** Zeilen wie „2W6 Goblins und 1 Hobgoblin“ in Tabellen erkennt der Tisch über das Kompendium. Knopf
+248. ✓ **[+] Vom Würfelergebnis zur Begegnung:** Zeilen wie „2W6 Goblins und 1 Hobgoblin“ in Tabellen erkennt der Tisch über das Kompendium. Knopf
      „Als Begegnung setzen“ am Ergebnis, auch aus Erkundungsrunde und Reise: Figuren verdeckt in der Nähe der Gruppe, auf Wunsch gleich in den Kampf; auf
      der Überlandkarte wählt die SL vorher die Szene. Unbekanntes bleibt sichtbarer Text. (Owlbear Phases, eigener Vorschlag) `TA` `ZT`
+     Umgesetzt: Erkennung am Namen (`tableEncounter.ts`: Mehrzahl, Beugung, Zahlwörter, de/en, System und Regelstand der Runde), Anzahl vor
+     dem Setzen änderbar; `encounter.place` sucht Plätze rund 9 m von der Gruppe diesseits der Wände (`encounterSpots.ts`), ohne Karte eine andere
+     Gruppe. Von der Überlandkarte kommt die Gruppe auf Wunsch mit. Offen: Setzen zurücknehmen in einem Schritt, Rückweg zur Überlandkarte.
 249. **[+] Verlauf des Bogens:** Wer hat wann was geändert (Feld, alt, neu; Gegenstände, Rast, Aufstieg)? Einzelne Schritte zurücknehmen, auch einen
      falschen Aufstieg. Besitzer und SL sehen ihn, Unerkanntes steht für Spieler nur mit Decknamen darin. Begrenzte Länge, nicht im Export. Bisher
      lassen sich nur LP zurücknehmen. Mit `security-reviewer`. (Wunschliste D&D Beyond: Charakterprotokoll) `BO`

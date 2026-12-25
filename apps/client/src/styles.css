@@ -6696,6 +6696,21 @@ button.cond-chip {
   padding-top: 8px;
   border-top: 1px solid var(--line-soft);
 }
+.encounter-found .row {
+  flex-wrap: nowrap;
+}
+.encounter-found input.num:not([type='checkbox']) {
+  flex: none;
+  width: 72px;
+}
+.encounter-found {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
 /* ---------- Dateien auf den Tisch ziehen, Szene einrichten ---------- */
 

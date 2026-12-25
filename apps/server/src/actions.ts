@@ -1612,7 +1612,8 @@ function runAction(
     viewer: conn.viewer,
     compendium: { ...compendiumCtx, viewer: asGm },
     // Eigener Durchlauf je Schritt: liest den Kampfstand frisch und prüft wie von Hand.
-    combatAction: (m) => handleAction(db, rooms, { ...conn, viewer: asGm }, m),
+    run: (m) => handleAction(db, rooms, { ...conn, viewer: asGm }, m),
+    reply: (m) => rooms.send(conn, m),
     combat: () => (getAdventure(db, advId) ?? adv).combat,
     post: (m) => addMessage({ ...ctx, conn: { ...conn, viewer: asGm } }, m),
   });

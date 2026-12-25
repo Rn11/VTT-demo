@@ -50,6 +50,12 @@ function remember(advId: string, proposal: TableProposal, drawn: DrawnRow[]): vo
   pending.set(proposal.resultId, { advId, proposal, drawn });
 }
 
+/** Wartet dieses Ergebnis noch auf die Übernahme? */
+export function isPending(advId: string, tableId: string, resultId: string): boolean {
+  const found = pending.get(resultId);
+  return found?.advId === advId && found.proposal.tableId === tableId;
+}
+
 const rng: Rng = (sides) => randomInt(1, sides + 1);
 
 const allTables = (db: Db, advId: string): RollTable[] =>
