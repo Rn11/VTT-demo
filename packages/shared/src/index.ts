@@ -51,6 +51,7 @@ export * from './lights';
 export * from './lever-target';
 export * from './levers';
 export * from './history';
+export * from './sheetLog';
 export * from './magicDarkness';
 export * from './compendium';
 export * from './compendium-library';

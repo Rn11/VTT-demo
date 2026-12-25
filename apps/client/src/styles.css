@@ -1607,6 +1607,30 @@ button.clock-face {
   text-decoration: line-through;
   opacity: 0.65;
 }
+.sheet-log,
+.sheet-log-changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.sheet-log-entry {
+  padding: 8px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.sheet-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.sheet-log-head button {
+  margin-left: auto;
+}
+.sheet-log-entry.undone .sheet-log-changes {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
 /* Inspiration, Glücksmarke */
 .luck-actions {
   display: flex;

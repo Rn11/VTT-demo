@@ -34,6 +34,7 @@ import { getOne, parseJson, toCharacter, toMessage, toScene, toToken, editionOf 
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { owns } from './standIn';
+import { noteElsewhere } from './sheetRecord';
 
 /**
  * Schaden und Heilung zurücknehmen: `token.hpDelta` merkt sich zu seinem Protokolleintrag, was
@@ -42,7 +43,7 @@ import { owns } from './standIn';
  * Gespeichert in `messages.hp_undo` (verlässt den Server nie, höchstens die letzten Einträge).
  */
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 type Table = 'tokens' | 'characters' | 'scenes';
 type Rows = Record<Table, Map<string, Row>>;
 
@@ -53,7 +54,7 @@ interface Snapshot {
   combat: Combat;
 }
 
-type ColumnPatch = { json: boolean; patch: Patch };
+export type ColumnPatch = { json: boolean; patch: Patch };
 interface RowPatch {
   /** Geänderte Spalten … */
   cols?: Record<string, ColumnPatch>;
@@ -115,7 +116,7 @@ function structured(v: unknown): unknown {
   }
 }
 
-function diffRow(before: Row, after: Row): RowPatch | null {
+export function diffRow(before: Row, after: Row): RowPatch | null {
   const cols = Object.keys(before).flatMap((c): [string, ColumnPatch][] => {
     if (before[c] === after[c]) return [];
     const [b, a] = [structured(before[c]), structured(after[c])];
@@ -126,7 +127,7 @@ function diffRow(before: Row, after: Row): RowPatch | null {
   return cols.length ? { cols: Object.fromEntries(cols) } : null;
 }
 
-const formOf = (r: Row | undefined): string | null =>
+export const formOf = (r: Row | undefined): string | null =>
   parseJson<{ entryId?: string } | null>(r?.['form'], null)?.entryId ?? null;
 
 function diffTable(before: Map<string, Row>, after: Map<string, Row>): Record<string, RowPatch> {
@@ -144,7 +145,7 @@ export function changesSince(db: Db, advId: string, before: Snapshot): HpUndo {
   const after = hpSnapshot(db, advId);
   const table = (t: Table) => diffTable(before.rows[t], after.rows[t]);
   const characters = table('characters');
-  return {
+  const changes: HpUndo = {
     at: before.at,
     tables: { tokens: table('tokens'), characters, scenes: table('scenes') },
     concentration: diffJson(before.concentration, after.concentration),
@@ -154,6 +155,8 @@ export function changesSince(db: Db, advId: string, before: Snapshot): HpUndo {
       Object.keys(characters).map((id) => [id, formOf(after.rows.characters.get(id))]),
     ),
   };
+  if (hasChanges(changes)) noteElsewhere(advId);
+  return changes;
 }
 
 /** Hat die Aktion überhaupt etwas geändert? */
@@ -276,7 +279,7 @@ function revertValues(edition: Edition, p: Patch, now: unknown): unknown {
   };
 }
 
-function revertRow(
+export function revertRow(
   edition: Edition,
   table: Table,
   now: Row,

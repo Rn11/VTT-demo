@@ -155,6 +155,22 @@ CREATE TABLE IF NOT EXISTS journal (
   edited_by TEXT NOT NULL,
   updated_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS sheet_log (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+  at INTEGER NOT NULL,
+  author_id TEXT NOT NULL,
+  author_name TEXT NOT NULL,
+  cause TEXT NOT NULL,
+  changes TEXT NOT NULL,
+  public_changes TEXT NOT NULL,
+  undo TEXT,
+  elsewhere INTEGER NOT NULL DEFAULT 0,
+  gm_only INTEGER NOT NULL DEFAULT 0,
+  undone INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_sheet_log_character ON sheet_log(character_id, at);
 CREATE TABLE IF NOT EXISTS player_notes (
   id TEXT PRIMARY KEY,
   adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
@@ -319,6 +335,7 @@ export function openDb(dataDir: string, backupDir = path.join(dataDir, 'backups'
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
   if (needsUpgrade(db)) upgrade(db, backupDir);
   else buildSchema(db);
+  watchSheets(db);
   dataDirs.set(db, dataDir);
   return db;
 }
@@ -485,6 +502,24 @@ function migrate(db: Db): void {
   ensureColumn(db, 'players', 'rights', "rights TEXT NOT NULL DEFAULT '{}'");
   // Gruppe aufteilen: eigene Szene je Spieler (NULL = folgt der aktiven Szene).
   ensureColumn(db, 'players', 'scene_id', 'scene_id TEXT REFERENCES scenes(id) ON DELETE SET NULL');
+}
+
+/**
+ * Stand der Spielerbögen vor der ersten Änderung einer Aktion, egal wer sie schreibt (sheetLog.ts).
+ * Nur für diese Verbindung: steht nicht in der Datei, Sicherungen kennen es nicht.
+ */
+function watchSheets(db: Db): void {
+  db.exec(`CREATE TEMP TABLE IF NOT EXISTS sheet_before (
+    id TEXT PRIMARY KEY, adventure_id TEXT, at INTEGER, name TEXT, data TEXT, custom TEXT,
+    quick_rolls TEXT, items TEXT, conditions TEXT, form TEXT
+  );
+  CREATE TEMP TRIGGER IF NOT EXISTS sheet_before_update
+  AFTER UPDATE OF name, data, custom, quick_rolls, items, conditions, form ON characters
+  WHEN OLD.owner_player_id IS NOT NULL BEGIN
+    INSERT OR IGNORE INTO sheet_before VALUES (OLD.id, OLD.adventure_id,
+      CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER), OLD.name, OLD.data, OLD.custom,
+      OLD.quick_rolls, OLD.items, OLD.conditions, OLD.form);
+  END`);
 }
 
 /** Führt `fn` in einer Transaktion aus. */

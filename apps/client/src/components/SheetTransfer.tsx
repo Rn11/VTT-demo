@@ -3,9 +3,10 @@ import type { Character } from '@vtt/shared';
 import { characterFileUrl, importCharacterFile } from '../lib/api';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { SheetLogButton } from './SheetLog';
 import { SheetPrint } from './SheetPrint';
 
-/** Bogen mitnehmen: als Datei sichern (Besitzer und SL) oder drucken. */
+/** Bogen mitnehmen: als Datei sichern (Besitzer und SL) oder drucken; daneben sein Verlauf. */
 export function SheetTransfer({ c, editable }: { c: Character; editable: boolean }) {
   const adventureId = useGame((s) => s.adventure?.id);
   const [printing, setPrinting] = useState(0);
@@ -24,6 +25,7 @@ export function SheetTransfer({ c, editable }: { c: Character; editable: boolean
       <button type="button" className="secondary" onClick={() => setPrinting((n) => n + 1)}>
         {t('characterPrint')}
       </button>
+      {editable && c.ownerPlayerId && <SheetLogButton key={c.id} c={c} />}
       {printing > 0 && <SheetPrint c={c} request={printing} />}
     </div>
   );
