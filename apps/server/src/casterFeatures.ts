@@ -1,5 +1,9 @@
 import {
   CREATED_SLOT_MAX,
+  abilityModifier,
+  searDice,
+  type AttackRider,
+  type DamageType,
   SLOT_COST,
   STUN_ROUNDS,
   TURN_RANGE_M,
@@ -48,6 +52,9 @@ import {
 import { ActionError, type NewMessage } from './actions';
 import { onTurn } from './attack';
 import { writeSheet } from './bardic';
+import { HandProbe, type Hand } from './handDice';
+import { abjureFoes, divineSpark } from './divinity';
+import { savage, seek } from './reattack';
 import { UNABLE, gone, loadStrike, say, turnKey, type FeatureCtx } from './classFeatures';
 import { setTokenCondition, type ConditionCtx } from './conditions';
 import { speakerCombatant } from './economy';
@@ -56,7 +63,7 @@ import type { Push } from './maneuver';
 import { linkedTokens } from './hplink';
 import { empower, ownSheet, requirePool } from './metamagic';
 import { editionOf, getOne, toCharacter, toMessage, toScene, toToken } from './repo';
-import { metersBetween } from './reactions';
+import { metersBetween, type ReactionCtx } from './reactions';
 import { appliedDamage } from './reroll';
 import { sanctify } from './sacredWeapon';
 import { GM_SERVER, castSpell, npcTargets, rollSaves, type RolledSaves } from './save';
@@ -76,10 +83,13 @@ export interface CasterCtx extends FeatureCtx {
   /** Eintrag ins Protokoll, dessen Kennung gebraucht wird. */
   send: (m: NewMessage) => Message;
   finishSaves: (u: RolledSaves) => void;
-  /** Angriff prüfen, ohne ihn auszuführen (wirft wie der echte). */
-  tryAttack: (msg: DiceRoll) => void;
-  /** Angriff, dessen Aktion schon bezahlt ist. */
-  attack: (msg: DiceRoll) => void;
+  /** Angriff prüfen, ohne ihn auszuführen (wirft wie der echte); `probe` sieht seine Würfel. */
+  tryAttack: (msg: DiceRoll, probe?: Hand) => void;
+  /** Angriff, dessen Aktion schon bezahlt ist; `own` = Augen für diesen Angriff. */
+  attack: (msg: DiceRoll, own?: Hand) => void;
+  reactions: () => ReactionCtx;
+  /** Zusatzwirkung eines Treffers auslösen. */
+  rider: (message: Message, rider: AttackRider) => void;
   /** Figur weggestoßen: Fallen, Gruben und Kanten am neuen Platz. */
   pushed: (push: Push) => void;
 }
@@ -96,7 +106,19 @@ export interface FeatureSave {
   targetIds: string[];
   ability: SaveAbility;
   dc: number;
-  condition: SaveCondition;
+  condition?: SaveCondition;
+  /** Schaden bei misslungener Rettung (echte Würfel fragen vor dem Bezahlen). */
+  damage?: string;
+  damageType?: DamageType;
+  half?: boolean;
+  /** Der Server wirft den Schaden: Schon die Frage verriete, wer betroffen ist. */
+  closed?: true;
+  /** Bezahlen, sobald gewürfelt ist und nichts mehr scheitern kann. */
+  pay?: () => void;
+  /** Endet bei Schaden, außer dem des Treffers `cause`. */
+  fragile?: true;
+  cause?: string;
+  daze?: true;
   /** Fehlt = bleibt, bis etwas ihn aufhebt (liegend). */
   rounds?: number;
   repeat?: boolean;
@@ -116,7 +138,8 @@ export function postSave(ctx: CasterCtx, c: Character, req: FeatureSave): void {
     advId: ctx.advId,
     activeSceneId: ctx.viewer.role === 'gm' ? (token?.sceneId ?? null) : ctx.activeSceneId,
     viewer: ctx.viewer,
-    combat: ctx.combat,
+    // Zwei Rettungswürfe hintereinander: Der erste kann Marken verbraucht haben.
+    combat: ctx.currentCombat(),
   };
   const { ability, dc, condition, rounds, repeat, targetIds } = req;
   const cast = castSpell(
@@ -125,27 +148,34 @@ export function postSave(ctx: CasterCtx, c: Character, req: FeatureSave): void {
       targetIds,
       ability,
       dc,
-      half: false,
-      condition,
+      half: !!req.half,
+      ...(condition ? { condition } : {}),
+      ...(req.damage ? { damage: req.damage } : {}),
+      ...(req.damageType ? { damageType: req.damageType } : {}),
       ...(rounds ? { rounds } : {}),
       ...(repeat ? { repeat } : {}),
     },
     ctx.rng,
+    req.damage && !req.closed ? ctx.hand : undefined,
   );
+  req.pay?.();
   const save: SaveResult = {
     ...cast.save,
     ...(req.until ? { until: req.until } : {}),
     ...(req.shaken ? { shaken: true } : {}),
+    ...(req.fragile ? { fragile: true } : {}),
+    ...(req.cause ? { cause: req.cause } : {}),
+    ...(req.daze ? { daze: true } : {}),
     ...(req.destroy !== undefined ? { destroy: req.destroy } : {}),
     targets: cast.save.targets.map((x) =>
       req.favored?.includes(x.tokenId) ? { ...x, mode: 'advantage' as const } : x,
     ),
   };
   const msg = ctx.send({
-    kind: 'chat',
+    kind: cast.roll ? 'roll' : 'chat',
     text: req.text,
     i18n: req.i18n ?? null,
-    roll: null,
+    roll: cast.roll,
     save,
     hidden: req.hidden,
     characterName: c.name,
@@ -163,7 +193,7 @@ export function postSave(ctx: CasterCtx, c: Character, req: FeatureSave): void {
 }
 
 /** Bleibt das Merkmal eines SL-Bogens geheim? Ja, solange keine Figur davon zu sehen ist. */
-const unseen = (ctx: ConditionCtx, c: Character): boolean =>
+export const unseen = (ctx: ConditionCtx, c: Character): boolean =>
   c.ownerPlayerId === null && linkedTokens(ctx.db, ctx.advId, c.id).every((t) => t.hidden);
 
 // ---- Ki ----
@@ -207,11 +237,17 @@ function flurry(ctx: CasterCtx, c: Character, msg: UseMessage): void {
   const blows = Array.from({ length: flurryBlows(edition, c) }, (_, i) =>
     blow(targets[i % targets.length]!),
   );
-  // Alle Schläge vorab prüfen: Danach ist bezahlt.
-  blows.forEach(ctx.tryAttack);
+  // Alle Schläge vorab prüfen: Danach ist bezahlt. Die Augen aller Schläge fragt ein Fenster ab,
+  // eine Frage je Schlag verriete, ob der vorige traf.
+  const asked = blows.map((b) => {
+    const probe = new HandProbe();
+    ctx.tryAttack(b, probe);
+    return probe.parts;
+  });
+  const hands = ctx.hand?.split(asked, c.name);
   payKi(ctx, c, msg.lang);
   sayKi(ctx, c, 'flurry', 'Schlaghagel');
-  blows.forEach(ctx.attack);
+  blows.forEach((b, i) => ctx.attack(b, hands?.[i]));
 }
 
 const STEP_TEXT: Readonly<Record<Exclude<KiAction, 'flurry'>, string>> = {
@@ -267,7 +303,7 @@ function turnTargets(ctx: CasterCtx, c: Character, turning: Turning): Token[] {
   const all = sceneTokens(ctx.db, ctx.advId, scene);
   const vis = visibilityContext(ctx.activeSceneId, scene, () => all);
   const mine = all.filter((t) => t.characterId === c.id);
-  const kinds = turnedKinds(c, turning);
+  const kinds = turnedKinds(editionOf(ctx), c, turning);
   const dist = metersBetween(scene);
   return all.filter((t) => {
     if (t.characterId === c.id || t.hp === 0 || t.conditions.includes('dead')) return false;
@@ -278,33 +314,54 @@ function turnTargets(ctx: CasterCtx, c: Character, turning: Turning): Token[] {
 }
 
 function turnAway(ctx: CasterCtx, c: Character, turning: Turning, msg: UseMessage): void {
-  if (!turnedKinds(c, turning).length) throw new ActionError('featureMissing');
-  requirePool(c, 'channel', 1, 'Göttliche Macht');
-  const pay = ctx.plan(c.id, 'action');
-  writeSheet(ctx, c, { items: changePool(c, 'channel', -1, msg.lang) });
-  pay();
+  const edition = editionOf(ctx);
+  if (!turnedKinds(edition, c, turning).length) throw new ActionError('featureMissing');
+  const pay = planChannel(ctx, c, msg.lang);
   const targets = turnTargets(ctx, c, turning);
   const [de, en] = TURN_TEXT[turning];
   if (!targets.length) {
+    pay();
     const text = `${c.name}: ${de}, keine Wirkung.`;
     say(ctx, c, text, `logTurnNone_${turning}`, { name: c.name });
     return;
   }
-  const destroy = turning === 'turnUndead' ? destroyCr(c) : null;
-  const wis = Math.floor(((fieldNumber(c.values['wis']) ?? 10) - 10) / 2);
+  const destroy = turning === 'turnUndead' ? destroyCr(edition, c) : null;
+  // Untote versengen (2024): Dieser Schaden beendet das Vertreiben nicht.
+  const sear = turning === 'turnUndead' ? searDice(edition, c) : null;
   postSave(ctx, c, {
     text: msg.lang === 'en' ? en : de,
     i18n: { key: `turn_${turning}`, params: {} },
     hidden: unseen(ctx, c),
     targetIds: targets.map((t) => t.id),
     ability: 'wis',
-    dc: fieldNumber(c.values['spellDc']) || 8 + (fieldNumber(c.values['prof']) ?? 2) + wis,
+    dc: channelDc(c, 'wis'),
+    pay,
+    ...(sear ? { damage: sear, damageType: 'radiant' as const, closed: true as const } : {}),
     condition: 'turned',
     rounds: TURN_ROUNDS,
     ...(destroy !== null ? { destroy } : {}),
     favored: targets.filter((t) => resistsTurning(load(ctx, t.characterId))).map((t) => t.id),
   });
 }
+
+/** Eine Nutzung der Göttlichen Macht und die Aktion; bezahlt, sobald die Rückgabe läuft. */
+export function planChannel(
+  ctx: CasterCtx,
+  c: Character,
+  lang: 'de' | 'en' | undefined,
+): () => void {
+  requirePool(c, 'channel', 1, 'Göttliche Macht');
+  const pay = ctx.plan(c.id, 'action');
+  return () => {
+    writeSheet(ctx, c, { items: changePool(c, 'channel', -1, lang) });
+    pay();
+  };
+}
+
+/** Zauber-SG vom Bogen, sonst 8 + Übungsbonus + Attribut der Klasse. */
+export const channelDc = (c: Character, ability: 'wis' | 'cha'): number =>
+  fieldNumber(c.values['spellDc']) ||
+  8 + (fieldNumber(c.values['prof']) ?? 2) + abilityModifier(fieldNumber(c.values[ability]) ?? 10);
 
 /** Leben bewahren: Punkte stehen am Protokolleintrag, der Kleriker verteilt sie dort. */
 function preserveLife(ctx: CasterCtx, c: Character, msg: UseMessage): void {
@@ -349,15 +406,29 @@ export function destroyedTargets(
   });
 }
 
+/** Kommt der Schaden aus dem Vertreiben selbst (Untote versengen, 2024)? */
+function searing(ctx: ConditionCtx, source: string | undefined): boolean {
+  if (!source) return false;
+  const row = ctx.db
+    .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
+    .get(source, ctx.advId) as Record<string, unknown> | undefined;
+  return !!row && toMessage(row).save?.condition === 'turned';
+}
+
 /** Schaden beendet das Vertreiben; liefert den Kampfstand, falls er sich ändert. */
-export function breakTurning(ctx: ConditionCtx, combat: Combat, id: string): Combat | null {
+export function breakTurning(
+  ctx: ConditionCtx,
+  combat: Combat,
+  id: string,
+  source?: string,
+): Combat | null {
   const token = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
   const tokens = token ? [token] : linkedTokens(ctx.db, ctx.advId, id);
   const sheet = load(ctx, token ? token.characterId : id);
   const turned = [...tokens, ...(sheet ? [sheet] : [])].some((x) =>
     x.conditions.includes('turned'),
   );
-  if (!turned) return null;
+  if (!turned || searing(ctx, source)) return null;
   tokens.forEach((t) => setTokenCondition(ctx, t.id, 'turned', false));
   const hit = (c: Combatant) =>
     (!!sheet && c.characterId === sheet.id) || tokens.some((t) => t.id === c.tokenId);
@@ -445,6 +516,10 @@ export function useCaster(ctx: CasterCtx, msg: UseMessage): void {
       return turnAway(ctx, c, msg.action, msg);
     case 'preserveLife':
       return preserveLife(ctx, c, msg);
+    case 'divineSpark':
+      return divineSpark(ctx, c, msg);
+    case 'abjureFoes':
+      return abjureFoes(ctx, c, msg);
     case 'sacredWeapon':
       return sanctify(ctx, c, msg.weapon, msg.lang);
     case 'slotToPoints':
@@ -539,6 +614,8 @@ function empowerAttack(ctx: CasterCtx, messageId: string): void {
 
 export function boost(ctx: CasterCtx, req: Extract<ClientMessage, { type: 'caster.boost' }>): void {
   if (req.boost === 'stun') return stun(ctx, req.messageId, req.lang);
+  if (req.boost === 'seek') return seek(ctx, req.messageId);
+  if (req.boost === 'savage') return savage(ctx, req.messageId);
   const msg = loadCast(ctx, req.messageId);
   return msg.save ? empowerSave(ctx, msg) : empowerAttack(ctx, msg.id);
 }

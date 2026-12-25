@@ -346,6 +346,8 @@ Wer was kann, steht in „Klasse & Stufe“ (auch mehrere Klassen: `Barbar 3 / S
 | Schutz                  | mit Schild: Knopf am Treffer gegen Verbündete direkt daneben; Reaktion, der Angriff bekommt Nachteil        |
 | Kampf mit zwei Waffen   | Attributsbonus auch beim Schaden der zweiten Waffe                                                          |
 
+**Waffenloser Schlag** steht bei allen am Ende der Schnellwürfe: Stärke und Übung zum Treffen, 1 + Stärke Schaden. **🎲 Wilder Angreifer** (Talent): Knopf am Waffentreffer, einmal je Zug die Waffenwürfel noch einmal werfen, das Bessere zählt. Die **Lanze** hat 2014 direkt neben dem Ziel Nachteil.
+
 Wer zwei leichte Nahkampfwaffen trägt, hat dafür den Angriff **„… (BA)“** als Bonusaktion.
 
 ### Merkmale der Zauberwirkenden (D&D 5e)
@@ -355,6 +357,7 @@ Knöpfe stehen wie bei den Klassenmerkmalen im Bogen und im eigenen Zug. Den Vor
 - **Mönch:** „Waffenloser Schlag“ mit Kampfkunstwürfel steht bei den Schnellwürfen, dazu „… (BA)“ als Bonusaktion. Einfache Nahkampfwaffen (nicht zweihändig) und das Kurzschwert führt er ohne Rüstung und Schild mit Geschick, falls das besser ist, und mit dem Kampfkunstwürfel, falls der größer ist. Für 1 Ki und die Bonusaktion: **Schlaghagel** (nach einem Angriff; zwei Schläge auf ein oder zwei ausgewählte Ziele), **Geduldige Verteidigung** (ausweichen), **Schritt des Windes** (Spurt oder Lösen). Ab Stufe 5 steht **✊ Betäubender Schlag** am eigenen Nahkampftreffer: 1 Ki, Rettungswurf auf Konstitution oder für den ganzen nächsten Zug des Ziels betäubt.
 - **☀ Untote vertreiben** (Kleriker ab 2) und **Unheilige vertreiben** (Paladin ab 3 mit Eid der Hingabe): Aktion. Alle sichtbaren Untoten (Paladin: auch Unholde) in 9 m würfeln auf Weisheit; wer scheitert, ist 1 Minute **vertrieben**, bis er Schaden nimmt. Ab Klerikerstufe 5 vergehen schwache Untote sofort (Herausforderungsgrad aus dem Monsterbogen). Vorteil gegen Vertreiben im Bogen des Untoten zählt mit.
 - **💚 Leben bewahren** (Kleriker ab 2 mit Domäne des Lebens): Aktion, Göttliche Macht. 5 LP je Klerikerstufe im Protokoll auf Verbündete in 9 m verteilen, jede Figur höchstens bis zur **Hälfte** ihres Maximums; Verteilung wie bei der [Massen-Heilung](#heilung-mit-ziel).
+- **Jünger des Lebens** (Domäne des Lebens, 2014 ab 1, 2024 ab 3 und nur mit Zauberplatz): heilende Zauber rechnen 2 + Grad je Ziel dazu.
 - **⚔ Geheiligte Waffe** (Paladin ab 3 mit Eid der Hingabe): Aktion, Göttliche Macht. Bei mehreren Waffen vorher eine auswählen. 1 Minute lang zählt der Charisma-Modifikator (mindestens +1) zu Angriffen mit ihr, und die Figur leuchtet 4 Felder weit, wenn sie nicht schon Licht trägt. Endet nach 10 Runden, bei 0 TP, mit dem Kampf oder der nächsten Rast.
 - **Zauberpunkte** (Zauberer ab 2): **Umwandeln** macht aus einem Zauberplatz Punkte oder aus Punkten einen verbrauchten Platz (Grad 1–5 für 2, 3, 5, 6, 7 Punkte), Bonusaktion.
 - **Metamagie** (ab 3): die Arten im Bogen wählen. Vor dem Zauber antippen, dann wirken; bezahlt wird erst, wenn der Zauber gewirkt ist.
@@ -391,13 +394,18 @@ Gilt nur, wenn das Abenteuer nach [2024](Spielleitung.md#regelstand-2014-oder-20
 
 - **Zweite Waffe:** ein Zusatzangriff je Zug.
 - **Kampfrausch:** hält bis zum Ende des nächsten Zugs, höchstens 10 Minuten. Es verlängern ein Angriff im eigenen Zug, Packen oder Stoßen oder die Bonusaktion **Rausch halten**; erlittener Schaden nicht mehr. Der Schadensbonus zählt für jeden Angriff mit Stärke.
-- **Tollkühn** gilt bis zum eigenen nächsten Zug, auch für Gelegenheitsangriffe. **Brutaler Hieb** (ab 9): nach Tollkühn **Kraftvoller Hieb** oder **Schenkelhieb** antippen; der nächste Angriff verzichtet auf den Vorteil und macht dafür Zusatzschaden und die Wirkung.
+- **Tollkühn** gilt bis zum eigenen nächsten Zug, auch für Gelegenheitsangriffe. **Brutaler Hieb** (ab 9): nach Tollkühn **Kraftvoller Hieb** oder **Schenkelhieb** antippen; der nächste Angriff verzichtet auf den Vorteil und macht dafür Zusatzschaden und die Wirkung. Ab 13 kommen **Taumelhieb** (🥴 nächster Rettungswurf mit Nachteil, 🫥 keine Gelegenheitsangriffe) und **Trümmerhieb** (🔨 +5 auf den nächsten Angriff eines anderen) dazu, ab 17 gehen zwei Wirkungen auf einmal.
 - **Göttliches Niederstrecken:** Zauber mit Bonusaktion, zählt als Zauberplatz des Zugs, nicht im Kampfrausch, Würfel ohne Obergrenze. Einmal je langer Rast **ohne Platz**. **Handauflegen** ist eine Bonusaktion.
-- **Raffinierter Schlag** (Schurke ab 5): neben dem Hinterhältigen Angriff Wirkungen ankreuzen, jede kostet Würfel.
+- **Raffinierter Schlag** (Schurke ab 5): neben dem Hinterhältigen Angriff Wirkungen ankreuzen, jede kostet Würfel; ab 14 auch **Irritieren**.
 - **Mönch:** größere Kampfkunstwürfel; Schlaghagel auch ohne Angriff, ab 10 drei Schläge. Lösen und Spurt als Bonusaktion ohne Punkt. **Betäubender Schlag** einmal je Zug, betäubt bis zum eigenen nächsten Zug; besteht das Ziel, ist es erschüttert (💫: halbe Bewegung, nächster Angriff mit Vorteil).
-- **Zauberer:** Plätze in Punkte ohne Aktion. Behutsam erspart auch den halben Schaden, Gesteigert kostet 2, Beschleunigt verträgt sich nicht mit einem Zauberplatz im selben Zug, Zwilling (1 Punkt) gibt Zaubern, die mit höherem Platz mehr Ziele treffen, ein Ziel mehr.
+- **Zauberer:** Plätze in Punkte ohne Aktion. Behutsam erspart auch den halben Schaden, Gesteigert kostet 2, Beschleunigt verträgt sich nicht mit einem Zauberplatz im selben Zug, Zwilling (1 Punkt) gibt Zaubern, die mit höherem Platz mehr Ziele treffen, ein Ziel mehr. Dazu **Verwandelt** (1 Punkt: Säure, Kälte, Feuer, Blitz, Gift oder Schall in eine andere dieser Arten) und **Zielsuchend** (1 Punkt: 🎯 am verfehlten Zauberangriff wirft den W20 neu).
+- **Taktischer Meister** (Kämpfer ab 9): 🔁-Knöpfe am Treffer tauschen die Eigenschaft der Waffe gegen Stoßen, Auslaugen oder Verlangsamen, solange die eigene noch nicht genutzt ist.
+- **Kleriker:** **✨ Göttlicher Funke** (ab 2): eine andere Figur in 9 m auswählen und heilen oder zur Rettung auf Konstitution zwingen. **Untote vertreiben** macht ab Stufe 5 dazu gleißenden Schaden, der das Vertreiben nicht beendet; sofort zerstört wird niemand mehr.
+- **😱 Feinde einschüchtern** (Paladin ab 9): bis zu CH-Modifikator Figuren in 18 m auswählen. Wer die Rettung auf Weisheit nicht schafft, ist 1 Minute verängstigt und irritiert, bis er Schaden nimmt.
+- **Irritiert** (😵): im eigenen Zug nur eines von dreien, bewegen, Aktion oder Bonusaktion.
+- **⇅ Tauschen** (Talent „Wachsam“ in den Merkmalen): in der Kampfliste nach dem eigenen Wurf und vor **Kampf starten** die Initiative mit einem Verbündeten tauschen, der einverstanden ist.
 
-Nimmt ein Ziel nach **Lahmlegen** Schaden, beendet die SL die Bewusstlosigkeit von Hand.
+**Lahmlegen** endet von selbst, sobald das Ziel anderen Schaden nimmt als den des Treffers.
 
 ### Was der Tisch bei Zaubermerkmalen nicht prüft
 

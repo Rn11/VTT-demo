@@ -27,6 +27,9 @@ import {
   type Combat,
   type Combatant,
   type HitEffect,
+  type TacticalSwap,
+  TACTICAL_SWAPS,
+  isTacticalSwap,
   type MarkKind,
   type Message,
   type Scene,
@@ -75,7 +78,12 @@ const MARKING: Readonly<Partial<Record<string, MarkKind>>> = {
 
 const marksOf = (f: AttackFeatures): MarkKind[] => {
   const own = f.mastery && MARKING[f.mastery];
-  return [...(own ? [own] : []), ...(f.hamstring ? (['hamstring'] as const) : [])];
+  return [
+    ...(own ? [own] : []),
+    ...(f.hamstring ? (['hamstring'] as const) : []),
+    ...(f.staggering ? (['staggered', 'offGuard'] as const) : []),
+    ...(f.sundering ? (['sundered'] as const) : []),
+  ];
 };
 
 const strikes = (a: AttackResult | null | undefined): boolean =>
@@ -118,7 +126,7 @@ export function settleMarks(
   return next;
 }
 
-/** Angriff ausgeführt: Auslaugen, Plagen, „erschüttert“ und der angesagte Brutale Hieb sind verbraucht. */
+/** Angriff ausgeführt: Auslaugen, Plagen, „erschüttert“, Trümmerhieb und der angesagte Brutale Hieb sind verbraucht. */
 export function spendMarks(
   ctx: { db: Db; advId: string },
   combat: Combat,
@@ -307,18 +315,70 @@ export function useMastery(ctx: CasterCtx, req: MasteryRequest): void {
   const features = attack.features!;
   const { effect } = req;
   if (!features.effects?.includes(effect)) return gone();
+  // Plagen hat schon einem Angriff geholfen: Die Beherrschung ist genutzt.
+  if (isTacticalSwap(effect) && features.mastery === 'vex' && isVexSpent(ctx, msg.id))
+    return gone();
+  if (isTacticalSwap(effect) && effect !== 'swapPush') {
+    swapMastery(ctx, msg, attack, effect);
+    return;
+  }
   const c = getOne(ctx.db, 'characters', toCharacter, features.as, ctx.advId);
   const target = getOne(ctx.db, 'tokens', toToken, attack.targets[0]!.tokenId, ctx.advId);
   if (!c || !target) return gone();
   buffTargets(ctx, [target.id]);
   const hit: Hit = { c, msg, features, target };
-  const run: Record<HitEffect, () => void> = {
+  const run: Record<Exclude<HitEffect, 'swapSap' | 'swapSlow'>, () => void> = {
+    swapPush: () => push(ctx, hit, 'push'),
     topple: () => topple(ctx, hit, req.lang),
     push: () => push(ctx, hit, 'push'),
     forceful: () => push(ctx, hit, 'forceful'),
     cleave: () => cleave(ctx, hit, req.targetId),
   };
-  run[effect]();
-  const left = features.effects.filter((x) => x !== effect);
+  run[effect as keyof typeof run]();
+  if (effect === 'swapPush') {
+    swapMastery(ctx, msg, attack, effect);
+    return;
+  }
+  // Eine genutzte Beherrschung lässt sich nicht mehr tauschen, der Brutale Hieb zählt nicht dazu.
+  const left = features.effects.filter(
+    (x) => x !== effect && (effect === 'forceful' || !isTacticalSwap(x)),
+  );
   saveAttack(ctx, msg, { ...attack, features: { ...features, effects: left } });
+}
+
+const isVexSpent = (ctx: CasterCtx, src: string): boolean => {
+  const { active, combatants } = ctx.currentCombat();
+  return active && !combatants.some((c) => c.marks?.some((m) => m.kind === 'vex' && m.src === src));
+};
+
+/** Taktischer Meister: Die eigene Beherrschung samt ihrer Marke weicht der gewählten. */
+function swapMastery(
+  ctx: CasterCtx,
+  msg: Message,
+  attack: AttackResult,
+  effect: TacticalSwap,
+): void {
+  const { dc: _d, graze: _g, weapon: _w, ...features } = attack.features!;
+  const effects = (features.effects ?? []).filter((x) => x === 'forceful');
+  const next: AttackResult = {
+    ...attack,
+    features: { ...features, mastery: TACTICAL_SWAPS[effect], effects },
+  };
+  const own = MARKING[features.mastery ?? ''];
+  const combat = ctx.currentCombat();
+  const cleared = own ? dropMarksOf(combat, msg.id, own) : combat;
+  if (cleared !== combat) ctx.commitCombat(cleared);
+  saveAttack(ctx, msg, next);
+  // Nur die neue Marke setzen: Die des Brutalen Hiebs stehen schon.
+  const kind = MARKING[TACTICAL_SWAPS[effect]];
+  if (kind) markHit(ctx, { ...msg, attack: next }, kind);
+}
+
+function markHit(ctx: CasterCtx, msg: Message, kind: MarkKind): void {
+  const combat = ctx.currentCombat();
+  const { features, targets } = msg.attack!;
+  const target = getOne(ctx.db, 'tokens', toToken, targets[0]!.tokenId, ctx.advId);
+  const hit = combat.active && target ? combatantFor(combat, target) : undefined;
+  const by = hit && speakerCombatant({ ...ctx, combat, isGm: false }, features!.as);
+  if (hit && by) ctx.commitCombat(addMark(combat, hit.id, { kind, by: by.id, src: msg.id }));
 }

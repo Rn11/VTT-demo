@@ -26,6 +26,9 @@ import {
   buffSaveTerm,
   maneuverDc,
   rulesOf,
+  isStaggered,
+  combatantOfToken,
+  type Advantage,
   saveExpression,
   saveModifier,
   type SaveAbility,
@@ -210,11 +213,15 @@ function resists(ctx: CombatCtx, def: Roller, target: Token, dc: number, secret:
   const worth = (a: SaveAbility) => saveModifier(sheet, a) + edge(a);
   const ability: SaveAbility = worth('dex') > worth('str') ? 'dex' : 'str';
   const own = { db: ctx.db, advId: ctx.adv.id };
+  // Taumelhieb; die Marke verbraucht `combat.maneuver`.
+  const staggered = isStaggered(combatantOfToken(ctx.adv.combat, target));
+  const mode: Advantage =
+    !!edge(ability) === staggered ? 'normal' : staggered ? 'disadvantage' : 'advantage';
   const expression = withEffects(
     own,
     target.id,
     'save',
-    saveExpression(ctx.adv.edition, sheet, ability, edge(ability) ? 'advantage' : 'normal') +
+    saveExpression(ctx.adv.edition, sheet, ability, mode) +
       buffSaveTerm(target.buffs, ability) +
       auraSaveTerm(own, target.id),
   );

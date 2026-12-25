@@ -91,10 +91,10 @@ export function SaveLog({ messageId, save, damage }: Props) {
         {save.damageType && (
           <span data-testid="damage-type"> · {damageTypeName(save.damageType)}</span>
         )}
-        {save.condition && (
+        {(save.condition || save.daze) && (
           <span data-testid="save-effect">
             {' · '}
-            {saveEffectText(save, `${CONDITION_ICONS[save.condition]} `)}
+            {saveEffectText(save, save.condition ? `${CONDITION_ICONS[save.condition]} ` : '')}
           </span>
         )}
         {save.destroy !== undefined && (

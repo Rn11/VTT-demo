@@ -168,8 +168,33 @@ export const PUSH_M = 3;
 export const FORCEFUL_M = 4.5;
 
 /** Folgen, die der Angreifer am Treffer per Knopf auslöst. */
-export const HIT_EFFECTS = ['topple', 'push', 'cleave', 'forceful'] as const;
+export const HIT_EFFECTS = [
+  'topple',
+  'push',
+  'cleave',
+  'forceful',
+  'swapPush',
+  'swapSap',
+  'swapSlow',
+] as const;
 export type HitEffect = (typeof HIT_EFFECTS)[number];
+
+/** Taktischer Meister (Kämpfer ab 9, 2024): ersetzt die Beherrschung der Waffe an diesem Angriff. */
+export const TACTICAL_SWAPS = {
+  swapPush: 'push',
+  swapSap: 'sap',
+  swapSlow: 'slow',
+} as const satisfies Partial<Record<HitEffect, Mastery>>;
+export type TacticalSwap = keyof typeof TACTICAL_SWAPS;
+export const isTacticalSwap = (x: HitEffect): x is TacticalSwap => x in TACTICAL_SWAPS;
+
+const TACTICAL_LEVEL = 9;
+
+/** Wogegen der Kämpfer die Beherrschung `own` tauschen kann. */
+export const tacticalSwaps = (edition: Edition, c: Sheet, own: Mastery): TacticalSwap[] =>
+  rulesOf(edition).tacticalMaster && classLevel(c, 'fighter') >= TACTICAL_LEVEL
+    ? (Object.keys(TACTICAL_SWAPS) as TacticalSwap[]).filter((k) => TACTICAL_SWAPS[k] !== own)
+    : [];
 
 /** Streifen: Schaden bei Fehlschlag. */
 export interface Graze {

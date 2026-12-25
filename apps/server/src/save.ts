@@ -9,7 +9,9 @@ import {
   type SaveResult,
   type SaveTarget,
   type Token,
+  combatantOfToken,
   dodging,
+  isStaggered,
   parseDice,
   rollDice,
   saveEffectOf,
@@ -153,8 +155,11 @@ export function buffTargets(ctx: SaveCtx, ids: readonly string[]): string[] {
 }
 
 /** Vorteil der Lage mit dem des Ziels verrechnen (Vorteil und Nachteil heben sich auf). */
-const saveMode = (adv: boolean, own: SaveTarget['mode']): Advantage =>
-  !adv ? (own ?? 'normal') : own === 'disadvantage' ? 'normal' : 'advantage';
+const saveMode = (adv: boolean, dis: boolean, own: SaveTarget['mode']): Advantage => {
+  const up = adv || own === 'advantage';
+  const down = dis || own === 'disadvantage';
+  return up === down ? 'normal' : up ? 'advantage' : 'disadvantage';
+};
 
 /** Darf der Betrachter für diese Figur würfeln? SL immer, Spieler nur für eigene Figuren. */
 function mayRoll(ctx: SaveCtx, tokenId: string): boolean {
@@ -220,13 +225,15 @@ export function rollSaves(
     const dodge = save.ability === 'dex' && !!tok && !!ctx.combat && dodging(ctx.combat, tok);
     // Segnen/Verderben ±1W4, Verlangsamen −2 auf GE, Hast Vorteil auf GE.
     const adv = dodge || buffSaveAdvantage(tok?.buffs, save.ability);
+    // Taumelhieb: Nachteil auf den nächsten Rettungswurf; verbraucht ihn `settleSaves`.
+    const staggered = !!tok && !!ctx.combat && isStaggered(combatantOfToken(ctx.combat, tok));
     const roll = throwDice(
       hand,
       withEffects(
         ctx,
         x.tokenId,
         'save',
-        saveExpression(editionOf(ctx), c ?? null, save.ability, saveMode(adv, x.mode)) +
+        saveExpression(editionOf(ctx), c ?? null, save.ability, saveMode(adv, staggered, x.mode)) +
           buffSaveTerm(tok?.buffs, save.ability) +
           auraSaveTerm(ctx, x.tokenId),
       ),

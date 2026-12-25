@@ -9,9 +9,12 @@ const ICON: Readonly<Record<HitEffect, string>> = {
   push: '👐',
   cleave: '🪓',
   forceful: '💥',
+  swapPush: '🔁',
+  swapSap: '🔁',
+  swapSlow: '🔁',
 };
 
-/** Folgen am Treffer: Umstoßen, Stoßen, Spalten (Waffenbeherrschung), Kraftvoller Hieb. */
+/** Folgen am Treffer: Umstoßen, Stoßen, Spalten (Waffenbeherrschung), Kraftvoller Hieb, Taktischer Meister. */
 export function MasteryButtons(props: {
   messageId: string;
   f: AttackFeatures;

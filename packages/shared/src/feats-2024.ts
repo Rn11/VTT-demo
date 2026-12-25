@@ -61,16 +61,17 @@ const tr = (n: Name, lang: Lang) => n[lang === 'en' ? 1 : 0];
 const norm = (s: string) => s.trim().toLocaleLowerCase();
 const distinct = <T>(xs: readonly T[]) => new Set(xs).size === xs.length;
 
-/** Steht das Talent schon im Merkmalstext? Wiederholbar: Eingeweihter, Begabt, Kampfstil. */
-const hasFeat = (values: Values, key: FeatKey): boolean =>
-  key !== 'magicInitiate' &&
-  key !== 'skilled' &&
-  key !== 'fightingStyle' &&
+/** Steht das Talent im Merkmalstext? */
+export const holdsFeat = (values: Readonly<Record<string, unknown>>, key: FeatKey): boolean =>
   String(values['features'] ?? '')
     .split('\n')
     .some((line) =>
       FEATS[key].name.some((n) => new RegExp(`(?:^|[:,] )${n}(?:$|[ ,:])`).test(line)),
     );
+
+/** Schon gewählt? Wiederholbar: Eingeweihter, Begabt, Kampfstil. */
+const hasFeat = (values: Values, key: FeatKey): boolean =>
+  key !== 'magicInitiate' && key !== 'skilled' && key !== 'fightingStyle' && holdsFeat(values, key);
 
 /** Zauberlisten, die „Eingeweihter der Magie“ noch nicht hatte (jedes Mal eine andere). */
 export function initiateLists(values: Values): InitiateList[] {

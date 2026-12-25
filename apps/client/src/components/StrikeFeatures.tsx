@@ -68,9 +68,11 @@ type Offer = Pick<AttackFeatures, 'round' | 'ownTurn'>;
 const BOOSTS = {
   stun: { icon: '✊', pool: 'ki', name: 'boostStun', hint: 'boostStunHint' },
   empower: { icon: '✨', pool: 'sorcery', name: 'boostEmpower', hint: 'boostEmpowerHint' },
+  seek: { icon: '🎯', pool: 'sorcery', name: 'boostSeek', hint: 'boostSeekHint' },
+  savage: { icon: '🎲', pool: null, name: 'boostSavage', hint: 'boostSavageHint' },
 } as const;
 
-/** Betäubender Schlag am Treffer bzw. Verstärkter Zauber am Schaden. */
+/** Nachträglich am eigenen Angriff: Betäubender Schlag, Verstärkter und Zielsuchzauber, Wilder Angreifer. */
 export function BoostButton(props: {
   messageId: string;
   boost: CasterBoost;
@@ -81,7 +83,9 @@ export function BoostButton(props: {
   const edition = useGame(editionOf);
   const left = useGame((s) => {
     const c = offer && s.characters[offer.as];
-    return c ? poolLeft(c, BOOSTS[boost].pool) : 0;
+    const { pool } = BOOSTS[boost];
+    if (!pool) return 1;
+    return c ? poolLeft(c, pool) : 0;
   });
   if (!open || left < 1) return null;
   const { icon, name, hint } = BOOSTS[boost];
@@ -109,7 +113,18 @@ export function StrikeButtons({ messageId, attack }: { messageId: string; attack
   );
   const [wanted, setWanted] = useState<number | null>(null);
   const [picked, setPicked] = useState<readonly CunningStrike[]>([]);
+  const savaged = useGame(
+    (s) => s.combat.active && !!s.combat.combatants.find((c) => c.characterId === f?.as)?.savaged,
+  );
+  // Zielsuchzauber: nur am Fehlschlag.
+  if (f?.seek && !attack.damage && live)
+    return (
+      <div className="reaction-offers" data-testid="strike-features">
+        <BoostButton messageId={messageId} boost="seek" offer={f} />
+      </div>
+    );
   if (!f || !attack.damage || !live) return null;
+  const savage = !!f.savage && !savaged;
   const used = new Set((attack.extras ?? []).map((x) => x.feature));
   const slots = freeSlots(sheet?.values ?? {}, 1);
   const slot = slots.find((s) => s.level === wanted)?.level ?? slots[0]?.level;
@@ -121,7 +136,7 @@ export function StrikeButtons({ messageId, attack }: { messageId: string; attack
     smite: !!f.smite && (slot !== undefined || gratis),
   };
   const open = STRIKE_FEATURES.filter((x) => may[x] && !used.has(x));
-  if (!open.length && !f.stun && !f.empower && !f.effects?.length) return null;
+  if (!open.length && !f.stun && !f.empower && !savage && !f.effects?.length) return null;
   const cunning = open.includes('sneak') ? (f.cunning ?? []) : [];
   const picks = picked.filter((k) => cunning.includes(k));
   const dice = (f.sneak ?? 0) - cunningCost(picks);
@@ -184,6 +199,7 @@ export function StrikeButtons({ messageId, attack }: { messageId: string; attack
       )}
       <MasteryButtons messageId={messageId} f={f} hitId={attack.targets[0]?.tokenId} />
       {f.stun && <BoostButton messageId={messageId} boost="stun" offer={f} />}
+      {savage && <BoostButton messageId={messageId} boost="savage" offer={f} />}
       {f.empower && <BoostButton messageId={messageId} boost="empower" offer={f} />}
     </div>
   );

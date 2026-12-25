@@ -25,7 +25,9 @@ import {
   slotKey,
   smiteDice,
   SMITE_FREE_KEY,
-  brutalStrike,
+  armedBrutals,
+  brutalEffects,
+  brutalMax,
   freeSmite,
   rulesOf,
   type BrutalEffect,
@@ -192,17 +194,24 @@ function goReckless(ctx: FeatureCtx, c: Character): void {
   say(ctx, c, `${c.name} greift tollkühn an.`, 'logReckless', { name: c.name });
 }
 
-/** Brutaler Hieb (2024) ansagen: Der nächste Angriff mit Stärke verzichtet auf den Vorteil. */
+/**
+ * Brutaler Hieb (2024) ansagen: Der nächste Angriff mit Stärke verzichtet auf den Vorteil. Noch
+ * einmal nimmt die Wahl zurück; ab Stufe 17 gelten zwei, die älteste weicht.
+ */
 function armBrutal(ctx: FeatureCtx, c: Character, effect: BrutalEffect): void {
-  if (!brutalStrike(editionOf(ctx), c)) throw new ActionError('featureMissing');
+  if (!brutalEffects(editionOf(ctx), c).includes(effect)) throw new ActionError('featureMissing');
   const { combat } = ctx;
   const isGm = ctx.viewer.role === 'gm';
   const self = combat.active ? speakerCombatant({ ...ctx, isGm }, c.id) : undefined;
   if (!self?.reckless || self.brutal === 'used' || !onTurn(ctx, combat, c.id))
     throw new ActionError('brutalLate');
+  const armed = armedBrutals(self);
+  const brutal = armed.includes(effect)
+    ? armed.filter((x) => x !== effect)
+    : [...armed, effect].slice(-brutalMax(c));
   ctx.commitCombat({
     ...combat,
-    combatants: combat.combatants.map((x) => (x.id === self.id ? { ...x, brutal: effect } : x)),
+    combatants: combat.combatants.map((x) => (x.id === self.id ? { ...x, brutal } : x)),
   });
 }
 
@@ -418,6 +427,10 @@ export function useFeature(
       return armBrutal(ctx, c, 'forceful');
     case 'brutalHamstring':
       return armBrutal(ctx, c, 'hamstring');
+    case 'brutalStaggering':
+      return armBrutal(ctx, c, 'staggering');
+    case 'brutalSundering':
+      return armBrutal(ctx, c, 'sundering');
     case 'secondWind':
       return secondWind(ctx, c);
     case 'actionSurge':
@@ -442,6 +455,8 @@ export function loadStrike(
   messageId: string,
   /** Betäubender Schlag geht auch, wenn der Schaden schon verteilt ist. */
   afterDamage = false,
+  /** Zielsuchzauber: nur am Fehlschlag statt nur am Treffer. */
+  missed = false,
 ): { msg: Message; attack: AttackResult } {
   const row = ctx.db
     .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
@@ -453,8 +468,8 @@ export function loadStrike(
   if (!msg.attack || !f) return gone();
   const isGm = ctx.viewer.role === 'gm';
   if (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, f.owner)) throw new ActionError('forbidden');
-  if (msg.reactions?.countered?.ok || !msg.attack.damage || !damagedTargets(msg.attack).length)
-    gone();
+  const hit = !!msg.attack.damage && damagedTargets(msg.attack).length > 0;
+  if (msg.reactions?.countered?.ok || hit === missed) gone();
   // Nur im Zug des Angriffs; die SL darf nachtragen.
   if (!isGm && f.turn !== turnKey(ctx.combat)) gone();
   if (!afterDamage && appliedDamage(ctx, msg.id).length) throw new ActionError('featureDamage');

@@ -24,7 +24,7 @@ import { buffsOf, clearBuffs } from './buffs';
 import { clearConcentrationSummons } from './summons';
 import { clearForms, holdsForm } from './forms';
 import { auraSaveTerm, dropAreas } from './areas';
-import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
+import { setSheetCondition, setTokenCondition, takeStagger, type ConditionCtx } from './conditions';
 import { ActionError } from './actions';
 import { changesSince, hpSnapshot } from './hpUndo';
 import { lapseOffers, luckHolder, offerReroll } from './reroll';
@@ -385,7 +385,12 @@ function rollFocus(
           ctx,
           figureId,
           'save',
-          saveExpression(editionOf(ctx), ch, 'con') +
+          saveExpression(
+            editionOf(ctx),
+            ch,
+            'con',
+            takeStagger(ctx, figureId) ? 'disadvantage' : 'normal',
+          ) +
             buffSaveTerm(buffs, 'con') +
             auraSaveTerm(ctx, caster.key),
         ),

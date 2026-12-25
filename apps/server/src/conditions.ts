@@ -1,4 +1,6 @@
 import {
+  consumeStagger,
+  isStaggered,
   saveExpression,
   rollDice,
   turnMembers,
@@ -12,7 +14,7 @@ import {
 } from '@vtt/shared';
 import { withEffects } from './effects';
 import { newId, type Db } from './db';
-import { getOne, toCharacter, toToken, editionOf } from './repo';
+import { getAdventure, getOne, toCharacter, toToken, editionOf } from './repo';
 import { linkedTokens } from './hplink';
 import { auraSaveTerm } from './areas';
 import type { Rooms } from './rooms';
@@ -92,7 +94,7 @@ function combatantOf(ctx: ConditionCtx, combat: Combat, tokenId: string): Combat
 export function applyFailedSaves(
   ctx: ConditionCtx,
   combat: Combat,
-  save: Pick<SaveResult, 'condition' | 'rounds' | 'until'> &
+  save: Pick<SaveResult, 'condition' | 'rounds' | 'until' | 'fragile' | 'cause' | 'daze'> &
     Partial<Pick<SaveResult, 'repeat' | 'ability' | 'dc'>>,
   label: string,
   failedTokenIds: readonly string[],
@@ -114,6 +116,9 @@ export function applyFailedSaves(
         ? { save: { ability: save.ability, dc: save.dc } }
         : {}),
       ...(save.until ? { until: save.until } : {}),
+      ...(save.fragile ? { fragile: true as const } : {}),
+      ...(save.cause ? { cause: save.cause } : {}),
+      ...(save.daze ? { daze: true as const } : {}),
     };
     const same = (e: CombatEffect) => e.condition === condition && e.name === effect.name;
     next = {
@@ -146,6 +151,57 @@ export function clearEffectConditions(
 }
 
 /**
+ * Schaden: Effekte mit `fragile` (Lahmlegen, Feinde einschüchtern) enden, außer der Schaden gehört
+ * zum selben Treffer. Liefert den Kampfstand, falls er sich ändert.
+ */
+export function endFragile(
+  ctx: ConditionCtx,
+  combat: Combat,
+  /** Figur oder Bogen. */
+  id: string,
+  { hp, source }: { hp: number | null; source?: string | undefined },
+): Combat | null {
+  const c = combatantOf(ctx, combat, id) ?? combat.combatants.find((x) => x.characterId === id);
+  const ended = c?.effects.filter((e) => e.fragile && (!source || e.cause !== source)) ?? [];
+  if (!c || !ended.length) return null;
+  const effects = c.effects.filter((e) => !ended.includes(e));
+  // Auf 0 TP bleibt bewusstlos, wer fällt; alles andere endet.
+  const fallen = hp !== null && hp <= 0;
+  const lifted = ended.filter((e) => !fallen || e.condition !== 'unconscious');
+  clearEffectConditions(ctx, { ...c, effects }, lifted);
+  for (const e of ended)
+    ctx.post({
+      kind: 'system',
+      text: `Effekt „${e.name}“ auf ${c.name} endet.`,
+      i18n: { key: 'logEffectEnded', params: { effect: e.name, name: c.name } },
+      roll: null,
+      hidden: ctx.rooms.combatantSecret(ctx.advId, c),
+      about: c.tokenId ?? c.characterId,
+      who: { name: c },
+      characterName: null,
+      target: null,
+    });
+  return {
+    ...combat,
+    combatants: combat.combatants.map((x) => (x.id === c.id ? { ...x, effects } : x)),
+  };
+}
+
+/** Taumelhieb: Nachteil auf diesen einen Rettungswurf? Verbraucht die Marke im gespeicherten Kampf. */
+export function takeStagger(ctx: ConditionCtx, id: string): boolean {
+  const combat = getAdventure(ctx.db, ctx.advId)?.combat;
+  if (!combat?.active) return false;
+  const c = combatantOf(ctx, combat, id) ?? combat.combatants.find((x) => x.characterId === id);
+  if (!c || !isStaggered(c)) return false;
+  const next = consumeStagger(combat, new Set([c.id]));
+  ctx.db
+    .prepare('UPDATE adventures SET combat = ? WHERE id = ?')
+    .run(JSON.stringify(next), ctx.advId);
+  ctx.rooms.broadcastCombat(ctx.advId, next);
+  return true;
+}
+
+/**
  * Ende des Zugs (Gruppe: aller Mitglieder): Effekte mit Rettungswurf würfelt der Server neu (W20 + Bonus des
  * Bogens gegen den SG). Erfolg beendet Effekt und Zustand. Gibt den neuen Kampfstand zurück.
  */
@@ -162,14 +218,17 @@ function repeatSaves(ctx: ConditionCtx, combat: Combat, c: Combatant, rng: Rng):
   const ch = charId ? getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId) : null;
   const aura = auraSaveTerm(ctx, tok?.id ?? charId);
   const ended: CombatEffect[] = [];
+  let staggered = isStaggered(c);
   for (const e of c.effects) {
     if (!e.save) continue;
+    const mode = staggered ? 'disadvantage' : 'normal';
+    staggered = false;
     const roll = rollDice(
       withEffects(
         ctx,
         tok?.id ?? charId,
         'save',
-        saveExpression(editionOf(ctx), ch ?? null, e.save.ability) + aura,
+        saveExpression(editionOf(ctx), ch ?? null, e.save.ability, mode) + aura,
       ),
       rng,
     );
@@ -188,12 +247,12 @@ function repeatSaves(ctx: ConditionCtx, combat: Combat, c: Combatant, rng: Rng):
       target: null,
     });
   }
-  if (ended.length === 0) return combat;
+  const steady = consumeStagger(combat, new Set([c.id]));
+  if (ended.length === 0) return steady;
   const effects = c.effects.filter((e) => !ended.includes(e));
-  const after = { ...c, effects };
-  clearEffectConditions(ctx, after, ended);
+  clearEffectConditions(ctx, { ...c, effects }, ended);
   return {
-    ...combat,
-    combatants: combat.combatants.map((x) => (x.id === c.id ? after : x)),
+    ...steady,
+    combatants: steady.combatants.map((x) => (x.id === c.id ? { ...x, effects } : x)),
   };
 }

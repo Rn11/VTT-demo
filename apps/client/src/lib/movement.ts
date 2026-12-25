@@ -6,6 +6,7 @@ import {
   boostedSpeed,
   speedFromValues,
   markedSpeed,
+  dazedStill,
   turnSpeed,
   type Combatant,
   type Token,
@@ -60,7 +61,7 @@ function limitOf(
   charId: string | null | undefined,
   c: Combatant,
 ): number | null {
-  if (c.surprised) return 0;
+  if (c.surprised || dazedStill(c)) return 0;
   const edition = editionOf(s);
   const load = loadOf(s, tok, c);
   // Reittier der SL: Der Server nennt dem Reiter die Rate, der Bogen bleibt verborgen.

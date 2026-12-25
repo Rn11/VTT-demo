@@ -10,6 +10,9 @@ import {
   freeSlots,
   rulesOf,
   saveExpression,
+  combatantOfToken,
+  consumeStagger,
+  isStaggered,
   spellDc,
   useCost,
   metersPerCell,
@@ -672,13 +675,21 @@ function counterSave(ctx: CastCtx, a: Applied, rng: Rng): CounterTry {
     (caster &&
       linkedTokens(ctx.db, ctx.advId, caster.id).find((t) => t.sceneId === ctx.activeSceneId));
   const id = token?.id ?? as;
+  const fighter = token ? combatantOfToken(a.spent, token) : undefined;
+  // Taumelhieb: Nachteil auf diesen einen Wurf.
+  const spent = fighter ? consumeStagger(a.spent, new Set([fighter.id])) : a.spent;
   const dc = spellDc(a.sheet);
   const roll = rollDice(
     withEffects(
       ctx,
       id,
       'save',
-      saveExpression(editionOf(ctx), caster, 'con') +
+      saveExpression(
+        editionOf(ctx),
+        caster,
+        'con',
+        isStaggered(fighter) ? 'disadvantage' : 'normal',
+      ) +
         buffSaveTerm(token?.buffs, 'con') +
         auraSaveTerm(ctx, id),
     ),
@@ -698,13 +709,13 @@ function counterSave(ctx: CastCtx, a: Applied, rng: Rng): CounterTry {
     target: null,
   };
   ctx.post(save, secret);
-  if (roll.total >= dc) return { ok: false, combat: a.spent };
+  if (roll.total >= dc) return { ok: false, combat: spent };
   // Legendäre Resistenz der Monster springt wie bei anderen Rettungswürfen von selbst ein.
   const resist =
-    caster && caster.ownerPlayerId === null && canResist({ ...ctx.econ, combat: a.spent }, id);
+    caster && caster.ownerPlayerId === null && canResist({ ...ctx.econ, combat: spent }, id);
   return resist
-    ? { ok: false, combat: spendResist(a.spent, [resist.id]) }
-    : { ok: true, combat: a.spent };
+    ? { ok: false, combat: spendResist(spent, [resist.id]) }
+    : { ok: true, combat: spent };
 }
 
 /** Regelstand 2024: Der Platz des unterbrochenen Zaubers ist nicht verbraucht. */

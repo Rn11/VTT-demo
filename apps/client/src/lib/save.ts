@@ -142,10 +142,11 @@ export function npcPending(s: GameState, targets: readonly SaveTarget[]): string
 }
 
 /** Kurztext zum Zustand bei Misserfolg, z. B. „bei Misserfolg: ‖ gelähmt · 10 Rd. · …“; leer = keiner. */
-export function saveEffectText(e: SaveEffect, icon = ''): string {
-  if (!e.condition) return '';
+export function saveEffectText(e: SaveEffect & { daze?: true }, icon = ''): string {
+  if (!e.condition) return e.daze ? t('saveOnFail', { cond: t('dazed') }) : '';
   const parts = [t('saveOnFail', { cond: `${icon}${t(`cond_${e.condition}` as TextKey)}` })];
   if (e.rounds) parts.push(t('saveForRounds', { n: e.rounds }));
+  if (e.daze) parts.push(t('dazed'));
   if (e.repeat) parts.push(t('saveRepeatShort'));
   return parts.join(' · ');
 }

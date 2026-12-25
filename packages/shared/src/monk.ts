@@ -138,28 +138,44 @@ const BONUS_SUFFIX = ' (BA)';
 export const unarmedName = (c: Pick<Character, 'items'>): string =>
   NAMES[c.items.some((it) => /^martial arts\b/i.test(it.name)) ? 1 : 0];
 
-/** Waffenloser Schlag eines Mönchs als Angriff und Schaden; null = kein Mönch. */
+/** Bogen einer Person mit Klasse; Monster („HG 5“) haben ihre eigenen Angriffe, Gestalten auch. */
+const canPunch = (c: Sheet & { form?: unknown }): boolean => {
+  const cls = String(c.values['class'] ?? '').trim();
+  return c.templateId === 'dnd5e' && !c.form && !!cls && !/^(?:HG|CR)(?![a-zäöü])/i.test(cls);
+};
+
+/** Waffenloser Schlag als Angriff und Schaden (ohne Kampfkunst 1 + Stärke); null = Monster. */
 export function unarmedStrike(
   edition: Edition,
   c: Sheet,
 ): { attack: string; damage: string } | null {
   const level = monkLevel(c);
-  if (level <= 0) return null;
+  const prof = fieldNumber(c.values['prof']) ?? 0;
+  if (level <= 0) {
+    if (!canPunch(c)) return null;
+    const str = mod(c, 'str');
+    return { attack: `d20${signed(str + prof)}`, damage: String(Math.max(0, 1 + str)) };
+  }
   const best = Math.max(mod(c, 'str'), mod(c, 'dex'));
   const damage = `1d${martialDie(edition, level)}`;
   return {
-    attack: `d20${signed(best + (fieldNumber(c.values['prof']) ?? 0))}`,
+    attack: `d20${signed(best + prof)}`,
     damage: best === 0 ? damage : `${damage}${signed(best)}`,
   };
 }
 
-/** Ist dieser Wurf der waffenlose Schlag des Mönchs? */
-export const isUnarmed = (c: Sheet, label: string | undefined): boolean =>
-  monkLevel(c) > 0 && NAMES.some((n) => label === n || label === n + BONUS_SUFFIX);
+/** Ist dieser Wurf (Angriff oder Schaden) der waffenlose Schlag des Bogens? */
+export const isUnarmed = (c: Sheet, label: string | undefined): boolean => {
+  const plain = label?.replace(/ ⚔$/, '');
+  return (
+    (monkLevel(c) > 0 || canPunch(c)) &&
+    NAMES.some((n) => plain === n || plain === n + BONUS_SUFFIX)
+  );
+};
 
 export const UNARMED_RANGE = { melee: 1.5 } as const;
 
-/** Schnellwürfe: Schlag in der Angriffsaktion und als Bonusaktion (Kampfkunst). */
+/** Schnellwürfe: Schlag in der Angriffsaktion, bei Mönchen auch als Bonusaktion (Kampfkunst). */
 export function unarmedRolls(edition: Edition, c: Sheet & Pick<Character, 'items'>): QuickRoll[] {
   const strike = unarmedStrike(edition, c);
   if (!strike) return [];
@@ -168,7 +184,7 @@ export function unarmedRolls(edition: Edition, c: Sheet & Pick<Character, 'items
   if (c.items.some((it: SheetItem) => it.weapon && it.name === name)) return [];
   return [
     { label: name, cost: 'attack' as const },
-    { label: name + BONUS_SUFFIX, cost: 'bonus' as const },
+    ...(monkLevel(c) > 0 ? [{ label: name + BONUS_SUFFIX, cost: 'bonus' as const }] : []),
   ].flatMap(({ label, cost }): QuickRoll[] => [
     { label, expression: strike.attack, cost, range: UNARMED_RANGE },
     { label: `${label} ⚔`, expression: strike.damage, damageType: 'bludgeoning' },

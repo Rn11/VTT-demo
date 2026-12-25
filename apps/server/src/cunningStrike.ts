@@ -21,6 +21,7 @@ import { isMovable } from './weaponMastery';
 const TEXT: Readonly<Record<Exclude<CunningStrike, 'withdraw'>, readonly [string, string]>> = {
   poison: ['Raffinierter Schlag: Gift', 'Cunning Strike: Poison'],
   trip: ['Raffinierter Schlag: Fällen', 'Cunning Strike: Trip'],
+  daze: ['Raffinierter Schlag: Irritieren', 'Devious Strike: Daze'],
   knockOut: ['Raffinierter Schlag: Lahmlegen', 'Devious Strike: Knock Out'],
   obscure: ['Raffinierter Schlag: Verdunkeln', 'Devious Strike: Obscure'],
 };
@@ -80,8 +81,8 @@ export function applyCunning(
       continue;
     }
     const { save } = CUNNING_RULES[pick];
-    if (!save?.condition) continue;
-    const { ability, condition, rounds, repeat } = save;
+    if (!save) continue;
+    const { ability, condition, rounds, repeat, fragile, daze } = save;
     postSave(ctx, c, {
       text: TEXT[pick][lang === 'en' ? 1 : 0],
       i18n: { key: `cunning_${pick}`, params: {} },
@@ -89,7 +90,9 @@ export function applyCunning(
       targetIds: [targetId],
       ability,
       dc: cunningDc(c),
-      condition,
+      ...(condition ? { condition } : {}),
+      ...(fragile ? { fragile, cause: msg.id } : {}),
+      ...(daze ? { daze } : {}),
       ...(rounds ? { rounds } : {}),
       ...(repeat ? { repeat } : {}),
     });

@@ -40,7 +40,7 @@ export function TurnRolls() {
   // Ohne Recht „Frei würfeln“ bleibt nur der Todesrettungswurf.
   const rolls = mayRoll ? characterQuickRolls(turn.sheet, edition) : [];
   const dying = isDying(turn.sheet);
-  if (!rolls.length && !dying && !hasClassFeatures(turn.sheet)) return null;
+  if (!rolls.length && !dying && !hasClassFeatures(edition, turn.sheet)) return null;
   const roll = (
     expression: string,
     label: string,

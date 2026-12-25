@@ -61,6 +61,14 @@ export interface EditionRules {
   hungerDays: number | null;
   /** Waffen haben Beherrschungen (weapon-mastery.ts). */
   weaponMastery: boolean;
+  /** Talent „Wachsam“: Initiative mit einem Verbündeten tauschen. */
+  initiativeSwap: boolean;
+  /** Taktischer Meister: Beherrschung je Angriff gegen Stoßen, Auslaugen, Verlangsamen tauschen. */
+  tacticalMaster: boolean;
+  /** Lanze: Nachteil gegen Ziele direkt daneben. */
+  lanceClose: boolean;
+  /** Wilder Angreifer gilt auch im Fernkampf. */
+  savageRanged: boolean;
   /** Eine leichte Zweitwaffe greift nur einmal je Zug an. */
   offhandOnce: boolean;
   rage: {
@@ -106,6 +114,8 @@ export interface EditionRules {
     carefulUnharmed: boolean;
     /** Beschleunigt verträgt keinen weiteren Zauber ab Grad 1 im selben Zug. */
     quickenedAlone: boolean;
+    /** Zielsuchzauber und Verwandelter Zauber stehen zur Wahl. */
+    more: boolean;
   };
   /** Zauberplatz in Zauberpunkte umwandeln kostet nichts statt einer Bonusaktion. */
   freeSlotToPoints: boolean;
@@ -129,6 +139,17 @@ export interface EditionRules {
   prepared: 'table' | 'modifier';
   /** Nutzungen je Klassenstufe, höchste zuerst. */
   uses: { channelCleric: Steps; channelPaladin: Steps; secondWind: Steps };
+  /** Göttliche Macht: was Kleriker und Paladin damit können. */
+  divinity: {
+    /** Göttlicher Funke (Kleriker). */
+    spark: boolean;
+    /** Untote, die der Vertreibung nicht widerstehen, vergehen (HG) oder nehmen Schaden. */
+    undead: 'destroy' | 'sear';
+    /** Paladin: Unheilige vertreiben (Eid der Hingabe) oder Feinde einschüchtern. */
+    paladin: 'turnUnholy' | 'abjureFoes';
+  };
+  /** Jünger des Lebens: ab dieser Klerikerstufe; nur Zauber mit Zauberplatz oder jeder ab Grad 1. */
+  disciple: { level: number; slotOnly: boolean };
   /** Zirkel des Landes: Natürliche Erholung ab dieser Druidenstufe. */
   naturalRecoveryLevel: number;
   /** Gestalt wechseln (forms.ts). */
@@ -171,6 +192,10 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     hitDieMin: 0,
     hungerDays: null,
     weaponMastery: false,
+    initiativeSwap: false,
+    tacticalMaster: false,
+    lanceClose: true,
+    savageRanged: false,
     offhandOnce: false,
     rage: { rounds: 10, fedByDamage: true, hold: false, endsOn: ['unconscious'] },
     strengthThrown: false,
@@ -196,6 +221,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
       twin: 'second',
       carefulUnharmed: false,
       quickenedAlone: false,
+      more: false,
     },
     freeSlotToPoints: false,
     createdSlotLevel: [1, 1, 1, 1, 1],
@@ -215,6 +241,8 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
       channelPaladin: [[3, 1]],
       secondWind: [[1, 1]],
     },
+    divinity: { spark: false, undead: 'destroy', paladin: 'turnUnholy' },
+    disciple: { level: 1, slotOnly: false },
     naturalRecoveryLevel: 2,
     forms: { ownHp: false, wildCost: 'action', swimLevel: 4 },
     counterspell: 'check',
@@ -244,6 +272,10 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     // Am Ende des fünften Tags ohne Essen und jedes weiteren.
     hungerDays: 4,
     weaponMastery: true,
+    initiativeSwap: true,
+    tacticalMaster: true,
+    lanceClose: false,
+    savageRanged: true,
     offhandOnce: true,
     // Höchstens 10 Minuten.
     rage: {
@@ -275,6 +307,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
       twin: 'upcast',
       carefulUnharmed: true,
       quickenedAlone: true,
+      more: true,
     },
     freeSlotToPoints: true,
     createdSlotLevel: [2, 3, 5, 7, 9],
@@ -301,6 +334,8 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
         [1, 2],
       ],
     },
+    divinity: { spark: true, undead: 'sear', paladin: 'abjureFoes' },
+    disciple: { level: 3, slotOnly: true },
     naturalRecoveryLevel: 6,
     forms: { ownHp: true, wildCost: 'bonus', swimLevel: 2 },
     counterspell: 'save',

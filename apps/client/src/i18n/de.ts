@@ -2909,6 +2909,62 @@ export const de = {
     'Der nächste Angriff mit Stärke verzichtet auf den Vorteil: Zusatzschaden und das Ziel 4,5 m wegstoßen. Einmal je Zug.',
   brutalHint_hamstring:
     'Der nächste Angriff mit Stärke verzichtet auf den Vorteil: Zusatzschaden und −4,5 m Bewegung für das Ziel. Einmal je Zug.',
+  advLance: 'Lanze: Ziel direkt daneben',
+  boostSeek: 'Zielsuchzauber',
+  boostSeekHint: '1 Zauberpunkt nach einem Fehlschlag: den W20 neu werfen, das neue Ergebnis gilt.',
+  boostSavage: 'Wilder Angreifer',
+  boostSavageHint:
+    'Einmal je Zug: die Waffenwürfel noch einmal werfen, das bessere Ergebnis zählt.',
+  handChannel: 'Göttliche Macht',
+  caster_divineSpark: 'Göttlicher Funke',
+  caster_divineSparkHint:
+    'Aktion, Göttliche Macht: eine andere Figur im Umkreis von 9 m um {dice} heilen oder zur Rettung auf Konstitution zwingen (halber Schaden bei Erfolg). Figur vorher auswählen.',
+  sparkMode: 'Wirkung des Funkens',
+  spark_heal: 'heilen',
+  spark_radiant: 'gleißender Schaden',
+  spark_necrotic: 'nekrotischer Schaden',
+  divineSpark: 'Göttlicher Funke',
+  caster_abjureFoes: 'Feinde einschüchtern',
+  caster_abjureFoesHint:
+    'Aktion, Göttliche Macht: bis zu {n} ausgewählte Figuren im Umkreis von 18 m. Misslingt die Rettung auf Weisheit, sind sie 1 Minute verängstigt und dürfen im Zug nur eines: bewegen, Aktion oder Bonusaktion. Schaden beendet es.',
+  abjureFoes: 'Feinde einschüchtern',
+  caster_turnUndeadHint2024:
+    'Aktion, Göttliche Macht: Sichtbare Untote im Umkreis von 9 m fliehen 1 Minute lang, wenn der Rettungswurf auf Weisheit misslingt. Ab Stufe 5 nehmen sie dabei gleißenden Schaden. Anderer Schaden beendet es.',
+  transmuteInto: 'Neue Schadensart',
+  meta_transmuted: 'Verwandelt',
+  meta_seeking: 'Zielsuchend',
+  metaHint_transmuted:
+    'Säure, Kälte, Feuer, Blitz, Gift oder Schall in eine andere dieser Arten ändern.',
+  metaHint_seeking:
+    'Zauberangriff verfehlt: W20 neu werfen; der Knopf steht am Fehlschlag im Protokoll.',
+  logMeta_transmuted: '{name}: Verwandelter Zauber ({n} Zauberpunkte).',
+  logMeta_seeking: '{name}: Zielsuchzauber ({n} Zauberpunkte).',
+  brutal_staggering: 'Taumelhieb',
+  brutal_sundering: 'Trümmerhieb',
+  brutalHint_staggering:
+    'Der nächste Angriff mit Stärke verzichtet auf den Vorteil: Zusatzschaden, Nachteil auf den nächsten Rettungswurf des Ziels, bis zu deinem nächsten Zug keine Gelegenheitsangriffe.',
+  brutalHint_sundering:
+    'Der nächste Angriff mit Stärke verzichtet auf den Vorteil: Zusatzschaden, und der nächste Angriff eines anderen gegen das Ziel bekommt +5.',
+  mastery_swapPush: 'Stattdessen: Stoßen',
+  mastery_swapSap: 'Stattdessen: Auslaugen',
+  mastery_swapSlow: 'Stattdessen: Verlangsamen',
+  masteryHint_swapPush:
+    'Taktischer Meister: Stoßen (3 m) statt der eigenen Beherrschung der Waffe.',
+  masteryHint_swapSap: 'Taktischer Meister: Auslaugen statt der eigenen Beherrschung der Waffe.',
+  masteryHint_swapSlow:
+    'Taktischer Meister: Verlangsamen statt der eigenen Beherrschung der Waffe.',
+  mark_staggered: 'Taumelt: nächster Rettungswurf mit Nachteil',
+  mark_offGuard: 'Keine Gelegenheitsangriffe',
+  mark_sundered: 'Trümmerhieb: nächster Angriff eines anderen dagegen +5',
+  mark_dazed: 'Irritiert: im Zug nur bewegen, Aktion oder Bonusaktion',
+  dazed: 'irritiert',
+  cunning_daze: 'Irritieren',
+  cunningHint_daze:
+    'Rettungswurf auf Konstitution, sonst im nächsten Zug nur eines: bewegen, Aktion oder Bonusaktion.',
+  swapInit: 'Tauschen',
+  swapInitWith: 'Initiative tauschen mit',
+  swapInitHint: 'Wachsam: vor Kampfbeginn die Initiative mit einem willigen Verbündeten tauschen.',
+  logSwapInit: '{name} tauscht die Initiative mit {target}.',
   weaponMastery: 'Waffenbeherrschung',
   masteryAuto: 'automatisch (Inventar)',
   masteryNow: 'Beherrscht: {list}',
@@ -2949,7 +3005,7 @@ export const de = {
   cunningHint_trip: 'Ziel höchstens groß: Rettungswurf auf Geschicklichkeit, sonst liegt es.',
   cunningHint_withdraw: 'Danach die halbe Bewegungsrate zusätzlich, ohne Gelegenheitsangriffe.',
   cunningHint_knockOut:
-    'Rettungswurf auf Konstitution, sonst 1 Minute bewusstlos. Nimmt das Ziel Schaden, von Hand beenden.',
+    'Rettungswurf auf Konstitution, sonst 1 Minute bewusstlos. Schaden beendet es.',
   cunningHint_obscure:
     'Rettungswurf auf Geschicklichkeit, sonst bis zum Ende seines nächsten Zugs blind.',
   strikeSlotFree: 'ohne Platz (1× je lange Rast)',

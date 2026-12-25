@@ -76,6 +76,14 @@ export const rightsMessages = [
   }),
 ] as const;
 
+const DICE_ACTIONS: ReadonlySet<string> = new Set([
+  'flurry',
+  'turnUndead',
+  'turnUnholy',
+  'divineSpark',
+  'abjureFoes',
+]);
+
 /**
  * Welches Recht braucht diese Aktion eines Spielers? Von der SL oder den Regeln verlangte Würfe
  * (Proben, Rettungen, Initiative, Todesrettung) bleiben ohne „Würfeln“ möglich, ebenso das
@@ -118,8 +126,8 @@ export function requiredRight(msg: {
     case 'feature.mastery':
       return 'dice';
     case 'caster.use':
-      // Schlagen und Vertreiben würfeln, der Rest bucht nur um.
-      return ['flurry', 'turnUndead', 'turnUnholy'].includes(String(msg.action)) ? 'dice' : null;
+      // Schlagen, Funke und Vertreiben würfeln, der Rest bucht nur um.
+      return DICE_ACTIONS.has(String(msg.action)) ? 'dice' : null;
     default:
       return null;
   }

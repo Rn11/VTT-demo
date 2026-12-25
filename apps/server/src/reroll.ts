@@ -192,8 +192,17 @@ export const lapseTreatment = (
   dropNotes(ctx, ctx.advId, (_id, _sheetId, note) => note.treat?.targetId === targetSheetId);
 
 /** Kampf beginnt: Die Reihenfolge steht, Initiative lässt sich nicht mehr ändern. */
-export const expireInitiative = (ctx: { db: Db; rooms: Rooms }, advId: string): void =>
-  dropNotes(ctx, advId, (_id, _sheetId, note) => !!note.initiative);
+/** `sheets`: nur Würfe dieser Bögen. */
+export const expireInitiative = (
+  ctx: { db: Db; rooms: Rooms },
+  advId: string,
+  sheets?: readonly (string | null)[],
+): void =>
+  dropNotes(
+    ctx,
+    advId,
+    (_id, sheetId, note) => !!note.initiative && (!sheets || sheets.includes(sheetId)),
+  );
 
 /**
  * Wurf für den Wiederwurf merken; frühere Würfe des Bogens verfallen. Liefert alle Bögen, die an
@@ -653,8 +662,8 @@ function rerollRoll(
 }
 
 /** Schild-Angebote passend zum neuen Ergebnis. */
-function newReactions(
-  ctx: LuckCtx,
+export function newReactions(
+  ctx: Pick<LuckCtx, 'reactions'>,
   msg: Message,
   attack: NonNullable<Message['attack']>,
   roll: RollResult,

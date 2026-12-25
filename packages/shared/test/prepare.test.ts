@@ -55,13 +55,15 @@ describe('Vorbereitbare Zauber', () => {
 
   it('alter Bogen: alles bereit; nach Vorbereitung nur markierte Zauber als Schnellwurf', () => {
     const c = cleric();
-    expect(characterQuickRolls(c).map((q) => q.label)).toHaveLength(4);
+    expect(characterQuickRolls(c).map((q) => q.label)).toHaveLength(6);
     expect(canPrepare(c)).toBe(true);
     const next = prepareSpells('2014', c, ['Wunden heilen']);
     const after = { ...c, ...next };
     expect(characterQuickRolls(after).map((q) => q.label)).toEqual([
       'Heilige Flamme',
       'Wunden heilen',
+      'Waffenloser Schlag',
+      'Waffenloser Schlag ⚔',
     ]);
     expect(isReady(after, after.items[2]!)).toBe(false);
     expect(canPrepare(after)).toBe(false);

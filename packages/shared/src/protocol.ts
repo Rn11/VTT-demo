@@ -94,7 +94,7 @@ import { bardicMessages } from './bardic';
 import { classFeatureMessages } from './class-features';
 import { casterMessages } from './caster-features';
 import { masteryMessage } from './weapon-mastery';
-import { metaSchema } from './metamagic';
+import { metaSchema, metaTypeSchema } from './metamagic';
 import { mbMessages } from './mb-attack';
 import { percentDuelMessages } from './percentDuel';
 import { percentAttackSchema } from './percentWeapons';
@@ -550,6 +550,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     cost: actionCostSchema.optional(),
     /** Metamagie, bezahlt mit Zauberpunkten. */
     meta: metaSchema.optional(),
+    metaType: metaTypeSchema.optional(),
     /** Bereitgehaltene Aktion auslösen (kostet die Reaktion; Platz schon verbraucht). */
     readied: z.boolean().optional(),
     ...handShape,
@@ -576,6 +577,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     readied: z.boolean().optional(),
     /** Metamagie, bezahlt mit Zauberpunkten. */
     meta: metaSchema.optional(),
+    metaType: metaTypeSchema.optional(),
     /** Dauerwirkung bei misslungener Rettung (Verderben, Verlangsamen). */
     buff: z.enum(BUFF_KEYS).optional(),
     ...handShape,
@@ -593,6 +595,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     cost: actionCostSchema.optional(),
     /** Metamagie, bezahlt mit Zauberpunkten. */
     meta: metaSchema.optional(),
+    metaType: metaTypeSchema.optional(),
   }),
   /** Zauber eines Gegenstands ohne Wurf und eigene Regel: ansagen, bezahlen, konzentrieren. */
   z.object({
@@ -625,6 +628,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     cost: actionCostSchema.optional(),
     /** Metamagie, bezahlt mit Zauberpunkten. */
     meta: metaSchema.optional(),
+    metaType: metaTypeSchema.optional(),
   }),
   /** Fläche oder Aura beenden (Wirker oder SL); eine Konzentration darauf endet mit. */
   areaRemoveMessage,
@@ -964,6 +968,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'combat.roll',
   'combat.next',
   'combat.delay',
+  'combat.swap',
   'combat.dash',
   'combat.stand',
   'combat.economy',

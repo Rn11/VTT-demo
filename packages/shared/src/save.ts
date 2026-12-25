@@ -106,6 +106,12 @@ export interface SaveResult extends SaveEffect {
   until?: string;
   /** Betäubender Schlag (2024): Wer besteht, ist bis dahin erschüttert. */
   shaken?: boolean;
+  /** Zustand endet, sobald das Ziel Schaden nimmt. */
+  fragile?: true;
+  /** Treffer, aus dem der Zustand kommt: Dessen Schaden beendet ihn nicht (nur Server und SL). */
+  cause?: string;
+  /** Im Zug nur eines (Bewegung, Aktion, Bonusaktion): im nächsten bzw. solange der Zustand hält. */
+  daze?: true;
   /** „Verstärkter Zauber“ noch offen (nur Wirker und SL). */
   empower?: EmpowerOffer;
 }

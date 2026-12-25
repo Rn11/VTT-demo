@@ -49,6 +49,25 @@ export class Hand {
     return new Hand(this.msg);
   }
 
+  /**
+   * Mehrere Angriffe auf einmal fragen (Schlaghagel); je Angriff die Augen, die zu ihm gehören.
+   * undefined = der Server würfelt.
+   */
+  split(attacks: readonly (readonly HandPart[])[], name?: string): Hand[] | undefined {
+    const own = this.take(attacks.flat(), name);
+    if (!own) return undefined;
+    let from = 0;
+    return attacks.map((parts) => {
+      const start = from;
+      from += parts.length;
+      const mine = own.filter((d) => d.at >= start && d.at < start + parts.length);
+      return new HandShare(
+        this.msg,
+        mine.map((d) => ({ ...d, at: d.at - start })),
+      );
+    });
+  }
+
   /** Eingetragene Augen; null = Server würfelt. Wirft `HandAsk`, wenn sie noch fehlen. */
   take(parts: readonly HandPart[], name?: string): HandThrow[] | null {
     if (!this.open || !handAsks(parts)) return null;
@@ -65,6 +84,36 @@ export class Hand {
     const read = readHand(parts, hand);
     if (!read) throw new ActionError('handDice');
     return read;
+  }
+}
+
+/** Schaut nur zu: sammelt, welche Würfel ein Angriff bräuchte; geworfen wird dabei vom Server. */
+export class HandProbe extends Hand {
+  readonly parts: HandPart[] = [];
+
+  constructor() {
+    super({ type: 'dice.roll', expression: '1d20' });
+  }
+
+  override take(parts: readonly HandPart[]): HandThrow[] | null {
+    this.parts.push(...parts);
+    return null;
+  }
+}
+
+/** Schon eingetragene Augen für genau einen Angriff aus einer Folge. */
+class HandShare extends Hand {
+  private rest: HandThrow[] | null;
+
+  constructor(msg: HandMessage, throws: HandThrow[]) {
+    super(msg);
+    this.rest = throws;
+  }
+
+  override take(): HandThrow[] | null {
+    const own = this.rest;
+    this.rest = null;
+    return own;
   }
 }
 
