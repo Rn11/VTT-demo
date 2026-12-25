@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  DND_CLASSES,
-  DND_CLASS_KEYS,
   HIT_DICE,
   HP_FIXED_MAX,
   LEVEL_TEMPLATES,
@@ -14,11 +12,12 @@ import {
   planLevelUp,
   signed,
   type Character,
-  type DndClassKey,
+  type ClassPart,
   type Edition,
   type HpMode,
+  type Rulebook,
   type LevelUpChoice,
-  firstSubLevel,
+  castKey,
   fieldNumber,
   profBonus,
   rulesOf,
@@ -30,12 +29,15 @@ import {
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
+import { useBook } from '../lib/book';
 import { editionOf } from '../lib/edition';
 import {
   AsiChoiceField,
   SubclassChoice,
   asiValue,
   defaultPick,
+  defaultSub,
+  subStands,
   subValue,
   type AsiPick,
   type FeatContext,
@@ -47,48 +49,57 @@ import { sortSpells } from '../lib/spellPicker';
 import { lang, t } from '../i18n';
 
 const FLASH_MS = 1600;
-const className = (k: DndClassKey) => DND_CLASSES[k].name[lang === 'en' ? 1 : 0];
+/** Schlüssel eines Abschnitts im Regelbuch; null = unbekannte Klasse. */
+const refOf = (p: ClassPart): string | null => p.own?.ref ?? p.key;
 
-function tryPlan(c: Character, choice: LevelUpChoice, edition: Edition): LevelUpPlan | string {
+function tryPlan(
+  c: Character,
+  choice: LevelUpChoice,
+  edition: Edition,
+  book: Rulebook,
+): LevelUpPlan | string {
   try {
-    return planLevelUp(c, choice, lang, edition);
+    return planLevelUp(c, choice, lang, edition, book);
   } catch (err) {
     if (err instanceof LevelUpError) return localizeError({ code: err.code }, lang);
     throw err;
   }
 }
 
-/** Klassenauswahl: vorhandene Klassen zuerst, dann neue (Mehrfachklasse) bzw. alle SRD-Klassen. */
+/** Klassenauswahl: vorhandene Klassen zuerst, dann neue (Mehrfachklasse) bzw. alle Klassen des Regelbuchs. */
 function ClassSelect({
   c,
   value,
   onChange,
 }: {
   c: Character;
-  value: DndClassKey | '';
-  onChange: (v: DndClassKey | '') => void;
+  value: string;
+  onChange: (v: string) => void;
 }) {
-  const parts = parseClasses(String(c.values['class'] ?? ''));
-  const own = parts.filter((p, i) => p.key && parts.findIndex((q) => q.key === p.key) === i);
-  const others = DND_CLASS_KEYS.filter((k) => !own.some((p) => p.key === k));
+  const book = useBook();
+  const parts = parseClasses(String(c.values['class'] ?? ''), book);
+  const own = parts.filter(
+    (p, i) => refOf(p) && parts.findIndex((q) => refOf(q) === refOf(p)) === i,
+  );
+  const others = Object.values(book.classes).filter((k) => !own.some((p) => refOf(p) === k.ref));
   return (
     <label className="field">
       <span>{t('levelUpClass')}</span>
       <select
         aria-label={t('levelUpClass')}
         value={value}
-        onChange={(e) => onChange(e.target.value as DndClassKey | '')}
+        onChange={(e) => onChange(e.target.value)}
       >
         {own.map((p) => (
-          <option key={p.key} value={p.key!}>
+          <option key={refOf(p)} value={refOf(p)!}>
             {p.label} {p.level} → {p.level + 1}
           </option>
         ))}
         {own.length === 0 && <option value="">{t('levelUpOwnClass')}</option>}
         <optgroup label={own.length ? t('levelUpMulticlass') : t('levelUpSrdClass')}>
           {others.map((k) => (
-            <option key={k} value={k}>
-              {className(k)}
+            <option key={k.ref} value={k.ref}>
+              {k.name[lang === 'en' ? 1 : 0]}
             </option>
           ))}
         </optgroup>
@@ -262,10 +273,14 @@ function SpellSwapField({
  */
 export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean }) {
   const edition = useGame(editionOf);
+  const book = useBook();
   const [open, setOpen] = useState(false);
   const [flash, setFlash] = useState(false);
-  const firstKey = parseClasses(String(c.values['class'] ?? '')).find((p) => p.key)?.key ?? '';
-  const [cls, setCls] = useState<DndClassKey | ''>(firstKey);
+  const parts = parseClasses(String(c.values['class'] ?? ''), book);
+  const firstKey = parts.map(refOf).find(Boolean) ?? '';
+  const [clsPick, setCls] = useState(firstKey);
+  // Eine inzwischen gelöschte eigene Klasse zählt als nicht gewählt.
+  const cls = Object.hasOwn(book.classes, clsPick) ? clsPick : firstKey;
   const [die, setDie] = useState<number | null>(null);
   const [hp, setHp] = useState<HpMode>('roll');
   const [fixed, setFixed] = useState(1);
@@ -283,14 +298,14 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   const ready = levelUpTo(c) !== null;
   // Erst ohne Wahl planen (Klasse, Unterklassenstufe), dann mit Unterklasse und ASI.
   const base = open
-    ? tryPlan(c, { ...(cls ? { cls } : {}), ...(die ? { die } : {}) }, edition)
+    ? tryPlan(c, { ...(cls ? { cls } : {}), ...(die ? { die } : {}) }, edition, book)
     : null;
   const baseOk = typeof base === 'object' && base !== null ? base : null;
-  // Standard: SRD-Unterklasse auf ihrer Stufe, sonst (verspätet) „Später“.
+  // Standard: SRD- bzw. erste eigene Unterklasse auf ihrer Stufe, sonst (verspätet) „Später“.
   const subMode: SubPick =
-    subPick ??
-    (baseOk?.cls && baseOk.classLevel === firstSubLevel(edition, baseOk.cls)
-      ? { mode: 'srd' }
+    (subPick && subStands(book, baseOk?.cls ?? null, subPick) ? subPick : null) ??
+    (baseOk?.cls && baseOk.classLevel === baseOk.subLevel
+      ? defaultSub(book, baseOk.cls)
       : { mode: 'later' });
   const sub = baseOk?.subPick ? subValue(edition, subMode, baseOk.cls) : undefined;
   const feats: FeatContext | null =
@@ -298,17 +313,13 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       ? {
           edition,
           boon: baseOk.boonPick,
-          caster:
-            (baseOk.cls && DND_CLASSES[baseOk.cls].caster !== 'none') ||
-            parseClasses(String(c.values['class'] ?? '')).some(
-              (p) => p.key && DND_CLASSES[p.key].caster !== 'none',
-            ),
+          caster: Boolean(baseOk.cls?.cast) || parts.some((p) => castKey(p) !== null),
           prof: baseOk.prof?.to ?? fieldNumber(c.values['prof']) ?? profBonus(baseOk.to),
           values: { ...c.values, ...baseOk.values },
           taken: [...picked, ...(swapPick.in ? [swapPick.in] : [])],
         }
       : null;
-  const asiMode = asiPick ?? defaultPick(c, feats);
+  const asiMode = asiPick ?? defaultPick(c, feats, book);
   const asi = baseOk?.asiPick ? asiValue(asiMode) : undefined;
   // Angefangenes Talent nicht still verlieren.
   const featOpen = Boolean(baseOk?.asiPick) && asiMode.mode === 'list' && !asi;
@@ -335,6 +346,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
             ...(swap ? { swap } : {}),
           },
           edition,
+          book,
         )
       : base;
   const dnd = c.templateId === 'dnd5e';
@@ -387,6 +399,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
               value={cls}
               onChange={(v) => {
                 setCls(v);
+                setSubPick(null);
                 setAsiPick(null);
                 setSpells([]);
                 setSwap(NO_SWAP);

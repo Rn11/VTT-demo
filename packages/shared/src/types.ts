@@ -1,3 +1,4 @@
+import type { Refresh } from './rest-kinds';
 import type { TokenLooks } from './looks';
 import type { HealResult } from './heal';
 import type { ItemCast } from './item-spells';
@@ -377,6 +378,8 @@ export interface SheetItem {
   /** Verbleibende / maximale Nutzungen (Zauberplätze, Ladungen); null = unbegrenzt. */
   uses: number | null;
   usesMax: number | null;
+  /** Merkmal aus eigenem Material: wann die Nutzungen zurückkommen; fehlt = aus Notiz und Name. */
+  refresh?: Refresh;
   /** Ladungen je Einsatz (Stab des Feuers: Feuerball kostet 3); fehlt = 1. */
   usesCost?: number;
   /** Waffe: Angriffsattribut (`finesse` = besseres von ST/GE); fehlt = keine Waffe. */

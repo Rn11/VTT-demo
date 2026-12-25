@@ -331,7 +331,9 @@ describe('Echte Würfel an Schlössern und beim Suchen', () => {
     await toggle(id);
     const [ask] = asks(await attempt(id, 'pick'));
     expect(ask).toMatchObject({ name: 'Alrik', parts: [{ part: 'roll' }] });
-    expect(JSON.stringify(ask)).not.toContain('17');
+    // Kennungen sind zufällig und können selbst „17“ enthalten.
+    const shown = JSON.stringify(ask).replaceAll(sceneId, '').replaceAll(id, '');
+    expect(shown).not.toContain('17');
     expect(doors()[0]!.open).toBe(false);
     const pick: ClientMessage = { type: 'door.try', sceneId, id, way: 'pick' };
     const done = messages(await run(a, { ...pick, hand: [20] })).at(-1)!;

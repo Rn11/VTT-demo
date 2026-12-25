@@ -22,12 +22,34 @@ import {
   type Portrait,
 } from '@vtt/shared';
 import { api } from './api';
+import { buildFacts } from './buildFacts';
 import { send } from './socket';
 import { actorId } from './rights';
 import { shownSceneId, useGame, type GameState } from './store';
 import { freeTokenSpot } from './tokenPlacement';
-import { lang, t } from '../i18n';
 import { rollHpOption } from './rollHp';
+import type { IconName } from '../components/Icon';
+import { lang, t, type TextKey } from '../i18n';
+
+export const KIND_LABEL: Record<CompendiumKind, TextKey> = {
+  monster: 'compMonsters',
+  item: 'compItems',
+  spell: 'compSpells',
+  class: 'compClasses',
+  subclass: 'compSubclasses',
+  species: 'compSpecies',
+  background: 'compBackgrounds',
+};
+
+export const KIND_ICON: Record<CompendiumKind, IconName> = {
+  monster: 'books',
+  item: 'shield',
+  spell: 'sparkle',
+  class: 'swords',
+  subclass: 'swords',
+  species: 'people',
+  background: 'quill',
+};
 
 /** Angezeigter Name je Sprache. */
 export const entryName = (e: Pick<CompendiumEntry, 'name' | 'nameEn'>): string =>
@@ -180,8 +202,11 @@ export const SYSTEM_LABEL: Record<CompendiumSystem, string> = {
   morkborg: 'Mörk Borg',
 };
 
+const META_MAX = 120;
+
 /** Vorschlag für die Kurzinfo eines eigenen Monsters/einer Kreatur aus den Werten (sonst leer). */
 export function suggestMeta(d: CompendiumData): string {
+  if (d.build) return buildFacts(d.build)[0]?.slice(0, META_MAX) ?? '';
   if (d.kind !== 'monster') return '';
   if (d.monster)
     return [d.monster.type, `${t('compCr')} ${d.monster.cr}`].filter(Boolean).join(' · ');

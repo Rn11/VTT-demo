@@ -23,6 +23,7 @@ import { throwDice, type Hand } from './handDice';
 import { getOne, toCharacter, toToken, editionOf } from './repo';
 import type { Viewer } from './visibility';
 import { loadParty } from './party';
+import { bookOf } from './compendium';
 import { updateSavedItems } from './forms';
 import { ActionError, SHEET_MAX_CHARS } from './actions';
 import { markSlotTurn } from './slotTurn';
@@ -121,14 +122,19 @@ function ownSheet(ctx: UsesCtx, id: string): Character {
 export function restCharacter(ctx: UsesCtx, id: string, kind: RestKind): Character {
   const c = ownSheet(ctx, id);
   const edition = editionOf(ctx);
-  const { items, values: rested } = restSheet(edition, c, kind);
+  const book = bookOf(ctx.db, ctx.advId);
+  const { items, values: rested } = restSheet(edition, c, kind, book);
   // Unerkanntes im eigenen Bogen oder bei der Gruppe lässt sich bei der kurzen Rast untersuchen.
   const unknown = () =>
     c.items.some((it) => it.secret) ||
     loadParty(ctx.db, ctx.advId).items.some((it) => it.stats?.secret);
   const values = studyAfterRest(c, rested, kind === 'short' && unknown());
   save(ctx, c, items, values);
-  updateSavedItems(ctx.db, c.id, (list) => restSheet(edition, { ...c, items: list }, kind).items);
+  updateSavedItems(
+    ctx.db,
+    c.id,
+    (list) => restSheet(edition, { ...c, items: list }, kind, book).items,
+  );
   return c;
 }
 
@@ -191,7 +197,7 @@ export function prepareCharacter(
   if (c.form) throw new ActionError('formActive');
   try {
     if (ctx.viewer.role !== 'gm' && !canPrepare(c)) throw new PrepareError('prepareLocked');
-    const next = prepareSpells(editionOf(ctx), c, spells);
+    const next = prepareSpells(editionOf(ctx), c, spells, bookOf(ctx.db, ctx.advId));
     save(ctx, c, next.items, next.values);
     return { c, count: next.items.filter((it) => it.prepared === true).length };
   } catch (err) {

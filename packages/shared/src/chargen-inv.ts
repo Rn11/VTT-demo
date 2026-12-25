@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ABILITY_ROLL_EXPRESSION } from './chargen';
+import { ABILITY_ROLL_EXPRESSION } from './chargen-data';
 import { rollDice, type Rng } from './dice';
 import type { Name } from './levelup-data';
 import { skillLine } from './skill-lines';

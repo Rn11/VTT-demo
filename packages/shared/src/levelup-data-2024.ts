@@ -24,7 +24,7 @@ const EXPERTISE: Name = ['Expertise', 'Expertise'];
 const UNARMORED: Name = ['Ungerüstete Verteidigung', 'Unarmored Defense'];
 const EVASION: Name = ['Entrinnen', 'Evasion'];
 
-interface ClassRows {
+export interface ClassRows {
   sub: Name;
   features: readonly FeatureRow[];
 }

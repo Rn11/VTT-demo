@@ -3,11 +3,13 @@ import {
   SRD_ATTRIBUTION,
   SRD_ATTRIBUTION_EN,
   SRD_LICENSE_URL,
+  COMPENDIUM_KINDS,
   COMPENDIUM_SYSTEMS,
   EDITIONS,
   adventureSystem,
   entryPortrait,
   inEdition,
+  isBuildKind,
   type CompendiumEntry,
   type CompendiumKind,
   type CompendiumSystem,
@@ -22,11 +24,13 @@ import {
   entryName,
   findCompendiumEntry,
   filterEntries,
+  KIND_ICON,
+  KIND_LABEL,
   SYSTEM_LABEL,
   portraitUrl,
 } from '../lib/compendium';
 import { assetUrl } from '../lib/api';
-import { lang, t, type TextKey } from '../i18n';
+import { lang, t } from '../i18n';
 import { CompendiumDetail } from './CompendiumDetail';
 import { Icon } from './Icon';
 import { MonsterFilterBar } from './MonsterFilterBar';
@@ -42,11 +46,11 @@ const NO_FILTER: MonsterFilter = {};
 /** Höchstens so viele Treffer gleichzeitig anzeigen (Suche grenzt ein). */
 const LIST_LIMIT = 150;
 
-const KINDS: { kind: CompendiumKind; label: TextKey; gmOnly?: boolean }[] = [
-  { kind: 'monster', label: 'compMonsters', gmOnly: true },
-  { kind: 'item', label: 'compItems' },
-  { kind: 'spell', label: 'compSpells' },
-];
+/** Monster nur für die SL; Klassen, Völker und Hintergründe sehen Spieler, sobald es welche gibt. */
+const shownKinds = (isGm: boolean, custom: readonly CompendiumEntry[]): CompendiumKind[] =>
+  COMPENDIUM_KINDS.filter(
+    (k) => isGm || (isBuildKind(k) ? custom.some((e) => e.kind === k) : k !== 'monster'),
+  );
 
 function Thumb({ e }: { e: CompendiumEntry }) {
   if (e.assetId)
@@ -56,7 +60,7 @@ function Thumb({ e }: { e: CompendiumEntry }) {
     return <img className="comp-thumb" src={portraitUrl(portrait)} alt="" draggable={false} />;
   return (
     <span className="comp-thumb comp-icon" aria-hidden="true">
-      <Icon name={e.kind === 'item' ? 'shield' : 'sparkle'} />
+      <Icon name={KIND_ICON[e.kind]} />
     </span>
   );
 }
@@ -121,9 +125,11 @@ function metaParts(e: CompendiumEntry, withSystem: boolean): string[] {
 export function CompendiumPanel() {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const customMap = useGame((s) => s.compendium);
-  const kinds = KINDS.filter((k) => isGm || !k.gmOnly);
+  const custom = useMemo(() => Object.values(customMap), [customMap]);
+  const kinds = shownKinds(isGm, custom);
   const [chosen, setKind] = useState<CompendiumKind>('monster');
-  const kind = kinds.some((k) => k.kind === chosen) ? chosen : kinds[0]!.kind;
+  const kind = kinds.includes(chosen) ? chosen : kinds[0]!;
+  const building = isBuildKind(kind);
   const [query, setQuery] = useState('');
   const [system, setSystem] = useState<CompendiumSystem | 'all'>('all');
   const [monsterFilter, setMonsterFilter] = useState<MonsterFilter>(NO_FILTER);
@@ -134,7 +140,7 @@ export function CompendiumPanel() {
   const advEdition = useGame(editionOf);
   const [pickedEdition, setEdition] = useState<Edition | 'all' | null>(null);
   const edition = pickedEdition ?? advEdition;
-  const editionable = system === 'all' || system === 'dnd5e';
+  const editionable = !building && (system === 'all' || system === 'dnd5e');
   // System des Abenteuers (aus den Bögen): dessen Einträge stehen oben, nichts wird ausgeblendet.
   const characters = useGame((s) => s.characters);
   const advSystem = useMemo(() => adventureSystem(Object.values(characters)), [characters]);
@@ -156,17 +162,16 @@ export function CompendiumPanel() {
     scrollToItem(id);
   });
 
-  const custom = useMemo(() => Object.values(customMap), [customMap]);
   const all = useMemo(
     () =>
       filterEntries(custom, kind, query, {
-        system,
+        system: building ? 'all' : system,
         prefer: advSystem,
         monster: activeFilter,
         edition: edition === 'all' ? undefined : edition,
         preferEdition: advEdition,
       }),
-    [custom, kind, query, system, advSystem, activeFilter, edition, advEdition],
+    [custom, kind, building, query, system, advSystem, activeFilter, edition, advEdition],
   );
   const shown = all.slice(0, LIST_LIMIT);
   const me = useGame((s) => s.me);
@@ -176,20 +181,20 @@ export function CompendiumPanel() {
   );
   /** Darf der Eintrag gezogen werden? Monster nur SL (mit Porträt), sonst nur mit eigenem Bogen. */
   const canDrag = (e: CompendiumEntry) =>
-    e.kind === 'monster' ? isGm && !!entryPortrait(e) : hasSheets;
+    e.kind === 'monster' ? isGm && !!entryPortrait(e) : hasSheets && !e.build;
 
   return (
     <div className="panel compendium" data-testid="compendium">
       <div className="row comp-kinds" role="group" aria-label={t('compKind')}>
         {kinds.map((k) => (
           <button
-            key={k.kind}
+            key={k}
             type="button"
-            className={k.kind === kind ? 'small' : 'small secondary'}
-            aria-pressed={k.kind === kind}
-            onClick={() => setKind(k.kind)}
+            className={k === kind ? 'small' : 'small secondary'}
+            aria-pressed={k === kind}
+            onClick={() => setKind(k)}
           >
-            {t(k.label)}
+            {t(KIND_LABEL[k])}
           </button>
         ))}
         {isGm && (
@@ -203,7 +208,7 @@ export function CompendiumPanel() {
             + {t('compNew')}
           </button>
         )}
-        {isGm && (
+        {isGm && !building && (
           <button type="button" className="small link" onClick={() => setPasting(true)}>
             {t('statblockImport')}
           </button>
@@ -219,18 +224,20 @@ export function CompendiumPanel() {
           </button>
         )}
       </div>
-      <select
-        value={system}
-        aria-label={t('compSystem')}
-        onChange={(e) => setSystem(e.target.value as CompendiumSystem | 'all')}
-      >
-        <option value="all">{t('compAllSystems')}</option>
-        {COMPENDIUM_SYSTEMS.map((s) => (
-          <option key={s} value={s}>
-            {SYSTEM_LABEL[s]}
-          </option>
-        ))}
-      </select>
+      {!building && (
+        <select
+          value={system}
+          aria-label={t('compSystem')}
+          onChange={(e) => setSystem(e.target.value as CompendiumSystem | 'all')}
+        >
+          <option value="all">{t('compAllSystems')}</option>
+          {COMPENDIUM_SYSTEMS.map((s) => (
+            <option key={s} value={s}>
+              {SYSTEM_LABEL[s]}
+            </option>
+          ))}
+        </select>
+      )}
       {editionable && (
         <select
           value={edition}
@@ -254,7 +261,10 @@ export function CompendiumPanel() {
         onChange={(e) => setQuery(e.target.value)}
       />
       {kind === 'monster' && <p className="muted small">{t('compDragHint')}</p>}
-      {kind !== 'monster' && hasSheets && <p className="muted small">{t('compDragItemHint')}</p>}
+      {kind !== 'monster' && !building && hasSheets && (
+        <p className="muted small">{t('compDragItemHint')}</p>
+      )}
+      {building && isGm && <p className="muted small">{t('buildHint')}</p>}
       {all.length === 0 && <p className="muted">{t('compEmpty')}</p>}
       <ul className="comp-list">
         {shown.map((e) => {
@@ -324,7 +334,9 @@ export function CompendiumPanel() {
         </a>{' '}
         {t('compOwnContent')}
       </p>
-      {pasting && <StatblockImport kind={kind} onClose={() => setPasting(false)} />}
+      {pasting && !isBuildKind(kind) && (
+        <StatblockImport kind={kind} onClose={() => setPasting(false)} />
+      )}
       {material && <CompendiumMaterial onClose={() => setMaterial(false)} />}
       {refreshing && <MonsterRefresh onClose={() => setRefreshing(false)} />}
       {editing && <CompendiumEditor entry={editing} onClose={() => setEditing(null)} />}

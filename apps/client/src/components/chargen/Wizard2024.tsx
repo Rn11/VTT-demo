@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { SRD_ATTRIBUTION, SRD_ATTRIBUTION_EN } from '@vtt/shared';
 import { send } from '../../lib/socket';
+import { useBook } from '../../lib/book';
 import { lang, t, type TextKey } from '../../i18n';
 import {
   initialDraft2024,
@@ -56,15 +57,19 @@ const VIEWS: Partial<Record<Step2024, (p: Step2024Props) => React.JSX.Element>> 
  * Bogen Stufe 1 (`character.build2024`).
  */
 export function Wizard2024({ onDone }: { onDone: () => void }) {
-  const [d, setD] = useState<Draft2024>(initialDraft2024);
-  const set = (patch: Partial<Draft2024>) => setD((prev) => normalize2024({ ...prev, ...patch }));
-  const built = useMemo(() => preview2024(d), [d]);
-  const steps = stepsFor2024(d).map((key) => {
+  const book = useBook();
+  const [draft, setD] = useState<Draft2024>(initialDraft2024);
+  // Eigenes Material kann sich ändern, während der Assistent offen ist.
+  const d = useMemo(() => normalize2024(draft, book), [draft, book]);
+  const set = (patch: Partial<Draft2024>) =>
+    setD((prev) => normalize2024({ ...prev, ...patch }, book));
+  const built = useMemo(() => preview2024(d, book), [d, book]);
+  const steps = stepsFor2024(d, book).map((key) => {
     const View = VIEWS[key];
     return {
       key,
       title: t(TITLES[key]),
-      done: key === 'summary' ? typeof built !== 'string' : stepDone2024(key, d),
+      done: key === 'summary' ? typeof built !== 'string' : stepDone2024(key, d, book),
       view: View ? <View d={d} set={set} /> : <SummaryCard built={built} />,
     };
   });
@@ -77,7 +82,7 @@ export function Wizard2024({ onDone }: { onDone: () => void }) {
           type: 'character.build2024',
           name,
           ownerPlayerId,
-          choice: toChoice2024(d),
+          choice: toChoice2024(d, book),
           lang,
         });
         onDone();
