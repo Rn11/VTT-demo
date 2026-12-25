@@ -315,7 +315,7 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
       <StrikeButtons messageId={messageId} attack={attack} />
       {groups.map(({ ids, parts: [first, ...rest] }) => {
         const names = attack.targets.filter((x) => ids.includes(x.tokenId)).map((x) => x.name);
-        const label = groups.length > 1 ? names.join(', ') : undefined;
+        const label = groups.length > 1 || booked.length > 0 ? names.join(', ') : undefined;
         return (
           <div key={ids.join()} className="msg-hp">
             {label && <span className="muted small">{label}:</span>}

@@ -2031,6 +2031,8 @@ export const en: Dict = {
   autoHpFoes: 'Only to enemies',
   autoHpAll: 'To everyone',
   autoHpDone: 'applied automatically',
+  logAutoHpStuck:
+    'Damage from the roll by {name} has changed but could not be applied again: please adjust it by hand.',
   autoHpWait: 'Damage is waiting for the reaction',
   reactionPass: 'No reaction ({name})',
   reactionPassHint: 'Decline: damage is applied at once, the reaction stays available',

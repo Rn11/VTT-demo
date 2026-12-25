@@ -119,7 +119,7 @@ Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten. Spieler dürfen das 
   - Gebucht wird, sobald der Treffer feststeht, bei Rettungswürfen nach jedem Wurf, mit Resistenz und temporären LP wie von Hand. Heilung mit Ziel ebenso. Gilt in allen Systemen.
   - Kann noch jemand reagieren (Schild, Ausweichen, Gegenzauber …), wartet der Schaden, bis reagiert wird, jemand auf **Keine Reaktion** klickt oder der nächste Zug beginnt.
   - Ändert sich der Wurf danach (Niederstrecken, Inspiration, Omen), nimmt der Server seine Buchung zurück und bucht neu. Hat die SL selbst angewendet oder zurückgenommen, bleibt es dabei.
-  - Bei der SL bleiben: Ziele ohne Rüstungsklasse, tödliche Treffer in Delta Green, weitere Treffer einer Gruppe auf Gefallene, Heilung außer Reichweite, Heilung aus einem Vorrat und Schadenswürfe ohne Ziel. Würfe von vor dem Umschalten auch.
+  - Bei der SL bleiben: verdeckte Würfe (der Schaden verriete sie), Ziele ohne Rüstungsklasse, tödliche Treffer in Delta Green, weitere Treffer einer Gruppe auf Gefallene, Heilung außer Reichweite, Heilung aus einem Vorrat und Schadenswürfe ohne Ziel. Würfe von vor dem Umschalten auch.
   - Schaden rechnet der Server aus dem Wurf des Spielers. Wer Spielern nicht frei gewürfelten Schaden anvertrauen will, lässt den Schalter aus.
 - Im **Protokoll** stehen bei ausgewählten Figuren unter jedem Wurf Knöpfe **−Summe**, **½ Summe**, **+Summe**: Schadenswurf mit einem Klick anwenden.
 - Schaden endet bei 0, Heilung beim Maximum. Verknüpfte Charakterbögen ziehen mit. Der Server rechnet.

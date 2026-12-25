@@ -2041,6 +2041,8 @@ export const de = {
   autoHpFoes: 'Nur an Gegnern',
   autoHpAll: 'An allen',
   autoHpDone: 'von selbst gebucht',
+  logAutoHpStuck:
+    'Schaden aus dem Wurf von {name} hat sich geändert, ließ sich aber nicht neu buchen: bitte von Hand anpassen.',
   autoHpWait: 'Schaden wartet auf die Reaktion',
   reactionPass: 'Keine Reaktion ({name})',
   reactionPassHint: 'Verzichten: Der Schaden wird sofort gebucht, die Reaktion bleibt frei',

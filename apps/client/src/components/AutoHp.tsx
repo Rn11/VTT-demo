@@ -1,5 +1,6 @@
 import { AUTO_HP_MODES, type AutoHpMode, type Message } from '@vtt/shared';
 import { t, type TextKey } from '../i18n';
+import { booksItself } from '../lib/hpLog';
 import { isReacting } from '../lib/mob';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
@@ -42,9 +43,7 @@ export const AutoBooked = () => (
 
 /** Der Server bucht erst, wenn niemand mehr reagieren kann. */
 export function AutoHpWait({ m }: { m: Message }) {
-  const waits = useGame(
-    (s) => s.me?.role === 'gm' && s.adventure?.autoHp !== 'off' && isReacting(m, s.combat),
-  );
+  const waits = useGame((s) => s.me?.role === 'gm' && booksItself(s, m) && isReacting(m, s.combat));
   if (!waits) return null;
   return (
     <span className="muted small" data-testid="auto-hp-wait">

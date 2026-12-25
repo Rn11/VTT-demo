@@ -9,8 +9,8 @@ import {
   type Message,
   type Token,
 } from '@vtt/shared';
-import { ActionError } from './actions';
-import { appliedDamage, type Booking, type Bookings } from './appliedDamage';
+import { ActionError, type NewMessage } from './actions';
+import { appliedDamage, touchedByHand, type Booking, type Bookings } from './appliedDamage';
 import type { Db } from './db';
 import { isAlly, ownerOf } from './heal';
 import { mobMessages, retag } from './mob';
@@ -44,6 +44,8 @@ export interface BookingCtx {
   advId: string;
   /** Aktion als Spielleitung ausführen, als von selbst gebucht gekennzeichnet. */
   run: (m: ClientMessage) => void;
+  /** Meldung ins Protokoll. */
+  post: (m: NewMessage) => void;
 }
 
 /** Was einer Figur aus diesem Wurf zusteht. */
@@ -130,14 +132,16 @@ function bookRoll(ctx: BookingCtx, id: string, force: boolean, mobs: ReadonlySet
   ctx.db.prepare('UPDATE messages SET booking = ? WHERE id = ?').run(wait ? 1 : 0, id);
   if (wait) return;
   const due = dueOf(m);
-  const left = takeBack(ctx, m, found.booked, due);
+  const left = takeBack(ctx, m, withoutIdle(found.booked, due), due);
+  // Zurücknehmen ändert auch den Wurf (Heilung wieder offen).
+  const now = load(ctx, id)?.m ?? m;
   const fresh = due.flatMap((x) => {
     if (left[x.tokenId]) return [];
     const t = getOne(ctx.db, 'tokens', toToken, x.tokenId, ctx.advId);
     return t && (adv.autoHp.mode === 'all' || !isAlly(ctx, t)) ? [{ ...x, t }] : [];
   });
   const done = groups(ctx, fresh).reduce(
-    (sum, group) => ({ ...sum, ...book(ctx, m, group) }),
+    (sum, group) => ({ ...sum, ...book(ctx, now, group) }),
     left,
   );
   if (done !== found.booked) saveBookings(ctx, id, done);
@@ -150,6 +154,8 @@ const saveBookings = ({ db }: BookingCtx, id: string, booked: Bookings): void =>
 
 /** Schaden bzw. Heilung je Ziel, soweit es feststeht. */
 function dueOf(m: Message): Due[] {
+  // Verdeckte Würfe: Sofort gebucht verriete der Schaden sie, darum entscheidet die SL.
+  if (m.hidden) return [];
   if (m.reactions?.countered?.ok) return [];
   if (m.heal) {
     const total = m.roll?.total ?? 0;
@@ -168,11 +174,21 @@ function dueOf(m: Message): Due[] {
   }));
 }
 
+const sigsOf = (due: readonly Due[]): Map<string, string> =>
+  new Map(due.map((x) => [x.tokenId, x.sig]));
+
+/** Was ohne Wirkung blieb, zählt nur, solange der Wurf derselbe ist. */
+function withoutIdle(booked: Bookings, due: readonly Due[]): Bookings {
+  const sigs = sigsOf(due);
+  const kept = Object.entries(booked).filter(([id, b]) => !b.idle || sigs.get(id) === b.sig);
+  return Object.fromEntries(kept);
+}
+
 /** Gebuchtes zurücknehmen, das nicht mehr zum Wurf passt; liefert, was weiter gilt. */
 function takeBack(ctx: BookingCtx, m: Message, booked: Bookings, due: readonly Due[]): Bookings {
   if (!Object.keys(booked).length) return booked;
   const live = new Set(appliedDamage(ctx, m.id));
-  const sigs = new Map(due.map((x) => [x.tokenId, x.sig]));
+  const sigs = sigsOf(due);
   const stale = new Set(
     Object.entries(booked).flatMap(([tokenId, { id, sig }]) =>
       id && live.has(id) && sigs.get(tokenId) !== sig ? [id] : [],
@@ -180,6 +196,7 @@ function takeBack(ctx: BookingCtx, m: Message, booked: Bookings, due: readonly D
   );
   if (!stale.size) return booked;
   const stuck = new Set([...stale].filter((id) => !undone(ctx, id)));
+  if (stuck.size) reportStuck(ctx, m);
   return Object.fromEntries(
     Object.entries(booked).flatMap(([tokenId, b]): [string, Booking][] => {
       if (!b.id || !stale.has(b.id)) return [[tokenId, b]];
@@ -187,6 +204,20 @@ function takeBack(ctx: BookingCtx, m: Message, booked: Bookings, due: readonly D
       return stuck.has(b.id) ? [[tokenId, { sig: b.sig }]] : [];
     }),
   );
+}
+
+/** Der Wurf hat sich geändert, die Buchung ließ sich aber nicht mehr zurücknehmen. */
+function reportStuck(ctx: BookingCtx, m: Message): void {
+  const name = m.characterName ?? '?';
+  ctx.post({
+    kind: 'system',
+    text: `Schaden aus dem Wurf von ${name} hat sich geändert, ließ sich aber nicht neu buchen: bitte von Hand anpassen.`,
+    i18n: { key: 'logAutoHpStuck', params: { name } },
+    roll: null,
+    hidden: true,
+    characterName: null,
+    target: null,
+  });
 }
 
 const undone = (ctx: BookingCtx, messageId: string): boolean =>
@@ -223,8 +254,8 @@ function open(ctx: BookingCtx, m: Message, { t, parts }: Target): boolean {
   // Frisch gelesen: Ein früherer Treffer kann sie gefällt oder entfernt haben.
   const now = getOne(ctx.db, 'tokens', toToken, t.id, ctx.advId);
   if (!now || (now.hp === null && now.hpMax === null)) return false;
-  // Schon von Hand gebucht.
-  if (appliedDamage(ctx, m.id, t.id).length) return false;
+  // Hat die SL hier schon selbst gebucht (oder das wieder zurückgenommen), bleibt es bei ihr.
+  if (touchedByHand(ctx, m.id, t.id)) return false;
   if (!parts) return !m.heal?.targets.find((x) => x.tokenId === t.id)?.done;
   // Gruppenangriff: Ob weiter auf Gefallene eingeschlagen wird, entscheidet die SL.
   return !(m.attack?.mob && now.hp === 0);
@@ -244,8 +275,9 @@ function book(ctx: BookingCtx, m: Message, group: readonly Target[]): Bookings {
       );
   }
   const entries = group.map(({ tokenId, sig }): [string, Booking] => {
-    const id = ids.includes(tokenId) ? appliedDamage(ctx, m.id, tokenId)[0] : undefined;
-    return [tokenId, { sig, ...(id ? { id } : {}) }];
+    if (!ids.includes(tokenId)) return [tokenId, { sig }];
+    const id = appliedDamage(ctx, m.id, tokenId)[0];
+    return [tokenId, { sig, ...(id ? { id } : { idle: true as const }) }];
   });
   // Gruppenangriff ohne Wirkung (immun): erledigt, sonst bliebe der Treffer offen stehen.
   if (first && m.attack?.mob && !entries.some(([, b]) => b.id)) settleMob(ctx, m.id);

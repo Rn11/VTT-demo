@@ -122,6 +122,15 @@ describe('Schaden von selbst buchen', { timeout: 30_000 }, () => {
     expect(x.hits()).toHaveLength(1);
   });
 
+  it('bucht am Zugende, bevor der Kampfrausch endet, der den Schaden halbiert', async () => {
+    const x = await fight('all', { values: { class: 'Barbar 1 / Schurke 5', rage: 5 } });
+    const attack = { ...melee, targetIds: [x.held.token], damageType: 'slashing' as const };
+    const hit = await x.blow(x.g, x.orc, x.held, { attack });
+    expect(x.hits()).toEqual([]);
+    await x.next();
+    expect(x.hp(x.held)).toBe(30 - Math.floor(damage(hit) / 2));
+  });
+
   it('bucht die SL während des Wartens selbst, zählt nichts doppelt', async () => {
     const x = await fight('all', { values: ROGUE });
     const hit = await x.blow(x.g, x.orc, x.held);
@@ -134,6 +143,40 @@ describe('Schaden von selbst buchen', { timeout: 30_000 }, () => {
     await x.next();
     expect(x.hp(x.held)).toBe(30 - damage(hit));
     expect(x.hits()).toHaveLength(1);
+  });
+
+  it('nimmt die SL beim Warten ihre eigene Buchung zurück, bucht der Server nicht nach', async () => {
+    const x = await fight('all', { values: ROGUE });
+    const hit = await x.blow(x.g, x.orc, x.held);
+    const byHand = { ids: [x.held.token], delta: -damage(hit), source: hit.id };
+    await x.run(x.g, { type: 'token.hpDelta', ...byHand });
+    await x.run(x.g, { type: 'hp.undo', messageId: x.live()[0]!.id });
+    await x.next();
+    expect(x.hp(x.held)).toBe(30);
+  });
+
+  it('Immun gegen die Waffe: Das Niederstrecken danach kommt trotzdem an', async () => {
+    const foe = { hp: 200, hpMax: 200, dmgImmune: 'Hieb' };
+    const x = await fight('all', PALADIN, { foe });
+    const hit = await x.blow(x.g, x.held, x.orc, { label: 'Streitaxt' });
+    expect(x.hits()).toEqual([]);
+    expect(await x.strike(x.a, hit.id, 'smite', 1)).toBeNull();
+    const extra = latest(x.g).message(hit.id)!.attack!.extras![0]!.roll.total;
+    expect(x.hp(x.orc)).toBe(200 - extra);
+  });
+
+  it('verdeckte Würfe und Heilung außer Reichweite bleiben bei der SL', async () => {
+    const x = await fight('all', { items: [item({ name: 'Trank', roll: '5' })] });
+    await x.blow(x.g, x.orc, x.held, { hidden: true });
+    expect(x.hits()).toEqual([]);
+    await x.run(x.a, {
+      type: 'dice.roll',
+      expression: '1d2+4',
+      label: 'Trank',
+      as: x.held.id,
+      heal: { targetIds: [x.friend.token] },
+    });
+    expect(x.hits()).toEqual([]);
   });
 
   it('Niederstrecken nach dem Buchen: nimmt zurück und bucht die Summe', async () => {

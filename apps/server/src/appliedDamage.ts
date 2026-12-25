@@ -9,6 +9,8 @@ export interface Booking {
   /** Woraus gebucht wurde; ändert es sich, wird neu gebucht. */
   sig: string;
   id?: string;
+  /** Blieb ohne Wirkung (immun): Ändert sich der Wurf, wird es neu versucht. */
+  idle?: true;
 }
 /** Je Figur (`messages.booked`). */
 export type Bookings = Record<string, Booking>;
@@ -35,6 +37,19 @@ export function appliedDamage(
         (!tokenId || hp.targets.some((x) => x.tokenId === tokenId)),
     )
     .map((m) => m.id);
+}
+
+/** Hat die SL an dieser Figur selbst etwas aus dem Wurf gebucht, auch wenn sie es zurücknahm? */
+export function touchedByHand({ db, advId }: Ctx, messageId: string, tokenId: string): boolean {
+  const rows = db
+    .prepare(
+      `SELECT * FROM messages WHERE adventure_id = ? AND hp IS NOT NULL
+       AND json_extract(hp, '$.source') = ?`,
+    )
+    .all(advId, messageId) as Row[];
+  return rows
+    .map(toMessage)
+    .some(({ hp }) => !hp?.auto && hp?.targets.some((x) => x.tokenId === tokenId));
 }
 
 /**

@@ -188,7 +188,7 @@ import { adoptPortrait, releasePortrait } from './portrait';
 import type { Conn, Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { messageAudience, sceneOfFigure, type MessageScope } from './audience';
-import { handleCombat, saveCombat, type CombatMessage } from './combat';
+import { endsTurn, handleCombat, saveCombat, type CombatMessage } from './combat';
 import {
   cancelDrag,
   countMove,
@@ -1196,6 +1196,13 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     throw new ActionError('previewReadOnly');
   for (const step of handSteps(db, conn, msg)) {
     try {
+      // Der Zug endet: Wer bis jetzt nicht reagiert hat, tut es nicht mehr. Vorher buchen, solange
+      // Resistenzen und Marken dieses Zugs noch gelten.
+      const adv =
+        TURN_CHANGES.has(msg.type) || msg.type === 'combat.end'
+          ? getAdventure(db, conn.adventureId)
+          : null;
+      if (adv && endsTurn({ db, rooms, adv }, conn.viewer, msg)) bookOpen(db, rooms, conn, true);
       withSheetLog(db, conn, step.msg, () =>
         performAction(db, rooms, conn, step.msg, step.hand ? { hand: step.hand } : {}),
       );
@@ -1216,6 +1223,7 @@ function bookOpen(db: Db, rooms: Rooms, conn: Conn, force = false): void {
       db,
       rooms,
       advId,
+      post: (m) => serverCtx(db, rooms, advId)?.post(m),
       // Wie ein Klick der SL: samt Sturz, Verlauf des Bogens und allen Folgen.
       run: (m) =>
         withSheetLog(db, gm, m, () => performAction(db, rooms, gm, m, { auto: true as const })),
@@ -1261,8 +1269,6 @@ function performAction(
   );
   const stillUp = new Set(aloft.filter(isStillUp).map((t) => t.id));
   if (TURN_CHANGES.has(msg.type) && !turnResumed(db, conn.adventureId)) {
-    // Der Zug ist vorbei: Wer bis jetzt nicht reagiert hat, tut es nicht mehr.
-    bookOpen(db, rooms, conn, true);
     const server = leaving.length ? serverCtx(db, rooms, advId) : null;
     if (server) endTurnEffects(server, leaving);
     startTurnEffects(db, rooms, conn);

@@ -14,6 +14,7 @@ import {
 import { AutoHpWait } from './AutoHp';
 import { attackTargets, targetNames } from '../lib/attack';
 import { editionOf } from '../lib/edition';
+import { booksItself } from '../lib/hpLog';
 import { send } from '../lib/socket';
 import { useSpectator } from '../lib/rights';
 import { useGame, type GameState } from '../lib/store';
@@ -130,7 +131,7 @@ function RedirectOffer({ m, o }: { m: Message; o: ReactionOffer }) {
 /** Auf alles verzichten, was den Schaden noch ändern könnte: Dann bucht der Server sofort. */
 function PassButtons({ m, offers }: { m: Message; offers: readonly ReactionOffer[] }) {
   const readOnly = useSpectator();
-  const auto = useGame((s) => s.adventure?.autoHp !== 'off');
+  const auto = useGame((s) => booksItself(s, m));
   if (!auto) return null;
   const open = offers.filter((o) => changesDamage(o.spell));
   const figures = new Map(open.map((o) => [o.tokenId, o.name]));
