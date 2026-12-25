@@ -72,6 +72,8 @@ export const planMessages = [
     id,
     again: z.boolean().optional(),
     lang: z.enum(['de', 'en']).optional(),
+    /** TP aus den Trefferwürfeln statt Durchschnitt. */
+    rollHp: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('quest.add'),

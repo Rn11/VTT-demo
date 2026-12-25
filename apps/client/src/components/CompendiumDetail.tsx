@@ -34,6 +34,7 @@ import { BuildBlock } from './BuildBlock';
 import { Icon } from './Icon';
 import { DEFENSE_LABEL, damageTypeName } from './DamageType';
 import { mapCenter } from './MapView';
+import { RollHpToggle } from './RollHpToggle';
 
 interface Props {
   entry: CompendiumEntry;
@@ -382,6 +383,7 @@ export function CompendiumDetail({ entry, onEdit }: Props) {
                 />
                 {t('compSpawnHidden')}
               </label>
+              {entry.monster?.hitDice && <RollHpToggle />}
             </>
           )}
           <span className="grow" />

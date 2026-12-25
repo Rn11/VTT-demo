@@ -561,8 +561,11 @@ export function appliedDamage(
 ): string[] {
   return (
     db
-      .prepare('SELECT * FROM messages WHERE adventure_id = ? AND hp IS NOT NULL')
-      .all(advId) as Row[]
+      .prepare(
+        `SELECT * FROM messages WHERE adventure_id = ? AND hp IS NOT NULL
+         AND json_extract(hp, '$.source') = ?`,
+      )
+      .all(advId, messageId) as Row[]
   )
     .map(toMessage)
     .filter(

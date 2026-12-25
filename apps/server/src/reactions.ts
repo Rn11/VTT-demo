@@ -55,6 +55,7 @@ import { settleMarks } from './weaponMastery';
 import { turnedMiss, undoHitEffect } from './hitEffect';
 import { attacker, playerSide, rerolledExtras, rollDamage } from './attack';
 import { appliedDamage } from './reroll';
+import { mobMessages } from './mob';
 import { spendFor, speakerCombatant, unsneaked, type EconomyCtx } from './economy';
 import { spendForRoll, type UsesCtx } from './uses';
 import { endConcentrationFor } from './concentration';
@@ -454,6 +455,46 @@ const notice = (
   target: null,
 });
 
+/**
+ * Gruppenangriff: Die Würfe fallen auf einmal, treffen aber der Reihe nach. Schild gilt darum auch
+ * gegen alle späteren Angriffe derselben Gruppe, deren Schaden noch nicht angewendet ist.
+ */
+function shieldLater(ctx: CastCtx, first: Message, tok: Token): void {
+  const mob = first.attack?.mob;
+  if (!mob) return;
+  const rows = mobMessages(ctx, mob.id);
+  const later = rows.slice(rows.findIndex((m) => m.id === first.id) + 1);
+  for (const m of later) {
+    const { attack } = m;
+    const x = attack?.targets.find((t) => t.tokenId === tok.id);
+    if (!attack || !x || x.ac === null || x.shield || appliedDamage(ctx, m.id).length) continue;
+    const miss = x.outcome === 'hit' && shieldTurnsMiss(m.roll?.total ?? 0, x.ac);
+    const targets = attack.targets.map((t) =>
+      t === x
+        ? {
+            ...x,
+            ac: x.ac! + SHIELD_AC,
+            shield: true,
+            outcome: miss ? ('miss' as const) : x.outcome,
+          }
+        : t,
+    );
+    const hit = targets.some((t) => t.outcome !== 'miss');
+    const offers = (m.reactions?.offers ?? []).filter(
+      (o) => !(o.tokenId === tok.id && o.spell === 'shield') && (hit || o.spell !== 'protection'),
+    );
+    storeAttack(
+      ctx,
+      {
+        ...m,
+        attack: { ...attack, targets, damage: hit ? attack.damage : null },
+        ...(m.reactions ? { reactions: { ...m.reactions, offers } } : {}),
+      },
+      attack,
+    );
+  }
+}
+
 /** Schild: +5 RK bis Zugbeginn; der Treffer wird neu bewertet. */
 function applyShield(ctx: CastCtx, a: Applied, ac: number): void {
   const combatant = combatantOf(a.spent, a.tok)!;
@@ -481,6 +522,7 @@ function applyShield(ctx: CastCtx, a: Applied, ac: number): void {
     },
     attack,
   );
+  shieldLater(ctx, a.msg, a.tok);
   const name = reactorName(a.tok);
   ctx.post(
     miss

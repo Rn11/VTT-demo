@@ -32,6 +32,7 @@ Spieler sehen den Monster-Bereich nicht; eigene Monster schickt der Server nie a
 - **Werteblock:** RK, TP, Bewegung, HG, Attribute (Klick = Attributswurf), Sinne, Sprachen, Merkmale, Aktionen.
 - **Würfelknöpfe** je Aktion: Angriff (W20 + Bonus) und Schaden.
 - **verdeckt (Figur & Würfe):** an = Würfe nur für die SL, neue Figur verdeckt. Standard: an.
+- **TP würfeln** (nur Monster mit Trefferwürfeln): Jede neue Figur bekommt eigene TP aus ihren Trefferwürfeln statt des Durchschnitts. Gilt auf diesem Gerät, auch beim Ziehen und in Begegnungen. Standard: aus.
 - **Auf Karte setzen** oder Eintrag am Griff ⠿ **auf die Karte ziehen** (auch per Finger): Es entstehen
   - ein **NSC-Bogen** (D&D 5e) mit Werten, Fertigkeiten, Merkmalen und den Aktionen als Schnellwürfe (Angriffe mit Zusatzwirkung wie Ghul-Klauen tragen ✦ und lösen bei Treffer Rettungswurf und Zustand aus; Mehrfachangriff, Aufladung und legendäre Aktionen siehe [Kampf](Kampf.md#monster-spezialfähigkeiten-dd-5e)),
   - bei Zauberwirkern ihre **Zauber** als Knöpfe mit SG, Plätzen und Nutzungen, siehe [Kampf](Kampf.md#zauber-der-monster),

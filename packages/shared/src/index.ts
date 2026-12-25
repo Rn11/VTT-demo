@@ -65,6 +65,7 @@ export * from './portraits';
 export * from './heal';
 export * from './hp';
 export * from './attack';
+export * from './mob';
 export * from './hit-effect';
 export * from './weapons';
 export * from './save';

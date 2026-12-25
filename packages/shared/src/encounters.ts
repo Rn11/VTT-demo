@@ -31,6 +31,8 @@ export interface Reinforcement {
   group: EncounterGroup;
   /** Sprache der Figurennamen und Bögen. */
   lang?: 'de' | 'en';
+  /** TP aus den Trefferwürfeln statt Durchschnitt. */
+  rollHp?: true;
 }
 
 /** Späteste Runde für Verstärkung. */
@@ -99,7 +101,13 @@ export const encounterMessages = [
     action: z.enum(['now', 'cancel']),
   }),
   /** Figuren setzen, in den Kampf aufnehmen, Initiative würfeln, Kampf beginnen. */
-  z.object({ type: z.literal('encounter.start'), id, lang: z.enum(['de', 'en']).optional() }),
+  z.object({
+    type: z.literal('encounter.start'),
+    id,
+    lang: z.enum(['de', 'en']).optional(),
+    /** TP aus den Trefferwürfeln statt Durchschnitt. */
+    rollHp: z.boolean().optional(),
+  }),
 ] as const;
 
 /**

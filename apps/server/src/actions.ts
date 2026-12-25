@@ -310,6 +310,7 @@ import { bookOf, handleCompendium, type CompendiumMessage } from './compendium';
 import { combatantFor, planOffhand, settleMarks, spendMarks, useMastery } from './weaponMastery';
 import { markSlotTurn } from './slotTurn';
 import { attacker, recklessNow, resolveAttack } from './attack';
+import { handleMob, type MobCtx } from './mob';
 import { tokenDefense } from './damage';
 import { handleKnowledge, keepUnknown, newTokenKnowledge, noteUnknown } from './knowledge';
 import { deathAfterHp, exhaustionDeath, mayCountDeath, rollDeathSave } from './deathsave';
@@ -1572,6 +1573,23 @@ function runAction(
       if (i === 0) plan.pay();
     });
   };
+  if (msg.type === 'mob.attack' || msg.type === 'mob.apply') {
+    const mobCtx: MobCtx = {
+      db,
+      advId,
+      viewer: conn.viewer,
+      combat: ctx.adv.combat,
+      check: (m) => {
+        tryAttack(m);
+        planUse(usesCtx, m.as, m.use);
+      },
+      broadcast: (m) => rooms.broadcastMessage(advId, m),
+      // Jeder Schritt liest den gespeicherten Stand frisch.
+      run: (m, mob) => runAction(db, rooms, conn, m, undefined, mob ? { mob } : {}),
+    };
+    handleMob(mobCtx, msg);
+    return;
+  }
   const speaking = 'as' in msg ? sheetOfSpeaker(msg.as) : null;
   // Fremde Bögen lehnt erst `speakerName` ab, ohne etwas über sie zu verraten.
   if (isGm || (speaking && mine(speaking.ownerPlayerId))) requireCalm(speaking, msg);
@@ -3416,7 +3434,7 @@ function runAction(
         if (used?.reveal && msg.as) revealAttacker(conditionCtxOf(ctx), msg.as);
         const hidden = Boolean(msg.hidden);
         const sent = addMessage(ctx, {
-          attack,
+          attack: attack && extras.mob ? { ...attack, mob: extras.mob } : attack,
           ...(heal ? { heal } : {}),
           kind: 'roll',
           text: msg.label?.trim() ?? '',

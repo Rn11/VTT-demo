@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { useSound } from './audio';
 import { useGame } from './store';
 import { rollDrama } from './rollDrama';
+import { followsInMob } from './mob';
 import { newRoll, sfxFor, type SfxKind } from './sfxEvents';
 import { synth } from './sfxSynth';
 
@@ -131,7 +132,9 @@ export function startSfx(rollHandledBy3D: () => boolean): () => void {
     if (!roll || s.me !== prev.me) return;
     const in3D = rollHandledBy3D();
     // Fester Wert (Zauber „Heilung“): nichts klappert.
-    if (!in3D && roll.roll?.terms.some((x) => x.type === 'dice')) sound('diceRattle');
+    // Gruppenangriff: Die Würfel rollen nur einmal, ein kritischer Treffer klingt trotzdem.
+    if (!in3D && !followsInMob(s.messages, roll) && roll.roll?.terms.some((x) => x.type === 'dice'))
+      sound('diceRattle');
     const drama = rollDrama(roll);
     if (drama) sound(drama, 1, in3D ? AFTER_DICE_S : RATTLE_S);
   });

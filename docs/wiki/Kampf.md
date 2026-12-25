@@ -20,7 +20,7 @@ Nur Spielleitung, unten im Reiter **Kampf**. Begegnungen gehören zur gerade ang
 2. **Monster hinzufügen …**: Namen tippen oder aus der Liste wählen (alle Monster des Kompendiums, eigene eingeschlossen; das System des Abenteuers zuerst). Jede Zeile ist eine Gruppe gleicher Monster.
 3. Je Gruppe: **Anzahl** (bis 20), **Aufstellung** (Haufen, Reihe, Kreis), 👁 **verdeckt** (Standard: an) und 🗺 **Position**: danach auf die Karte tippen, dort steht die Mitte der Gruppe (Esc bricht ab). Ohne Wahl gilt die Kartenmitte beim Hinzufügen. Höchstens 50 Monster je Begegnung.
 4. **ab Runde** (Standard 1): Ab 2 kommt die Gruppe als **Verstärkung**, siehe unten.
-5. **Starten**: setzt die Figuren (mit Bogen und Porträt wie beim Ziehen aus dem Kompendium), nimmt sie in den Kampf auf, würfelt ihre Initiative und beginnt den Kampf. Läuft schon ein Kampf, stoßen sie nur dazu. Die Begegnung bleibt erhalten und lässt sich erneut starten.
+5. **Starten**: setzt die Figuren (mit Bogen und Porträt wie beim Ziehen aus dem Kompendium), nimmt sie in den Kampf auf, würfelt ihre Initiative und beginnt den Kampf. Mit dem Haken **TP würfeln** bekommt jedes D&D-Monster eigene TP aus seinen Trefferwürfeln, auch in der Verstärkung. Läuft schon ein Kampf, stoßen sie nur dazu. Die Begegnung bleibt erhalten und lässt sich erneut starten.
 
 **Verstärkung:** Gruppen mit **ab Runde** 2 oder später treffen zu Beginn dieser Runde von selbst ein (gezählt ab dem Start der Begegnung), würfeln Initiative und handeln in derselben Runde mit. Ausstehende stehen im Reiter unter **Verstärkung**: **Jetzt** holt sie sofort, ✕ sagt sie ab. Spieler erfahren vorher nichts; das Protokoll meldet die Ankunft allen nur, wenn die Figuren sichtbar sind. Fehlt das Monster inzwischen oder ist der Kampf voll, entfällt sie mit Hinweis an die SL.
 
@@ -66,6 +66,13 @@ Nur Spielleitung, unter **Gruppen, Timer, Hort, Überraschung** im Reiter: **Gle
 - Im Zug der Gruppe wählt die Spielleitung über die Namensknöpfe (Reiter und Monster-Zug-Box), wer gerade handelt. Gefallene (💀) werden ausgelassen.
 - Nachzügler (auch aus Begegnungen) stoßen zur Gruppe und übernehmen ihre Initiative. ⛓ löst ein Mitglied heraus (nicht im laufenden Zug der Gruppe).
 - Spieler sehen nur die Anzahl der Mitglieder, die sie auch sonst sehen.
+
+**Alle greifen an:** Ziele auf der Karte wählen, dann in der Monster-Zug-Box unter **Alle 5** den Angriff antippen (oder **Mehrfachangriff**).
+
+- Jedes Mitglied würfelt selbst und greift das nächste gewählte Ziel an, sofern es in Reichweite steht und seine Aktion noch hat. Wie viele nicht angriffen und warum, sieht nur die Spielleitung.
+- Das Protokoll fasst zusammen: „5 × Goblin gegen Ada: 3 Treffer, 14 Schaden“. **Einzelne Angriffe** klappt die Würfe auf. Wartet ein Angriff auf eine Reaktion (z. B. Schild), steht er schon offen da und der Knopf heißt **Ohne Reaktion anwenden**. Schild zählt auch gegen die späteren Angriffe derselben Gruppe.
+- **Offene Treffer anwenden** zieht den Schaden aller Treffer ab, jeden für sich (Resistenz, Konzentration). Fällt ein Ziel, bleiben die übrigen Treffer darauf offen; ein weiterer Klick wendet sie an.
+- Zauber mit Zauberplatz oder Rettungswurf sowie Angriffe in Call of Cthulhu, Delta Green und Mörk Borg führt jeder weiter einzeln aus.
 
 ### Überraschung
 

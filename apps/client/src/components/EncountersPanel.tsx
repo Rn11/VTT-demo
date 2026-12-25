@@ -29,6 +29,8 @@ import { Icon } from './Icon';
 import { NumField } from './NumField';
 import { mapCenter, pageToMap } from './MapView';
 import { sheetSitsOut } from '../lib/standIn';
+import { RollHpToggle } from './RollHpToggle';
+import { rollHpOption } from '../lib/rollHp';
 
 const FORMATION_KEYS: Record<Formation, TextKey> = {
   cluster: 'formationCluster',
@@ -210,7 +212,7 @@ function EncounterCard({ enc, levels }: { enc: Encounter; levels: number[] }) {
           onClick={() => {
             // Doppelklick würde die Monster zweimal setzen.
             setStarting(true);
-            send({ type: 'encounter.start', id: enc.id, lang });
+            send({ type: 'encounter.start', id: enc.id, lang, ...rollHpOption() });
           }}
         >
           <Icon name="swords" /> {t('encounterStart')}
@@ -342,6 +344,7 @@ export function EncountersPanel() {
         </button>
       }
     >
+      <RollHpToggle />
       {detected.length > 0 ? (
         <p className="hint">
           {t('encounterParty', { n: detected.length, levels: detected.join(', ') })}

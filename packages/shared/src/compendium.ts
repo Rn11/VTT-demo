@@ -263,6 +263,8 @@ export const compendiumMessages = [
     assetId: id.nullable(),
     /** Sprache der Oberfläche: Bogen bekommt englische Texte (eingebaute Einträge). */
     lang: z.enum(['de', 'en']).optional(),
+    /** TP aus den Trefferwürfeln statt Durchschnitt. */
+    rollHp: z.boolean().optional(),
   }),
   /** Zauber aus dem Merkmal „Zauberwirken“ eines vorhandenen Monsterbogens übernehmen (nur SL). */
   z.object({

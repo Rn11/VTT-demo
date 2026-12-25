@@ -719,7 +719,17 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     // Krit nur nach sichtbaren Zielen (Auto-Krit gegen ein verdecktes, gelähmtes Ziel bleibt geheim).
     const crit = hideTarget ? targets.some((x) => x.outcome === 'crit') : m.attack.crit;
     // Nah-/Fernkampf verrät den Abstand zu einem verdeckten Ziel.
-    const { advantage: _hidden, kind, duel, mb, features, extras, graze, ...attack } = m.attack;
+    const {
+      advantage: _hidden,
+      kind,
+      duel,
+      mb,
+      features,
+      extras,
+      graze,
+      mob,
+      ...attack
+    } = m.attack;
     return {
       ...m,
       // Fertigkeitswerte der SL bleiben geheim, das Ergebnis steht am Vergleich.
@@ -732,6 +742,8 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
         ...(advantage ? { advantage } : {}),
         ...(kind && !hideTarget ? { kind } : {}),
         ...(graze && targets.length ? { graze } : {}),
+        // Wer nicht angriff, verriete verdeckte Gegner.
+        ...(mob ? { mob: { id: mob.id, by: mob.by } } : {}),
         ...visibleFeatures(viewer, { features, extras: damage ? extras : undefined }),
         ...(duel ? { duel: visibleDuel(viewer, duel, hideTarget) } : {}),
         // Schon DR und Ausgang verrieten das verdeckte Ziel.

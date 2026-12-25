@@ -567,6 +567,18 @@ const TEXTS = {
     'Die Gruppe ist gerade am Zug. Erst den Zug beenden, dann lösen.',
     'The group is taking its turn. End the turn first, then split it.',
   ],
+  mobNobody: [
+    'Niemand aus der Gruppe kann angreifen (außer Reichweite: {reach}, Aktion verbraucht: {spent}, handlungsunfähig oder ohne diesen Angriff: {unable}).',
+    'Nobody in the group can attack (out of reach: {reach}, action spent: {spent}, incapacitated or without this attack: {unable}).',
+  ],
+  mobTooMany: [
+    'Zu viele Angriffe auf einmal (höchstens {max}).',
+    'Too many attacks at once (at most {max}).',
+  ],
+  mobReaction: [
+    'Es ist noch eine Reaktion möglich (z. B. Schild).',
+    'A reaction is still possible (e.g. Shield).',
+  ],
   noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],
   tooManyCombatants: ['Zu viele Kampfteilnehmer.', 'Too many combatants.'],
   tooManyCalendarEvents: ['Zu viele Kalendereinträge.', 'Too many calendar entries.'],
