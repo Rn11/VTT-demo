@@ -20,7 +20,8 @@ function day(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-function writeCopy(db: Db, dir: string, name: string): string | null {
+/** Konsistente Kopie der Datenbank; null, wenn es die Datei schon gibt. */
+export function writeCopy(db: Db, dir: string, name: string): string | null {
   // Enthält Passwort-Hashes und Zugangs-Tokens: nur für den Server-Benutzer lesbar.
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const file = path.join(dir, name);
@@ -78,22 +79,53 @@ export function pruneBackups(opts: BackupOptions): void {
   }
 }
 
+/** Zeitpunkt der neuesten täglichen Sicherung. */
+function newestBackupAt(dir: string): number | null {
+  if (!fs.existsSync(dir)) return null;
+  const newest = fs
+    .readdirSync(dir)
+    .filter((name) => FILE_RE.test(name))
+    .sort()
+    .at(-1);
+  if (!newest) return null;
+  return fs.statSync(path.join(dir, newest), { throwIfNoEntry: false })?.mtimeMs ?? null;
+}
+
+export interface DailyBackups {
+  stop: () => void;
+  lastAt: () => number | null;
+  /** Wann der letzte Versuch scheiterte; null, wenn er klappte. */
+  failedAt: () => number | null;
+}
+
 /** Sichert beim Start und danach stündlich geprüft einmal pro Tag. */
 export function scheduleBackups(
   db: Db,
   opts: BackupOptions,
   log: (msg: string, err?: unknown) => void,
-): () => void {
+): DailyBackups {
+  let failedAt: number | null = null;
   const run = () => {
     try {
       backupNow(db, opts);
+      failedAt = null;
+    } catch (err) {
+      failedAt = Date.now();
+      log('Sicherung fehlgeschlagen', err);
+      return;
+    }
+    try {
       pruneBackups(opts);
     } catch (err) {
-      log('Sicherung fehlgeschlagen', err);
+      log('Alte Sicherungen ließen sich nicht aufräumen', err);
     }
   };
   run();
   const timer = setInterval(run, 60 * 60_000);
   timer.unref();
-  return () => clearInterval(timer);
+  return {
+    stop: () => clearInterval(timer),
+    lastAt: () => newestBackupAt(opts.dir),
+    failedAt: () => failedAt,
+  };
 }

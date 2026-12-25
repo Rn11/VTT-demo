@@ -78,6 +78,19 @@ export const de = {
   passwordChangeHint: 'Danach sind alle anderen Geräte abgemeldet.',
   logoutOthers: 'Andere Geräte abmelden',
   logoutOthersDone: 'Alle anderen Geräte sind abgemeldet.',
+  backupTitle: 'Sicherungen',
+  backupDaily: 'Tägliche Sicherung der Datenbank, zuletzt: {when}',
+  backupDailyOff: 'Die tägliche Sicherung ist auf diesem Server ausgeschaltet.',
+  backupDailyFailed:
+    'Der letzte Versuch ist fehlgeschlagen ({when}). Oft ist die Platte voll; der Grund steht im Server-Log.',
+  backupFull: 'Vollsicherung zuletzt geladen: {when}',
+  backupNever: 'noch nie',
+  backupLoad: 'Vollsicherung laden',
+  backupHint:
+    'Eine Datei mit allen Abenteuern aller Konten, samt Bildern und Ton. Sie enthält auch die Zugänge der Spieler: sicher aufbewahren und nicht weitergeben. Zurückspielen geht nur auf dem Server, siehe Wiki.',
+  backupPassword: 'Zur Bestätigung dein Passwort',
+  backupStart: 'Herunterladen',
+  backupStarted: 'Der Browser lädt die Datei jetzt. Je nach Menge der Bilder dauert das etwas.',
   forgotPassword:
     'Passwort vergessen? Auf dem Server setzt „{command}“ ein neues (Docker: „{docker}“).',
   addGm: 'Weiteres Spielleiter-Konto anlegen',

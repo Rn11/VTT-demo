@@ -97,6 +97,14 @@ export interface StorageTotals {
   sizes: Record<string, number>;
 }
 
+/** Stand der Sicherungen auf der Übersicht (nur für das zuerst angelegte Konto). */
+export interface BackupStatus {
+  /** Tägliche Sicherung der Datenbank; null = ausgeschaltet. `failedAt`: letzter Versuch scheiterte. */
+  daily: { lastAt: number | null; failedAt: number | null } | null;
+  /** Letzte ganz geladene Vollsicherung. */
+  fullAt: number | null;
+}
+
 export interface CleanupResult {
   deleted: number;
   freed: number;

@@ -76,6 +76,7 @@ Browser erlauben Ton erst nach einem Klick: oben auf **„Ton an“** klicken.
 
 - Sicherungen liegen in `data/backups/`, Anleitung: [Sicherheit und Backups](Sicherheit-und-Backups.md).
 - Bei Docker nicht `docker compose down -v` ausführen: `-v` löscht die Volumes samt Daten.
-- Schlägt die Sicherung fehl, steht im Server-Log „Sicherung fehlgeschlagen“.
+- Schlägt die Sicherung fehl, steht das auf der Übersicht unter **Sicherungen**, der Grund im Server-Log („Sicherung fehlgeschlagen“).
+- Ganzen Stand zurückholen oder auf einen anderen Rechner umziehen: [Vollsicherung zurückspielen](Sicherheit-und-Backups.md#vollsicherung-zurückspielen).
 
 ← [Startseite](Home.md)

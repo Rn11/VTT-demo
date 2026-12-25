@@ -114,24 +114,31 @@ Beim ersten Aufruf fragt der Spieltisch nach dem Konto (Name, Passwort mit minde
 
 ## Sicherungen
 
-Zwei Ebenen:
+Drei Wege:
 
 1. **Automatisch, täglich:** Der Spieltisch kopiert die Datenbank einmal am Tag nach `/data/backups/` im Volume
    (Details: [Sicherheit und Backups](Sicherheit-und-Backups.md)). Uploads sind dort **nicht** enthalten, und das
    Volume liegt auf demselben Server.
 2. **Vollsicherung mit `deploy/sichern.sh`:** frische Datenbank-Kopie plus alle Uploads als ein Archiv, im
    laufenden Betrieb:
+
    ```bash
    cd deploy
    sudo ./sichern.sh                    # legt sicherungen/spieltisch-<Zeit>.tar.gz an
    sudo ./sichern.sh /mnt/usb/spieltisch # anderer Zielordner
    ```
+
    Täglich per cron (z. B. 4:30 Uhr), mit `sudo crontab -e`:
+
    ```
    30 4 * * * /pfad/zu/spieltisch/deploy/sichern.sh >> /var/log/spieltisch-sicherung.log 2>&1
    ```
+
    Alte Archive räumt das Skript nicht weg, z. B. zusätzlich:
    `find /pfad/zu/spieltisch/deploy/sicherungen -name '*.tar.gz' -mtime +30 -delete`.
+
+3. **Im Browser:** auf der Übersicht **Vollsicherung laden**, gleiches Format wie `sichern.sh`
+   ([Anleitung](Sicherheit-und-Backups.md#vollsicherung-im-browser)).
 
 **Wichtig:** Archive enthalten Passwort-Hashes und Zugangs-Tokens (Datei ist nur für den Besitzer lesbar). Kopiere sie
 regelmäßig auf einen **anderen** Rechner (z. B. `scp`, `rsync`, Cloud-Speicher mit Verschlüsselung). Eine Sicherung

@@ -76,6 +76,19 @@ export const en: Dict = {
   passwordChangeHint: 'This signs out all other devices.',
   logoutOthers: 'Sign out other devices',
   logoutOthersDone: 'All other devices are signed out.',
+  backupTitle: 'Backups',
+  backupDaily: 'Daily database backup, most recent: {when}',
+  backupDailyOff: 'The daily backup is turned off on this server.',
+  backupDailyFailed:
+    'The last attempt failed ({when}). The disk is often full; the reason is in the server log.',
+  backupFull: 'Full backup last downloaded: {when}',
+  backupNever: 'never',
+  backupLoad: 'Download full backup',
+  backupHint:
+    'One file with all adventures of all accounts, including images and sound. It also contains the players’ access: keep it safe and do not share it. Restoring only works on the server, see the wiki.',
+  backupPassword: 'Your password to confirm',
+  backupStart: 'Download',
+  backupStarted: 'Your browser is now downloading the file. With many images this takes a while.',
   forgotPassword:
     'Forgot your password? On the server, “{command}” sets a new one (Docker: “{docker}”).',
   addGm: 'Create another game master account',

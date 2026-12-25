@@ -4,16 +4,16 @@
 
 Der Server begrenzt Versuche pro Client-IP (im Speicher, feste Zeitfenster). Bei Überschreitung antwortet er mit **HTTP 429** und der Meldung „Zu viele Versuche. Bitte kurz warten.“. IPv6-Adressen werden als /64-Netz gezählt.
 
-| Aktion                                 | Limit                                                 |
-| -------------------------------------- | ----------------------------------------------------- |
-| Anmeldung, pro IP und Name             | 10 Versuche pro 15 Minuten                            |
-| Anmeldung, pro IP (alle Namen)         | 30 Versuche pro 15 Minuten                            |
-| Einrichtung des ersten Kontos (pro IP) | zählt auf das Anmelde-Limit (10 pro 15 Minuten)       |
-| Passwort ändern, pro Konto             | 10 Versuche pro 15 Minuten                            |
-| Einladungs-, Rückkehr- und SL-Links    | 30 Versuche pro Minute                                |
-| Anfragen „Ich war schon dabei“         | 10 in 10 Minuten; offen 5 je Adresse, 20 je Abenteuer |
-| Uploads und Import                     | 60 pro Minute                                         |
-| Eigenes Porträt, pro Teilnehmer        | 10 pro Minute                                         |
+| Aktion                                    | Limit                                                 |
+| ----------------------------------------- | ----------------------------------------------------- |
+| Anmeldung, pro IP und Name                | 10 Versuche pro 15 Minuten                            |
+| Anmeldung, pro IP (alle Namen)            | 30 Versuche pro 15 Minuten                            |
+| Einrichtung des ersten Kontos (pro IP)    | zählt auf das Anmelde-Limit (10 pro 15 Minuten)       |
+| Passwort ändern, Vollsicherung, pro Konto | 10 Versuche pro 15 Minuten                            |
+| Einladungs-, Rückkehr- und SL-Links       | 30 Versuche pro Minute                                |
+| Anfragen „Ich war schon dabei“            | 10 in 10 Minuten; offen 5 je Adresse, 20 je Abenteuer |
+| Uploads und Import                        | 60 pro Minute                                         |
+| Eigenes Porträt, pro Teilnehmer           | 10 pro Minute                                         |
 
 Die Limits gelten pro IP. Hinter einem Proxy ist daher die richtige Client-IP wichtig, siehe `TRUST_PROXY` in [Hosting](Hosting.md).
 
@@ -63,8 +63,51 @@ In `docker ps` steht in der Spalte STATUS „healthy“ oder „unhealthy“.
 - Die Sicherung ist eine konsistente Kopie (`VACUUM INTO`), auch während der Server läuft.
 - Die Dateien enthalten Passwort-Hashes und Zugangs-Tokens; sie sind nur für den Server-Benutzer lesbar (Ordner 0700, Dateien 0600).
 - Ein Fehler wird im Server-Log als „Sicherung fehlgeschlagen“ gemeldet.
-- **Nicht** enthalten: der Ordner `uploads/` (Bilder, Audio). Für eine Vollsicherung samt Uploads und Kopie
-  außerhalb des Servers: `deploy/sichern.sh`, siehe [Hosting → Sicherungen](Hosting.md#sicherungen).
+- Wann zuletzt gesichert wurde und ob der letzte Versuch klappte, steht auf der Übersicht unter **Sicherungen**
+  (nur für das zuerst angelegte Konto).
+- **Nicht** enthalten: der Ordner `uploads/` (Bilder, Audio). Dafür gibt es die Vollsicherung.
+
+## Vollsicherung im Browser
+
+Auf der Übersicht unter **Sicherungen** auf **Vollsicherung laden** klicken und das eigene Passwort eingeben. Der Browser
+lädt `spieltisch-<Zeit>.tar.gz` mit der Datenbank und allen Bildern, Ton und PDF, auch während gespielt wird.
+
+- Nur für das **zuerst angelegte Konto**: Die Datei enthält alle Abenteuer aller Konten.
+- Sie enthält auch Passwort-Hashes und die Zugänge der Spieler, aber keine laufenden SL-Anmeldungen. Sicher aufbewahren und
+  nicht weitergeben.
+- Während des Ladens braucht der Server so viel freien Platz wie die Datenbank. Es läuft immer nur eine Vollsicherung.
+- Bricht das Laden ab, einfach neu starten; „zuletzt geladen“ zählt nur vollständige.
+- Automatisch und ohne Browser, etwa per cron: `deploy/sichern.sh`, siehe [Hosting → Sicherungen](Hosting.md#sicherungen).
+  Beide erzeugen dasselbe Format.
+
+### Vollsicherung zurückspielen
+
+Das geht nur mit einem Befehl auf dem Server, nicht über das Netz. Der Server braucht dieselbe oder eine neuere Version
+des Spieltischs als die, von der die Sicherung stammt.
+
+**Ohne Docker**, auch unter Windows, im Projektordner:
+
+1. Spieltisch mit Strg+C beenden.
+2. `npm run wiederherstellen -- "Pfad/zu/spieltisch-2026-12-25T120000Z.tar.gz"`
+   (Pfad vollständig oder ab dem Projektordner)
+3. Spieltisch wieder starten.
+
+**Mit Docker** (`docker-compose.yml` im Projektordner; unter Windows in der Eingabeaufforderung `cmd`, denn PowerShell kennt `<` nicht):
+
+```bash
+docker compose stop vtt
+docker compose run --rm -T vtt npm run -s wiederherstellen -- - < spieltisch-2026-12-25T120000Z.tar.gz
+docker compose up -d
+```
+
+**Mit den Vorlagen in `deploy/`**: `sudo ./wiederherstellen.sh <Datei>`, siehe [Hosting → Sicherungen](Hosting.md#sicherungen).
+
+- Läuft der Spieltisch noch oder ist die Datei beschädigt, bricht der Befehl ab und ändert nichts.
+- Der bisherige Stand liegt danach im Datenordner unter `vorher-<Zeit>/`. Passt alles, kann der Ordner weg; sonst Inhalt
+  zurück in den Datenordner verschieben.
+- Benutzt der Server einen eigenen `DATA_DIR`, den Befehl mit demselben Wert starten.
+- Alle Spielleitungen melden sich neu an, mit dem Passwort vom Zeitpunkt der Sicherung. Spieler kommen mit ihrem Browser
+  wieder an den Tisch, auf einem Server mit anderer Adresse über [„Ich war schon dabei“ oder einen persönlichen Link](Spielleitung.md).
 
 ### Sicherung vor dem Umbau
 
@@ -83,7 +126,7 @@ In `docker ps` steht in der Spalte STATUS „healthy“ oder „unhealthy“.
 - `BACKUP_KEEP_WEEKS` (Standard 4, 0 erlaubt): zusätzlich so viele neueste **Sonntags**-Sicherungen.
 - Ältere Tages-Sicherungen werden automatisch gelöscht. Die neueste Sicherung bleibt immer.
 
-## Wiederherstellen Schritt für Schritt
+## Tägliche Sicherung zurückspielen
 
 Ohne Docker (Ordner `data/`):
 
@@ -108,7 +151,7 @@ Mit Docker: Vollsicherungen von `deploy/sichern.sh` spielt `deploy/wiederherstel
    (Der Container-Benutzer `node` hat im Abbild `node:22-bookworm-slim` die ID 1000.)
 3. Wieder starten: `docker compose -f docker-compose.caddy.yml --env-file .env start vtt`
 
-Uploads müssen separat gesichert werden (Ordner `uploads/`). Zum vollständigen Sichern den ganzen Datenordner kopieren, während der Server gestoppt ist. Einzelne Abenteuer lassen sich über „Exportieren“ als ZIP sichern (ohne Spieler und Protokoll; Spieler-Charaktere werden beim Import zu Nichtspielercharakteren).
+Uploads sind in der täglichen Sicherung nicht enthalten, dafür gibt es die [Vollsicherung](#vollsicherung-im-browser). Einzelne Abenteuer lassen sich über „Exportieren“ als ZIP sichern (ohne Spieler und Protokoll; Spieler-Charaktere werden beim Import zu Nichtspielercharakteren).
 
 ## Umgebungsvariablen
 
