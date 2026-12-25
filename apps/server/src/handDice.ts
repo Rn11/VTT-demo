@@ -6,6 +6,7 @@ import {
   isHandMessage,
   readHand,
   rollDice,
+  standInOf,
   type ClientMessage,
   type Combat,
   type HandMessage,
@@ -189,6 +190,15 @@ function gmSteps(msg: HandMessage, combat: Combat): HandStep[] {
   if (msg.hand !== 'ask' && steps.length > 1) throw new ActionError('handDice');
   if (steps.length > GM_MAX_FIGURES) return [{ msg }];
   return steps.map((m) => ({ msg: m, hand: new Hand(m) }));
+}
+
+/** Wirft dieser Spieler (oder wer ihn heute vertritt) mit eigenen Würfeln? */
+export function ownsDice({ db, advId }: { db: Db; advId: string }, playerId: string): boolean {
+  const adv = getAdventure(db, advId);
+  const own = getOne(db, 'players', toPlayer, playerId, advId);
+  const by = own?.absence ? standInOf(own) : null;
+  const hands = own?.absence ? by && getOne(db, 'players', toPlayer, by, advId) : own;
+  return !!adv && !!hands && hasRight(adv.rights, hands.rights, 'ownDice');
 }
 
 /** Darf dieser Betrachter Augen eintragen? Dann bekommt jeder Wurf seine `Hand`. */

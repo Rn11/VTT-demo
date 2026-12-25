@@ -56,7 +56,8 @@ export function rollHeal(
 
 /** Ziele, die der Betrachter an diesem Wurf noch heilen kann. */
 export function openHeals(s: GameState, m: Message): string[] {
-  if (!m.heal || !m.roll || m.roll.total <= 0 || m.reactions?.countered?.ok) return [];
+  if (!m.heal || !m.roll || m.roll.total <= 0) return [];
+  if (m.reactions?.countered?.ok || m.reactions?.saving) return [];
   const isGm = s.me?.role === 'gm';
   return m.heal.targets
     .filter((x) => {

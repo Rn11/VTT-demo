@@ -164,6 +164,14 @@ export interface EditionRules {
   };
   /** Gegenzauber: Probe des Wirkers ab höherem Grad oder KO-Rettungswurf des Unterbrochenen. */
   counterspell: 'check' | 'save';
+  reactions: {
+    /** Mönch ab 3: nur Fernkampfwaffen oder jeder Angriff mit Hieb, Stich oder Wucht (später alles). */
+    deflect: 'missiles' | { anyTypeFrom: number };
+    /** Zurückwerfen: Fernkampfangriff des Mönchs oder Rettungswurf des neuen Ziels. */
+    redirect: 'attack' | 'save';
+    /** Schneidende Worte: wirkungslos gegen alle, die gegen Bezauberung immun sind. */
+    wordsCharm: boolean;
+  };
   /** Versetzte Zauberflächen treffen sofort, wen sie erreichen. */
   areaMoveHits: boolean;
   /** Kampfstile: jede Klasse alle, Champion der zweite ab dieser Kämpferstufe. */
@@ -260,6 +268,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     naturalRecoveryLevel: 2,
     forms: { ownHp: false, wildCost: 'action', swimLevel: 4 },
     counterspell: 'check',
+    reactions: { deflect: 'missiles', redirect: 'attack', wordsCharm: true },
     areaMoveHits: false,
     fightingStyles: { any: false, second: 10 },
     landPerRest: false,
@@ -360,6 +369,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     naturalRecoveryLevel: 6,
     forms: { ownHp: true, wildCost: 'bonus', swimLevel: 2 },
     counterspell: 'save',
+    reactions: { deflect: { anyTypeFrom: 13 }, redirect: 'save', wordsCharm: false },
     areaMoveHits: true,
     fightingStyles: { any: true, second: 7 },
     landPerRest: true,

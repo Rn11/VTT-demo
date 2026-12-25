@@ -1279,10 +1279,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Umgesetzt: `.tar.gz` im Format von `deploy/sichern.sh`, als Datenstrom gepackt (`fullBackup.ts`, `tar.ts`), ohne laufende SL-Anmeldungen. Das
      Passwort gibt ein Ticket für genau einen Abruf frei. `npm run wiederherstellen` prüft erst alles, legt den alten Stand nach `vorher-<Zeit>/`
      und weigert sich, solange der Spieltisch läuft; CI prüft es in Docker und unter Windows. Offen: Vollsicherung nach Zeitplan ohne Skript.
-247. **[+] Mehr Reaktionen (D&D 5e):** Wie „Schild“ direkt am Treffer angeboten: Unglaubliches Ausweichen, Parieren (auch für Monster), Geschosse abwehren
+247. ✓ **[+] Mehr Reaktionen (D&D 5e):** Wie „Schild“ direkt am Treffer angeboten: Unglaubliches Ausweichen, Parieren (auch für Monster), Geschosse abwehren
      bzw. Angriffe umleiten, Schneidende Worte, Höllischer Tadel. Kostet die Reaktion und was das Merkmal verlangt, geht auch mit echten
      Würfeln; dazu der Rettungswurf beim Gegenzauber 2024 von Hand. Angebote verraten nichts über verborgene Gegner. Nach #242.
      (Midi-QOL, offen aus #217, #239) `AN` `KF`
+     Umgesetzt: Regeln in `reaction-features.ts` (Schaden nach Reaktionen nur in `targetParts`), Ausführung in `reactionFeatures.ts`, `rebuke.ts`,
+     `counterspell.ts`. Spieler erfahren nicht mehr, dass andere reagieren könnten. Offen: Schneidende Worte auf Proben und Zauberschaden,
+     „Geschoss umleiten“ und „Felsen fangen“ der Riesen, Höllischer Tadel gegen Zauberflächen, KO-Rettung von SL-Figuren von Hand.
 248. ✓ **[+] Vom Würfelergebnis zur Begegnung:** Zeilen wie „2W6 Goblins und 1 Hobgoblin“ in Tabellen erkennt der Tisch über das Kompendium. Knopf
      „Als Begegnung setzen“ am Ergebnis, auch aus Erkundungsrunde und Reise: Figuren verdeckt in der Nähe der Gruppe, auf Wunsch gleich in den Kampf; auf
      der Überlandkarte wählt die SL vorher die Szene. Unbekanntes bleibt sichtbarer Text. (Owlbear Phases, eigener Vorschlag) `TA` `ZT`

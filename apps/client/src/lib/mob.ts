@@ -1,4 +1,4 @@
-import { openReactions, type Message, type MobSkips } from '@vtt/shared';
+import { liveReactions, openReactions, type Message, type MobSkips } from '@vtt/shared';
 import type { GameState } from './store';
 
 /** Gruppenangriff im Protokoll: einzelne Angriffe unter einer Zeile zusammenfassen. */
@@ -38,6 +38,10 @@ export function followsInMob(messages: readonly Message[], m: Message): boolean 
 
 /** Was auch zugeklappt zu sehen sein muss: Reaktionen, die gerade noch möglich sind. */
 export const isPending = (m: Message, combat: GameState['combat']): boolean =>
+  liveReactions(m, combat).length > 0;
+
+/** Kann eine Reaktion den Schaden noch ändern? Dann erst abwarten. */
+export const isReacting = (m: Message, combat: GameState['combat']): boolean =>
   openReactions(m, combat).length > 0;
 
 export interface MobLine {

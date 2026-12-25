@@ -567,10 +567,21 @@ export function visibleEntity<K extends EntityKind>(
 function visibleReactions(viewer: Extract<Viewer, { role: 'player' }>, m: Message): Message {
   const r = m.reactions;
   if (!r) return m;
-  const { level, caster: _c, paid: _p, ...rest } = r;
+  const { level, countered, saving } = r;
   const offers = r.offers.filter((o) => owns(viewer, o.owner));
   const mine = m.authorId === viewer.playerId;
-  return { ...m, reactions: { ...rest, offers, ...(mine && level ? { level } : {}) } };
+  const own = !!saving && owns(viewer, saving.owner) && !viewer.spectator;
+  // Auch dass ein Gegner reagieren könnte, bleibt SL-Wissen.
+  if (!offers.length && !countered && !own) return { ...m, reactions: null };
+  return {
+    ...m,
+    reactions: {
+      offers,
+      ...(countered ? { countered } : {}),
+      ...(own ? { saving: { dc: saving.dc } } : {}),
+      ...(mine && level ? { level } : {}),
+    },
+  };
 }
 
 /** TP-Änderung: Spieler lesen nur Figuren, deren TP sie sehen; zurücknehmen nur eigene Einträge. */

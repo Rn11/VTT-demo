@@ -15,7 +15,7 @@ import { throwDice } from './handDice';
 import { planHeal } from './heal';
 import { linkedTokens } from './hplink';
 import { editionOf, getOne, toScene, toToken } from './repo';
-import { metersBetween } from './reactions';
+import { metersBetween } from './reactionCore';
 import { buffTargets } from './save';
 
 /** Göttliche Macht 2024 (Regeln: shared/caster-features.ts): Göttlicher Funke, Feinde einschüchtern. */
