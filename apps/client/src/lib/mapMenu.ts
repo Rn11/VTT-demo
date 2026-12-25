@@ -32,6 +32,7 @@ export type MapMenuAction =
   | 'remove'
   | 'introduce'
   | 'conditions'
+  | 'shake'
   | 'ping'
   | 'wind'
   | 'delete';
@@ -94,6 +95,8 @@ export function menuActions(c: {
   mayPing: boolean;
   /** Hat die gedrückte Figur Zustände zum Erklären? */
   hasConditions: boolean;
+  /** Lässt sich die gedrückte Figur von meiner wachrütteln? */
+  mayShake?: boolean;
   /** SL kann die gedrückte Figur vorstellen (NSC mit Namen). */
   mayIntroduce?: boolean;
   /** Sind alle Figuren und Objekte, für die das Menü gilt, schon versteckt? */
@@ -139,6 +142,7 @@ export function menuActions(c: {
   // Objekte und Lichter wählt ein Klick nicht aus: Hier beginnt ihre Auswahl.
   if (c.isGm && thing) actions.push(hasThing(picked, thing) ? 'remove' : 'add');
   if (c.isGm && c.mayIntroduce) actions.push('introduce');
+  if (tokenId && c.mayShake) actions.push('shake');
   if (c.hasConditions) actions.push('conditions');
   if (c.mayPing) actions.push('ping');
   if (c.isGm && c.hasClouds && !tokenId) actions.push('wind');

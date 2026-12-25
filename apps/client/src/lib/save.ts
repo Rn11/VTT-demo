@@ -12,6 +12,7 @@ import {
   type ActionCost,
   type BuffKey,
   type CastLight,
+  type CurePick,
   type Token,
 } from '@vtt/shared';
 import { withMeta } from './metamagic';
@@ -101,6 +102,13 @@ export function castBuff(o: BuffOptions): boolean {
   return send(withMeta({ type: 'spell.buff' as const, ...o }));
 }
 
+/** Genesung: einen Zustand oder eine Stufe Erschöpfung des Ziels beenden. */
+export function castCure(
+  o: Omit<BuffOptions, 'buff' | 'targetIds'> & { targetId: string; pick: CurePick },
+): boolean {
+  return send({ type: 'spell.cure', ...o });
+}
+
 /** Licht-Zauber: Die Figur leuchtet, bis die Dauer abläuft. */
 export function castLight(
   o: Omit<BuffOptions, 'buff' | 'targetIds'> & {
@@ -147,7 +155,10 @@ export function saveEffectText(e: SaveEffect & { daze?: true }, icon = ''): stri
   const parts = [t('saveOnFail', { cond: `${icon}${t(`cond_${e.condition}` as TextKey)}` })];
   if (e.rounds) parts.push(t('saveForRounds', { n: e.rounds }));
   if (e.daze) parts.push(t('dazed'));
+  if (e.deepen) parts.push(t('saveDeepenShort'));
   if (e.repeat) parts.push(t('saveRepeatShort'));
+  if (e.fragile) parts.push(t('saveFragileShort'));
+  if (e.shake) parts.push(t('saveShakeShort'));
   return parts.join(' · ');
 }
 

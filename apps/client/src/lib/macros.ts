@@ -32,6 +32,7 @@ import { sheetText, t, type TextKey } from '../i18n';
 import { attackTargets, quickAttack } from './attack';
 import { rollPercentAttack } from './percentAttack';
 import { rollMbAttack } from './mbAttack';
+import { sleepTargets } from './endings';
 import { rollHeal } from './heal';
 import { castSpellCheck, readScroll } from './spellCheck';
 import { isPlainChat, isRollCommand } from './chatCommands';
@@ -197,6 +198,7 @@ function runQuick(s: GameState, c: Character, roll: string, wantHidden: boolean)
     use,
     concentration: q.concentration,
     cost: q.cost ?? (attack ? 'attack' : undefined),
+    ...(q.sleep ? sleepTargets(s, c.id) : {}),
   });
 }
 

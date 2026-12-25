@@ -110,6 +110,8 @@ import {
   EFFECTS_PER_TOKEN,
   EFFECT_TEMPLATES_MAX,
   tokenEffectSchema,
+  tokenBreakSchema,
+  CONDITIONS,
   layoutZones,
   zoneListSchema,
 } from '@vtt/shared';
@@ -316,6 +318,8 @@ export const exportSchema = z.object({
         /** Auren der Figur. */
         areas: areasExport,
         effects: z.array(tokenEffectSchema).max(EFFECTS_PER_TOKEN).optional(),
+        // `cause` zeigt auf eine Nachricht, die hier nicht mitkommt.
+        breaks: z.array(tokenBreakSchema).max(CONDITIONS.length).optional().catch(undefined),
         carrier: idS.optional(),
       }),
     )
@@ -933,7 +937,7 @@ export function insertAdventure(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance, knowledge, rideable, effects, looks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance, knowledge, rideable, effects, breaks, looks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -962,6 +966,7 @@ export function insertAdventure(
         importedKnowledge(t.knowledge),
         t.rideable ? 1 : 0,
         JSON.stringify(t.effects ?? []),
+        JSON.stringify(t.breaks ?? []),
         looksColumn(t.looks && mapLookImages(t.looks, remap)),
       );
     }

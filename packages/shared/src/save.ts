@@ -50,6 +50,12 @@ export interface SaveEffect {
   condition?: SaveCondition;
   rounds?: number;
   repeat?: boolean;
+  /** Zustand endet, sobald das Ziel Schaden nimmt. */
+  fragile?: boolean;
+  /** Wer daneben steht, rüttelt das Ziel mit einer Aktion wach. */
+  shake?: boolean;
+  /** Erst kampfunfähig; der Zustand kommt mit dem zweiten Misserfolg am Ende des nächsten Zugs. */
+  deepen?: boolean;
 }
 
 /** Rettungswurf eines Zaubers/einer Fähigkeit; `dc` fehlt = SG vom Bogen. */
@@ -108,8 +114,6 @@ export interface SaveResult extends SaveEffect {
   until?: string;
   /** Betäubender Schlag (2024): Wer besteht, ist bis dahin erschüttert. */
   shaken?: boolean;
-  /** Zustand endet, sobald das Ziel Schaden nimmt. */
-  fragile?: true;
   /** Treffer, aus dem der Zustand kommt: Dessen Schaden beendet ihn nicht (nur Server und SL). */
   cause?: string;
   /** Im Zug nur eines (Bewegung, Aktion, Bonusaktion): im nächsten bzw. solange der Zustand hält. */
@@ -178,7 +182,7 @@ export function parseSave(text: string): SpellSave | null {
     ability,
     half,
     ...(dcMatch ? { dc: Number(dcMatch[1]) } : {}),
-    ...parseSaveEffect(parts?.fail ?? text),
+    ...(parseSecondFailure(text) ?? parseSaveEffect(parts?.fail ?? text)),
   };
 }
 
@@ -221,10 +225,11 @@ export function parseSaveEffect(text: string): SaveEffect {
   }
   if (!found) return {};
   const repeat = REPEAT.test(text);
-  const minutes = /(?<!\p{L})(\d{1,2}|einer?)\s*(?:Minuten?|minutes?)(?!\p{L})/iu.exec(text);
+  const minutes =
+    /(?<![\p{L}\d])(\d{1,2}|einer?|zehn)\s*(?:Min(?:\.|uten?|utes?)?)(?!\p{L})/iu.exec(text);
   const rounds = /(\d{1,2})\s*(?:Runden?|rounds?)\b/i.exec(text);
   const n = minutes
-    ? (Number(minutes[1]) || 1) * ROUNDS_PER_MINUTE
+    ? (/zehn/i.test(minutes[1]!) ? 10 : Number(minutes[1]) || 1) * ROUNDS_PER_MINUTE
     : rounds
       ? Number(rounds[1])
       : repeat
@@ -234,7 +239,62 @@ export function parseSaveEffect(text: string): SaveEffect {
     condition: found.condition,
     ...(n > 0 ? { rounds: Math.min(n, SAVE_MAX_ROUNDS) } : {}),
     ...(repeat ? { repeat: true } : {}),
+    ...parseEndings(text, found.condition),
   };
+}
+
+/** „bis es Schaden erleidet“; „neuer Rettungswurf bei Schaden“ ist etwas anderes. */
+const ENDS_BY_DAMAGE =
+  /(?:bis|wenn) (?:es|sie|er|das Ziel) Schaden erleidet|Schaden oder Wachrütteln|endet bei Schaden|(?:until|if) (?:it|they|the target) takes? (?:any )?damage|until damaged|ends on damage|damage or (?:a shake|being shaken)/i;
+const SHAKEN_AWAKE =
+  /Wachrütteln|wachgerüttelt|geweckt|zu wecken|shak(?:en|ing) awake|a shake ends|action to (?:shake|wake)|awakened|woken/i;
+/** Daran hängen diese Enden; „vergiftet, dazu bewusstlos, bis …“ meint nicht das Gift. */
+const ENDING_CONDITIONS: readonly SaveCondition[] = ['unconscious', 'charmed', 'frightened'];
+
+function parseEndings(
+  text: string,
+  condition: SaveCondition,
+): Pick<SaveEffect, 'fragile' | 'shake'> {
+  if (!ENDING_CONDITIONS.includes(condition)) return {};
+  return {
+    ...(ENDS_BY_DAMAGE.test(text) ? { fragile: true } : {}),
+    ...(SHAKEN_AWAKE.test(text) ? { shake: true } : {}),
+  };
+}
+
+const SECOND_FAILURE = /(?:Zweiter Misserfolg|Second Failure)\s*:/;
+const FIRST_DAZE = /kampfunfähig|incapacitated/i;
+/** Schlaf (2024) in der Kurzfassung des Kompendiums. */
+const SLUMBER = /neuer Rettungswurf oder in tiefem Schlaf|new save or in a deep slumber/i;
+
+/** Schlaf (2024), Schlafodem: erst kampfunfähig, beim zweiten Misserfolg bewusstlos; null = anders. */
+function parseSecondFailure(text: string): SaveEffect | null {
+  if (!FIRST_DAZE.test(text)) return null;
+  if (SLUMBER.test(text))
+    return {
+      condition: 'unconscious',
+      rounds: ROUNDS_PER_MINUTE,
+      deepen: true,
+      ...parseEndings(text, 'unconscious'),
+    };
+  const at = SECOND_FAILURE.exec(text);
+  const effect = at ? parseSaveEffect(text.slice(at.index)) : {};
+  return effect.condition === 'unconscious' ? { ...effect, deepen: true } : null;
+}
+
+/**
+ * Bogen von früher: Der Rettungswurf kennt seine Enden noch nicht, der Text daneben schon.
+ * Abgewähltes (`false`) bleibt abgewählt.
+ */
+export function withEndings<T extends SaveEffect>(save: T, note = ''): T {
+  if (save.fragile !== undefined || save.shake !== undefined || save.deepen !== undefined)
+    return save;
+  const found = parseSecondFailure(note) ?? parseSaveEffect(note);
+  if (!found.fragile && !found.shake) return save;
+  if (found.deepen && !save.condition) return { ...save, ...found };
+  if (found.condition !== save.condition) return save;
+  const { fragile, shake } = found;
+  return { ...save, ...(fragile ? { fragile } : {}), ...(shake ? { shake } : {}) };
 }
 
 /** Nur die Zustandsfelder (für Nachricht und Bogen). */
@@ -244,6 +304,9 @@ export function saveEffectOf(s: SaveEffect): SaveEffect {
     condition: s.condition,
     ...(s.rounds ? { rounds: s.rounds } : {}),
     ...(s.repeat ? { repeat: true } : {}),
+    ...(s.fragile ? { fragile: true } : {}),
+    ...(s.shake ? { shake: true } : {}),
+    ...(s.deepen ? { deepen: true } : {}),
   };
 }
 

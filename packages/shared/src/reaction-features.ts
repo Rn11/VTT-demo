@@ -86,7 +86,7 @@ export function parryBonus(c: Sheet): number | null {
   return n > 0 && n <= PARRY_MAX ? n : null;
 }
 
-const IMMUNE_CHARMED =
+export const IMMUNE_CHARMED =
   /^[ \t*_•-]*(?:Immun gegen Zustände|Zustandsimmunität(?:en)?|Immunität(?:en)?|Condition Immunit(?:y|ies)|Immunities)\b[^\n]*(?:bezaubert|charmed)/imu;
 
 /** Regelstand 2014: Wer gegen Bezauberung immun ist, den lassen Schneidende Worte kalt. */

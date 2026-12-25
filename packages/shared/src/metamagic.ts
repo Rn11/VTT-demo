@@ -184,27 +184,45 @@ export function metaProblem(
 /** Neu würfeln lohnt sich für Augen bis zur Hälfte. */
 const isLow = (value: number, sides: number): boolean => value * 2 <= sides;
 
-/**
- * Verstärkter Zauber: die niedrigsten Schadenswürfel (höchstens `count`, nur unter dem
- * Durchschnitt) neu würfeln; das neue Ergebnis gilt. null = nichts zu verbessern.
- */
-export function empowerRoll(
-  roll: RollResult,
-  count: number,
-  rng: Rng,
-): { roll: RollResult; dice: number } | null {
+/** Die niedrigsten Schadenswürfel (höchstens `count`, nur unter dem Durchschnitt). */
+function lowDice(roll: RollResult, count: number): { term: number; die: number; sides: number }[] {
   const plain = (t: RollResult['terms'][number]): t is RolledDiceTerm =>
     t.type === 'dice' && t.sign === 1 && !t.keep && !t.success && !t.explode && !t.tens;
-  const low = roll.terms
+  return roll.terms
     .flatMap((t, term) =>
       plain(t)
         ? t.rolls.flatMap((d, die) =>
-            d.kept && isLow(d.value, t.sides) ? [{ term, die, lost: t.sides / 2 - d.value }] : [],
+            d.kept && isLow(d.value, t.sides)
+              ? [{ term, die, sides: t.sides, lost: t.sides / 2 - d.value }]
+              : [],
           )
         : [],
     )
     .sort((a, b) => b.lost - a.lost)
     .slice(0, count);
+}
+
+/** Welche Würfel dabei neu fallen, in der Reihenfolge von `empowerRoll`; null = keine. */
+export function empowerDice(roll: RollResult, count: number): string | null {
+  const low = lowDice(roll, count);
+  const parts = roll.terms.flatMap((_, term) => {
+    const mine = low.filter((x) => x.term === term);
+    return mine.length ? [`${mine.length}d${mine[0]!.sides}`] : [];
+  });
+  return parts.length ? parts.join('+') : null;
+}
+
+/**
+ * Verstärkter Zauber: die niedrigsten Schadenswürfel neu würfeln; das neue Ergebnis gilt.
+ * `own` = auch die neuen fielen am Tisch. null = nichts zu verbessern.
+ */
+export function empowerRoll(
+  roll: RollResult,
+  count: number,
+  rng: Rng,
+  own = false,
+): { roll: RollResult; dice: number } | null {
+  const low = lowDice(roll, count);
   if (!low.length) return null;
   const terms = roll.terms.map((t, term) => {
     const picked = new Set(low.filter((x) => x.term === term).map((x) => x.die));
@@ -219,9 +237,12 @@ export function empowerRoll(
     );
     return { ...t, rolls, subtotal: rolls.reduce((n, d) => (d.kept ? n + d.value : n), 0) };
   });
-  // Ab hier zählen auch Würfel des Servers.
-  const { hand: _hand, ...rest } = roll;
-  return { roll: { ...rest, terms, total: sumTerms(terms) }, dice: low.length };
+  // Wirft der Server die neuen, ist es nicht mehr nur der Wurf vom Tisch.
+  const { hand, ...rest } = roll;
+  return {
+    roll: { ...rest, ...(hand && own ? { hand } : {}), terms, total: sumTerms(terms) },
+    dice: low.length,
+  };
 }
 
 /** „Verstärkter Zauber“ steht am Schaden noch offen (nur für den Wirker und die SL). */

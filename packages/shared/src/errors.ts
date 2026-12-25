@@ -409,6 +409,16 @@ const TEXTS = {
     'Helfen: erst ein Ziel auf der Karte auswählen.',
     'Help: select a target on the map first.',
   ],
+  shakeTooFar: [
+    '{name} steht nicht direkt neben dem Ziel (Wachrütteln braucht 1,5 m).',
+    '{name} is not next to the target (shaking awake needs 5 ft).',
+  ],
+  shakeSelf: ['Wachrütteln muss jemand anderes.', 'Someone else has to shake you awake.'],
+  notShakeable: ['{name} lässt sich nicht wachrütteln.', '{name} can’t be shaken awake.'],
+  cureNothing: [
+    'Der Zauber hat an {name} nichts zu beenden.',
+    'The spell has nothing to end on {name}.',
+  ],
   helpTooFar: [
     '{name} steht nicht direkt neben dem Ziel (Helfen braucht 1,5 m).',
     '{name} is not next to the target (Help needs 5 ft).',

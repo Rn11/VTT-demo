@@ -445,6 +445,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'areas', "areas TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'tokens', 'areas', "areas TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'tokens', 'buffs', "buffs TEXT NOT NULL DEFAULT '[]'");
+  // Zustände, die Schaden oder Wachrütteln beendet (breaks.ts).
+  ensureColumn(db, 'tokens', 'breaks', "breaks TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'concentration', "concentration TEXT NOT NULL DEFAULT '{}'");
   // Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe) und Begleiter am Bogen.
   ensureColumn(db, 'tokens', 'summon', 'summon TEXT');

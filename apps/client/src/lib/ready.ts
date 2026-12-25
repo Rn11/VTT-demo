@@ -14,6 +14,7 @@ import { send } from './socket';
 import { allowed } from './rights';
 import type { GameState } from './store';
 import { attackTargets, quickAttack } from './attack';
+import { sleepTargets } from './endings';
 import { castSpell, quickSave, saveTargets } from './save';
 import { slotChoice, upcastAttack } from '../components/QuickRollButtons';
 
@@ -103,6 +104,7 @@ export function releaseReadied(s: GameState, c: Combatant, hidden: boolean): boo
     ...(q.use && !r.spell ? { use: q.use } : {}),
     cost: 'reaction',
     readied: true,
+    ...(q.sleep ? sleepTargets(s, sheet.id) : {}),
     ...(q.percent ? { target: q.percent.value } : {}),
   });
 }

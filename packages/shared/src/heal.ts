@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { FT_TO_M, MELEE_REACH } from './range';
-import type { SheetItem } from './types';
+import type { Condition, SheetItem } from './types';
 
 /**
  * Heilende Würfe (Heilendes Wort, Heiltrank): merken sich ihre Ziele, damit die gewürfelten Punkte
@@ -124,6 +124,8 @@ export interface HealTarget {
 /** Heilung an einem Wurf: Ziele und wer die Punkte schon hat. */
 export interface HealResult {
   targets: HealTarget[];
+  /** Zustände, die der Zauber nebenbei beendet (Heilung, Massen-Heilung). */
+  ends?: Condition[];
   /** Wurfsumme ist ein Vorrat, den der Wirkende frei verteilt. */
   pool?: HealPool;
 }

@@ -17,6 +17,7 @@ import {
   type SheetItem,
   type SpellSave,
   type ItemUse,
+  withEndings,
 } from '@vtt/shared';
 import { useShallow } from 'zustand/react/shallow';
 import { useAllowed } from '../lib/rights';
@@ -61,7 +62,7 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true, hidd
   const fits =
     it.kind === 'ability' || !!it.save || (it.usesMax !== null && !!magicOf(it) && !it.spells);
   if (!SAVE_TEMPLATES.has(c.templateId) || !fits) return null;
-  const save = it.save;
+  const save = it.save && withEndings(it.save, it.note);
   const area = areaInText(it.note);
   if (!editable && !save) return null;
   const config = editable && !!onChange;
@@ -84,6 +85,9 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true, hidd
       condition: save.condition,
       rounds: save.rounds,
       repeat: save.repeat,
+      fragile: save.fragile,
+      shake: save.shake,
+      deepen: save.deepen,
       damage: hasDice(it.roll) ? spellRoll(c, it, use?.slot) : undefined,
       damageType: it.damageType,
       targetIds: targets,
@@ -180,6 +184,12 @@ interface ConditionProps {
   name: string;
 }
 
+/** Was den Zustand vor der Zeit beendet. */
+const ENDINGS = [
+  { key: 'fragile', label: 'saveFragile' },
+  { key: 'shake', label: 'saveShake' },
+] as const satisfies readonly { key: keyof SaveEffect; label: TextKey }[];
+
 /** Zustand bei Misserfolg: Art, Dauer in Runden, Wiederholung am Zugende. */
 export function SpellCondition({ save, set, name }: ConditionProps) {
   const setRounds = (v: string) => {
@@ -194,8 +204,16 @@ export function SpellCondition({ save, set, name }: ConditionProps) {
         value={save.condition ?? ''}
         onChange={(e) =>
           e.target.value
-            ? set({ condition: e.target.value as SaveCondition })
-            : set({ condition: undefined, rounds: undefined, repeat: undefined })
+            ? set({ condition: e.target.value as SaveCondition, deepen: false })
+            : set({
+                condition: undefined,
+                rounds: undefined,
+                repeat: undefined,
+                fragile: undefined,
+                shake: undefined,
+                // `false`: Sonst brächte die Kurzinfo den Zustand gleich wieder mit.
+                deepen: false,
+              })
         }
       >
         <option value="">{t('saveConditionNone')}</option>
@@ -225,6 +243,17 @@ export function SpellCondition({ save, set, name }: ConditionProps) {
             />
             {t('saveRepeat')}
           </label>
+          {ENDINGS.map(({ key, label }) => (
+            <label key={key} className="inline small">
+              <input
+                type="checkbox"
+                checked={!!save[key]}
+                // Abgewählt bleibt `false`: Sonst käme die Vorgabe aus der Kurzinfo zurück.
+                onChange={(e) => set({ [key]: e.target.checked })}
+              />
+              {t(label)}
+            </label>
+          ))}
         </>
       )}
     </>

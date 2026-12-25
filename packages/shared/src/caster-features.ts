@@ -285,6 +285,20 @@ export const abjureTargets = (edition: Edition, c: Sheet): number =>
     ? Math.max(1, mod(c, 'cha'))
     : 0;
 
+const SENSE_LEVEL = 3;
+export const SENSE_RANGE_M = 18;
+/** Göttliches Gespür (2024) spürt diese Arten auf. */
+export const SENSED_KINDS = ['celestial', 'fiend', 'undead'] as const;
+export type SensedKind = (typeof SENSED_KINDS)[number];
+
+/** Göttliches Gespür als Göttliche Macht (Paladin ab 3). */
+export const hasDivineSense = (edition: Edition, c: Sheet): boolean =>
+  rulesOf(edition).divinity.sense && ruleLevel(c, 'channelPaladin') >= SENSE_LEVEL;
+
+/** Art der Figur, wenn das Gespür sie meldet, sonst null. */
+export const sensedKind = (c: Pick<Character, 'values'> | null | undefined): SensedKind | null =>
+  SENSED_KINDS.find((k) => k === kindOfSheet(c)) ?? null;
+
 // ---- Domäne des Lebens: Jünger des Lebens ----
 
 /** Zusätzliche TP je Ziel, wenn dieser Zauber heilt (2 + Grad); 0 = keine. */
@@ -345,6 +359,7 @@ export const CASTER_ACTIONS = [
   'preserveLife',
   'divineSpark',
   'abjureFoes',
+  'divineSense',
 ] as const;
 export type CasterAction = (typeof CASTER_ACTIONS)[number];
 

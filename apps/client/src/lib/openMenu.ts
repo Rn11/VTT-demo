@@ -1,4 +1,5 @@
 import type { Door, Scene } from '@vtt/shared';
+import { shakeable, shakerFor } from './endings';
 import { rideOptions } from './carry';
 import { menuActions, menuTargets, type MapMenu } from './mapMenu';
 import { liveThings, type Picks, type ThingRef } from './mapThings';
@@ -43,6 +44,7 @@ export function menuFor(
     // Spieler bekommen weitere Bilder nur bei eigenen Figuren mitgeschickt.
     hasLooks: !!token?.looks,
     hasConditions: !!token && token.conditions.length > 0,
+    mayShake: shakeable(s, token) && !!shakerFor(token),
     mayIntroduce: !!token && !token.ownerPlayerId && token.name.trim() !== '',
     allHidden: targets.tokens.every((id) => s.tokens[id]!.hidden) && props.every((p) => !p.visible),
     allLocked: targets.tokens.every((id) => s.tokens[id]!.locked) && props.every((p) => p.locked),

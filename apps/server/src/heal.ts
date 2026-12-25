@@ -1,6 +1,7 @@
 import {
   canLayOn,
   HEAL_MAX_TARGETS,
+  healEnds,
   healLimit,
   healPoolLeft,
   healRange,
@@ -13,6 +14,7 @@ import {
   UNKNOWN_NAME,
   type Character,
   type ClientMessage,
+  type Condition,
   type HealPool,
   type HealResult,
   type HealTarget,
@@ -26,7 +28,7 @@ import type { ConditionCtx } from './conditions';
 import { linkedTokens } from './hplink';
 import { nameFor } from './knowledge';
 import type { CastExtras } from './metamagic';
-import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
+import { editionOf, getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { buffTargets, seenByAll } from './save';
 import { requireSettled } from './counterspell';
 import { absentIds, owns } from './standIn';
@@ -48,7 +50,12 @@ import {
 type Store = Pick<ConditionCtx, 'db' | 'advId'>;
 type HealCtx = Store & { viewer: Viewer; activeSceneId: string | null };
 /** Punkte je Figur gutschreiben, ein Eintrag im Protokoll. */
-export type GiveHeal = (points: ReadonlyMap<string, number>, source: string) => void;
+export type GiveHeal = (
+  points: ReadonlyMap<string, number>,
+  source: string,
+  /** Zustände, die der Zauber nebenbei beendet. */
+  ends?: readonly Condition[],
+) => void;
 
 function sheetOf(ctx: Store, as: string): Character | null {
   const id = getOne(ctx.db, 'tokens', toToken, as, ctx.advId)?.characterId ?? as;
@@ -62,8 +69,11 @@ function selfToken(ctx: HealCtx, as: string): Token | null {
   return linkedTokens(ctx.db, ctx.advId, as).find((t) => t.sceneId === ctx.activeSceneId) ?? null;
 }
 
+/** Name im Bogen ohne den gewählten Grad. */
+export const spellName = (label: string): string => label.trim().replace(/ \([^()]*\d\)$/, '');
+
 /** Eintrag des Bogens hinter dem Wurf, auch ein Zauber in einem Gegenstand. */
-function healSource(c: Character | null, name: string): SheetItem | undefined {
+export function healSource(c: Character | null, name: string): SheetItem | undefined {
   return (
     c?.items.find((x) => x.name === name) ??
     c?.items
@@ -169,7 +179,11 @@ export function planPool(
   ctx: HealCtx,
   as: string,
   targetIds: readonly string[],
-  { range, pool }: { range: number | undefined; pool: HealPool },
+  {
+    range,
+    pool,
+    ...ends
+  }: { range: number | undefined; pool: HealPool } & Pick<HealResult, 'ends'>,
 ): HealResult | null {
   const picked = buffTargets(ctx, targetIds).flatMap(
     (id) => getOne(ctx.db, 'tokens', toToken, id, ctx.advId) ?? [],
@@ -196,6 +210,7 @@ export function planPool(
   if (!targets.length) return null;
   const seen = seenByAll(ctx);
   return {
+    ...ends,
     targets: targets.map((t) => ({
       ...targetOf(ctx, as, t, range, seen),
       ...(immune(t) ? { immune: true as const } : {}),
@@ -215,11 +230,16 @@ export function planHeal(
   req: { targetIds: string[] },
   extras: Pick<CastExtras, 'twinned' | 'distant'> = {},
 ): HealResult | null {
-  const name = label.trim().replace(/ \([^()]*\d\)$/, '');
+  const name = spellName(label);
   const source = healSource(sheetOf(ctx, as), name);
+  // Spieler beenden Zustände nur mit dem Zauber aus dem eigenen Bogen.
+  const known = !!source || ctx.viewer.role === 'gm';
+  const cured = known ? healEnds(editionOf(ctx), name) : [];
+  const ends = cured.length ? { ends: [...cured] } : {};
   const reach = source && healRange(source);
   const range = reach !== undefined && extras.distant ? farther(reach) : reach;
-  if (isHealPool(source?.note)) return planPool(ctx, as, req.targetIds, { range, pool: {} });
+  if (isHealPool(source?.note))
+    return planPool(ctx, as, req.targetIds, { range, pool: {}, ...ends });
   // Spieler: nur sichtbare Figuren, alle anderen gelten als nicht vorhanden.
   const picked = isSelfHealing(label) ? [] : buffTargets(ctx, req.targetIds);
   const self = picked.length ? null : selfToken(ctx, as);
@@ -232,7 +252,7 @@ export function planHeal(
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
     return t ? [targetOf(ctx, as, t, range, seen)] : [];
   });
-  return { targets };
+  return { ...ends, targets };
 }
 
 /** Wurf mit Heilung laden; für den Betrachter unsichtbare gelten als nicht vorhanden. */
@@ -303,7 +323,7 @@ export function applyHeal(
   const { m, total } = openHeal(ctx, msg.messageId, false);
   const ids = [...new Set(msg.tokenIds)];
   ids.forEach((id) => checkTarget(ctx, m, id));
-  give(new Map(ids.map((id) => [id, total])), m.id);
+  give(new Map(ids.map((id) => [id, total])), m.id, m.heal.ends);
   saveTargets(
     ctx,
     m,
@@ -329,12 +349,14 @@ export function shareHeal(
   const left = healPoolLeft(m.heal, total);
   if ([...shares.values()].reduce((a, b) => a + b, 0) > left)
     throw new ActionError('healPool', { left });
+  const spared = new Set<string>();
   const points = [...shares].map(([id, n]): [string, number] => {
     const { entry, token } = checkTarget(ctx, m, id);
+    if (entry.immune) spared.add(id);
     return [id, entry.immune ? 0 : Math.min(n, healRoom(token, pool) ?? n)];
   });
-  const healing = new Map(points.filter(([, n]) => n > 0));
-  if (healing.size) give(healing, m.id);
+  const healing = new Map(points.filter(([id, n]) => n > 0 || (!!m.heal.ends && !spared.has(id))));
+  if (healing.size) give(healing, m.id, m.heal.ends);
   const step = 1 + Math.max(0, ...m.heal.targets.map((x) => x.step ?? 0));
   saveTargets(
     ctx,

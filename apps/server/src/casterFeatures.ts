@@ -53,7 +53,7 @@ import { ActionError, type NewMessage } from './actions';
 import { onTurn } from './attack';
 import { writeSheet } from './bardic';
 import { HandProbe, type Hand } from './handDice';
-import { abjureFoes, divineSpark } from './divinity';
+import { abjureFoes, divineSense, divineSpark } from './divinity';
 import { savage, seek } from './reattack';
 import { UNABLE, gone, loadStrike, say, turnKey, type FeatureCtx } from './classFeatures';
 import { setTokenCondition, type ConditionCtx } from './conditions';
@@ -81,7 +81,7 @@ type UseMessage = Extract<ClientMessage, { type: 'caster.use' }>;
 
 export interface CasterCtx extends FeatureCtx {
   /** Eintrag ins Protokoll, dessen Kennung gebraucht wird. */
-  send: (m: NewMessage) => Message;
+  send: (m: NewMessage, asGm?: boolean) => Message;
   finishSaves: (u: RolledSaves) => void;
   /** Angriff prüfen, ohne ihn auszuführen (wirft wie der echte); `probe` sieht seine Würfel. */
   tryAttack: (msg: DiceRoll, probe?: Hand) => void;
@@ -353,9 +353,10 @@ export function planChannel(
   ctx: CasterCtx,
   c: Character,
   lang: 'de' | 'en' | undefined,
+  cost: 'action' | 'bonus' = 'action',
 ): () => void {
   requirePool(c, 'channel', 1, 'Göttliche Macht');
-  const pay = ctx.plan(c.id, 'action');
+  const pay = ctx.plan(c.id, cost);
   return () => {
     writeSheet(ctx, c, { items: changePool(c, 'channel', -1, lang) });
     pay();
@@ -524,6 +525,8 @@ export function useCaster(ctx: CasterCtx, msg: UseMessage): void {
       return divineSpark(ctx, c, msg);
     case 'abjureFoes':
       return abjureFoes(ctx, c, msg);
+    case 'divineSense':
+      return divineSense(ctx, c, msg);
     case 'sacredWeapon':
       return sanctify(ctx, c, msg.weapon, msg.lang);
     case 'slotToPoints':

@@ -149,6 +149,8 @@ export interface EditionRules {
     undead: 'destroy' | 'sear';
     /** Paladin: Unheilige vertreiben (Eid der Hingabe) oder Feinde einschüchtern. */
     paladin: 'turnUnholy' | 'abjureFoes';
+    /** Göttliches Gespür über die Göttliche Macht (Paladin). */
+    sense: boolean;
   };
   /** Jünger des Lebens: ab dieser Klerikerstufe; nur Zauber mit Zauberplatz oder jeder ab Grad 1. */
   disciple: { level: number; slotOnly: boolean };
@@ -172,6 +174,10 @@ export interface EditionRules {
     /** Schneidende Worte: wirkungslos gegen alle, die gegen Bezauberung immun sind. */
     wordsCharm: boolean;
   };
+  /** Was Heilung und Massen-Heilung außer Wunden beenden. */
+  healEnds: readonly Condition[];
+  /** Schlaf wirkt nicht: gegen Bezauberung oder gegen Erschöpfung Immune. */
+  sleepless: 'charmed' | 'exhaustion';
   /** Versetzte Zauberflächen treffen sofort, wen sie erreichen. */
   areaMoveHits: boolean;
   /** Kampfstile: jede Klasse alle, Champion der zweite ab dieser Kämpferstufe. */
@@ -263,12 +269,14 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
       channelPaladin: [[3, 1]],
       secondWind: [[1, 1]],
     },
-    divinity: { spark: false, undead: 'destroy', paladin: 'turnUnholy' },
+    divinity: { spark: false, undead: 'destroy', paladin: 'turnUnholy', sense: false },
     disciple: { level: 1, slotOnly: false },
     naturalRecoveryLevel: 2,
     forms: { ownHp: false, wildCost: 'action', swimLevel: 4 },
     counterspell: 'check',
     reactions: { deflect: 'missiles', redirect: 'attack', wordsCharm: true },
+    healEnds: ['blinded'],
+    sleepless: 'charmed',
     areaMoveHits: false,
     fightingStyles: { any: false, second: 10 },
     landPerRest: false,
@@ -364,12 +372,14 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
         [1, 2],
       ],
     },
-    divinity: { spark: true, undead: 'sear', paladin: 'abjureFoes' },
+    divinity: { spark: true, undead: 'sear', paladin: 'abjureFoes', sense: true },
     disciple: { level: 3, slotOnly: true },
     naturalRecoveryLevel: 6,
     forms: { ownHp: true, wildCost: 'bonus', swimLevel: 2 },
     counterspell: 'save',
     reactions: { deflect: { anyTypeFrom: 13 }, redirect: 'save', wordsCharm: false },
+    healEnds: ['blinded', 'poisoned'],
+    sleepless: 'exhaustion',
     areaMoveHits: true,
     fightingStyles: { any: true, second: 7 },
     landPerRest: true,

@@ -24,6 +24,7 @@ import {
   isHealing,
   isReady,
   isHealPool,
+  isSleepPool,
   itemStats,
   percentSystem,
   percentWeaponAttack,
@@ -32,6 +33,7 @@ import {
   weaponAttack,
   withFixedHeal,
 } from '@vtt/shared';
+import { sleepField, sleepHint } from '../lib/endings';
 import { healField, healHint } from '../lib/heal';
 import { withMeta } from '../lib/metamagic';
 import { editionOf } from '../lib/edition';
@@ -50,6 +52,7 @@ import { ItemSpells } from './ItemSpells';
 import { ItemSpellEditor } from './ItemSpellEditor';
 import { SheetCast } from './SheetCast';
 import { SheetBuff } from './SheetBuff';
+import { SheetCure } from './SheetCure';
 import { SheetLight } from './SheetLight';
 import { SheetArea } from './SheetArea';
 import { SheetSummon } from './SheetSummon';
@@ -143,6 +146,7 @@ export function SheetItems({ c, kind, editable }: Props) {
       }),
     );
   const healText = useGame((s) => (c.items.some(isHealing) ? healHint(s) : ''));
+  const sleepText = useGame((s) => (c.items.some(isSleepPool) ? sleepHint(s, c.id) : ''));
   /** Würfelknopf: bei Waffen Schaden mit Attributsmodifikator, sonst mit Verbrauch. */
   const roll = (it: SheetItem) => {
     const w =
@@ -157,7 +161,12 @@ export function SheetItems({ c, kind, editable }: Props) {
         hidden: castsHidden(useGame.getState(), c) || undefined,
         use,
         concentration: !w && it.concentration ? true : undefined,
-        ...(w ? {} : healField(useGame.getState(), it)),
+        ...(w
+          ? {}
+          : {
+              ...healField(useGame.getState(), it),
+              ...sleepField(useGame.getState(), it, c.id),
+            }),
       }),
     );
   };
@@ -321,7 +330,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               <button
                 type="button"
                 className="die-btn small"
-                title={`${t('rollField')}: ${it.name} (${germanExpression(spellRoll(c, withFixedHeal(it)))})${isHealing(it) ? `. ${isHealPool(it.note) ? t('healPoolHint') : healText}` : ''}`}
+                title={`${t('rollField')}: ${it.name} (${germanExpression(spellRoll(c, withFixedHeal(it)))})${isHealing(it) ? `. ${isHealPool(it.note) ? t('healPoolHint') : healText}` : isSleepPool(it) ? `. ${sleepText}` : ''}`}
                 aria-label={`${t('rollField')}: ${it.name}`}
                 disabled={!weaponAttack(c, it) && !percentWeaponAttack(c, it) && !canUse(c, it)}
                 onClick={() => roll(it)}
@@ -443,6 +452,13 @@ export function SheetItems({ c, kind, editable }: Props) {
                 usable={canUse(c, it)}
               />
               <SheetBuff
+                c={c}
+                it={it}
+                editable={editable}
+                use={sheetUse(c, it)}
+                usable={canUse(c, it)}
+              />
+              <SheetCure
                 c={c}
                 it={it}
                 editable={editable}
