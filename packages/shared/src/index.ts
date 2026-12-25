@@ -147,6 +147,8 @@ export * from './mb-compendium-data';
 export * from './chargen-mb';
 export * from './exhaustion';
 export * from './legendary';
+export * from './shape-speeds';
+export * from './spirits';
 export * from './summons';
 export * from './forms';
 export * from './prep-flags';

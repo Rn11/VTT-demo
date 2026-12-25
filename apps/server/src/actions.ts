@@ -227,7 +227,14 @@ import { arriveDue, handleEncounter, type EncounterCtx, type EncounterMessage } 
 import { handlePrefab, type PrefabMessage } from './prefabs';
 import { paidTurn, readScroll } from './scroll';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
-import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
+import {
+  dressToken,
+  dropBareForm,
+  handleForm,
+  revertForm,
+  undressToken,
+  type FormCtx,
+} from './forms';
 import {
   changedLooks,
   editShownLook,
@@ -261,7 +268,9 @@ import {
   stillHits,
   turnHitsAt,
   turnTokens,
+  areaSpot,
   moveArea,
+  sweepHits,
   dropAreas,
   type AreaHit,
 } from './areas';
@@ -372,7 +381,7 @@ import { empowerOffer, planMeta, type CastExtras, type MetaMessage } from './met
 import { catchFall, mayCatch } from './featherfall';
 import { dropFallers, heightIsBorne, heldAloft, stepOff, type Fallen } from './airfall';
 import { markRecharge, spendResist } from './legendary';
-import { castReaction, reactionsFor } from './reactions';
+import { castReaction, costsSlot, reactionsFor } from './reactions';
 import {
   applyFailedSaves,
   setSheetCondition,
@@ -1118,6 +1127,7 @@ function performAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage, han
     return;
   }
   const moves = movesOf(db, conn.adventureId, msg);
+  const shifted = msg.type === 'area.move' ? areaSpot(db, conn.adventureId, msg.id) : null;
   const climber =
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
   const climbers = climber ? [climber, ...ridersOn({ db, advId: conn.adventureId }, climber)] : [];
@@ -1148,6 +1158,7 @@ function performAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage, han
   }
   const air = OPENS_WAYS.has(msg.type) ? serverCtx(db, rooms, conn.adventureId) : null;
   if (air) sweepClouds(air);
+  if (shifted) triggerAreas(db, rooms, conn, (c) => sweepHits(c, shifted.id, shifted));
   for (const { id, sceneId, path } of moves)
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
   for (const t of climbers) triggerAreas(db, rooms, conn, (c) => climbHits(c, t.id, heightOf(t)));
@@ -1398,7 +1409,7 @@ function runAction(
     ...conditionCtxOf(ctx),
     viewer: conn.viewer,
     spend: (id, item) => {
-      const spent = planSpend(econ, id, 'action');
+      const spent = planSpend(econ, id, rulesOf(adv.edition).forms.wildCost);
       if (item) spendForRoll(usesCtx, id, { item });
       if (spent) commitCombat(spent);
     },
@@ -2272,6 +2283,8 @@ function runAction(
       if (after.characterId && !relinked && typeof msg.hp === 'number')
         sdAfterTyped(conditionCtxOf(ctx), after.characterId, before.hp);
       const own = endFormAtZero(before.characterId, msg.hp) ? token(msg.id).hp : undefined;
+      if (before.characterId && msg.hpTemp !== undefined)
+        dropBareForm(formCtx(), before.characterId);
       tokenConcentration(ctx, before, msg, own);
       dropFallenSummons(conditionCtxOf(ctx));
       typed.done();
@@ -2557,6 +2570,7 @@ function runAction(
         update(db, 'tokens', t.id, { hp, hp_temp: hpTemp });
         writeHpToSheet(t.characterId, hp, undefined, hpTemp);
         syncTokensFromSheet(t.characterId, t.id);
+        dropBareForm(formCtx(), t.characterId);
       }
       const source = isGm || extras.healing ? msg.source : undefined;
       if (source && msg.delta < 0) mbWearArmor(conditionCtxOf(ctx), source, msg.ids);
@@ -3010,8 +3024,10 @@ function runAction(
       const own = endFormAtZero(msg.id, msg.values?.['hp'])
         ? sheetNumber(character(msg.id).values['hp'])
         : undefined;
+      if (msg.values?.['hpTemp'] !== undefined) dropBareForm(formCtx(), msg.id);
       sheetConcentration(ctx, c, msg.values?.['hp'], Boolean(msg.conditions), own);
-      if (msg.values?.['hp'] !== undefined) dropFallenSummons(conditionCtxOf(ctx));
+      if (msg.conditions || ['hp', 'exhaustion'].some((k) => msg.values?.[k] !== undefined))
+        dropFallenSummons(conditionCtxOf(ctx));
       typed.done();
       // Wird ein Spieler-Charakter zum NSC, verschwindet er bei den Spielern (visibleEntity liefert null).
       return;
@@ -3398,6 +3414,7 @@ function runAction(
               damage: undefined,
             };
         // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
+        const paid = !release?.readied.spell && costsSlot({ db, advId }, msg.as, msg.use);
         const slot = release?.readied.spell
           ? (release.readied.slot ?? null)
           : spendForRoll(usesCtx, msg.as, msg.use);
@@ -3430,7 +3447,12 @@ function runAction(
             : heal
               ? { sceneId: adv.activeSceneId, about: heal.targets.map((x) => x.tokenId) }
               : { about: msg.as }),
-          reactions: reactionsFor(reactionCtx(), { attack, roll, hidden }, msg.as, open(slot)),
+          reactions: reactionsFor(
+            reactionCtx(),
+            { attack, roll, hidden, paid },
+            msg.as,
+            open(slot),
+          ),
         });
         const marked = settleMarks({ db, rooms, advId }, sent);
         if (marked) ctx.adv = { ...ctx.adv, combat: marked };
@@ -3500,6 +3522,7 @@ function runAction(
           ...(offer ? { empower: offer } : {}),
           ...(msg.buff && durationFactor ? { buffFactor: durationFactor } : {}),
         };
+        const paid = !release?.readied.spell && costsSlot({ db, advId }, msg.as, msg.use);
         const slot = release?.readied.spell
           ? (release.readied.slot ?? null)
           : spendForRoll(usesCtx, msg.as, msg.use);
@@ -3517,7 +3540,7 @@ function runAction(
           target: null,
           sceneId: adv.activeSceneId,
           about: msg.targetIds,
-          reactions: reactionsFor(reactionCtx(), { roll, hidden }, msg.as, open(slot)),
+          reactions: reactionsFor(reactionCtx(), { roll, hidden, paid }, msg.as, open(slot)),
         });
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
         // Dauerwirkungen (Verderben, Verlangsamen) sind immer Konzentration.
@@ -3544,10 +3567,11 @@ function runAction(
           compendium: compendiumCtx,
           speaker: (as) => speakerName(ctx, as),
           spend: () => {
-            if (!cast) return;
+            if (!cast) return null;
             const spent = planSpend(econ, cast.as, potionCost(cast) ?? cast.cost ?? 'action');
-            spendForRoll(usesCtx, cast.as, cast.use);
+            const slot = spendForRoll(usesCtx, cast.as, cast.use);
             if (spent) commitCombat(spent);
+            return slot;
           },
           concentrate: (as, spell, messageId, hidden) =>
             startConcentration(cc, as, spell, messageId, hidden),
@@ -3612,6 +3636,7 @@ function runAction(
         throw new ActionError('forbidden');
       const characterName = speakerName(ctx, msg.as);
       const spent = planSpend(econ, msg.as, potionCost(msg) ?? msg.cost ?? 'action');
+      const paid = costsSlot({ db, advId }, msg.as, msg.use);
       const slot = spendForRoll(usesCtx, msg.as, msg.use);
       if (spent) commitCombat(spent);
       const hidden = Boolean(msg.hidden);
@@ -3624,7 +3649,7 @@ function runAction(
         who: { speaker: msg.as },
         target: null,
         sceneId: adv.activeSceneId,
-        reactions: reactionsFor(reactionCtx(), { roll: null, hidden }, msg.as, slot),
+        reactions: reactionsFor(reactionCtx(), { roll: null, hidden, paid }, msg.as, slot),
       });
       if (msg.concentration)
         startConcentration(conditionCtxOf(ctx), msg.as, msg.label, sent.id, hidden);
@@ -3665,6 +3690,7 @@ function runAction(
         const spent = passive
           ? null
           : planSpend(econ, msg.as, potionCost(msg) ?? msg.cost ?? 'action');
+        const paid = costsSlot({ db, advId }, msg.as, msg.use);
         const slot = spendForRoll(usesCtx, msg.as, msg.use);
         if (spent) commitCombat(spent);
         rechargeUsed(msg.as, msg.label);
@@ -3678,7 +3704,7 @@ function runAction(
           who: { speaker: msg.as },
           target: null,
           sceneId: adv.activeSceneId,
-          reactions: reactionsFor(reactionCtx(), { roll: null, hidden }, msg.as, open(slot)),
+          reactions: reactionsFor(reactionCtx(), { roll: null, hidden, paid }, msg.as, open(slot)),
         });
         if (msg.concentration) startConcentration(cc, msg.as, msg.label, sent.id, hidden);
         plan.place(sent.id);
@@ -3717,7 +3743,7 @@ function runAction(
           uses: usesCtx,
           cond: conditionCtxOf(ctx),
           commitCombat,
-          post: (m) => addMessage(ctx, m),
+          post: (m, asGm) => addMessage(ctx, m, asGm),
           broadcast: (m) => rooms.broadcastMessage(advId, m),
           hand,
         },
@@ -3739,6 +3765,7 @@ function runAction(
         return;
       }
       rollDeathSave(conditionCtxOf(ctx), c, serverRng, (id) => syncTokensFromSheet(id), hand);
+      dropFallenSummons(conditionCtxOf(ctx));
       return;
     }
     case 'death.stabilize': {

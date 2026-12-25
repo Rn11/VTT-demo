@@ -277,4 +277,13 @@ describe('Voreinstellungen', () => {
     const [a] = publicAreas([area({ obscures: true, heat: { side: 'left', cells: 2 } })]);
     expect(a).toMatchObject({ obscures: true, heat: { side: 'left', cells: 2 }, effect: null });
   });
+
+  it('Tiere beschwören ist nur 2024 eine wandernde Fläche', () => {
+    expect(areaForSpell('2014', 'Tiere beschwören')).toBeNull();
+    expect(areaForSpell('2024', 'Tiere beschwören (Grad 4)')).toMatchObject({
+      motion: { kind: 'step', cells: 6 },
+      trigger: 'end',
+      damage: { count: 3, sides: 10 },
+    });
+  });
 });

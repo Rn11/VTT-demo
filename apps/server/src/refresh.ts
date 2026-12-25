@@ -12,6 +12,7 @@ import {
   type RefreshSheet,
   type SheetOrigin,
   type SheetParts,
+  isSpiritForm,
 } from '@vtt/shared';
 import { tx, type Db } from './db';
 import type { Rooms } from './rooms';
@@ -138,6 +139,8 @@ function plan(ctx: RefreshCtx, rows: readonly Row[]): Planned[] {
   return rows.flatMap((row) => {
     const c = toCharacter(row);
     const noted = parseJson<SheetOrigin | null>(row.origin, null);
+    // Wesen je Zaubergrad: Werte vom Wirken, ein gleichnamiges Tier im Kompendium ist etwas anderes.
+    if (noted && isSpiritForm(noted.entryId)) return [];
     const notedEntry = noted && findEntry(ctx.db, ctx.advId, noted.entryId);
     // Eintrag gelöscht oder in einem anderen Abenteuer geblieben: am Namen suchen, Stand behalten.
     const from = notedEntry ? noted : guess(c);

@@ -252,6 +252,8 @@ export interface SpawnRequest {
   ownerPlayerId?: string | null;
   /** Farbe der Figur; fehlt = Monsterrot. */
   color?: string;
+  /** Fertiger Eintrag in der Sprache des Bogens statt `entryId` (Wesen aus spirits.ts). */
+  entry?: CompendiumEntry;
   /** Haltung (Ringfarbe); fehlt = keine. */
   stance?: Stance;
   /** TP aus den Trefferwürfeln statt Durchschnitt. */
@@ -261,14 +263,13 @@ export interface SpawnRequest {
 /** Bogen eines Monster-Eintrags (nicht gefunden/kein Monster → Fehler), noch ohne Figur. */
 export function createMonsterSheet(
   ctx: CompendiumCtx,
-  req: Pick<SpawnRequest, 'entryId' | 'lang' | 'ownerPlayerId' | 'rollHp'> & {
+  req: Pick<SpawnRequest, 'entryId' | 'entry' | 'lang' | 'ownerPlayerId' | 'rollHp'> & {
     companionOf?: string;
   },
 ): { characterId: string; name: string; size: number; entry: CompendiumEntry } {
   const { db, advId } = ctx;
-  const found = findEntry(db, advId, req.entryId) ?? notFound();
   const lang = req.lang ?? 'de';
-  const entry = localizeEntry(found, lang);
+  const entry = req.entry ?? localizeEntry(findEntry(db, advId, req.entryId) ?? notFound(), lang);
   const sheet = spawnSheet(entry, lang, spellCatalog(db, advId));
   if (entry.kind !== 'monster' || !sheet) throw new ActionError('notAMonster');
   if (JSON.stringify(sheet.items).length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
@@ -277,7 +278,7 @@ export function createMonsterSheet(
   const charId = newId();
   const { values, items, quickRolls } = sheet;
   // Der Vermerk behält den Durchschnitt: Gewürfelte TP gelten beim Auffrischen als eigene.
-  const origin: SheetOrigin = { entryId: found.id, lang, base: { values, items, quickRolls } };
+  const origin: SheetOrigin = { entryId: entry.id, lang, base: { values, items, quickRolls } };
   const hp = req.rollHp ? rolledHp(entry.monster?.hitDice, serverRng) : null;
   db.prepare(
     'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, items, quick_rolls, companion_of, origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',

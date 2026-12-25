@@ -437,3 +437,53 @@ describe('Verwandlung endet mit dem Zauber', () => {
     expect(sheet().form).toBeUndefined();
   });
 });
+
+describe('Regelstand 2024: temporäre TP statt eigener TP der Gestalt', () => {
+  async function setup2024() {
+    const t = await setup();
+    await t.run(t.g, { type: 'edition.set', edition: '2024' });
+    return t;
+  }
+
+  it('Tiergestalt: Schaden frisst erst die temporären, dann die eigenen TP; Gestalt bleibt', async () => {
+    const { a, ada, sheet, token, take, hit, run } = await setup2024();
+    await take(a, 'srd24-m-wolf');
+    expect(sheet().values).toMatchObject({ hp: 30, hpMax: 30, hpTemp: 4 });
+    await hit(a, -10);
+    expect(sheet().form).toBeDefined();
+    expect(sheet().values).toMatchObject({ hp: 24, hpTemp: '' });
+    await run(a, { type: 'form.end', characterId: ada });
+    expect(sheet().values['hp']).toBe(24);
+    expect(token()).toMatchObject({ hp: 24, hpMax: 30, size: 1 });
+  });
+
+  it('Verwandlung endet ohne temporäre TP, Rückgängig bringt sie nicht durcheinander', async () => {
+    const { g, sheet, token, take, hit } = await setup2024();
+    await take(g, 'srd24-m-brown-bear', 'polymorph');
+    const temp = Number(sheet().values['hpTemp']);
+    expect(temp).toBeGreaterThan(10);
+    await hit(g, -(temp - 1));
+    expect(sheet().form).toBeDefined();
+    await hit(g, -4);
+    expect(sheet().form).toBeUndefined();
+    expect(sheet().values).toMatchObject({ hp: 27, hpTemp: 0 });
+    expect(token()).toMatchObject({ hp: 27, size: 1 });
+  });
+
+  it('SL streicht die temporären TP im Bogen: Verwandlung endet', async () => {
+    const { g, ada, sheet, take, run } = await setup2024();
+    await take(g, 'srd24-m-brown-bear', 'polymorph');
+    await run(g, { type: 'character.update', id: ada, values: { hpTemp: 0 } });
+    expect(sheet().form).toBeUndefined();
+    expect(sheet().values['hp']).toBe(30);
+  });
+
+  it('Export sichert den eigenen Bogen mit den laufenden TP', async () => {
+    const { adv, a, take, hit } = await setup2024();
+    await take(a, 'srd24-m-wolf');
+    await hit(a, -10);
+    const json = JSON.stringify(adventureJson(srv.db, adv.id));
+    expect(json).toContain('"hp":24');
+    expect(json).not.toContain('"form"');
+  });
+});

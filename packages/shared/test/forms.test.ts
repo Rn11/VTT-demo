@@ -62,12 +62,14 @@ describe('Erlaubte Gestalten', () => {
 
   it('Spieler: nur Tiere im Rahmen, Fliegen erst ab Stufe 8', () => {
     const owl = builtinEntry('srd-m-owl')!;
-    expect(mayTakeForm(druid, wolf, 'wild')).toBe(true);
-    expect(mayTakeForm(druid, owl, 'wild')).toBe(false);
-    expect(mayTakeForm({ ...druid, values: { class: 'Druide 8' } }, owl, 'wild')).toBe(true);
-    expect(mayTakeForm(druid, builtinEntry('srd-m-goblin')!, 'wild')).toBe(false);
-    expect(mayTakeForm(druid, builtinEntry('srd-m-brown-bear')!, 'wild')).toBe(false);
-    expect(mayTakeForm(druid, { ...wolf, source: 'custom' }, 'wild')).toBe(false);
+    expect(mayTakeForm('2014', druid, wolf, 'wild')).toBe(true);
+    expect(mayTakeForm('2014', druid, owl, 'wild')).toBe(false);
+    expect(mayTakeForm('2014', { ...druid, values: { class: 'Druide 8' } }, owl, 'wild')).toBe(
+      true,
+    );
+    expect(mayTakeForm('2014', druid, builtinEntry('srd-m-goblin')!, 'wild')).toBe(false);
+    expect(mayTakeForm('2014', druid, builtinEntry('srd-m-brown-bear')!, 'wild')).toBe(false);
+    expect(mayTakeForm('2014', druid, { ...wolf, source: 'custom' }, 'wild')).toBe(false);
   });
 
   it('Verwandlung nur mit dem Zauber im Bogen, HG bis Stufe', () => {
@@ -79,8 +81,8 @@ describe('Erlaubte Gestalten', () => {
     expect(formModes(druid)).toEqual(['wild']);
     expect(formModes(mage)).toEqual(['polymorph']);
     expect(formModes({ ...mage, templateId: 'shadowdark' })).toEqual([]);
-    expect(mayTakeForm(mage, builtinEntry('srd-m-brown-bear')!, 'polymorph')).toBe(true);
-    expect(mayTakeForm(druid, wolf, 'polymorph')).toBe(false);
+    expect(mayTakeForm('2014', mage, builtinEntry('srd-m-brown-bear')!, 'polymorph')).toBe(true);
+    expect(mayTakeForm('2014', druid, wolf, 'polymorph')).toBe(false);
   });
 });
 
@@ -146,5 +148,32 @@ describe('takeForm / endForm', () => {
     const tired = { ...druid, values: { ...druid.values, exhaustion: 4 } };
     const f = takeForm('2014', tired, wolf.monster!, 'wild');
     expect(f.values['hp']).toBe(Math.floor(wolf.monster!.hp / 2));
+  });
+
+  it('Regelstand 2024: eigene TP bleiben, temporäre TP kommen dazu und stapeln nie', () => {
+    const wild = takeForm('2024', druid, wolf.monster!, 'wild');
+    expect(wild.values).toMatchObject({ hp: 27, hpMax: 30, hpTemp: 4, ac: wolf.monster!.ac });
+    const warded = { ...druid, values: { ...druid.values, hpTemp: 9 } };
+    expect(takeForm('2024', warded, wolf.monster!, 'wild').values['hpTemp']).toBe(9);
+    // Schaden in der Tiergestalt bleibt, übrige temporäre TP auch.
+    const hurt = { ...wild, values: { ...wild.values, hp: 20, hpTemp: 1 } };
+    expect(endForm('2024', hurt, wild.saved, 'wild').values).toMatchObject({ hp: 20, hpTemp: 1 });
+
+    const poly = takeForm('2024', druid, wolf.monster!, 'polymorph');
+    expect(poly.values).toMatchObject({ hp: 27, hpMax: 30, hpTemp: wolf.monster!.hp });
+    expect(endForm('2024', poly, poly.saved, 'polymorph').values).toMatchObject({
+      hp: 27,
+      hpTemp: 0,
+    });
+  });
+
+  it('Schwimmende Tiere: 2014 ab Stufe 4, 2024 ab Stufe 2', () => {
+    const young = { ...druid, values: { ...druid.values, class: 'Druide 2' } };
+    const swimmer = {
+      source: 'srd' as const,
+      monster: { ...wolf.monster!, speedNote: 'Schwimmen 9 m' },
+    };
+    expect(mayTakeForm('2014', young, swimmer, 'wild')).toBe(false);
+    expect(mayTakeForm('2024', young, swimmer, 'wild')).toBe(true);
   });
 });

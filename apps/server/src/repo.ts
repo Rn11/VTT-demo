@@ -412,6 +412,7 @@ function formField(raw: unknown, sheetId: string): { form?: CharacterForm } {
   >(raw, null);
   if (!f) return {};
   const { hp, hpMax } = f.saved.values;
+  const ownHp = !Object.hasOwn(f.saved.values, 'hp');
   return {
     form: {
       mode: f.mode,
@@ -419,6 +420,7 @@ function formField(raw: unknown, sheetId: string): { form?: CharacterForm } {
       name: f.name,
       hp: fieldNumber(hp),
       hpMax: fieldNumber(hpMax),
+      ...(ownHp ? { ownHp } : {}),
       ...(f.left === undefined ? {} : { left: f.left }),
       ...(f.caster && f.caster !== sheetId ? { foreign: true } : {}),
     },

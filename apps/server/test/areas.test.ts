@@ -100,6 +100,7 @@ async function setup() {
         'Feuerwand',
         'Wolke des Todes',
         'Windstoß',
+        'Tiere beschwören',
       ].map(ability),
     },
     (m) => charOf(m)?.values['cha'] === 16,
@@ -499,6 +500,23 @@ describe('Auren und Zauberflächen', () => {
     expect(errorOf(await a.act(move(900), isError))).toBe('areaNotYourTurn');
     // Die SL versetzt beliebig weit, ohne Kosten.
     await g.act(move(3000), zoneAt(3000));
+  });
+
+  it('2024: versetzte Fläche trifft, wen sie erreicht; das Rudel wandert ohne Aktion einmal je Zug', async () => {
+    const { a, g, orc, fight, cast, latest, sceneAreas } = await setup();
+    await fight();
+    g.send({ type: 'edition.set', edition: '2024' });
+    await g.settle(g.messages.length);
+    await a.act(
+      cast({ ...beam, label: 'Tiere beschwören', motion: { kind: 'step', cells: 12 } }),
+      zoneAt(500),
+    );
+    const id = sceneAreas()[0]!.id;
+    const move = (x: number): ClientMessage => ({ type: 'area.move', id, at: { x, y: 100 } });
+    await a.act(move(1000), zoneAt(1000));
+    expect((await latest(orc.id)).hp).toBe(25);
+    // Schon bewegt: nicht noch einmal im selben Zug, kostet aber keine Aktion.
+    expect(errorOf(await a.act(move(900), isError))).toBe('areaMovedAlready');
   });
 
   it('Versetzen: feste und fremde Flächen lehnt der Server ab; Bewegung der SL-Fläche bleibt geheim', async () => {
