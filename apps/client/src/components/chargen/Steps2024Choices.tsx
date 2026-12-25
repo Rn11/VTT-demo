@@ -29,6 +29,7 @@ import { FeatFields } from '../FeatFields';
 import { toggle } from './draft';
 import {
   chosenSkills,
+  expertSkills,
   featSpells,
   featsOf,
   speciesFeats,
@@ -153,7 +154,7 @@ export function Step2024Skills({ d, set }: Step2024Props) {
         <SkillChecks
           testId="chargen-expertise"
           legend={t('chargenExpertise', { n: expertise, picked: d.expertise.length })}
-          keys={chosenSkills(d, book)}
+          keys={expertSkills(d, book)}
           picked={d.expertise}
           blocked={[]}
           max={expertise}

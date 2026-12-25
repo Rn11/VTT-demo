@@ -48,7 +48,8 @@ import {
   freeSpell,
   type FeatPick,
 } from './feats-2024';
-import { FIGHTING_STYLES, STYLE_KEYS } from './fighting-styles';
+import { FIGHTING_STYLES, STYLE_KEYS } from './fighting-style-keys';
+import { isOrder, orderValues } from './order-bonus';
 import {
   DND_CLASSES,
   DND_CLASS_KEYS,
@@ -514,7 +515,8 @@ export function buildCharacter2024(
     (b, pick) => withFeat(b, pick, Boolean(cls.spellAbility), lang),
     { values, items },
   );
-  const done = withExpertise(built.values, c.expertise ?? []);
+  const trained = withExpertise(built.values, c.expertise ?? []);
+  const done = isOrder(c.option) ? { ...trained, ...orderValues(trained, [c.option]) } : trained;
   const all = gainFeatures(built.items, book, RULES, null, done, lang);
   return {
     values: { ...done, ac: computeAc({ values: done, items: all }).ac },

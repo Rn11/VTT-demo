@@ -3,6 +3,7 @@ import { rulesOf, sheetEdition } from './edition';
 import { parseClasses, subclassOf } from './levelup';
 import type { DndClassKey } from './levelup-data';
 import type { Character, SheetItem } from './types';
+import { FIGHTING_STYLES, STYLE_KEYS, styleFeats, type FightingStyle } from './fighting-style-keys';
 
 /**
  * Kampfstile (D&D 5e, SRD 5.1). Gewählt im Bogen (`fightingStyle1`, `fightingStyle2`), sobald die
@@ -10,17 +11,7 @@ import type { Character, SheetItem } from './types';
  * „Schutz“ bietet der Server als Reaktion an (reactions.ts).
  */
 
-export const FIGHTING_STYLES = [
-  'archery',
-  'defense',
-  'dueling',
-  'greatWeapon',
-  'protection',
-  'twoWeapon',
-] as const;
-export type FightingStyle = (typeof FIGHTING_STYLES)[number];
-
-export const STYLE_KEYS = ['fightingStyle1', 'fightingStyle2'] as const;
+export * from './fighting-style-keys';
 
 export const ARCHERY_BONUS = 2;
 export const DUELING_BONUS = 2;
@@ -55,11 +46,14 @@ export function styleSlots(c: Sheet): (readonly FightingStyle[])[] {
 
 /** Gewählte Kampfstile, die zur Klasse passen. */
 export function fightingStyles(c: Sheet): FightingStyle[] {
-  if (STYLE_KEYS.every((k) => !c.values[k])) return [];
-  const chosen = styleSlots(c).flatMap((allowed, i) =>
+  const feats = styleFeats(c.values);
+  if (!feats.length && STYLE_KEYS.every((k) => !c.values[k])) return [];
+  const slots = styleSlots(c);
+  const chosen = slots.flatMap((allowed, i) =>
     allowed.filter((s) => s === c.values[STYLE_KEYS[i]!]),
   );
-  return [...new Set(chosen)];
+  // Das Talent setzt das Klassenmerkmal „Kampfstil“ voraus.
+  return [...new Set([...chosen, ...(slots.length ? feats : [])])];
 }
 
 export const hasStyle = (c: Sheet, style: FightingStyle): boolean =>

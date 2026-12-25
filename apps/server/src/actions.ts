@@ -402,6 +402,8 @@ import {
   hitDieCharacter,
   partyCharacterIds,
   prepareCharacter,
+  landCharacter,
+  tomeCharacter,
   restCharacter,
   planUse,
   isSheetSpell,
@@ -3123,6 +3125,14 @@ function runAction(
         characterName: null,
         target: null,
       });
+      return;
+    }
+    case 'character.land': {
+      landCharacter(usesCtx, msg.id, msg.land, msg.lang ?? 'de');
+      return;
+    }
+    case 'character.tome': {
+      tomeCharacter(usesCtx, msg.id, msg, msg.lang ?? 'de');
       return;
     }
     case 'character.levelUp': {

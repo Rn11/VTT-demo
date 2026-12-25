@@ -19,12 +19,15 @@ import { Client, joinPlayer, setupGm, startServer, type Agent, type Server } fro
 const LANGS = ['de', 'en'] as const;
 const CELL = 70;
 
-const STARTERS = (['mill', 'bell'] as const).flatMap((key) =>
-  LANGS.map((lang) => [key, lang] as const),
-);
+const STARTERS = [
+  ...(['mill', 'bell'] as const).flatMap((key) =>
+    LANGS.map((lang) => [key, lang, '2014'] as const),
+  ),
+  ...LANGS.map((lang) => ['mill', lang, '2024'] as const),
+];
 
-describe.each(STARTERS)('Inhalt des Einstiegsabenteuers %s (%s)', (key, lang) => {
-  const { data, maps, pictures } = starterData(key, lang);
+describe.each(STARTERS)('Inhalt des Einstiegsabenteuers %s (%s, %s)', (key, lang, edition) => {
+  const { data, maps, pictures } = starterData(key, lang, edition);
   const cellOf = (p: { x: number; y: number }) =>
     [Math.floor(p.x / CELL), Math.floor(p.y / CELL)] as const;
   const onFloor = (scene: string, p: { x: number; y: number }) => {
@@ -107,8 +110,20 @@ describe.each(STARTERS)('Inhalt des Einstiegsabenteuers %s (%s)', (key, lang) =>
   });
 });
 
-describe.each(LANGS)('Helden des Mühlrads (%s)', (lang) => {
-  const { data } = starterData('mill', lang);
+it('Mühlrad 2024: Helden, Gegner und Waren im neuen Regelstand', () => {
+  const { data } = starterData('mill', 'de', '2024');
+  expect(data.adventure.edition).toBe('2024');
+  expect(data.characters.every((c) => c.values['rulesEdition'] === '2024')).toBe(true);
+  const cleric = data.characters.find((c) => c.id === 'hero-cleric')!;
+  expect(cleric.values).toMatchObject({ thaumaturgeBonus: 3 });
+  const groups = data.encounters.flatMap((e) => e.groups.map((g) => g.entryId));
+  expect(groups.every((id) => id.startsWith('srd24-m-'))).toBe(true);
+});
+
+describe.each(
+  LANGS.flatMap((lang) => (['2014', '2024'] as const).map((edition) => [lang, edition] as const)),
+)('Helden des Mühlrads (%s, %s)', (lang, edition) => {
+  const { data } = starterData('mill', lang, edition);
 
   it('vier spielbare Helden: Rüstung angelegt, Zauber vorbereitet', () => {
     expect(data.characters).toHaveLength(4);

@@ -8,6 +8,7 @@ import { attackRiderSchema, saveEffectShape } from './rider-schema';
 import { percentWeaponSchema } from './percentWeapons';
 import { itemSpellsSchema } from './item-spell-schema';
 import { lostSpellSchema } from './sd-magic';
+import { LENDERS } from './prep-flags';
 import { SAVE_ABILITIES } from './save';
 import { SCALE_MAX_LENGTH } from './upcast';
 import { SPELL_LEVEL_MAX, USES_COST_MAX } from './uses';
@@ -26,8 +27,15 @@ const CARRIER_FIELDS = {
   prepared: true,
   alwaysPrepared: true,
   lost: true,
+  lent: true,
   read: true,
 } as const;
+
+/** Herkunft eines Zaubers, der wieder wechselt (lent-spells.ts); `had` = stand schon da, war er bereit? */
+const lentSchema = z.object({
+  by: z.enum(LENDERS),
+  had: z.boolean().optional(),
+});
 
 const openItemSchema = z.object({
   kind: z.enum(['item', 'ability']),
@@ -61,6 +69,7 @@ const openItemSchema = z.object({
   attuned: z.boolean().optional(),
   prepared: z.boolean().optional(),
   alwaysPrepared: z.boolean().optional(),
+  lent: lentSchema.optional(),
   lost: lostSpellSchema.optional(),
   read: z.boolean().optional(),
   spells: itemSpellsSchema.optional(),
@@ -105,6 +114,7 @@ export function itemStats(it: SheetItem): ItemStats {
     attuned: _attuned,
     prepared: _prepared,
     alwaysPrepared: _always,
+    lent: _lent,
     lost: _lost,
     read: _read,
     ...stats

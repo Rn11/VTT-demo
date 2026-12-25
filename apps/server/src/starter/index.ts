@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { tokenSvg } from '@vtt/shared';
+import { DEFAULT_EDITION, tokenSvg, type Edition } from '@vtt/shared';
 import type { MapLayout } from '@vtt/shared/mapgen';
 import { writeImageFiles } from '../assets';
 import { newId, type Db } from '../db';
@@ -58,7 +58,7 @@ const mapPictures = <K extends string>(
     ...{ key: `map-${key}`, name: names[key], png: () => renderLayoutPng(maps[key]) },
   }));
 
-function mill(lang: StarterLang): Starter {
+function mill(lang: StarterLang, edition: Edition): Starter {
   const text = { de: STARTER_DE, en: STARTER_EN }[lang];
   const maps = { inn: innMap(), mill: millMap(), shrine: shrineMap() };
   const names = {
@@ -68,7 +68,7 @@ function mill(lang: StarterLang): Starter {
   };
   return {
     maps,
-    data: exportSchema.parse(starterContent(text, lang, maps)),
+    data: exportSchema.parse(starterContent(text, lang, maps, edition)),
     pictures: [
       ...mapPictures(maps, text.scenes),
       ...STARTER_PORTRAITS.map((key) => ({
@@ -105,17 +105,31 @@ function bell(lang: StarterLang): Starter {
   };
 }
 
-const STARTERS: Readonly<Record<StarterKey, (lang: StarterLang) => Starter>> = { mill, bell };
+const STARTERS: Readonly<Record<StarterKey, (lang: StarterLang, edition: Edition) => Starter>> = {
+  mill,
+  bell,
+};
 
-export const starterData = (key: StarterKey, lang: StarterLang): Starter => STARTERS[key](lang);
+/** Der Regelstand zählt nur für D&D (`mill`). */
+export const starterData = (
+  key: StarterKey,
+  lang: StarterLang,
+  edition: Edition = DEFAULT_EDITION,
+): Starter => STARTERS[key](lang, edition);
 
 /** Legt ein Einstiegsabenteuer für diese Spielleitung an und liefert seine ID. */
 export async function createStarterAdventure(
   db: Db,
   dataDir: string,
-  input: { gmId: string; inviteToken: string; key: StarterKey; lang: StarterLang },
+  input: {
+    gmId: string;
+    inviteToken: string;
+    key: StarterKey;
+    lang: StarterLang;
+    edition: Edition;
+  },
 ): Promise<string> {
-  const { data, pictures } = starterData(input.key, input.lang);
+  const { data, pictures } = starterData(input.key, input.lang, input.edition);
   const advId = newId();
   const ids = idMap();
   const dir = path.join(dataDir, 'uploads', advId);

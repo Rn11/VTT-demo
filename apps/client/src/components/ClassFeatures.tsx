@@ -15,6 +15,7 @@ import {
   metaSlots,
   rageRounds,
   raging,
+  styleFeats,
   styleSlots,
   type Character,
   type FightingStyle,
@@ -251,7 +252,10 @@ function StyleSelect(props: {
   const { c, slot, styles, editable } = props;
   const key = STYLE_KEYS[slot]!;
   // Zweiter Platz (Champion): denselben Stil gibt es nicht doppelt.
-  const free = styles.filter((s) => !STYLE_KEYS.some((k) => k !== key && c.values[k] === s));
+  const feats = styleFeats(c.values);
+  const free = styles.filter(
+    (s) => !feats.includes(s) && !STYLE_KEYS.some((k) => k !== key && c.values[k] === s),
+  );
   const value = free.find((s) => s === c.values[key]) ?? '';
   return (
     <label className="fighting-style">

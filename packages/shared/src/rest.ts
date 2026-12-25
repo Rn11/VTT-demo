@@ -9,6 +9,7 @@ import { srdBook, type Rulebook } from './rulebook';
 import { rulesOf, type Edition } from './edition';
 import { SMITE_FREE_KEY } from './class-features';
 import { EXHAUSTION_MAX, effectiveHpMax } from './exhaustion';
+import { reopenLent } from './lent-spells';
 import { openPreparation } from './prepare';
 import { MAGE_ARMOR_KEY, computeAc } from './armor';
 import { DEATH_TIMER_KEY } from './sd-dying';
@@ -220,7 +221,10 @@ export function restSheet(
     ...(c.values[SACRED_KEY] ? clearedSacred : {}),
   };
   if (kind === 'short') {
-    const pact = { ...(dnd ? pactRefill(c.values, book) : {}), ...faded };
+    const pact = {
+      ...(dnd ? { ...pactRefill(c.values, book), ...reopenLent(edition, c, false, book) } : {}),
+      ...faded,
+    };
     return { items, values: Object.keys(pact).length ? { ...c.values, ...pact } : c.values };
   }
   const values: Values = { ...c.values, ...faded };
@@ -247,5 +251,6 @@ export function restSheet(
     if (hpMax !== null && hpMax > 0) values['hp'] = hpMax;
     if (nonNeg(c.values['hpTemp'])) values['hpTemp'] = 0;
   }
-  return { items: rested, values: dnd ? openPreparation(edition, c, values, book) : values };
+  const open = { ...values, ...(dnd ? reopenLent(edition, c, true, book) : {}) };
+  return { items: rested, values: dnd ? openPreparation(edition, c, open, book) : values };
 }
