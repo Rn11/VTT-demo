@@ -106,7 +106,6 @@ test('Schaden von selbst buchen: Schalter der SL, Warten auf Reaktion, Verzicht'
           type: 'dice.roll',
           expression: 'd20+30',
           as,
-          cost: 'reaction',
           attack: { targetIds: [target], damage: '1d2+4', damageType: 'slashing' },
         },
         (x) => x.type === 'message' && !!(x.item as { attack?: unknown }).attack,
