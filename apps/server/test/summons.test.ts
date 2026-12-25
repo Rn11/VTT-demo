@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Character, Combat, DamageType, ServerMessage, SummonKey, Token } from '@vtt/shared';
 import { tokenDefense } from '../src/damage';
+import { previewRefresh, type RefreshCtx } from '../src/refresh';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -387,6 +388,20 @@ describe('Beschworene Wesen mit Werten je Grad (2024)', () => {
     g.send({ type: 'character.update', id: ada.id, conditions: [] });
     await gone;
     expect(defense('fire')).toBeNull();
+  });
+
+  it('Auffrischen hält das Insekt nicht für das gleichnamige Tier im Kompendium', async () => {
+    const { g, ada, cast } = await setup2024();
+    await g.act(
+      { type: 'character.update', id: ada.id, items: [ability('Rieseninsekt', 4)] },
+      (m) => charOf(m)?.id === ada.id && charOf(m)!.items.length === 1,
+    );
+    const [spider] = await cast('giantInsect', 'Rieseninsekt', 'spirit-insect-spider', 4);
+    expect(spider!.sheet!.name).toBe('Riesenspinne');
+    srv.db.prepare('UPDATE characters SET owner_player_id = NULL').run();
+    const ctx = { db: srv.db, advId: g.state.adventure.id } as RefreshCtx;
+    const ids = previewRefresh(ctx, {}).map((x) => x.id);
+    expect(ids).not.toContain(spider!.sheet!.id);
   });
 
   it('Gegenstände: Anzahl nach Zaubermodifikator und Größe; Kompendium-Monster abgelehnt', async () => {

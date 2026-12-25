@@ -242,7 +242,7 @@ export function createMonsterSheet(
   const name = numberedName(db, advId, shownName).slice(0, 120);
   const charId = newId();
   const { values, items, quickRolls } = sheet;
-  const origin: SheetOrigin = { entryId: found.id, lang, base: { values, items, quickRolls } };
+  const origin: SheetOrigin = { entryId: entry.id, lang, base: { values, items, quickRolls } };
   db.prepare(
     'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, items, quick_rolls, companion_of, origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
