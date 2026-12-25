@@ -60,7 +60,7 @@ Wer am Tisch selbst würfelt, trägt die Augen ein. Die Spielleitung schaltet da
 - **Wiederwurf** mit Inspiration, Glücksmarke oder Omen, Bardische Inspiration und **Forcieren** fragen ebenso. Ging der Angriff daneben, kommt der Schaden gleich mit dazu.
 - **Schlaghagel:** Alle Schläge kommen in einer Frage, je Schlag Angriff und Schaden. Auch Zielsuchzauber, Wilder Angreifer und Göttlicher Funke fragen.
 - **Gegenzauber:** Der W20 wird immer verlangt, zählt aber nur, wenn dein Zauberplatz nicht von selbst reicht. So verrät die Frage den Grad des Zaubers nicht. Im Regelstand 2024 entfällt er: Dort würfelt der Server den Rettungswurf des Unterbrochenen.
-- **Trefferwürfel** und **TP beim Aufstieg** (gewürfelt), Realitätsprüfung und Zwischenzeit fragen auch.
+- **Trefferwürfel** und **TP beim Aufstieg** (gewürfelt), TP und Startgold beim [höheren Einstieg](Charakterboegen.md#auf-höherer-stufe-einsteigen) in D&D 5e, Realitätsprüfung und Zwischenzeit fragen auch.
 - **Spielleitung:** Mit dem Haken **Eigene Würfe eintragen** im Reiter **Protokoll** fragen auch deine Würfe, nur auf diesem Gerät und unabhängig vom Recht der Spieler. Je Wurf geht **Server würfelt**; bei mehr als acht Figuren auf einmal würfelt immer der Server.
 - Die Frage nennt nie SG, Rüstung oder den Wurf der Gegenseite.
 - Weiter vom Server: **verdeckte Proben** der Spieler (sonst wüsstest du das Ergebnis), Würfe der Gegenseite, alles mit mehr als 40 Würfeln und Folgewürfe (Mal des Jägers, Schaden beim Vertreiben von Untoten, kritisch gegen Gelähmte, zusätzlicher Würfel gegen Untote, zweiter W20 durch den Kampfstil „Schutz“).

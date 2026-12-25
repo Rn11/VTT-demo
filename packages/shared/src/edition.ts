@@ -133,6 +133,8 @@ export interface EditionRules {
   creation: 'species' | 'background';
   /** Talente aus der Liste des SRD wählbar (feats-2024.ts). */
   featList: boolean;
+  /** Das SRD nennt Startgeld und magische Gegenstände für den Einstieg über Stufe 1. */
+  startWealth: boolean;
   /** Halbzauberer: Plätze schon ab Stufe 1, halbe Stufe auch bei Mehrfachklassen aufgerundet. */
   halfCasterUp: boolean;
   /** Vorbereitete Zauber: Anzahl aus der Klassentabelle oder Attribut + Stufe. */
@@ -230,6 +232,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     encounter: 'thresholds',
     creation: 'species',
     featList: false,
+    startWealth: false,
     halfCasterUp: false,
     prepared: 'modifier',
     uses: {
@@ -316,6 +319,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     encounter: 'budget',
     creation: 'background',
     featList: true,
+    startWealth: true,
     halfCasterUp: true,
     prepared: 'table',
     uses: {

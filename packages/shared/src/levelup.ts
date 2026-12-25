@@ -83,14 +83,52 @@ const SPELL_PICKS_MAX = 12;
 const SPELL_NAME_MAX = 80;
 const GAIN_PICKS_MAX = 3;
 
+/** Entscheidungen eines Aufstiegs, auch je Stufe beim höheren Einstieg (start-level.ts). */
+export const levelChoiceShape = {
+  /** SRD-Klasse oder eigene (`own:<Kennung>`). */
+  cls: z.string().min(1).max(REF_MAX).optional(),
+  /** Unterklasse (SRD-Name oder eigene), kommt in Klammern hinter die Klasse. */
+  sub: z
+    .string()
+    .trim()
+    .min(1)
+    .max(SUBCLASS_MAX_CHARS)
+    .regex(/^[^()\n\r/,;]+$/)
+    .optional(),
+  asi: asiChoiceSchema.optional(),
+  /** Neue Zaubertricks/Zauber (Kompendium-Schlüssel ohne `srd-s-`). */
+  spells: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(SPELL_PICKS_MAX).optional(),
+  /** Zauber tauschen (Klassen: SWAP_CLASSES). */
+  swap: z
+    .object({
+      out: z.string().trim().min(1).max(SPELL_NAME_MAX),
+      in: z.string().min(1).max(SPELL_KEY_MAX),
+    })
+    .optional(),
+  /** Wahl aus den Klassenmerkmalen der Stufe (levelup-gains.ts). */
+  gains: z
+    .object({
+      skills: z.array(z.enum(SKILL_KEYS)).max(GAIN_PICKS_MAX),
+      expertise: z.array(z.enum(SKILL_KEYS)).max(GAIN_PICKS_MAX),
+      style: z.enum(FIGHTING_STYLES),
+      styleCantrips: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(GAIN_PICKS_MAX),
+      option: z.enum(CLASS_OPTION_KEYS),
+      discoveries: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(GAIN_PICKS_MAX),
+      discoverySwap: z.object({
+        out: z.string().trim().min(1).max(SPELL_NAME_MAX),
+        in: z.string().min(1).max(SPELL_KEY_MAX),
+      }),
+    })
+    .partial()
+    .optional(),
+};
+
 export const levelUpMessages = [
   /** Eigener Bogen (SL: alle) steigt eine Stufe auf. `cls` nur D&D 5e, `die` ohne SRD-Klasse. */
   z.object({
     type: z.literal('character.levelUp'),
     ...handShape,
     id: z.string().min(1).max(64),
-    /** SRD-Klasse oder eigene (`own:<Kennung>`). */
-    cls: z.string().min(1).max(REF_MAX).optional(),
     die: z
       .number()
       .int()
@@ -99,40 +137,7 @@ export const levelUpMessages = [
     hp: z.enum(['roll', 'average', 'fixed']),
     hpFixed: z.number().int().min(0).max(HP_FIXED_MAX).optional(),
     lang: z.enum(['de', 'en']).optional(),
-    /** Unterklasse (SRD-Name oder eigene), kommt in Klammern hinter die Klasse. */
-    sub: z
-      .string()
-      .trim()
-      .min(1)
-      .max(SUBCLASS_MAX_CHARS)
-      .regex(/^[^()\n\r/,;]+$/)
-      .optional(),
-    asi: asiChoiceSchema.optional(),
-    /** Neue Zaubertricks/Zauber (Kompendium-Schlüssel ohne `srd-s-`). */
-    spells: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(SPELL_PICKS_MAX).optional(),
-    /** Zauber tauschen (Klassen: SWAP_CLASSES). */
-    swap: z
-      .object({
-        out: z.string().trim().min(1).max(SPELL_NAME_MAX),
-        in: z.string().min(1).max(SPELL_KEY_MAX),
-      })
-      .optional(),
-    /** Wahl aus den Klassenmerkmalen der Stufe (levelup-gains.ts). */
-    gains: z
-      .object({
-        skills: z.array(z.enum(SKILL_KEYS)).max(GAIN_PICKS_MAX),
-        expertise: z.array(z.enum(SKILL_KEYS)).max(GAIN_PICKS_MAX),
-        style: z.enum(FIGHTING_STYLES),
-        styleCantrips: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(GAIN_PICKS_MAX),
-        option: z.enum(CLASS_OPTION_KEYS),
-        discoveries: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(GAIN_PICKS_MAX),
-        discoverySwap: z.object({
-          out: z.string().trim().min(1).max(SPELL_NAME_MAX),
-          in: z.string().min(1).max(SPELL_KEY_MAX),
-        }),
-      })
-      .partial()
-      .optional(),
+    ...levelChoiceShape,
   }),
 ] as const;
 
