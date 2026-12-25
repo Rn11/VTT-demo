@@ -1234,16 +1234,26 @@ Angriff auf ein Ziel würfeln; und bei der Vorbereitung bleiben Wege von Hand (Z
 Bau-Wellen, darin nach Nutzen. Funktion vor Leistung, Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw.
 Herkunft, am Ende die Bereiche (Kürzel).
 
-242. **[+] Merkmale, die von selbst zählen (D&D 5e):** Magieresistenz, Rudeltaktik, Gefahrengespür, Entrinnen, Vorteil der Völker gegen
+242. ✓ **[+] Merkmale, die von selbst zählen (D&D 5e):** Magieresistenz, Rudeltaktik, Gefahrengespür, Entrinnen, Vorteil der Völker gegen
      Bezauberung und Gift, Gnomische Gerissenheit, Halblingsglück, Durchhaltevermögen, Untote Zähigkeit, Regeneration (mit der Schadensart, die sie
      aussetzt) und Empfindlichkeit gegen Sonnenlicht wirken auf Rettung, Angriff und TP. Erkannt am Bogentext wie Mehrfachangriff, also auch
      bei eigenen Monstern; der Wurf nennt den Grund, bei Gegnern nur der SL. Beide Regelstände, jede Regel am SRD prüfen.
      (Midi-QOL, Durchsicht Code) `AN`
+     Umgesetzt: Erkennung und Regeln in `shared/src/traits.ts`, am Wurf über `traitEdge` (`server/src/traits.ts`), 1 TP statt 0 in `lastStand.ts`,
+     Regeneration in `regeneration.ts`, Unterschiede der Regelstände in `edition.ts`. Rettungswürfe wissen jetzt, ob sie gegen Magie gehen
+     (`save.magic`). Dazu Tapferkeit, Finstere Hingabe, Duergar, mehrere Köpfe, Trittsicher und Unerbittlich (Eber).
+     Offen: Unerbittlicher Kampfrausch, Mächtige Magieresistenz des Rakshasa (besteht immer), Zauberresistenz aus Gegenständen, Haken
+     „magisch“ an Fallen, Sonnenlicht aus Zaubern, fließendes Wasser, Durchhaltevermögen beim Fall aus einer Gestalt.
 243. **[+] Szene ohne Karte:** Neue Art Szene: Hintergrundbild und Figuren als Karten in Gruppen, Abstand als Stufe (direkt daneben, nah,
      fern) statt Feldern. Die SL schiebt Figuren zwischen Gruppen, Spieler die eigene. Ziele, Angriffe, Reichweite, Zustände und Initiative laufen
      weiter wie auf der Karte, in allen Systemen; was ein Raster braucht (Flächen, Deckung, Bewegung in Metern), wählt man aus der Liste der
      Figuren oder entfällt. Gut lesbar am Handy. Verborgenes bleibt auf dem Server. Mit `security-reviewer`.
      (D&D Beyond: „Non-VTT DM Tools“, Foundry v15 Vignette) `SZ` `KA`
+     **Umgesetzt:** Haken „ohne Karte“ beim Anlegen. Bis zu zwölf Gruppen in einer gedachten Reihe, Abstand 1,5 m, 9 m oder 18 m; jede Gruppe hat eine
+     feste Stelle, an der alle ihre Figuren stehen (`packages/shared/src/zones.ts`, `apps/server/src/zones.ts`). So gelten Reichweite, Auren,
+     Gelegenheitsangriffe, Reiten und Initiative unverändert. Verborgene Gruppen rechnet der Server als Nebel. „Hierher“, Ziehen mit der Maus, „Alle wählen“ für
+     Flächenzauber, Menü wie auf der Karte. Entfällt: gesetzte Flächen, Deckung, Wegstoßen, Bewegung in Metern, Wände, Licht, Notizen, Beute und Objekte auf der Karte.
+     Offen: Verzweigte Anordnung statt Reihe, Beute und Notizen an einer Gruppe, eine Karte in eine Szene ohne Karte umwandeln.
 244. **[+] Höher einsteigen:** Geführte Erstellung beginnt auf Wunsch auf einer höheren Stufe (D&D 5e 2014 und 2024, Shadowdark): Stufe wählen,
      danach alle Entscheidungen der Aufstiege am Stück, TP nach Durchschnitt oder gewürfelt, Startgeld und Ausrüstung, wo das SRD sie nennt.
      Vorschlag ist die Stufe der Gruppe. Bisher heißt ein Ersatzcharakter auf Stufe 7 sechs Aufstiege nacheinander.
@@ -1263,9 +1273,12 @@ Herkunft, am Ende die Bereiche (Kürzel).
      bzw. Angriffe umleiten, Schneidende Worte, Höllischer Tadel. Kostet die Reaktion und was das Merkmal verlangt, geht auch mit echten
      Würfeln; dazu der Rettungswurf beim Gegenzauber 2024 von Hand. Angebote verraten nichts über verborgene Gegner. Nach #242.
      (Midi-QOL, offen aus #217, #239) `AN` `KF`
-248. **[+] Vom Würfelergebnis zur Begegnung:** Zeilen wie „2W6 Goblins und 1 Hobgoblin“ in Tabellen erkennt der Tisch über das Kompendium. Knopf
+248. ✓ **[+] Vom Würfelergebnis zur Begegnung:** Zeilen wie „2W6 Goblins und 1 Hobgoblin“ in Tabellen erkennt der Tisch über das Kompendium. Knopf
      „Als Begegnung setzen“ am Ergebnis, auch aus Erkundungsrunde und Reise: Figuren verdeckt in der Nähe der Gruppe, auf Wunsch gleich in den Kampf; auf
      der Überlandkarte wählt die SL vorher die Szene. Unbekanntes bleibt sichtbarer Text. (Owlbear Phases, eigener Vorschlag) `TA` `ZT`
+     Umgesetzt: Erkennung am Namen (`tableEncounter.ts`: Mehrzahl, Beugung, Zahlwörter, de/en, System und Regelstand der Runde), Anzahl vor
+     dem Setzen änderbar; `encounter.place` sucht Plätze rund 9 m von der Gruppe diesseits der Wände (`encounterSpots.ts`), ohne Karte eine andere
+     Gruppe. Von der Überlandkarte kommt die Gruppe auf Wunsch mit. Offen: Setzen zurücknehmen in einem Schritt, Rückweg zur Überlandkarte.
 249. **[+] Verlauf des Bogens:** Wer hat wann was geändert (Feld, alt, neu; Gegenstände, Rast, Aufstieg)? Einzelne Schritte zurücknehmen, auch einen
      falschen Aufstieg. Besitzer und SL sehen ihn, Unerkanntes steht für Spieler nur mit Decknamen darin. Begrenzte Länge, nicht im Export. Bisher
      lassen sich nur LP zurücknehmen. Mit `security-reviewer`. (Wunschliste D&D Beyond: Charakterprotokoll) `BO`

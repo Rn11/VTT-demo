@@ -22,6 +22,8 @@ Nur Spielleitung, unten im Reiter **Kampf**. Begegnungen gehören zur gerade ang
 4. **ab Runde** (Standard 1): Ab 2 kommt die Gruppe als **Verstärkung**, siehe unten.
 5. **Starten**: setzt die Figuren (mit Bogen und Porträt wie beim Ziehen aus dem Kompendium), nimmt sie in den Kampf auf, würfelt ihre Initiative und beginnt den Kampf. Mit dem Haken **TP würfeln** bekommt jedes D&D-Monster eigene TP aus seinen Trefferwürfeln, auch in der Verstärkung. Läuft schon ein Kampf, stoßen sie nur dazu. Die Begegnung bleibt erhalten und lässt sich erneut starten.
 
+**Ausgewürfelt:** Aus dem Ergebnis einer Zufallstabelle entsteht die Begegnung [mit einem Klick](Zufallstabellen.md#als-begegnung-setzen).
+
 **Verstärkung:** Gruppen mit **ab Runde** 2 oder später treffen zu Beginn dieser Runde von selbst ein (gezählt ab dem Start der Begegnung), würfeln Initiative und handeln in derselben Runde mit. Ausstehende stehen im Reiter unter **Verstärkung**: **Jetzt** holt sie sofort, ✕ sagt sie ab. Spieler erfahren vorher nichts; das Protokoll meldet die Ankunft allen nur, wenn die Figuren sichtbar sind. Fehlt das Monster inzwischen oder ist der Kampf voll, entfällt sie mit Hinweis an die SL.
 
 **Schwierigkeit (D&D 5e):** Unter dem Namen steht die Einstufung nach Erfahrungspunkten (Trivial, Leicht, Mittel, Schwer, Tödlich) mit Summe der Monster-EP und angepassten EP (Multiplikator für mehrere Monster; bei weniger als 3 SC eine Stufe höher, ab 6 SC eine niedriger). Die Gruppe sind alle D&D-Charaktere von Spielern mit ihrer Stufe; gibt es keine, lassen sich Anzahl und Stufe von Hand einstellen. Die Schwellen zeigt der Tooltip. Im [Regelstand 2024](Spielleitung.md#regelstand-2014-oder-2024) zählen die reinen Monster-EP gegen das EP-Budget der Gruppe (Niedrig, Moderat, Hoch, Über dem Budget; unter dem halben niedrigen Budget Trivial), ohne Multiplikator. Für Monster anderer Systeme (Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg) gibt es keine Schwierigkeit, Starten funktioniert genauso.
@@ -588,6 +590,29 @@ Beschwörungszauber setzen beim Wirken Figuren neben die Figur des Wirkers (akti
 - Verdeckte Angriffe bleiben verdeckt, auch ihre Zusatzwirkung. Ein Fehlwurf löst nichts aus.
 - Einstellen im Bogen: bei **Waffen** im Inventar und bei **Schnellwürfen mit W20** (Monster) die Zeile **✦**: Rettungswurf-Attribut, **SG**, optional **Zusatzschaden** (z. B. `2W8`, halb bei Erfolg) und **Zustand** mit Runden und Wiederholung. Monster aus dem Kompendium bringen das mit; eigene Einträge erkennen „KO-Rettungswurf SG 10 oder 1 Minute gelähmt (Wiederholung am Zugende)“ bzw. „DC 11 Con save or 9 (2d8) poison (half on success)“.
 
+## Merkmale, die von selbst zählen (D&D 5e)
+
+Der Server liest sie aus dem Feld **Merkmale** (Monster „Name: Text“, Charaktere als Liste) oder aus einem gleichnamigen Eintrag im Bogen, deutsch oder englisch. Eigene Monster brauchen nur denselben Namen. Den Grund nennt der Wurf im Protokoll (🧬), bei Gegnern nur der Spielleitung.
+
+| Merkmal                                            | Wirkung                                                                                                                                         |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Magieresistenz                                     | Vorteil auf Rettungswürfe gegen Zauber, magische Gegenstände und Fähigkeiten, deren Text „magisch“ sagt                                         |
+| Gefahrengespür (Barbar ab 2)                       | Vorteil auf GE-Rettungswürfe, nicht kampfunfähig (2014 auch nicht blind)                                                                        |
+| Feenblut, Tapferkeit, Zwergische Unverwüstlichkeit | Vorteil gegen bezaubert, verängstigt, vergiftet (2014 beim Zwerg auch gegen Giftschaden)                                                        |
+| Gnomische Gerissenheit                             | Vorteil auf IN-, WE- und CH-Rettungswürfe, 2014 nur gegen Magie                                                                                 |
+| Entrinnen (Mönch, Schurke ab 7)                    | GE-Rettung für halben Schaden: bei Erfolg nichts, sonst die Hälfte (2024 nicht kampfunfähig)                                                    |
+| Halblingsglück                                     | eine 1 auf dem W20 wird neu gewürfelt                                                                                                           |
+| Rudeltaktik                                        | Vorteil auf den Angriff, wenn ein handlungsfähiger Verbündeter direkt am Ziel steht                                                             |
+| Empfindlich gegen Sonnenlicht                      | Nachteil je nach Text (Angriffe, Wahrnehmung, Proben, Rettung) in Szenen mit [Tageslicht](Spielleitung.md), tagsüber bei klarem Himmel          |
+| Durchhaltevermögen, Unerbittlich (Eber)            | 1 TP statt 0, einmal je Rast. Den Zähler legt der Bogen beim ersten Einsatz an                                                                  |
+| Untote Zähigkeit                                   | KO-Rettung gegen 5 + Schaden, bei Erfolg 1 TP; nicht bei gleißendem Schaden oder kritischem Treffer                                             |
+| Regeneration                                       | heilt zu Beginn des eigenen Zugs; die genannte Schadensart setzt sie einmal aus. Ein Troll steht auch bei 0 TP wieder auf, sonst stirbt er dann |
+
+- **Kritischer Treffer** und Untote Zähigkeit: Der Server weiß davon, wenn du den Schaden am Treffer anwendest, nicht bei von Hand eingetragenen TP.
+- **Schaden zurücknehmen** gibt auch die Nutzung von Durchhaltevermögen zurück.
+- Drinnen in einer Außenszene, unter einem Sonnenschirm: Stelle für den einen Wurf **Vorteil** ein, das hebt den Nachteil auf.
+- Weiter von Hand: Unerbittlicher Kampfrausch, Mächtige Magieresistenz, magische Fallen, fließendes Wasser.
+
 ## Monster-Spezialfähigkeiten (D&D 5e)
 
 Liest der Server aus dem Bogentext (Merkmale/Angriffe); SRD-Monster bringen alles mit, z. B. der **Ausgewachsene Rote Drache**. Eigene Monster: gleiche Schreibweise im Merkmal bzw. Aktionsnamen (Deutsch oder Englisch).
@@ -645,6 +670,8 @@ Der Server zählt die Strecke der Figur am Zug mit (Felder, Diagonale wie gerade
 - Nach dem Loslassen **gleitet die Figur die Strecke ab** (bei allen, die sie auf dem ganzen Weg sehen; „Weniger Bewegung“ springt direkt).
 - **↶ Bewegung zurück** (Figur anklicken, Knopf unter dem Namen, oder **Strg+Z**): letzte Bewegung rückgängig, gezählte Strecke kommt zurück. Bis zu 10 Schritte je Figur. Spieler: eigene Figur, im Kampf nur im selben Zug; SL immer. Wurde die Figur anders versetzt, verfällt der Verlauf. Für die SL ist Strg+Z der allgemeine Rückgängig-Schritt (siehe [Spielleitung](Spielleitung.md)); eine Bewegung ist darin ein Eintrag, die Strecke kommt genauso zurück.
 - Nur die Figur am Zug zählt; SL-Verschieben anderer Figuren (z. B. Stoßen) bleibt frei.
+
+In einer [Szene ohne Karte](Spielleitung.md#szene-ohne-karte) zählen keine Meter: Wer am Zug ist, wechselt die Gruppe, die Spielleitung entscheidet, wie weit das geht. Wer sich nicht bewegen kann (gepackt, festgesetzt …), bleibt stehen. Verlässt jemand die Reichweite eines Gegners, gibt es wie gewohnt den Gelegenheitsangriff.
 
 ### Gelegenheitsangriff
 

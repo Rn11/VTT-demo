@@ -7,6 +7,7 @@ import {
   type HistoryState,
   type LootPile,
   type Pin,
+  type Token,
 } from '@vtt/shared';
 import { keepUnknown } from './knowledge';
 import type { Db } from './db';
@@ -24,6 +25,7 @@ import { syncCombatName } from './looks';
 import { passTime, rewindTime, type ClockStep } from './rewind';
 import { linkedTokens } from './hplink';
 import { carryTorch } from './torches';
+import { followZones } from './zones';
 
 /**
  * Rückgängig/Wiederholen für die Spielleitung (wie Owlbear Rodeo): Vor jeder Kartenänderung
@@ -71,6 +73,7 @@ const SCENE_COLUMNS = [
   'mood',
   'travel',
   'crawl',
+  'zones',
 ] as const;
 
 /** Ein Schritt: Stand vor der Änderung (null = Zeile gab es noch nicht). */
@@ -265,6 +268,8 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     return r ? String(r.scene_id) : null;
   };
   switch (msg.type) {
+    case 'zones.save':
+      return msg.sceneId;
     case 'scene.update':
       return msg.id;
     case 'fog.update':
@@ -515,6 +520,8 @@ function apply(db: Db, rooms: Rooms, advId: string, step: HistoryEntry): History
     const other = linkedTokens(db, advId, t.characterId).filter((x) => x.id !== id);
     if (other.length) carryTorch(torches, t.characterId, other.at(-1)!.id);
   }
+  const was = getOne(db, 'scenes', toScene, entry.sceneId, advId);
+  let followers: Token[] = [];
   db.exec('BEGIN');
   try {
     if (entry.scene) {
@@ -546,6 +553,10 @@ function apply(db: Db, rooms: Rooms, advId: string, step: HistoryEntry): History
       if (alone || (t.carrier && ridersOn({ db, advId }, t).some((r) => r.id === t.carrier)))
         setCarrier({ db }, id, null);
     }
+    // Ohne Karte: Wer seither dazukam, zieht mit seiner Gruppe um.
+    const next = getOne(db, 'scenes', toScene, entry.sceneId, advId);
+    if (entry.scene && was && next)
+      followers = followZones({ db, advId }, was, next, new Set(tokenRows.map(([id]) => id)));
     db.exec('COMMIT');
   } catch {
     // z. B. verknüpfter Bogen inzwischen gelöscht (Fremdschlüssel).
@@ -557,6 +568,7 @@ function apply(db: Db, rooms: Rooms, advId: string, step: HistoryEntry): History
     if (row?.burn && row.character_id && !inverse.rows.tokens.find(([x]) => x === id)?.[1])
       carryTorch(torches, String(row.character_id), id);
   broadcast(db, rooms, advId, entry, inverse, now);
+  for (const t of followers) rooms.broadcastEntity(advId, 'token', t);
   for (const [id, was] of inverse.rows.tokens)
     if (was && (was.looks ?? null) !== (tokenRow(db, advId, id)?.looks ?? null))
       syncCombatName({ db, rooms, advId }, toToken(was));

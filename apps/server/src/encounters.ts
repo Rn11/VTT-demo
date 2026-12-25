@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import {
+  AMBUSH_CELLS,
   MAX_COMBATANTS,
   MAX_ENCOUNTERS,
   baseName,
@@ -10,12 +11,16 @@ import {
   isWave,
   snapToGrid,
   TOKEN_GROUP_MAX,
+  zoneNear,
+  zoneSpot,
+  ZONE_GRID,
   type ClientMessage,
   type Combat,
   type Encounter,
   type EncounterGroup,
   type Reinforcement,
   type Scene,
+  type SceneZone,
   type Token,
 } from '@vtt/shared';
 import type { Db } from './db';
@@ -24,6 +29,7 @@ import { getOne, toEncounter, toScene, toToken } from './repo';
 import { sceneTokens } from './visibility';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
+import { zoneLanding } from './zones';
 import { ActionError, type NewMessage } from './actions';
 import { saveCombat } from './combat';
 import { findEntry, monsterEntrySize, spawnMonster, type CompendiumCtx } from './compendium';
@@ -90,7 +96,10 @@ function placeGroups(
     throw new ActionError('tooManyCombatants');
   const sizes = groups.map((g) => groupSize(ctx, g));
   return groups.flatMap((g, i) =>
-    groupPositions(g, scene.gridSize, sizes[i]!).map((p) => spawnFoe(ctx, scene.id, g, p, options)),
+    groupPositions(g, scene.gridSize, sizes[i]!).map((spot) =>
+      // Ohne Karte steht die ganze Begegnung in einer Gruppe.
+      spawnFoe(ctx, scene.id, g, zoneLanding(scene, g, true) ?? spot, options),
+    ),
   );
 }
 
@@ -170,9 +179,24 @@ function partyEntries(ctx: EncounterCtx, sceneId: string): JoinEntry[] {
     }));
 }
 
+type Point = { x: number; y: number };
 type PlaceMessage = Extract<EncounterMessage, { type: 'encounter.place' }>;
 
-const middleOf = (scene: Scene) => ({ x: scene.mapWidth / 2, y: scene.mapHeight / 2 });
+/** Wo eine Gruppe ankommt: Kartenmitte, ohne Karte die erste Gruppe. */
+const middleOf = (scene: Scene): Point =>
+  scene.zones?.[0] ? zoneSpot(scene.zones[0]) : { x: scene.mapWidth / 2, y: scene.mapHeight / 2 };
+
+/** Szene ohne Karte: die Gruppe der Gegner, am liebsten „nah“ und nicht die der Figuren selbst. */
+function foeZone(zones: readonly SceneZone[], party: readonly Token[]): Point {
+  const taken = new Set(party.map((t) => zoneNear(zones, t.x)?.id));
+  const free = zones.filter((z) => !taken.has(z.id));
+  const off = (z: SceneZone) => {
+    const gaps = party.map((t) => Math.abs(zoneSpot(z).x - t.x) / ZONE_GRID.gridSize);
+    return gaps.length ? Math.abs(Math.min(...gaps) - AMBUSH_CELLS) : 0;
+  };
+  const [first] = (free.length ? free : zones).toSorted((a, b) => off(a) - off(b));
+  return zoneSpot(first!);
+}
 
 /**
  * Gruppe der Szene `from` in der Mitte von `scene` dazustellen und die Szene allen zeigen. Ihre
@@ -186,14 +210,17 @@ function bringParty(ctx: EncounterCtx, from: string, scene: Scene): void {
     );
   const others = sceneTokens(ctx.db, ctx.advId, scene).map(({ x, y, size }) => ({ x, y, size }));
   const middle = middleOf(scene);
-  const inside = (p: { x: number; y: number }) =>
+  const inside = (p: Point) =>
     p.x >= 0 && p.y >= 0 && p.x <= scene.mapWidth && p.y <= scene.mapHeight;
   const copies = partyOn(ctx, from)
     .filter((t) => !isHere(t))
     .slice(0, TOKEN_GROUP_MAX)
     .map((t) => {
       const start = snapToGrid(middle, t.size, scene);
-      const at = freeSpot(start, scene.gridSize, t.size, others, inside) ?? start;
+      // Ohne Karte stehen alle einer Gruppe an derselben Stelle.
+      const at = scene.zones
+        ? middle
+        : (freeSpot(start, scene.gridSize, t.size, others, inside) ?? start);
       others.push({ ...at, size: t.size });
       return { id: t.id, ...at };
     });
@@ -224,16 +251,16 @@ function placeEncounter(ctx: EncounterCtx, msg: PlaceMessage): void {
   const each = msg.monsters.flatMap((m, i) =>
     Array.from({ length: m.count }, () => ({ m, size: sizes[i]! })),
   );
-  const spots = encounterSpots(
-    scene,
-    each.map((e) => e.size),
-    {
-      party,
-      others: sceneTokens(db, advId, scene).filter((t) => !ids.has(t.id)),
-      center: middleOf(scene),
-    },
-    (sides) => randomInt(1, sides + 1),
-  );
+  const others = sceneTokens(db, advId, scene).filter((t) => !ids.has(t.id));
+  const zone = scene.zones?.length ? foeZone(scene.zones, party) : null;
+  const spots = zone
+    ? each.map(() => zone)
+    : encounterSpots(
+        scene,
+        each.map((e) => e.size),
+        { party, others, center: middleOf(scene) },
+        (sides) => randomInt(1, sides + 1),
+      );
   const entries = each.map(({ m }, i) =>
     spawnFoe(ctx, scene.id, { ...m, hidden: msg.hidden }, spots[i]!, msg),
   );

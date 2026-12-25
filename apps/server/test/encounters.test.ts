@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Encounter, ServerMessage } from '@vtt/shared';
+import { zoneSpot, type Encounter, type ServerMessage } from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -378,6 +378,36 @@ describe('Begegnungen', () => {
       // Noch einmal: Wer schon da ist, kommt nicht doppelt.
       const again = tokensOf(await go()).filter((t) => t.ownerPlayerId === mira.ownerPlayerId);
       expect(again).toHaveLength(0);
+    });
+
+    it('ohne Karte: alle in einer Gruppe neben der der Figuren', async () => {
+      const { g, a } = await setup();
+      const isMapless = (m: ServerMessage) =>
+        m.type === 'upsert' && m.kind === 'scene' && m.item.name === 'Taverne';
+      const made = await g.act(
+        {
+          type: 'scene.create',
+          name: 'Taverne',
+          zones: [
+            { name: 'Tresen', gap: 'near' },
+            { name: 'Tür', gap: 'near' },
+            { name: 'Hof', gap: 'far' },
+          ],
+        },
+        isMapless,
+      );
+      const scene = made.type === 'upsert' && made.kind === 'scene' ? made.item : null!;
+      expect(scene.zones!.length).toBeGreaterThan(1);
+      const mira = await hero(g, scene.id, a.state.me.playerId!);
+      const since = g.messages.length;
+      g.send(place(scene.id));
+      const foes = tokensOf(await g.settle(since)).filter((t) => t.hidden);
+      expect(foes).toHaveLength(4);
+      const spots = new Set(foes.map((t) => t.x));
+      expect(spots.size).toBe(1);
+      expect(scene.zones!.some((z) => spots.has(zoneSpot(z).x))).toBe(true);
+      const now = tokensOf(g.messages).find((t) => t.id === mira.id)!;
+      expect(spots.has(now.x)).toBe(false);
     });
 
     it('nur für die Spielleitung; Unbekanntes setzt nichts halb', async () => {

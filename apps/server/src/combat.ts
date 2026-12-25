@@ -38,6 +38,8 @@ import {
   type Condition,
 } from '@vtt/shared';
 import { throwDice, type Hand } from './handDice';
+import { mayRiseAgain } from './regeneration';
+import { traitEdge } from './traits';
 import { clearEffectConditions, endTurnSaves, type ConditionCtx } from './conditions';
 import type { Db } from './db';
 import { newId } from './db';
@@ -274,7 +276,7 @@ function lapseReadied(ctx: CombatCtx, c: Combatant): void {
   endReadied(conditionCtx(ctx), c.characterId ?? c.tokenId, 'lapsed');
 }
 
-/** NSC mit Figur auf 0 LP: im Kampf überspringen (nicht: Spielerfiguren und laufende Sterbeuhr). */
+/** NSC mit Figur auf 0 LP: im Kampf überspringen (nicht: Spielerfiguren, laufende Sterbeuhr, Trolle). */
 function fallenNpc(ctx: CombatCtx, c: Combatant): boolean {
   if (!c.tokenId) return false;
   const tok = getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.adv.id);
@@ -282,6 +284,7 @@ function fallenNpc(ctx: CombatCtx, c: Combatant): boolean {
   const sheet = tok.characterId
     ? getOne(ctx.db, 'characters', toCharacter, tok.characterId, ctx.adv.id)
     : null;
+  if (mayRiseAgain({ db: ctx.db, advId: ctx.adv.id }, tok)) return false;
   return !sheet || !sdDying(sheet);
 }
 
@@ -469,7 +472,12 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
       unit,
       initiativeExpression({ db: ctx.db, advId: ctx.adv.id }, first!),
     );
-    const roll = throwDice(ctx.hand, expression, rng, first!.name);
+    const edge = traitEdge(
+      { db: ctx.db, advId: ctx.adv.id },
+      first!.tokenId ?? first!.characterId,
+      { kind: 'check', field: 'initiative' },
+    );
+    const roll = edge.note(throwDice(ctx.hand, edge.apply(expression), rng, first!.name));
     for (const c of unit)
       next = patch(next, c.id, ({ swapped: _s, ...x }) => ({ ...x, initiative: roll.total }));
     const sent = ctx.post({

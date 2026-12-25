@@ -26,6 +26,7 @@ import { clearForms, holdsForm } from './forms';
 import { auraSaveTerm, dropAreas } from './areas';
 import { setSheetCondition, setTokenCondition, takeStagger, type ConditionCtx } from './conditions';
 import { ActionError } from './actions';
+import { traitEdge } from './traits';
 import { changesSince, hpSnapshot } from './hpUndo';
 import { lapseOffers, luckHolder, offerReroll } from './reroll';
 
@@ -378,24 +379,18 @@ function rollFocus(
   const buffs = buffsOf(ctx, caster.key);
   // Der SG verriete die Stufe eines verdeckt gewirkten Zaubers eines NSC.
   const veiled = !!spell && !!rec?.hidden && !ch?.ownerPlayerId;
-  const roll = rollDice(
-    ch && spell
-      ? withEffects(ctx, figureId, 'check', sdCastExpression(ch))
-      : withEffects(
-          ctx,
-          figureId,
-          'save',
-          saveExpression(
-            editionOf(ctx),
-            ch,
-            'con',
-            takeStagger(ctx, figureId) ? 'disadvantage' : 'normal',
-          ) +
-            buffSaveTerm(buffs, 'con') +
-            auraSaveTerm(ctx, caster.key),
-        ),
-    rng,
-  );
+  const edge = traitEdge(ctx, figureId, { kind: 'save', ability: 'con' });
+  const save = () => {
+    const mode = takeStagger(ctx, figureId) ? 'disadvantage' : 'normal';
+    const plain =
+      saveExpression(editionOf(ctx), ch, 'con', mode) +
+      buffSaveTerm(buffs, 'con') +
+      auraSaveTerm(ctx, caster.key);
+    return edge.apply(withEffects(ctx, figureId, 'save', plain), plain);
+  };
+  const expression =
+    ch && spell ? withEffects(ctx, figureId, 'check', sdCastExpression(ch)) : save();
+  const roll = edge.note(rollDice(expression, rng));
   const ok = roll.total >= dc;
   const sent = ctx.post({
     kind: 'roll',

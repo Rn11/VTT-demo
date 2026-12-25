@@ -198,9 +198,9 @@ export function refreshLegendary(c: Combatant): Combatant {
 
 /** Felder, die nur die Spielleitung sieht (Aufladung, Vorräte, Hort). */
 export function stripMonsterState(c: Combatant): Combatant {
-  const secret = [c.recharge, c.legendary, c.legendaryResist, c.lair];
+  const secret = [c.recharge, c.legendary, c.legendaryResist, c.lair, c.regenStop];
   if (secret.every((x) => x === undefined)) return c;
-  const { recharge: _r, legendary: _l, legendaryResist: _s, lair: _h, ...rest } = c;
+  const { recharge: _r, legendary: _l, legendaryResist: _s, lair: _h, regenStop: _g, ...rest } = c;
   return rest;
 }
 

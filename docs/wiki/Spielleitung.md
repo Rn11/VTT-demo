@@ -65,6 +65,18 @@ Eine Szene ist eine Karte samt Figuren, Raster und Nebel. Ein Abenteuer kann meh
 2. Namen unter „Name der Szene“ eintragen, **+ Neue Szene** klicken.
 3. Mit dem Stift (✎) benennst du um, mit ✕ löschst du.
 
+### Szene ohne Karte
+
+Für Gespräche, Verfolgungen oder einen schnellen Kampf ohne Vorbereitung: Beim Anlegen **ohne Karte** anhaken. Statt eines Rasters gibt es Gruppen („Theke“, „Tür“, „Galerie“), Figuren stehen als Karten darin. Das Bild der Szene liegt abgedunkelt dahinter.
+
+- **Gruppen** richtest du im Reiter **Szene** ein: Name, Reihenfolge, Abstand zur vorigen. Direkt daneben sind 1,5 m, nah 9 m, fern 18 m; über mehrere Gruppen zählt die Summe. Zwischen zwei Gruppen steht der Abstand, neben dem Namen der von der gewählten Figur aus.
+- **Verschieben:** Figuren wählen (Umschalt+Klick für mehrere) und bei der Gruppe **Hierher** klicken, oder Karten mit der Maus ziehen. Spieler verschieben nur die eigene.
+- **Alle wählen** nimmt die ganze Gruppe als Ziel, etwa für einen Feuerball.
+- Die Stecknadel legt fest, in welcher Gruppe neue Figuren, Gegner und Begegnungen ankommen.
+- Das Auge verbirgt eine Gruppe samt allen darin. Spieler sehen dann weder sie noch die Figuren; nur wem eine Figur darin gehört, der sieht sie unter „Abseits“. Setze verborgene Gruppen ans Ende der Reihe: Dazwischen verrät der größere Abstand, dass dort etwas ist.
+- Löschst du eine Gruppe, kommen ihre Figuren in die nächstgelegene. Aus einer verborgenen Gruppe kommen sie versteckt an.
+- Angriffe, Reichweite, Zustände, Auren, Reiten und Initiative laufen wie auf der Karte. Es entfallen Raster, Nebel, Licht, Wände, Deckung, gesetzte Zauberflächen, Wegstoßen, Objekte, Beute und Kartennotizen.
+
 ### Karten auf den Tisch ziehen
 
 Der schnellste Weg: eine oder mehrere Kartendateien aus dem Dateimanager auf den Spieltisch ziehen. Am Handy: Reiter **Szene** → **Karten als Szenen hinzufügen**.
@@ -635,7 +647,7 @@ Zugfolge ohne Kampf, z. B. im Verlies: Jede Figur kommt einmal dran, danach rüc
 3. **Zugfolge auswürfeln** sortiert nach Initiative, mit ▲ ▼ ✕ änderst du sie von Hand. **Figuren dazunehmen** ergänzt Ausgewählte.
 4. **Zug zurück** geht auch über den letzten Rundenwechsel und stellt dann die Uhr zurück. Nach einem Neustart des Servers endet das am Rundenanfang.
 
-**Dauer und Begegnungen dieser Szene:** Minuten je Runde (Vorgabe 10), dazu eine [Zufallstabelle](Zufallstabellen.md), die Chance je Probe (17 % entspricht 1 auf W6) und wie oft geprüft wird. Der Server würfelt am Rundenende. Bei einer Begegnung siehst du das Ergebnis zum Übernehmen. Spieler erfahren von Tabelle und Probe nichts. Steht die Gruppe auf mehreren Szenen, gilt die längste Dauer, geprüft wird je Szene bis zur ersten Begegnung.
+**Dauer und Begegnungen dieser Szene:** Minuten je Runde (Vorgabe 10), dazu eine [Zufallstabelle](Zufallstabellen.md), die Chance je Probe (17 % entspricht 1 auf W6) und wie oft geprüft wird. Der Server würfelt am Rundenende. Bei einer Begegnung siehst du das Ergebnis zum Übernehmen; Monster darin stellst du mit [Als Begegnung setzen](Zufallstabellen.md#als-begegnung-setzen) auf die Karte. Spieler erfahren von Tabelle und Probe nichts. Steht die Gruppe auf mehreren Szenen, gilt die längste Dauer, geprüft wird je Szene bis zur ersten Begegnung.
 
 **In den Kampf** trägt alle Figuren der Runde als Teilnehmer ein, Gegner ergänzt du wie gewohnt. Während des Kampfes ruht die Erkundung und läuft danach an derselben Stelle weiter. Hältst du das Spiel an, können Spieler ihren Zug nicht beenden.
 
@@ -654,7 +666,7 @@ Für Landkarten mit Hex- oder Quadratraster. Das Kartenwerkzeug **Reisen** (nur 
 | normal  | 4,5 km/h              | 2,25 km/h                          |
 | schnell | 6 km/h                | 3 km/h                             |
 
-**Begegnungen:** Wähle je Gelände eine [Zufallstabelle](Zufallstabellen.md). Für jedes betretene Feld wird mit der eingestellten Chance gewürfelt. Kommt etwas dazwischen, hält die Gruppe in diesem Feld an und du siehst das Ergebnis zum Übernehmen. Spieler erfahren vom Gelände, von den Tabellen und vom Wurf nichts.
+**Begegnungen:** Wähle je Gelände eine [Zufallstabelle](Zufallstabellen.md). Für jedes betretene Feld wird mit der eingestellten Chance gewürfelt. Kommt etwas dazwischen, hält die Gruppe in diesem Feld an und du siehst das Ergebnis zum Übernehmen. [Als Begegnung setzen](Zufallstabellen.md#als-begegnung-setzen) bringt Monster und Gruppe auf eine Szene deiner Wahl. Spieler erfahren vom Gelände, von den Tabellen und vom Wurf nichts.
 
 **Tagesmarsch** (Vorgabe: nicht zählen):
 
@@ -858,6 +870,7 @@ D&D 5e läuft je Abenteuer nach den Regeln von **2014** (Vorgabe, auch für alle
 | Betäubt             | keine Bewegung                        | Bewegung bleibt                                                                       |
 | Gepackt             | Bewegung 0                            | dazu Nachteil auf Angriffe gegen andere als den Packenden                             |
 | Waffenbeherrschung  | gibt es nicht                         | [Folgen am Treffer](Kampf.md#klassenmerkmale-im-regelstand-2024)                      |
+| Völker, Merkmale    | Gerissenheit nur gegen Magie          | gegen alles; [Liste](Kampf.md#merkmale-die-von-selbst-zählen-dd-5e)                   |
 | Klassenmerkmale     | Stand von 2014                        | [geänderte Merkmale](Kampf.md#klassenmerkmale-im-regelstand-2024)                     |
 | Verstecken          | gegen passive Wahrnehmung             | gegen SG 15                                                                           |
 | Inspiration         | besseres Ergebnis zählt               | neues Ergebnis gilt                                                                   |

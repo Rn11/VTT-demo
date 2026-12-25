@@ -19,7 +19,7 @@ export interface ConditionSource {
  * Lage statt Zustand: lange Reichweite, Feind daneben, Ziel weicht aus, Hilfe eines Verbündeten,
  * Ziel bzw. Angreifer nicht zu sehen (Dunkelheit, Wand), Erschöpfung ab Stufe 3, Tollkühner Angriff
  * des Angreifers bzw. des Ziels, Folgen früherer Treffer (combat-marks.ts),
- * eigene Effekte (effects.ts).
+ * Rudeltaktik, Empfindlichkeit gegen Sonnenlicht (traits.ts), eigene Effekte (effects.ts).
  */
 export interface SituationSource {
   reason:
@@ -37,9 +37,11 @@ export interface SituationSource {
     | 'vexed'
     | 'shaken'
     | 'lance'
+    | 'packTactics'
+    | 'sunlight'
     | 'effect';
   effect: 'advantage' | 'disadvantage';
-  /** Aus einem verdeckten Effekt: nur die SL sieht den Grund. */
+  /** Aus einem verdeckten Effekt oder dem Merkmal eines Gegners: nur die SL sieht den Grund. */
   secret?: true;
 }
 

@@ -105,6 +105,8 @@ import {
   EFFECTS_PER_TOKEN,
   EFFECT_TEMPLATES_MAX,
   tokenEffectSchema,
+  layoutZones,
+  zoneListSchema,
 } from '@vtt/shared';
 import { cleanData } from './compendium';
 import type { Db } from './db';
@@ -267,6 +269,7 @@ export const exportSchema = z.object({
         layout: mapLayoutSchema.nullable().optional(),
         travel: travelSchema.optional(),
         crawl: crawlRulesSchema.optional(),
+        zones: zoneListSchema.optional(),
         fog: z
           .object({
             enabled: z.boolean(),
@@ -569,6 +572,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
     scenes: data.scenes.map((sc) => ({
       ...sc,
       folder: sc.folder ?? '',
+      zones: sc.zones?.map(({ gap = 'near', ...zone }) => ({ ...zone, gap })),
       layout: sceneLayout(db, adventureId, sc.id),
     })),
     tokens: data.tokens.map(({ ownerPlayerId: _o, ...t }) => t),
@@ -839,7 +843,7 @@ export function insertAdventure(
       };
       const idIn = (kind: LeverKind, old: string) => ids[kind]?.get(old);
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor, folder, travel, crawl) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor, folder, travel, crawl, zones) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -904,6 +908,7 @@ export function insertAdventure(
         s.crawl
           ? JSON.stringify({ ...s.crawl, tableId: s.crawl.tableId && tableOf(s.crawl.tableId) })
           : null,
+        s.zones ? JSON.stringify(layoutZones(s.zones, newId)) : null,
       );
     }
     for (const t of parsed.tokens) {

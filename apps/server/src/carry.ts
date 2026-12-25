@@ -196,12 +196,15 @@ function put(ctx: CarryCtx, scene: Scene, t: Token, at: Point, carrier: Token | 
 
 export function mount(ctx: CarryCtx, scene: Scene, carrier: Token, rider: Token): void {
   const taken = ridersOn(ctx, carrier).filter((r) => r.carrier === carrier.id);
-  put(ctx, scene, rider, seatOn(carrier, rider.size, taken, scene.gridSize), carrier);
+  // Ohne Karte stehen alle einer Gruppe an derselben Stelle: Ein Versatz könnte in die nächste führen.
+  const seat = scene.zones ? carrier : seatOn(carrier, rider.size, taken, scene.gridSize);
+  put(ctx, scene, rider, { x: seat.x, y: seat.y }, carrier);
 }
 
 /** Neben dem Träger absetzen; ist rundum nichts frei, bleibt die Figur an ihrer Stelle stehen. */
 export function dismount(ctx: CarryCtx, scene: Scene, rider: Token): Token {
   const carrier = carrierFor(ctx, rider) ?? rider;
+  if (scene.zones) return put(ctx, scene, rider, { x: carrier.x, y: carrier.y }, null);
   const { others, reachable } = obstaclesOn(ctx, scene, rider);
   const riding = new Set(ridersOn(ctx, rider).map((r) => r.id));
   // Der eigene Träger zählt auch verborgen.

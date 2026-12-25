@@ -83,6 +83,8 @@ export interface SaveTarget {
   spared?: boolean;
   /** Behutsamer Zauber (2024): auch kein halber Schaden. */
   unharmed?: boolean;
+  /** Entrinnen: bei Erfolg kein Schaden, bei Misserfolg der halbe; bei Gegnern nur für die SL. */
+  evasion?: 'open' | 'secret';
 }
 
 export interface SaveResult extends SaveEffect {
@@ -114,6 +116,8 @@ export interface SaveResult extends SaveEffect {
   daze?: true;
   /** „Verstärkter Zauber“ noch offen (nur Wirker und SL). */
   empower?: EmpowerOffer;
+  /** Zauber oder andere magische Wirkung (Magieresistenz). */
+  magic?: true;
 }
 
 /** Vorlagen, deren Bögen Zauber-SG und Rettungswürfe kennen. */
@@ -250,6 +254,17 @@ export function saveDamage(total: number, half: boolean, outcome: SaveOutcome): 
   return half ? Math.floor(Math.max(0, total) / 2) : 0;
 }
 
+/** Schaden, den ein Ziel nimmt (Behutsamer Zauber, Entrinnen); null = noch offen. */
+export function targetDamage(
+  total: number,
+  { half }: Pick<SaveResult, 'half'>,
+  x: Pick<SaveTarget, 'outcome' | 'unharmed' | 'evasion'>,
+): number | null {
+  if (!half || !x.evasion) return saveDamage(total, half && !x.unharmed, x.outcome);
+  if (x.outcome === 'pending') return null;
+  return x.outcome === 'success' ? 0 : Math.floor(Math.max(0, total) / 2);
+}
+
 function num(v: unknown): number | null {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
   return Number.isFinite(n) ? Math.trunc(n) : null;
@@ -279,6 +294,10 @@ export function saveModifier(
   const score = num(values[ability]);
   return score === null ? 0 : abilityModifier(score);
 }
+
+/** Attribut hinter einem Bogenfeld für Rettungswürfe; null = kein solches Feld. */
+export const saveAbilityOf = (field: string | undefined): SaveAbility | null =>
+  SAVE_ABILITIES.find((a) => SAVE_FIELD[a] === field) ?? null;
 
 /**
  * Würfelausdruck für einen Rettungswurf (W20 + Bonus). `mode` = Vorteil/Nachteil aus der Lage
