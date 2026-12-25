@@ -53,6 +53,8 @@ const WHAT: Partial<Record<DiceAsk['msg']['type'], TextKey>> = {
   'downtime.spend': 'handDowntime',
   'character.hitDie': 'handHitDie',
   'character.levelUp': 'handLevelUp',
+  'character.build': 'startLevelHand',
+  'character.build2024': 'startLevelHand',
 };
 
 /** Reaktionen mit Würfeln: Schild, Parieren und Ausweichen kommen ohne aus. */

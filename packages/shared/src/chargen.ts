@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
+import { startLevelShape } from './start-level-schema';
 import type { Character, SheetItem } from './types';
 import { abilityModifier } from './sheets';
 import { DAMAGE_TYPE_NAMES } from './damage';
@@ -111,9 +113,11 @@ export const chargenChoiceSchema = z.object({
 export type ChargenChoice = z.infer<typeof chargenChoiceSchema>;
 
 export const chargenMessages = [
-  /** Fertigen Stufe-1-Bogen (D&D 5e) anlegen; Spieler nur für sich selbst. */
+  /** Fertigen Bogen (D&D 5e) anlegen, auf Wunsch gleich höher als Stufe 1; Spieler nur für sich selbst. */
   z.object({
     type: z.literal('character.build'),
+    ...handShape,
+    ...startLevelShape,
     name: z.string().trim().min(1).max(120),
     ownerPlayerId: z.string().min(1).max(64).nullable(),
     choice: chargenChoiceSchema,

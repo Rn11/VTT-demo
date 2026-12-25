@@ -112,8 +112,8 @@ export interface SdClass {
   name: Name;
   die: 4 | 6 | 8;
   primary: AsiAbility;
-  /** Zauberwirker: Attribut der Zauberprobe und Anzahl Zauber Stufe 1. */
-  spells?: { ability: AsiAbility; count: number; list: readonly string[] };
+  /** Zauberwirker: Attribut der Zauberprobe und Zauber Stufe 1 (Anzahl: SD_SPELLS_KNOWN). */
+  spells?: { ability: AsiAbility; list: readonly string[] };
   features: readonly Name[];
   talents: SdTalentTable;
   gear: readonly (readonly [SdGearKey, number])[];
@@ -164,7 +164,6 @@ export const SD_CLASSES: Readonly<Record<SdClassKey, SdClass>> = {
     primary: 'wis',
     spells: {
       ability: 'wis',
-      count: 2,
       list: ['light', 'mend', 'blessing', 'warding-circle', 'true-word'],
     },
     features: [
@@ -240,7 +239,6 @@ export const SD_CLASSES: Readonly<Record<SdClassKey, SdClass>> = {
     primary: 'int',
     spells: {
       ability: 'int',
-      count: 3,
       list: ['light', 'frost-dart', 'slumber-mist', 'feather-step', 'sense-magic', 'arcane-skin'],
     },
     features: [
@@ -376,4 +374,32 @@ export const SD_BACKGROUNDS: Readonly<Record<Exclude<SdBackgroundKey, 'custom'>,
   performer: ['Gaukler', 'Performer'],
   graverobber: ['Grabräuber', 'Grave robber'],
   noble: ['Adelsspross', 'Noble scion'],
+};
+
+/** Bekannte Zauber je Charakterstufe (Index 0 = Stufe 1) und Zauberstufe 1–5. */
+export const SD_SPELLS_KNOWN: Partial<Record<SdClassKey, readonly (readonly number[])[]>> = {
+  priest: [
+    [2],
+    [3],
+    [3, 1],
+    [3, 2],
+    [3, 2, 1],
+    [3, 2, 2],
+    [3, 3, 2, 1],
+    [3, 3, 2, 2],
+    [3, 3, 2, 2, 1],
+    [3, 3, 3, 2, 2],
+  ],
+  wizard: [
+    [3],
+    [4],
+    [4, 1],
+    [4, 2],
+    [4, 2, 1],
+    [4, 3, 2],
+    [4, 3, 2, 1],
+    [4, 4, 2, 2],
+    [4, 4, 3, 2, 1],
+    [4, 4, 4, 2, 2],
+  ],
 };

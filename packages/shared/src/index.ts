@@ -138,6 +138,8 @@ export * from './encounters';
 export * from './rewards';
 export * from './rollstats';
 export * from './levelup';
+export * from './levelup-apply';
+export * from './start-level';
 export * from './rest';
 export * from './armor';
 export * from './gear-slots';

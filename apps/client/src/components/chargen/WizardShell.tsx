@@ -17,11 +17,14 @@ export function WizardShell({
   note,
   onCreate,
   onCancel,
+  busy = false,
 }: {
   steps: readonly WizardStep[];
   note: string;
   onCreate: (name: string, ownerPlayerId: string | null) => void;
   onCancel: () => void;
+  /** Schon abgeschickt. */
+  busy?: boolean;
 }) {
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
@@ -38,7 +41,7 @@ export function WizardShell({
     e.preventDefault();
     if (!done) return;
     if (!last) setAt(index + 1);
-    else if (name.trim()) onCreate(name.trim(), owner || null);
+    else if (name.trim() && !busy) onCreate(name.trim(), owner || null);
   };
 
   return (
@@ -95,7 +98,7 @@ export function WizardShell({
         >
           {t(index === 0 ? 'cancel' : 'chargenBack')}
         </button>
-        <button type="submit" disabled={!done || (last && !name.trim())}>
+        <button type="submit" disabled={!done || (last && (!name.trim() || busy))}>
           {t(last ? 'chargenCreate' : 'chargenNext')}
         </button>
       </div>
