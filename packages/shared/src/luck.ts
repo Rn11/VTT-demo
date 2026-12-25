@@ -43,6 +43,12 @@ export function holdsLuck(c: Pick<Character, 'templateId' | 'values'>): boolean 
 const d20Term = (roll: RollResult): RolledDiceTerm | undefined =>
   roll.terms.find((t): t is RolledDiceTerm => t.type === 'dice' && t.sides === 20);
 
+/** Ein weiterer W20 desselben Wurfs: Halblingsglück (`r1`) gilt auch für ihn. */
+function freshD20(old: RolledDiceTerm, rng: Rng): number {
+  const value = rng(20);
+  return old.reroll && value <= old.reroll ? rng(20) : value;
+}
+
 /** Welche Würfel der Wiederwurf braucht; null = kein wiederholbarer W20-Wurf. */
 export function rerollExpression(
   edition: Edition,
@@ -52,7 +58,7 @@ export function rerollExpression(
   const old = attackD20(roll) === null ? undefined : d20Term(roll);
   if (!old) return null;
   return kind === 'inspiration' && rulesOf(edition).inspiration === 'replace'
-    ? '1d20'
+    ? `1d20${old.reroll ? `r${old.reroll}` : ''}`
     : formatTerm({ ...old, sign: 1 }, true);
 }
 
@@ -94,7 +100,7 @@ function replaceLowest(roll: RollResult, rng: Rng, thrown: boolean): RollResult 
   const old = roll.terms.find((t): t is RolledDiceTerm => t.type === 'dice' && t.sides === 20)!;
   const valid = old.rolls.map((d, i) => ({ ...d, i })).filter((d) => !d.rerolled);
   const lowest = valid.reduce((a, b) => (b.value < a.value ? b : a));
-  const fresh = { value: rng(20), i: old.rolls.length };
+  const fresh = { value: freshD20(old, rng), i: old.rolls.length };
   const pool = [...valid.filter((d) => d.i !== lowest.i), fresh];
   const low = old.keep?.mode === 'low';
   const chosen = pool.reduce((a, b) => ((low ? b.value < a.value : b.value > a.value) ? b : a));
@@ -118,7 +124,7 @@ export function imposeDisadvantage(roll: RollResult, rng: Rng): RollResult | nul
   if (attackD20(roll) === null) return null;
   const old = roll.terms.find((t): t is RolledDiceTerm => t.type === 'dice' && t.sides === 20)!;
   const advantage = old.keep?.mode === 'high' && old.rolls.length > 1;
-  const dice = advantage ? old.rolls : [...old.rolls, { value: rng(20), kept: false }];
+  const dice = advantage ? old.rolls : [...old.rolls, { value: freshD20(old, rng), kept: false }];
   const pool = dice.map((d, i) => ({ value: d.value, i }));
   const valid = pool.filter(({ i }) => !dice[i]!.rerolled);
   const chosen = advantage ? valid[0]! : valid.reduce((a, b) => (b.value < a.value ? b : a));

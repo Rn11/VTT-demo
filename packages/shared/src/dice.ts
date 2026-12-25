@@ -1,3 +1,4 @@
+import type { RollTrait } from './traits';
 import { CodedError } from './errors';
 import type { LuckUse } from './luck';
 import type { PercentMark } from './percent';
@@ -87,6 +88,8 @@ export interface RollResult {
   percent?: PercentMark;
   /** Augen vom Spieler eingetragen (echte Würfel, hand.ts). */
   hand?: true;
+  /** Merkmale, die in den Wurf eingriffen (Magieresistenz, Halblingsglück …). */
+  traits?: RollTrait[];
 }
 
 export class DiceError extends CodedError {}

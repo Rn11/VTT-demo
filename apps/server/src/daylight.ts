@@ -9,7 +9,7 @@ import type { ConditionCtx } from './conditions';
  * Unterschied. Dass eine Szene der Uhr folgt, erfahren Spieler nicht (visibility.ts).
  */
 
-function currentDaylight(db: Db, advId: string): Daylight {
+export function currentDaylight(db: Db, advId: string): Daylight {
   const row = db.prepare('SELECT game_time, calendar FROM adventures WHERE id = ?').get(advId) as
     { game_time: string; calendar: string } | undefined;
   const { seconds } = normalizeGameTime(parseJson<unknown>(row?.game_time, {}));

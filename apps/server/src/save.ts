@@ -22,6 +22,7 @@ import {
 } from '@vtt/shared';
 import { throwDice, type Hand } from './handDice';
 import { withEffects } from './effects';
+import { evasionOf, traitEdge } from './traits';
 import type { Db } from './db';
 import { defenseField } from './damage';
 import { getOne, toCharacter, toMessage, toScene, toToken, editionOf } from './repo';
@@ -61,6 +62,8 @@ export interface CastRequest extends SaveEffect {
   spared?: readonly string[];
   /** Verschonte nehmen auch keinen halben Schaden (2024). */
   unharmed?: boolean;
+  /** Zauber oder andere magische Wirkung (Magieresistenz). */
+  magic?: boolean;
 }
 
 const notFound = (what: 'token' | 'message'): never => {
@@ -114,6 +117,7 @@ export function castSpell(
 ): { roll: ReturnType<typeof rollDice> | null; save: SaveResult } {
   if (req.damage) parseDice(req.damage);
   const { vis } = visibilityOf(ctx);
+  const halved = req.half && !!req.damage;
   const targets: SaveTarget[] = [...new Set(req.targetIds)].map((id) => {
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId) ?? notFound('token');
     if (!visibleEntity(ctx.viewer, 'token', t, vis)) notFound('token');
@@ -124,7 +128,11 @@ export function castSpell(
       outcome: req.spared?.includes(t.id) ? 'success' : 'pending',
       roll: null,
       ...(req.spared?.includes(t.id)
-        ? { spared: true, ...(req.unharmed ? { unharmed: true } : {}) }
+        ? {
+            spared: true,
+            ...(req.unharmed ? { unharmed: true } : {}),
+            ...(halved ? evasionOf(ctx, t.id, req.ability) : {}),
+          }
         : {}),
       ...(req.hampered === t.id ? { mode: 'disadvantage' as const } : {}),
       ...(secret ? { secret: true } : {}),
@@ -139,6 +147,7 @@ export function castSpell(
     ...saveEffectOf(req),
     ...(req.damage && req.damageType ? { damageType: req.damageType } : {}),
     ...(req.buff ? { buff: req.buff } : {}),
+    ...(req.magic ? { magic: true } : {}),
     targets,
   };
   return { roll, save };
@@ -214,6 +223,7 @@ export function rollSaves(
   const failed: string[] = [];
   const rolled: SaveTarget[] = [];
   const resisted: string[] = [];
+  const halved = save.half && !!msg.roll;
   const econ = ctx.combat && { db: ctx.db, advId: ctx.advId, combat: ctx.combat, isGm: true };
   const targets = save.targets.map((x): SaveTarget => {
     if (!wanted.has(x.tokenId) || x.outcome !== 'pending') return x;
@@ -227,18 +237,27 @@ export function rollSaves(
     const adv = dodge || buffSaveAdvantage(tok?.buffs, save.ability);
     // Taumelhieb: Nachteil auf den nächsten Rettungswurf; verbraucht ihn `settleSaves`.
     const staggered = !!tok && !!ctx.combat && isStaggered(combatantOfToken(ctx.combat, tok));
-    const roll = throwDice(
-      hand,
-      withEffects(
-        ctx,
-        x.tokenId,
-        'save',
-        saveExpression(editionOf(ctx), c ?? null, save.ability, saveMode(adv, staggered, x.mode)) +
-          buffSaveTerm(tok?.buffs, save.ability) +
-          auraSaveTerm(ctx, x.tokenId),
+    // Magieresistenz, Gefahrengespür … (shared/traits.ts); Sonnenlicht kann hier auch schaden.
+    const edge = traitEdge(ctx, x.tokenId, { kind: 'save', ...save });
+    const gifted = edge.sources.some((s) => s.effect === 'advantage');
+    const hindered = edge.sources.some((s) => s.effect === 'disadvantage');
+    const mode = saveMode(adv || gifted, staggered || hindered, x.mode);
+    const roll = edge.note(
+      throwDice(
+        hand,
+        edge.lucky(
+          withEffects(
+            ctx,
+            x.tokenId,
+            'save',
+            saveExpression(editionOf(ctx), c ?? null, save.ability, mode) +
+              buffSaveTerm(tok?.buffs, save.ability) +
+              auraSaveTerm(ctx, x.tokenId),
+          ),
+        ),
+        rng,
+        x.name,
       ),
-      rng,
-      x.name,
     );
     // Legendäre Resistenz (nur von der SL gewürfelte Monster): Misserfolg wird Erfolg.
     const resist =
@@ -251,6 +270,7 @@ export function rollSaves(
       roll,
       outcome,
       ...(resist ? { legendary: true } : {}),
+      ...(halved ? evasionOf(ctx, x.tokenId, save.ability) : {}),
       ...(ctx.viewer.role === 'gm' && !ctx.openRoll ? { byGm: true } : {}),
     };
     rolled.push(done);

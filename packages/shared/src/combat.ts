@@ -20,7 +20,7 @@ export interface CombatEffect {
   /** Zustand an der Figur, der mit dem Effekt endet (z. B. aus einem Zauber). */
   condition?: Condition;
   /** Rettungswurf am Ende jedes eigenen Zugs; Erfolg beendet den Effekt. */
-  save?: { ability: SaveAbility; dc: number };
+  save?: { ability: SaveAbility; dc: number; magic?: true };
   /** Endet schon, wenn der Zug dieses Teilnehmers beginnt (nur Server und SL). */
   until?: string;
   /** Endet, sobald die Figur Schaden nimmt (Lahmlegen, Feinde einschüchtern). */
@@ -104,6 +104,8 @@ export interface Combatant {
   marks?: CombatMark[];
   /** Verbrauchte Fähigkeiten mit Aufladung (Name); W6 zu Beginn des eigenen Zugs. Nur SL. */
   recharge?: string[];
+  /** Regeneration setzt im nächsten eigenen Zug aus (Troll nach Feuer). Nur SL. */
+  regenStop?: true;
   /** Diese Runde genutzte legendäre Aktionen (Kosten). Nur SL. */
   legendary?: number;
   /** Genutzte legendäre Resistenzen. Nur SL. */
