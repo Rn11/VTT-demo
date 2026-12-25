@@ -76,13 +76,14 @@ export type AreaTrigger = (typeof AREA_TRIGGERS)[number];
 
 /**
  * Bewegung einer Fläche: `action` = der Wirker versetzt sie in seinem Zug per Aktion (Mondstrahl),
+ * `step` = einmal je Zug mit seiner eigenen Bewegung, ohne Aktion (Geisterrudel),
  * `drift` = sie wandert zu Beginn seines Zugs von ihm weg (Wolke des Todes).
  */
-export const AREA_MOTIONS = ['action', 'drift'] as const;
+export const AREA_MOTIONS = ['action', 'step', 'drift'] as const;
 export type AreaMotionKind = (typeof AREA_MOTIONS)[number];
 export interface AreaMotion {
   kind: AreaMotionKind;
-  /** Höchstens so viele Felder (`action`) bzw. genau so viele (`drift`). */
+  /** Höchstens so viele Felder (`action`, `step`) bzw. genau so viele (`drift`). */
   cells: number;
 }
 
@@ -426,6 +427,21 @@ export const AREA_PRESETS = {
     save: { ability: 'dex', half: false, condition: 'prone' },
     name: /^(schneesturm|graupelsturm|sleet storm)$/,
   },
+  /** Nur 2024 (AREA_ONLY): Rudel 3 m groß, dazu 3 m Umkreis; 2014 setzt der Zauber Tiere. */
+  conjureAnimals: {
+    aura: false,
+    cells: 3,
+    affects: 'foes',
+    rounds: 100,
+    concentration: true,
+    color: '#8fc9a3',
+    level: 3,
+    save: { ability: 'dex', half: false },
+    damage: { count: 3, sides: 10, type: 'slashing' },
+    trigger: 'end',
+    motion: { kind: 'step', cells: 6 },
+    name: /^(tiere beschwören|tiere herbeirufen|conjure animals)$/,
+  },
   protection: {
     aura: true,
     cells: 2,
@@ -452,6 +468,9 @@ const AREA_CHANGES: Record<Edition, Partial<Record<AreaKey, Partial<AreaPreset>>
   },
 };
 
+/** Voreinstellungen, die es nur in einem Regelstand gibt. */
+const AREA_ONLY: Partial<Record<AreaKey, Edition>> = { conjureAnimals: '2024' };
+
 /** Voreinstellung zu einem Zaubernamen („Netz (Grad 3)“ → Netz), sonst null. */
 export function areaForSpell(edition: Edition, name: string): AreaPreset | null {
   const n = spellBaseName(name);
@@ -459,6 +478,7 @@ export function areaForSpell(edition: Edition, name: string): AreaPreset | null 
   const hit = presets.find(([, p]) => p.name.test(n));
   if (!hit) return null;
   const [key, preset] = hit;
+  if ((AREA_ONLY[key] ?? edition) !== edition) return null;
   return { ...preset, ...AREA_CHANGES[edition][key] };
 }
 
@@ -577,13 +597,19 @@ export function areaCircle(
     : shapeCircle(a, gridSize);
 }
 
-/** Liegt `to` in Reichweite einer Fläche, die per Aktion versetzt wird (gemessen wie das Lineal)? */
+/** Darf der Wirker die Fläche in seinem Zug selbst versetzen? */
+export const isMovable = (
+  a: Pick<SpellArea, 'motion'>,
+): a is { motion: AreaMotion & { kind: 'action' | 'step' } } =>
+  a.motion?.kind === 'action' || a.motion?.kind === 'step';
+
+/** Liegt `to` in Reichweite einer Fläche, die ihr Wirker versetzt (gemessen wie das Lineal)? */
 export function inMoveRange(
   a: Pick<SpellArea, 'x' | 'y' | 'motion'>,
   to: Point,
   grid: Pick<Scene, 'gridSize' | 'gridType' | 'gridOffsetX' | 'gridOffsetY'>,
 ): boolean {
-  if (a.motion?.kind !== 'action') return false;
+  if (!isMovable(a)) return false;
   const offset = { x: grid.gridOffsetX, y: grid.gridOffsetY };
   const { cells } = measure(a.x, a.y, to.x, to.y, grid.gridSize, 1, grid.gridType, offset);
   return cells <= a.motion.cells;

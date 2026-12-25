@@ -10,8 +10,19 @@ import {
   companionForms,
   summonCount,
   summonDef,
+  isSpiritForm,
+  spellAttackBonus,
+  spellDc,
+  spellcastingModifier,
+  spiritEntry,
+  spiritShares,
+  fieldNumber,
   summonEndsWithCombat,
+  summonForSpell,
+  useCost,
+  type Edition,
   withoutCombatant,
+  type Character,
   type ClientMessage,
   type Combat,
   type Combatant,
@@ -54,8 +65,8 @@ export interface SummonCtx extends ConditionCtx {
   compendium: CompendiumCtx;
   /** Sprecher prüfen (Spieler nur eigene Bögen), Name zurück. */
   speaker: (as: string) => string | null;
-  /** Aktion/Bonusaktion und Zauberplatz verbuchen (nach allen Prüfungen). */
-  spend: () => void;
+  /** Aktion/Bonusaktion und Zauberplatz verbuchen (nach allen Prüfungen); gibt den Grad zurück. */
+  spend: () => number | null;
   /** Konzentration beginnen (beendet die alte samt ihrer Beschwörungen). */
   concentrate: (as: string, spell: string, messageId: string, hidden: boolean) => void;
   /** Wirk-Nachricht ins Protokoll, gibt ihre ID zurück. */
@@ -86,7 +97,9 @@ function casterToken(ctx: SummonCtx, as: string): Token {
 function checkForm(ctx: SummonCtx, key: SummonKey, entryId: string | undefined): string | null {
   const { forms } = summonDef(editionOf(ctx), key);
   if (forms.length === 0) return null;
-  if (!entryId || (!isGm(ctx) && !forms.includes(entryId))) throw new ActionError('summonForm');
+  // Wesen mit Werten je Grad stehen nicht im Kompendium: auch die SL wählt aus der Liste.
+  const listed = !isGm(ctx) || forms.some(isSpiritForm);
+  if (!entryId || (listed && !forms.includes(entryId))) throw new ActionError('summonForm');
   return entryId;
 }
 
@@ -142,11 +155,10 @@ function spawnWeapon(
 /** Gruppen-Initiative: W20 + GE-Modifikator der Gestalt. */
 function groupInitiative(
   ctx: SummonCtx,
-  entryId: string | null,
+  dex: number,
   first: { tokenId: string; name: string },
   hidden: boolean,
 ) {
-  const dex = (entryId && findEntry(ctx.db, ctx.advId, entryId)?.monster?.abilities[1]) || 10;
   const mod = Math.floor((dex - 10) / 2);
   const roll = rollDice(`1d20${mod < 0 ? mod : `+${mod}`}`, ctx.rng);
   ctx.post({
@@ -166,12 +178,12 @@ function groupInitiative(
 function joinCombat(
   ctx: SummonCtx,
   spawned: { tokenId: string; characterId: string | null; name: string }[],
-  opts: { key: SummonKey; casterKey: string; entryId: string | null; hidden: boolean },
+  opts: { key: SummonKey; casterKey: string; dex: number; hidden: boolean },
 ): void {
   const combat = loadCombat(ctx);
   if (!combat.active || spawned.length === 0) return;
   const follow = SUMMONS[opts.key].initiative === 'caster';
-  const init = follow ? null : groupInitiative(ctx, opts.entryId, spawned[0]!, opts.hidden);
+  const init = follow ? null : groupInitiative(ctx, opts.dex, spawned[0]!, opts.hidden);
   const added: Combatant[] = spawned.map((s) => ({
     id: newId(),
     name: s.name.slice(0, 60),
@@ -186,17 +198,63 @@ function joinCombat(
   saveCombat(ctx.db, ctx.rooms, ctx.advId, { ...combat, combatants });
 }
 
+/** Bogen des Wirkers (Sprecher = Bogen oder Figur). */
+function casterSheet(ctx: SummonCtx, caster: Token, as: string): Character | null {
+  return (
+    getOne(ctx.db, 'characters', toCharacter, as, ctx.advId) ??
+    (caster.characterId
+      ? (getOne(ctx.db, 'characters', toCharacter, caster.characterId, ctx.advId) ?? null)
+      : null)
+  );
+}
+
+/** Wesen mit Werten aus Zaubergrad und Bogen; null = gewöhnlicher Kompendium-Eintrag. */
+function buildSpirit(sheet: Character | null, id: string, level: number, lang: 'de' | 'en') {
+  const c = sheet ?? { values: {} };
+  return spiritEntry(
+    id,
+    {
+      level,
+      attack: spellAttackBonus(c),
+      dc: spellDc(c),
+      mod: spellcastingModifier(c.values),
+      prof: fieldNumber((c.values as Character['values'])['prof']) ?? 0,
+    },
+    lang,
+  );
+}
+
+/** Spieler wirken nur, was im Bogen steht (oder im Gegenstand steckt), und bezahlen dafür. */
+function checkSpell(edition: Edition, sheet: Character | null, msg: CastMessage): void {
+  const { use, summon } = msg;
+  const fits = (name: string) => summonForSpell(edition, name) === summon;
+  const item = sheet?.items.find((it) => (use ? it.name === use.item : fits(it.name)));
+  if (!sheet || !item || !fits(use?.spell ?? item.name)) throw new ActionError('forbidden');
+  if (!use && useCost(sheet, item)) throw new ActionError('forbidden');
+}
+
 export function castSummon(ctx: SummonCtx, msg: CastMessage): void {
   const name = ctx.speaker(msg.as);
   const edition = editionOf(ctx);
   if (!canSummon(edition, msg.summon)) throw new ActionError('summonForm');
   const def = summonDef(edition, msg.summon);
   const entryId = checkForm(ctx, msg.summon, msg.entryId);
-  const entry = entryId ? findEntry(ctx.db, ctx.advId, entryId) : null;
-  if (entryId && entry?.kind !== 'monster') throw new ActionError('notAMonster');
-  const count = summonCount(msg.summon, entry?.monster?.cr ?? '0', msg.use?.slot);
-  if (count === 0) throw new ActionError('summonForm');
   const caster = casterToken(ctx, msg.as);
+  const sheet = casterSheet(ctx, caster, msg.as);
+  const lang = msg.lang ?? 'de';
+  const spirit = !!entryId && isSpiritForm(entryId);
+  if (spirit && !isGm(ctx)) checkSpell(edition, sheet, msg);
+  const entry = !entryId
+    ? null
+    : spirit
+      ? buildSpirit(sheet, entryId, def.level, lang)
+      : findEntry(ctx.db, ctx.advId, entryId);
+  if (entryId && entry?.kind !== 'monster') throw new ActionError('notAMonster');
+  const count = summonCount(msg.summon, entry?.monster?.cr ?? '0', msg.use?.slot, {
+    form: entryId ?? '',
+    mod: spellcastingModifier(sheet?.values ?? {}),
+  });
+  if (count === 0) throw new ActionError('summonForm');
   const combat = loadCombat(ctx);
   if (combat.active && combat.combatants.length + count > MAX_COMBATANTS)
     throw new ActionError('tooManyCombatants');
@@ -204,12 +262,23 @@ export function castSummon(ctx: SummonCtx, msg: CastMessage): void {
   if (summonTokens(ctx).length + count > MAX_SUMMONS) throw new ActionError('tooManySummons');
   const casterKey = casterKeyOf(ctx, msg.as);
   const hidden = isGm(ctx) && Boolean(msg.hidden);
-  ctx.spend();
+  // Der bezahlte Platz zählt, nicht der gewünschte.
+  const slot = ctx.spend();
+  const built =
+    entryId && spirit
+      ? buildSpirit(sheet, entryId, Math.max(def.level, slot ?? 0), lang)
+      : undefined;
   const messageId = ctx.announce(msg.label, name, hidden);
   // Konzentration: alte endet (samt deren Beschwörungen). Sonst ersetzt neu Gewirktes das alte.
   if (def.concentration) ctx.concentrate(msg.as, msg.label, messageId, hidden);
   else clearSummons(ctx, casterKey, (s) => s.key === msg.summon);
-  const summon: TokenSummon = { key: msg.summon, caster: casterKey, rounds: def.rounds };
+  const shares = entryId ? spiritShares(entryId) : undefined;
+  const summon: TokenSummon = {
+    key: msg.summon,
+    caster: casterKey,
+    rounds: def.rounds,
+    ...(shares ? { shares } : {}),
+  };
   const tokenHidden = hidden || caster.hidden;
   // Verdeckt: Figur und Bogen bleiben bei der SL (Spieler sähen sonst den Bogen des Monsters).
   const owner = tokenHidden ? null : caster.ownerPlayerId;
@@ -217,6 +286,7 @@ export function castSummon(ctx: SummonCtx, msg: CastMessage): void {
     const s = entryId
       ? spawnMonster(ctx.compendium, {
           entryId,
+          ...(built ? { entry: built } : {}),
           sceneId: caster.sceneId,
           ...at,
           hidden: tokenHidden,
@@ -229,7 +299,12 @@ export function castSummon(ctx: SummonCtx, msg: CastMessage): void {
     writeSummon(ctx, s.tokenId, summon);
     return s;
   });
-  joinCombat(ctx, spawned, { key: msg.summon, casterKey, entryId, hidden: tokenHidden });
+  joinCombat(ctx, spawned, {
+    key: msg.summon,
+    casterKey,
+    dex: entry?.monster?.abilities[1] ?? 10,
+    hidden: tokenHidden,
+  });
 }
 
 function summonTokens(ctx: ConditionCtx): Token[] {
@@ -335,9 +410,25 @@ export function endCombatSummons(ctx: ConditionCtx): void {
     if (summonEndsWithCombat(tok.summon!)) removeSummon(ctx, tok);
 }
 
-/** Beschworene Kreaturen verschwinden bei 0 TP (Begleiter bleiben liegen). */
+/** Ist der Wirker (Bogen oder Figur) tot? */
+const isDead = (ctx: ConditionCtx, caster: string): boolean =>
+  (
+    getOne(ctx.db, 'characters', toCharacter, caster, ctx.advId) ??
+    getOne(ctx.db, 'tokens', toToken, caster, ctx.advId)
+  )?.conditions.includes('dead') ?? false;
+
+/**
+ * Beschworene Kreaturen verschwinden bei 0 TP (Begleiter bleiben liegen), das außerweltliche
+ * Reittier auch mit dem Tod des Wirkers.
+ */
 export function dropFallenSummons(ctx: ConditionCtx): void {
-  for (const tok of summonTokens(ctx)) if (tok.hp !== null && tok.hp <= 0) removeSummon(ctx, tok);
+  for (const tok of summonTokens(ctx)) {
+    const { key, caster } = tok.summon!;
+    // Aus anderer Fassung gespeichert: Der Schlüssel kann unbekannt sein.
+    const bound = Object.hasOwn(SUMMONS, key) && SUMMONS[key].bound;
+    const lost = bound && caster !== null && isDead(ctx, caster);
+    if (lost || (tok.hp !== null && tok.hp <= 0)) removeSummon(ctx, tok);
+  }
 }
 
 /** Spieler: nur eigene Figur bzw. eigener Bogen. */

@@ -58,6 +58,10 @@ export interface MessageReactions {
   offers: ReactionOffer[];
   /** Grad des gewirkten Zaubers (nur SL und Wirker sehen ihn). */
   level?: number;
+  /** Bogen oder Figur des Wirkers (nur Server und SL). */
+  caster?: string;
+  /** Ein Zauberplatz hat bezahlt: Er kommt zurück, wenn der Gegenzauber ihn verschont (nur Server und SL). */
+  paid?: true;
   /** Gegenzauber: wer, und ob er gelang. */
   countered?: {
     by: string;

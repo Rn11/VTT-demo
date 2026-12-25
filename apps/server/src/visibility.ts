@@ -535,11 +535,11 @@ export function visibleEntity<K extends EntityKind>(
   }
 }
 
-/** Reaktionsangebote: Spieler sehen nur eigene, den Zaubergrad nur der Wirker. */
+/** Reaktionsangebote: Spieler sehen nur eigene, den Zaubergrad nur der Wirker, Bogen und Platz niemand. */
 function visibleReactions(viewer: Extract<Viewer, { role: 'player' }>, m: Message): Message {
   const r = m.reactions;
   if (!r) return m;
-  const { level, ...rest } = r;
+  const { level, caster: _c, paid: _p, ...rest } = r;
   const offers = r.offers.filter((o) => owns(viewer, o.owner));
   const mine = m.authorId === viewer.playerId;
   return { ...m, reactions: { ...rest, offers, ...(mine && level ? { level } : {}) } };
@@ -1067,9 +1067,11 @@ export function visibleOffers(
   return offersFor(open, viewer.playerId, ownerOf).map(publicGoods);
 }
 
-/** Beschwörung für Spieler: wer sie gewirkt hat, bleibt SL-Wissen. */
+/** Beschwörung für Spieler: wer sie gewirkt hat und wogegen er damit resistent ist, bleibt SL-Wissen. */
 export function publicSummon(t: Token): Token {
-  return t.summon ? { ...t, summon: { ...t.summon, caster: null } } : t;
+  if (!t.summon) return t;
+  const { shares: _shares, ...open } = t.summon;
+  return { ...t, summon: { ...open, caster: null } };
 }
 
 /** Restzeit einer Lichtquelle: bei Figuren der Gruppe offen, bei NSC SL-Wissen (Wirker immer). */

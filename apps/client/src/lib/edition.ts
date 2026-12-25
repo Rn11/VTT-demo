@@ -39,6 +39,9 @@ const TEXT_2024: Partial<Record<TextKey, TextKey>> = {
   difficulty_medium: 'difficulty_medium2024',
   difficulty_hard: 'difficulty_hard2024',
   difficulty_deadly: 'difficulty_deadly2024',
+  shapeHint_wild: 'shapeHint_wild2024',
+  shapeHint_polymorph: 'shapeHint_polymorph2024',
+  shapeEndHint: 'shapeEndHint2024',
 };
 
 /** Textschlüssel passend zum Regelstand. */

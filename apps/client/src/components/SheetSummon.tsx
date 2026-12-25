@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  spellcastingModifier,
   summonDef,
   summonCount,
   summonForSpell,
@@ -26,7 +27,7 @@ interface Props {
   hidden?: boolean;
 }
 
-/** Beschwörungszauber (Vertrauter, Tiere, Spirituelle Waffe): Gestalt wählen und wirken. */
+/** Beschwörungszauber (Vertrauter, Tiere, Spirituelle Waffe, Reittier …): Gestalt wählen und wirken. */
 export function SheetSummon({ c, it, editable, use, usable = true, hidden }: Props) {
   const edition = useGame(editionOf);
   const secret = useCastHidden(c, hidden);
@@ -36,7 +37,10 @@ export function SheetSummon({ c, it, editable, use, usable = true, hidden }: Pro
   const [picked, setForm] = useState('');
   const form = def?.forms.includes(picked) ? picked : (def?.forms[0] ?? '');
   if (!key || !def || !editable) return null;
-  const count = summonCount(key, formCr(form), use?.slot);
+  const count = summonCount(key, formCr(form), use?.slot, {
+    form,
+    mod: spellcastingModifier(c.values),
+  });
   const cast = () =>
     send({
       type: 'summon.cast',
@@ -68,13 +72,14 @@ export function SheetSummon({ c, it, editable, use, usable = true, hidden }: Pro
       <button
         type="button"
         className="small"
-        disabled={!usable}
-        title={usable ? t('summonHint') : emptyHint(use)}
+        disabled={!usable || count === 0}
+        title={!usable ? emptyHint(use) : t(count === 0 ? 'summonTooBig' : 'summonHint')}
         onClick={cast}
       >
         {t('summonCast')}
         {count > 1 && ` ×${count}`}
       </button>
+      {usable && count === 0 && <span className="small muted">{t('summonTooBig')}</span>}
       {active.map((tok) => (
         <button
           key={tok.id}

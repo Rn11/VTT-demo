@@ -1,4 +1,5 @@
 import {
+  rulesOf,
   AREAS_MAX,
   AREAS_PER_PLAYER,
   AREA_DEFAULT_COLOR,
@@ -10,6 +11,7 @@ import {
   areaTerrain,
   circleAtHeight,
   driftFrom,
+  isMovable,
   inMoveRange,
   isOnTurn,
   combatTurnKey,
@@ -300,7 +302,7 @@ export function removeArea(ctx: Store & { viewer: Viewer }, id: string): string 
 /**
  * Fläche versetzen; liefert den Kampfstand mit verbrauchter Aktion (undefined = kostet nichts).
  * Spieler nur eigene, versetzbare Flächen im eigenen Zug und in Reichweite; die SL beliebig, sie
- * zahlt nur für versetzbare Flächen ihrer NSC. Wen die Fläche dabei überstreicht, trifft sie noch nicht.
+ * zahlt nur für versetzbare Flächen ihrer NSC. Wen die Fläche dabei erreicht: `sweepHits`.
  */
 export function moveArea(
   ctx: Store & { viewer: Viewer; activeSceneId: string | null; econ: EconomyCtx },
@@ -325,18 +327,36 @@ export function moveArea(
   return spent;
 }
 
+/** Szene und Stelle einer liegenden Fläche; null = gibt es nicht. */
+export function areaSpot(
+  db: Db,
+  advId: string,
+  id: string,
+): { id: string; sceneId: string; x: number; y: number } | null {
+  const rows = db
+    .prepare("SELECT * FROM scenes WHERE adventure_id = ? AND areas <> '[]'")
+    .all(advId) as Record<string, unknown>[];
+  for (const s of rows.map(toScene)) {
+    const a = s.areas?.find((x) => x.id === id);
+    if (a) return { id, sceneId: s.id, x: a.x, y: a.y };
+  }
+  return null;
+}
+
 function checkMove(
   econ: EconomyCtx,
   a: SpellArea,
   at: { x: number; y: number },
   scene: Scene,
 ): void {
-  if (a.motion?.kind !== 'action') throw new ActionError('areaFixed');
+  if (!isMovable(a)) throw new ActionError('areaFixed');
   if (!inMoveRange(a, at, scene)) throw new ActionError('areaTooFar', { max: a.motion.cells });
   if (!econ.combat.active) return;
   // Wer nicht mitkämpft, hat keinen Zug: sonst wäre das Versetzen kostenlos und jederzeit möglich.
   const caster = a.caster ? speakerCombatant(econ, a.caster) : undefined;
   if (!caster || !isOnTurn(econ.combat, caster)) throw new ActionError('areaNotYourTurn');
+  if (a.motion.kind === 'step' && !firstThisTurn(econ.advId, econ.combat, `step:${a.id}`))
+    throw new ActionError('areaMovedAlready');
 }
 
 function areasAt(ctx: DbCtx, sceneId: string): { scene: Scene; placed: PlacedArea[] } | null {
@@ -479,6 +499,30 @@ export function moveHits(
     if (entersArea(circle, path, t.size, g)) return true;
     return jumped && !insideArea(circle, start, t.size, g) && insideArea(circle, t, t.size, g);
   });
+}
+
+/**
+ * Versetzte Fläche, bisher bei `from`: trifft, wen sie erreicht oder überstreicht (Regelstand 2024).
+ * Wer schon darin stand, zählt nicht. Von Hand verschobene Flächen ohne eigene Bewegung treffen nie.
+ */
+export function sweepHits(
+  ctx: DbCtx & { combat: Combat },
+  areaId: string,
+  from: { sceneId: string; x: number; y: number },
+): AreaHit[] {
+  // Außerhalb des Kampfs zählt keine Runde mit: Hin- und Herziehen träfe sonst beliebig oft.
+  if (!ctx.combat.active || !rulesOf(editionOf(ctx)).areaMoveHits) return [];
+  const at = areasAt(ctx, from.sceneId);
+  const now = at?.placed.find((p) => p.area.id === areaId)?.area;
+  if (!at || !now || !isMovable(now)) return [];
+  const [dx, dy] = [now.x - from.x, now.y - from.y];
+  return sceneTokens(ctx.db, ctx.advId, at.scene).flatMap((t) =>
+    hits(ctx, t, (p, g) => {
+      const circle = p.area.id === areaId && circleAtHeight(p, t, g);
+      // Aus Sicht der Fläche kommt die Figur auf sie zu.
+      return !!circle && entersArea(circle, [{ x: t.x + dx, y: t.y + dy }, t], t.size, g);
+    }),
+  );
 }
 
 /** Spielzeit einer Runde in Sekunden. */
