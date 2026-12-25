@@ -17,6 +17,7 @@ import { dataDirOf, newId, tx, type Db } from './db';
 import { exportCharacter } from './exportShapes';
 import { ownShapes } from './forms';
 import { writePortrait, type PortraitCtx } from './portrait';
+import { syncOwnRules } from './ownRules';
 import { getAssetRow, getOne, toCharacter, type AssetRow } from './repo';
 import { adoptTemplate, publishTemplates } from './sheetTemplates';
 
@@ -145,6 +146,7 @@ export async function importCharacter(
       db.prepare(
         'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions, portrait) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(id, advId, name, own?.id ?? templateId, ...columns, image?.id ?? null);
+      syncOwnRules(db, advId, id);
       return own;
     });
   } catch (err) {

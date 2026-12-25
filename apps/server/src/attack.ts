@@ -52,7 +52,7 @@ import {
   buffRollTerm,
   SMITE_LEVEL,
   canSneakWith,
-  classLevel,
+  ruleLevel,
   combatTurnKey,
   isOnTurn,
   rageTerm,
@@ -89,7 +89,6 @@ import {
   type Mastery,
   type SeekNote,
   knownMetamagic,
-  monkLevel,
   spellByLabel,
   type Character,
   type SheetItem,
@@ -364,15 +363,15 @@ function attackFeatures(
   const { combat } = ctx;
   const edition = editionOf(ctx);
   const unarmed = isUnarmed(sheet, label);
-  const rogue = canSneakWith(weapon) && !unarmed ? classLevel(sheet, 'rogue') : 0;
+  const rogue = canSneakWith(weapon) && !unarmed ? ruleLevel(sheet, 'sneak') : 0;
   // Vorteil, oder ein anderer Feind des Ziels steht daneben; mit Nachteil nie.
   const flanked = rogue > 0 && mode !== 'disadvantage' && flanks();
   const sneak = flanked || mode === 'advantage' ? sneakDice(rogue) : 0;
   const melee = kind !== 'ranged' && !!weapon && weapon.weapon !== 'dex';
   const smite =
     (melee || (unarmed && rulesOf(edition).smite.unarmed)) &&
-    classLevel(sheet, 'paladin') >= SMITE_LEVEL;
-  const stun = (melee || unarmed) && monkLevel(sheet) >= STUN_LEVEL;
+    ruleLevel(sheet, 'smite') >= SMITE_LEVEL;
+  const stun = (melee || unarmed) && ruleLevel(sheet, 'stun') >= STUN_LEVEL;
   const metas = spellByLabel(sheet, label) ? knownMetamagic(edition, sheet) : [];
   const empower = metas.includes('empowered');
   const seek = metas.includes('seeking');
@@ -381,7 +380,7 @@ function attackFeatures(
   const brutal = melee ? brutalTerm(edition, sheet, damage) : null;
   const radiant =
     (melee || (unarmed && rulesOf(edition).smite.unarmed)) &&
-    classLevel(sheet, 'paladin') >= IMPROVED_SMITE_LEVEL;
+    ruleLevel(sheet, 'improvedSmite') >= IMPROVED_SMITE_LEVEL;
   const cunning = sneak ? cunningOptions(edition, sheet, sneak - 1) : [];
   const mastered = masteryFeatures(ctx, sheet, weapon, { melee, free, target, label });
   const hieb = effects.length ? brutalStrike(edition, sheet) : null;

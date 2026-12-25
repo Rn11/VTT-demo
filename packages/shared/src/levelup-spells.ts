@@ -1,9 +1,9 @@
 import type { SheetItem } from './types';
 import { entryToSheetItem, type CompendiumEntry } from './compendium';
 import { srdKeyOf } from './compendium-edition';
-import { localizeEntry, srdEntry } from './compendium-i18n';
+import { localizeEntry } from './compendium-i18n';
 import { rulesOf, type Edition } from './edition';
-import { classSpells } from './spell-classes-2024';
+import { listedSpells } from './class-spells';
 import type { DndClassKey } from './levelup-data';
 import type { AsiAbility } from './subclasses';
 import { isAlwaysPrepared, isPreparable } from './prep-flags';
@@ -125,8 +125,12 @@ const SECRET_LISTS: Readonly<Record<Edition, readonly DndClassKey[]>> = {
   '2014': [],
   '2024': ['cleric', 'druid', 'wizard'],
 };
-const listsOf = (edition: Edition, cls: DndClassKey, level: number): readonly DndClassKey[] =>
-  cls === 'bard' && level >= MAGICAL_SECRETS_LEVEL ? [cls, ...SECRET_LISTS[edition]] : [cls];
+const secretLists = (
+  edition: Edition,
+  cls: string | undefined,
+  level: number,
+): readonly DndClassKey[] =>
+  cls === 'bard' && level >= MAGICAL_SECRETS_LEVEL ? SECRET_LISTS[edition] : [];
 
 /**
  * Zauber der Klassenliste bis `maxLevel`, ohne die schon im Bogen stehenden. `classLevel` öffnet
@@ -134,19 +138,19 @@ const listsOf = (edition: Edition, cls: DndClassKey, level: number): readonly Dn
  */
 export function levelUpSpellOptions(
   edition: Edition,
-  cls: DndClassKey,
+  /** Klasse oder ihre Listen (`spellLists`). */
+  cls: DndClassKey | readonly string[],
   maxLevel: number,
   items: readonly SheetItem[] = [],
   classLevel = 1,
+  custom: readonly CompendiumEntry[] = [],
 ): CompendiumEntry[] {
   const have = new Set(items.map((it) => norm(it.name)));
-  const own = new Set(classSpells(edition, cls));
-  const keys = new Set(listsOf(edition, cls, classLevel).flatMap((k) => classSpells(edition, k)));
-  return [...keys]
-    .map((key) => ({ key, e: srdEntry('s', key, edition) }))
-    .filter(({ key, e }) => own.has(key) || (e?.level ?? 0) > 0)
-    .map(({ e }) => e)
-    .filter((e): e is CompendiumEntry => e !== undefined && e.level !== null)
+  const lists = typeof cls === 'string' ? [cls] : cls;
+  const own = new Set(listedSpells(edition, lists, custom).map((e) => e.id));
+  const all = [...lists, ...secretLists(edition, lists[0], classLevel)];
+  return listedSpells(edition, all, custom)
+    .filter((e) => own.has(e.id) || e.level! > 0)
     .filter((e) => e.level! <= maxLevel)
     .filter((e) => !have.has(norm(e.name)) && !have.has(norm(e.nameEn || e.name)))
     .sort((a, b) => a.level! - b.level! || a.name.localeCompare(b.name));

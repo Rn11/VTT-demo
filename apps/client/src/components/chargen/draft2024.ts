@@ -143,7 +143,9 @@ export function featSpells(d: Draft2024, self: FeatPick, level: 0 | 1, book: Rul
     ...others.flatMap((f) => [...(f.cantrips ?? []), ...(f.spell ? [f.spell] : [])]),
   ]);
   return self.list
-    ? initiateOptions('2024', self.list, level).filter((e) => !taken.has(spellKeyOf(e)))
+    ? initiateOptions('2024', self.list, level, [], book.custom).filter(
+        (e) => !taken.has(spellKeyOf(e)),
+      )
     : [];
 }
 
@@ -230,13 +232,13 @@ function cleanClass(d: Draft2024, book: Rulebook): Draft2024 {
     (s) => options.includes(s) && !granted.includes(s),
     classSkillCount(d.cls, granted, book),
   );
-  const kinds = masteryOptions(d.cls);
+  const kinds = masteryOptions(d.cls, book);
   const next: Draft2024 = {
     ...d,
     skills,
     languages: d.languages.slice(0, languageCount(d.cls, book)),
     option: d.option && cls.options?.keys.includes(d.option) ? d.option : null,
-    masteries: keep(d.masteries, (k) => kinds.includes(k), masteryCount(d.cls)),
+    masteries: keep(d.masteries, (k) => kinds.includes(k), masteryCount(d.cls, book)),
     pack: Math.min(d.pack, cls.packs.length - 1),
   };
   const n = spellCounts2024(spellPart(next), book);

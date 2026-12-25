@@ -24,8 +24,8 @@ import {
   isLightMelee,
   twoHanded,
 } from './fighting-styles';
-import { OFFHAND_SUFFIX, classLevel, isSecondWind } from './class-features';
-import { martialDice, unarmedRolls, usesMartialArts } from './monk';
+import { OFFHAND_SUFFIX, isSecondWind } from './class-features';
+import { martialDice, monkLevel, unarmedRolls, usesMartialArts } from './monk';
 import { isReady } from './prep-flags';
 import { magicValues, spellMagic, weaponMagicBonus } from './magic';
 import { isSdScroll, scrollCheck, scrollSpell } from './scrolls';
@@ -440,7 +440,7 @@ export function characterQuickRolls(
   const quick = withMbAttacks(c, withPercentAttacks(c.templateId, own));
   // Der Schlag ist die Waffe des Mönchs; bei allen anderen steht er ganz hinten.
   const fists = unarmedRolls(edition, c);
-  const monk = classLevel(c, 'monk') > 0;
+  const monk = monkLevel(c) > 0;
   const derived = [
     ...weaponQuickRolls(c, edition),
     ...(monk ? fists : []),

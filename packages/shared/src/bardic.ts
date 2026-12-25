@@ -3,6 +3,7 @@ import type { RollResult, RolledDiceTerm, Rng } from './dice';
 import { formatTerm, rollDice, sumTerms } from './dice';
 import { attackD20 } from './attack';
 import { parseClasses } from './levelup';
+import { hasOwnRule, isRuleItem, ownRuleLevel } from './own-rules';
 import { fieldNumber } from './sheets';
 import type { Character, SheetItem } from './types';
 
@@ -46,16 +47,20 @@ export const clearedBardic: Readonly<Character['values']> = {
 /** Bardenstufe laut „Klasse & Stufe“, 0 = kein Barde. */
 export const bardLevel = (c: Sheet): number =>
   c.templateId === 'dnd5e'
-    ? parseClasses(String(c.values['class'] ?? '')).reduce(
-        (n, p) => (p.key === 'bard' ? n + p.level : n),
-        0,
+    ? Math.max(
+        ownRuleLevel(c.values, 'bardicInspiration'),
+        parseClasses(String(c.values['class'] ?? '')).reduce(
+          (n, p) => (p.key === 'bard' ? n + p.level : n),
+          0,
+        ),
       )
     : 0;
 
 export const bardicDieAt = (level: number): BardicDie =>
   level >= 15 ? 12 : level >= 10 ? 10 : level >= 5 ? 8 : 6;
 
-const isBardicItem = (it: SheetItem): boolean => NAME.test(it.name) && it.usesMax !== null;
+const isBardicItem = (it: SheetItem): boolean =>
+  isRuleItem(it, ['bardicInspiration'], NAME) && it.usesMax !== null;
 
 /** Übrige Nutzungen; null = Bogen zählt keine (dann entscheidet der Tisch). */
 export function bardicUses(c: Pick<Character, 'items'>): number | null {
@@ -71,7 +76,8 @@ export function spendBardic(items: readonly SheetItem[]): SheetItem[] {
 
 /** Frischt dieser Eintrag bei der kurzen Rast auf? */
 export const bardicOnShortRest = (c: Sheet, it: SheetItem): boolean =>
-  isBardicItem(it) && bardLevel(c) >= FONT_LEVEL;
+  isBardicItem(it) &&
+  (hasOwnRule(c.values, 'fontOfInspiration') || (!it.refresh && bardLevel(c) >= FONT_LEVEL));
 
 /** Würfel auf einen W20-Wurf addieren; null = kein W20-Wurf. */
 export function addBardic(roll: RollResult, die: BardicDie, rng: Rng): RollResult | null {

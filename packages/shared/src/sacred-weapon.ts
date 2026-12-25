@@ -1,4 +1,5 @@
 import { isDevoted } from './caster-features';
+import { hasOwnRule } from './own-rules';
 import { abilityModifier, fieldNumber, signed } from './sheets';
 import type { Character, SheetItem } from './types';
 
@@ -25,7 +26,8 @@ export const clearedSacred: Readonly<Record<string, number | string>> = {
 export const sacredRounds = (values: Values | undefined): number =>
   Math.max(0, Number(values?.[SACRED_KEY]) || 0);
 
-export const canSanctify = (c: Pick<Character, 'templateId' | 'values'>): boolean => isDevoted(c);
+export const canSanctify = (c: Pick<Character, 'templateId' | 'values'>): boolean =>
+  isDevoted(c) || (c.templateId === 'dnd5e' && hasOwnRule(c.values, 'sacredWeapon'));
 
 /** Waffen, die sich heiligen lassen: geführte zuerst. */
 export const sacredWeapons = (items: readonly SheetItem[]): SheetItem[] => {

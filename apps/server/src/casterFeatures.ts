@@ -16,7 +16,7 @@ import {
   fieldNumber,
   kiDc,
   kindOfSheet,
-  monkLevel,
+  ruleLevel,
   KI_LEVEL,
   poolLeft,
   poolMax,
@@ -284,7 +284,7 @@ function kiStep(
 }
 
 function useKi(ctx: CasterCtx, c: Character, action: KiAction, msg: UseMessage): void {
-  if (monkLevel(c) < KI_LEVEL) throw new ActionError('featureMissing');
+  if (ruleLevel(c, 'ki') < KI_LEVEL) throw new ActionError('featureMissing');
   if (action !== 'flurry') return kiStep(ctx, c, action, msg);
   requirePool(c, 'ki', 1, 'Ki');
   flurry(ctx, c, msg);

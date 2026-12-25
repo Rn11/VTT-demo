@@ -1,5 +1,6 @@
 import type { SceneZone } from './zones';
 import type { Refresh } from './rest-kinds';
+import type { OwnRule } from './own-rules';
 import type { TokenLooks } from './looks';
 import type { HealResult } from './heal';
 import type { ItemCast } from './item-spells';
@@ -385,6 +386,8 @@ export interface SheetItem {
   usesMax: number | null;
   /** Merkmal aus eigenem Material: wann die Nutzungen zurückkommen; fehlt = aus Notiz und Name. */
   refresh?: Refresh;
+  /** Merkmal aus eigenem Material mit eigenem Namen: zählt wie dieses des SRD (own-rules.ts). */
+  rule?: OwnRule;
   /** Ladungen je Einsatz (Stab des Feuers: Feuerball kostet 3); fehlt = 1. */
   usesCost?: number;
   /** Waffe: Angriffsattribut (`finesse` = besseres von ST/GE); fehlt = keine Waffe. */

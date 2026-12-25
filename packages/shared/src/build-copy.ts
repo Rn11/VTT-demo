@@ -25,6 +25,7 @@ import { alwaysPreparedKeys } from './domain-spells';
 import { SHEET_EDITION_KEY, type Edition } from './edition';
 import { DND_CLASSES, DND_CLASS_KEYS, type DndClassKey, type Name } from './levelup-data';
 import { classRows, subclassData } from './levelup-data-2024';
+import { ruleBaseName, ruleByName } from './own-rules';
 import { refreshesOnShortRest, SHORT_REST_ONE } from './rest';
 import {
   BREATH_NAME,
@@ -53,14 +54,8 @@ const feature = (level: number, name: string, rest: Partial<BuildFeature> = {}):
   ...rest,
   name: cut(name),
 });
-/** „Kampfrausch (Bonusaktion …)“ und „Kampfrausch“ sind dasselbe Merkmal. */
-const baseName = (s: string) =>
-  s
-    .replace(/\([^)]*\)/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 const same = (a: string, b: string) =>
-  baseName(a).toLocaleLowerCase() === baseName(b).toLocaleLowerCase();
+  ruleBaseName(a).toLocaleLowerCase() === ruleBaseName(b).toLocaleLowerCase();
 
 const gearName = (key: string, edition: Edition, lang: Lang): string => {
   const e = srdEntry('i', key, edition);
@@ -82,7 +77,7 @@ const spellNames = (keys: readonly string[], edition: Edition, lang: Lang): stri
 /** Merkmal mit Nutzungen oder Würfel in die Liste: ergänzt den gleichnamigen Eintrag der Stufe. */
 function merge(list: readonly BuildFeature[], f: BuildFeature): BuildFeature[] {
   const i = list.findIndex((x) => x.level === f.level && same(x.name, f.name));
-  if (i < 0) return [...list, { ...f, name: baseName(f.name) }];
+  if (i < 0) return [...list, { ...f, name: ruleBaseName(f.name) }];
   return list.map((x, k) => (k === i ? { ...f, name: x.name } : x));
 }
 
@@ -171,6 +166,14 @@ function withSpells(
   return [...features, ...rows];
 }
 
+/** Regel fest eintragen: So überlebt sie einen neuen Namen. */
+const withRule =
+  (key: DndClassKey) =>
+  (f: BuildFeature): BuildFeature => {
+    const rule = ruleByName(f.name, key);
+    return rule ? { ...f, rule } : f;
+  };
+
 const byLevel = (features: readonly BuildFeature[]): BuildFeature[] =>
   [...features].sort((a, b) => a.level - b.level);
 
@@ -195,7 +198,7 @@ function copyClass(key: DndClassKey, edition: Edition, lang: Lang): BuildOf<'cla
         : { like: key, list: key, ability: CHARGEN_CLASSES_2024[key].spellAbility ?? 'wis' },
     subName: tr(rows.sub, lang),
     ...{ subLevels: [...new Set(at(['sub']))], asi: [...new Set(at(['asi', 'boon']))] },
-    features: byLevel(withSpells(features, key, edition, lang, false)),
+    features: byLevel(withSpells(features, key, edition, lang, false)).map(withRule(key)),
   };
 }
 
@@ -204,7 +207,7 @@ function copySubclass(key: DndClassKey, edition: Edition, lang: Lang): BuildOf<'
   return {
     type: 'subclass',
     cls: key,
-    features: byLevel(withSpells(rows, key, edition, lang, true)),
+    features: byLevel(withSpells(rows, key, edition, lang, true)).map(withRule(key)),
   };
 }
 

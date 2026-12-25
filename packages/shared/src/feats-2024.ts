@@ -2,7 +2,6 @@ import type { SheetItem } from './types';
 import type { CompendiumEntry } from './compendium';
 import { applyPlus, type AsiResult } from './asi';
 import { SKILL_ABILITY, SKILL_KEYS, SKILL_NAMES, type SkillKey } from './chargen-data';
-import { srdEntry } from './compendium-i18n';
 import type { Edition } from './edition';
 import {
   FEATS,
@@ -18,7 +17,7 @@ import {
 import { DND_CLASSES, type Name } from './levelup-data';
 import { spellItem, spellKeyOf } from './levelup-spells';
 import { abilityModifier, fieldNumber } from './sheets';
-import { classSpells } from './spell-classes-2024';
+import { listedSpells } from './class-spells';
 import { EPIC_SCORE_MAX, ASI_SCORE_MAX } from './subclasses';
 import { bareValues } from './order-bonus';
 import {
@@ -109,11 +108,11 @@ export function initiateOptions(
   list: InitiateList,
   level: 0 | 1,
   items: readonly Pick<SheetItem, 'name'>[] = [],
+  custom: readonly CompendiumEntry[] = [],
 ): CompendiumEntry[] {
   const have = new Set(items.map((it) => norm(it.name)));
-  return classSpells(edition, list)
-    .map((key) => srdEntry('s', key, edition))
-    .filter((e): e is CompendiumEntry => e?.level === level)
+  return listedSpells(edition, [list], custom)
+    .filter((e) => e.level === level)
     .filter((e) => !have.has(norm(e.name)) && !have.has(norm(e.nameEn || e.name)));
 }
 
@@ -135,12 +134,18 @@ export const freeSpell = (e: CompendiumEntry, lang: Lang, uses: number): SheetIt
   usesMax: uses,
 });
 
-function initiate(edition: Edition, sheet: FeatSheet, p: FeatPick, lang: Lang): SheetItem[] {
+function initiate(
+  edition: Edition,
+  sheet: FeatSheet,
+  p: FeatPick,
+  lang: Lang,
+  custom: readonly CompendiumEntry[] | undefined,
+): SheetItem[] {
   if (!p.list || !initiateLists(sheet.values).includes(p.list)) throw new FeatError();
   if (!p.spell || p.cantrips?.length !== INITIATE_CANTRIPS || !distinct(p.cantrips))
     throw new FeatError();
   const find = (key: string, level: 0 | 1) => {
-    const e = initiateOptions(edition, p.list!, level, sheet.items).find(
+    const e = initiateOptions(edition, p.list!, level, sheet.items, custom).find(
       (o) => spellKeyOf(o) === key,
     );
     if (!e) throw new FeatError();
@@ -195,7 +200,14 @@ export function applyFeat(
   edition: Edition,
   sheet: FeatSheet,
   p: FeatPick,
-  at: { oldLevel: number; prof: number; epic: boolean; caster: boolean },
+  at: {
+    oldLevel: number;
+    prof: number;
+    epic: boolean;
+    caster: boolean;
+    /** Eigene Einträge des Abenteuers (Eingeweihter der Magie). */
+    custom?: readonly CompendiumEntry[];
+  },
   lang: Lang,
 ): FeatResult {
   const feat = FEATS[p.pick];
@@ -206,7 +218,7 @@ export function applyFeat(
   const raised = p.ability
     ? applyPlus(sheet.values, [p.ability], at.oldLevel, at.prof, lang, cap)
     : { values: {}, abilities: [], hpRetro: 0, text: '' };
-  const items = p.pick === 'magicInitiate' ? initiate(edition, sheet, p, lang) : [];
+  const items = p.pick === 'magicInitiate' ? initiate(edition, sheet, p, lang, at.custom) : [];
   const own =
     p.pick === 'alert'
       ? alertValues(sheet.values, at.prof)

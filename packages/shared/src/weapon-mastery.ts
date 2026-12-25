@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { handShape } from './hand-schema';
-import { classLevel } from './class-features';
+import { classLevel, ruleLevel } from './class-features';
+import { hasOwnRule, ownRuleLevel } from './own-rules';
 import type { DamageType } from './damage';
 import { rulesOf, type Edition } from './edition';
 import type { Character, SheetItem } from './types';
@@ -128,13 +129,17 @@ export function masterySlots(edition: Edition, c: Sheet): number {
   const all =
     steps(BARBARIAN, classLevel(c, 'barbarian')) +
     steps(FIGHTER, classLevel(c, 'fighter')) +
-    two * 2;
+    steps(BARBARIAN, ownRuleLevel(c.values, 'masteryBarbarian')) +
+    steps(FIGHTER, ownRuleLevel(c.values, 'masteryFighter')) +
+    (two + (hasOwnRule(c.values, 'masteryTwo') ? 1 : 0)) * 2;
   return Math.min(MASTERY_KEYS.length, all);
 }
 
 /** Nur Barbar: Er beherrscht keine Fernkampfwaffen. */
 const meleeOnly = (c: Sheet): boolean =>
-  (['fighter', 'paladin', 'ranger', 'rogue'] as const).every((k) => classLevel(c, k) <= 0);
+  (['fighter', 'paladin', 'ranger', 'rogue'] as const).every((k) => classLevel(c, k) <= 0) &&
+  !hasOwnRule(c.values, 'masteryFighter') &&
+  !hasOwnRule(c.values, 'masteryTwo');
 
 /** Waffenarten, die der Bogen wählen kann. */
 export const masteryChoices = (c: Sheet): WeaponKind[] =>
@@ -192,7 +197,7 @@ const TACTICAL_LEVEL = 9;
 
 /** Wogegen der Kämpfer die Beherrschung `own` tauschen kann. */
 export const tacticalSwaps = (edition: Edition, c: Sheet, own: Mastery): TacticalSwap[] =>
-  rulesOf(edition).tacticalMaster && classLevel(c, 'fighter') >= TACTICAL_LEVEL
+  rulesOf(edition).tacticalMaster && ruleLevel(c, 'tacticalMaster') >= TACTICAL_LEVEL
     ? (Object.keys(TACTICAL_SWAPS) as TacticalSwap[]).filter((k) => TACTICAL_SWAPS[k] !== own)
     : [];
 

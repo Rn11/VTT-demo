@@ -1,5 +1,5 @@
 import { mentionsConcentration } from './concentration';
-import { BUILD_KINDS, buildSchema, type Build } from './builds';
+import { BUILD_KINDS, SPELL_CLASSES_MAX, buildSchema, classRefSchema, type Build } from './builds';
 import { z } from 'zod';
 import type { Edition } from './edition';
 import type { ItemSpell, QuickRoll, SheetItem, WeaponAbility } from './types';
@@ -149,6 +149,8 @@ export interface CompendiumEntry {
   concentration?: boolean;
   /** Ladungen/Nutzungen (z. B. Zauberstab); null = unbegrenzt. */
   uses: number | null;
+  /** Eigener Zauber (D&D 5e): Klassen, auf deren Liste er steht (class-spells.ts). */
+  classes?: string[];
   /** Gegenstand (D&D 5e): Zauber mit eigenen Kosten in Ladungen. */
   spells?: ItemSpell[];
   monster: MonsterStats | null;
@@ -237,6 +239,7 @@ export const compendiumDataSchema = z.object({
   level: z.number().int().min(0).max(9).nullable(),
   scale: z.string().trim().max(SCALE_MAX_LENGTH).optional(),
   concentration: z.boolean().optional(),
+  classes: z.array(classRefSchema).max(SPELL_CLASSES_MAX).optional(),
   uses: z.number().int().min(0).max(999).nullable(),
   spells: itemSpellsSchema.optional(),
   monster: monsterSchema.nullable(),

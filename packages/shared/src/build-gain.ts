@@ -1,17 +1,10 @@
 import type { BuildFeature } from './builds';
 import { findSpellItem } from './catalog';
 import type { Edition } from './edition';
-import { parseClasses, subclassOf } from './levelup';
-import {
-  ownBackgroundOf,
-  ownSpeciesOf,
-  ownSubclassOf,
-  type BookClass,
-  type Rulebook,
-} from './rulebook';
+import { ownSources } from './own-sources';
+import type { Rulebook } from './rulebook';
 import { abilityModifier, fieldNumber } from './sheets';
 import type { Character, SheetItem } from './types';
-import { characterLevel } from './upcast';
 
 /**
  * Merkmale aus eigenem Material (#233) als Bogeneinträge: Was mit einer Stufe dazukommt, wird
@@ -20,34 +13,6 @@ import { characterLevel } from './upcast';
 
 type Lang = 'de' | 'en';
 type Values = Character['values'];
-
-/** Eigener Teil eines Bogens: seine Merkmale und die Stufe, die für sie zählt. */
-interface Source {
-  id: string;
-  features: readonly BuildFeature[];
-  level: number;
-}
-
-function sourcesOf(book: Rulebook, values: Values): Source[] {
-  const level = characterLevel(values);
-  const species = ownSpeciesOf(book, values['species']);
-  const background = ownBackgroundOf(book, values['background']);
-  const classes = parseClasses(String(values['class'] ?? ''), book).flatMap((p): Source[] => {
-    const cls: BookClass | undefined = p.own ?? (p.key ? book.classes[p.key] : undefined);
-    if (!cls) return [];
-    const sub = subclassOf(p, false, book);
-    const own = sub.kind === 'own' ? ownSubclassOf(book, cls, sub.name) : null;
-    return [
-      { id: cls.ref, features: cls.features, level: p.level },
-      ...(own ? [{ id: own.ref, features: own.build.features, level: p.level }] : []),
-    ];
-  });
-  return [
-    ...(species ? [{ id: species.ref, features: species.build.features, level }] : []),
-    ...(background ? [{ id: background.ref, features: background.build.features, level }] : []),
-    ...classes,
-  ];
-}
 
 const norm = (s: string) => s.trim().toLocaleLowerCase();
 
@@ -144,8 +109,8 @@ export function gainFeatures(
   after: Values,
   lang: Lang,
 ): SheetItem[] {
-  const old = before ? sourcesOf(book, before) : [];
-  return sourcesOf(book, after).reduce<SheetItem[]>(
+  const old = before ? ownSources(book, before) : [];
+  return ownSources(book, after).reduce<SheetItem[]>(
     (list, { id, features, level }) => {
       const from = old.find((s) => s.id === id)?.level ?? 0;
       const had = current(features, from);

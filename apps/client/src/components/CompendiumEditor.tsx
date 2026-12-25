@@ -24,6 +24,7 @@ import { useGame } from '../lib/store';
 import { lang, t } from '../i18n';
 import { ImagePicker, Modal } from './ui';
 import { KIND_LABEL, SYSTEM_LABEL, suggestMeta } from '../lib/compendium';
+import { SpellClasses } from './SpellClasses';
 import { ItemSpellEditor } from './ItemSpellEditor';
 import { NumField } from './NumField';
 import { BuildFields } from './BuildFields';
@@ -208,6 +209,12 @@ export function CompendiumEditor({
               onChange={(e) => set({ text: e.target.value })}
             />
           </label>
+          {data.kind === 'spell' && data.system === 'dnd5e' && (
+            <SpellClasses
+              value={data.classes ?? []}
+              onChange={(classes) => set({ classes: classes.length ? classes : undefined })}
+            />
+          )}
           {data.kind !== 'monster' && !building && (
             <div className="row wrap">
               <label className="grow">

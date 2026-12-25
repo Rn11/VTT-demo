@@ -1,6 +1,7 @@
 import { SCALE_MAX_LENGTH } from '../upcast';
 import { SPELL_SCHOOLS, type SpellSchool } from '../srd-spells/types';
 import { joinWrapped, toLines, detectLang, type TextLine } from '../statblock/text';
+import { classKeyOf } from '../levelup';
 import {
   DICE_PATTERN,
   capital,
@@ -155,6 +156,11 @@ const classesOf = (line: string): string =>
     .filter((s) => !RITUAL.test(s))
     .join(', ');
 
+/** Schlüssel der genannten SRD-Klassen; Unbekanntes bleibt nur im Text. */
+const classRefs = (names: string): string[] => [
+  ...new Set(names.split(/,|\s(?:und|and)\s/i).flatMap((s) => classKeyOf(s) ?? [])),
+];
+
 /** Die Feldnamen verraten die Sprache auch bei kurzen Texten. */
 const GERMAN_FIELD =
   /^(?:Zeitaufwand|Zauberzeit|Wirkzeit|Reichweite|Komponenten?|(?:Wirkungs)?dauer)\s*:/im;
@@ -204,6 +210,7 @@ export function parseSpellText(input: string): EntryTextResult | null {
     .map((s) => (lang === 'en' ? s.toLowerCase() : s))
     .join(', ');
   const classes = fields.classes ?? classesOf(line);
+  const listed = classRefs(classes);
   // Auslöser einer Reaktion, Material und Klassen passen nicht in die Kurzinfo.
   const extras = [
     casting.includes(',') ? `${words.casting}: ${casting}` : '',
@@ -221,6 +228,7 @@ export function parseSpellText(input: string): EntryTextResult | null {
       text: [body, ...extras].filter(Boolean).join('\n'),
       roll: rollOf(body.slice(0, higher)),
       ...(scale ? { scale } : {}),
+      ...(listed.length ? { classes: listed } : {}),
     },
     gaps,
   );

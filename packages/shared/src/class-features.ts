@@ -7,6 +7,7 @@ import type { RollResult } from './dice';
 import { creatureKind } from './creature-kind';
 import { parseClasses } from './levelup';
 import type { DndClassKey } from './levelup-data';
+import { isRuleItem, ownRuleLevel, RULE_INFO, type OwnRule } from './own-rules';
 import { CUNNING_STRIKES, type CunningStrike } from './cunning-keys';
 import { HUNTERS_MARK_USES } from './domain-spells';
 import { rulesOf, sheetEdition, stepValue, type Edition, type Steps } from './edition';
@@ -54,6 +55,15 @@ export const classLevel = (c: Sheet, key: DndClassKey): number =>
       )
     : 0;
 
+/**
+ * Stufe, mit der ein Merkmal zählt: die der SRD-Klasse oder die aus eigenem Material (own-rules.ts).
+ * Beides zusammen stapelt nicht, die höhere gilt.
+ */
+export const ruleLevel = (c: Sheet, rule: OwnRule): number =>
+  c.templateId === 'dnd5e'
+    ? Math.max(classLevel(c, RULE_INFO[rule].cls), ownRuleLevel(c.values, rule))
+    : 0;
+
 // ---- Nutzungen im Bogen ----
 
 type Counted = 'rage' | 'secondWind' | 'actionSurge' | 'layOnHands';
@@ -67,11 +77,11 @@ const NAMES: Record<Counted | 'sneak', RegExp> = {
 };
 
 const isCounted = (it: SheetItem, f: Counted): boolean =>
-  NAMES[f].test(it.name) && it.usesMax !== null;
+  isRuleItem(it, [f], NAMES[f]) && it.usesMax !== null;
 
 /** Durchatmen eines Kämpfers: heilt über den eigenen Knopf (`feature.use`), nicht als loser Wurf. */
-export const isSecondWind = (c: Sheet, it: Pick<SheetItem, 'name'>): boolean =>
-  NAMES.secondWind.test(it.name) && classLevel(c, 'fighter') > 0;
+export const isSecondWind = (c: Sheet, it: Pick<SheetItem, 'name' | 'rule'>): boolean =>
+  isRuleItem(it, ['secondWind'], NAMES.secondWind) && ruleLevel(c, 'secondWind') > 0;
 
 /** Übrige Nutzungen (Handauflegen: Vorrat); null = Bogen zählt keine. */
 export function featureUses(c: Pick<Character, 'items'>, f: Counted): number | null {
@@ -105,7 +115,7 @@ const RAGE_USES: readonly (readonly [level: number, uses: number])[] = [
 /** Endet der Kampfrausch am Zugende: nicht genährt (weder Angriff noch Schaden) oder außer Gefecht? */
 export function rageEnds(edition: Edition, c: Sheet & Pick<Character, 'conditions'>): boolean {
   if (c.conditions.includes('unconscious')) return true;
-  if (classLevel(c, 'barbarian') >= PERSISTENT_RAGE_LEVEL) return false;
+  if (ruleLevel(c, 'persistentRage') >= PERSISTENT_RAGE_LEVEL) return false;
   const { endsOn } = rulesOf(edition).rage;
   return c.values[RAGE_FED_KEY] !== true || c.conditions.some((x) => endsOn.includes(x));
 }
@@ -154,7 +164,7 @@ export const SMITE_FREE_KEY = 'smiteUsed';
 /** Niederstrecken ohne Zauberplatz noch übrig? */
 export const freeSmite = (edition: Edition, c: Sheet): boolean =>
   rulesOf(edition).smite.free &&
-  classLevel(c, 'paladin') >= SMITE_LEVEL &&
+  ruleLevel(c, 'smite') >= SMITE_LEVEL &&
   c.values[SMITE_FREE_KEY] !== true;
 
 /** Würfel des Niederstreckens (W8): Grad + 1, 2014 höchstens 5; gegen Untote und Unholde einer mehr. */
@@ -273,7 +283,7 @@ export const canLayOn = (c: Pick<Character, 'values'> | null | undefined): boole
 
 /** Vorrat für Handauflegen: Eintrag im Bogen, sonst 5 je Stufe. */
 export const layPool = (c: Pick<Character, 'templateId' | 'values' | 'items'>): number =>
-  featureUses(c, 'layOnHands') ?? classLevel(c, 'paladin') * LAY_PER_LEVEL;
+  featureUses(c, 'layOnHands') ?? ruleLevel(c, 'layOnHands') * LAY_PER_LEVEL;
 
 /** Eintrag an die neue Stufe anpassen: Höchstzahl, Würfel und Zahlen im Namen. */
 function scaled(it: SheetItem, before: Sheet, after: Sheet): SheetItem {

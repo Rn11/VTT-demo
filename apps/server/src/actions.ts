@@ -426,6 +426,7 @@ import {
   spendForRoll,
 } from './uses';
 import { handleLevelUp } from './levelup';
+import { settleOwnRules, withoutMarker } from './ownRules';
 import { raiseBuilt } from './startLevel';
 import { actingEyes, actingIds, owns, releaseStandIn, setAbsence } from './standIn';
 import { standsFast } from './lastStand';
@@ -1228,6 +1229,10 @@ function performAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage, han
   followRenames({ db, rooms, advId, viewer: conn.viewer }, msg, () =>
     withHistory(db, rooms, conn, msg, () => {
       runAction(db, rooms, conn, msg, undefined, hand ? { hand } : {});
+      settleOwnRules(db, advId, msg, (id) => {
+        const c = getOne(db, 'characters', toCharacter, id, advId);
+        if (c) rooms.broadcastEntity(advId, 'character', c);
+      });
       falls.push(...drop());
       settleZones({ db, rooms, advId });
     }),
@@ -3115,10 +3120,10 @@ function runAction(
       // Sinne steuern Sicht und Regeln: nur die SL setzt sie (wie an der Figur).
       const allowed = msg.values
         ? isGm
-          ? msg.values
+          ? withoutMarker(msg.values)
           : withoutPrepKeys(
               Object.fromEntries(
-                Object.entries(msg.values).filter(
+                Object.entries(withoutMarker(msg.values)).filter(
                   ([k]) => !(SENSES as readonly string[]).includes(k),
                 ),
               ),

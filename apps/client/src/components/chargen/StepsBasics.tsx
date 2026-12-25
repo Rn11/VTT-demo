@@ -83,7 +83,8 @@ function speciesInfo(s: Species): string {
 
 export function StepSpecies({ d, set }: StepProps) {
   const edition = useGame(editionOf);
-  const { species } = useBook();
+  const book = useBook();
+  const { species } = book;
   const sp = fromBook(species, d.species);
   return (
     <div className="stack">
@@ -137,7 +138,7 @@ export function StepSpecies({ d, set }: StepProps) {
             onChange={(e) => set({ speciesCantrip: e.target.value || null })}
           >
             <option value="">{t('chargenNone')}</option>
-            {sortSpells(elfCantripOptions(edition), lang).map((e) => (
+            {sortSpells(elfCantripOptions(edition, book), lang).map((e) => (
               <option key={e.id} value={spellKey(e.id)}>
                 {spellName(e)}
               </option>

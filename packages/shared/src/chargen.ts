@@ -4,15 +4,16 @@ import { startLevelShape } from './start-level-schema';
 import type { Character, SheetItem } from './types';
 import { abilityModifier } from './sheets';
 import { DAMAGE_TYPE_NAMES } from './damage';
-import { srdEntry } from './compendium-i18n';
 import { srdKeyOf } from './compendium-edition';
 import { DEFAULT_EDITION, type Edition } from './edition';
-import { classSpells } from './spell-classes-2024';
+import { srdEntry } from './compendium-i18n';
+import { listedSpells, spellByKey, spellLists } from './class-spells';
 import { entryToSheetItem, type CompendiumEntry } from './compendium';
 import { localizeEntry } from './compendium-i18n';
 import type { Name } from './levelup-data';
 import { REF_MAX, expectedSlots, parseClasses } from './levelup';
 import { gainFeatures } from './build-gain';
+import { applyOwnRules } from './own-rules-of';
 import { findEntryByName } from './catalog';
 import { NAMED_GEAR, srdBook, type Rulebook } from './rulebook';
 import { ASI_ABILITIES, type AsiAbility } from './subclasses';
@@ -239,16 +240,16 @@ export function classSpellOptions(
   level: 0 | 1,
   book: Rulebook = srdBook(),
 ): CompendiumEntry[] {
-  const { create, cast } = fromBook(book.classes, cls);
-  if (!create.spells || !cast) return [];
-  return classSpells(edition, cast.list)
-    .map((key) => srdEntry('s', key, edition))
-    .filter((e): e is CompendiumEntry => e?.level === level);
+  const own = fromBook(book.classes, cls);
+  if (!own.create.spells) return [];
+  return listedSpells(edition, spellLists(own), book.custom).filter((e) => e.level === level);
 }
 
 /** Zaubertricks für den Hochelfen (Magierliste). */
-export const elfCantripOptions = (edition: Edition): CompendiumEntry[] =>
-  classSpellOptions(edition, 'wizard', 0);
+export const elfCantripOptions = (
+  edition: Edition,
+  book: Rulebook = srdBook(),
+): CompendiumEntry[] => classSpellOptions(edition, 'wizard', 0, book);
 
 const keyOf = (e: CompendiumEntry) => srdKeyOf(e.id);
 
@@ -280,7 +281,7 @@ function checkSpecies(c: ChargenChoice, edition: Edition, book: Rulebook) {
     if (bonus.length !== sp.freeBonus || !distinct(bonus)) throw new ChargenError('chargenChoice');
     if (bonus.some((k) => (sp.bonus[k] ?? 0) > 0)) throw new ChargenError('chargenChoice');
   } else if (bonus.length) throw new ChargenError('chargenChoice');
-  const elf = elfCantripOptions(edition).map(keyOf);
+  const elf = elfCantripOptions(edition, book).map(keyOf);
   if (sp.wizardCantrip ? !elf.includes(c.speciesCantrip ?? '') : c.speciesCantrip)
     throw new ChargenError('chargenChoice');
 }
@@ -440,7 +441,7 @@ function spellItems(c: ChargenChoice, lang: Lang, edition: Edition, book: Rulebo
     ...c.spells,
   ];
   return [...new Set(keys)]
-    .map((key) => srdEntry('s', key, edition))
+    .map((key) => spellByKey(edition, key, book.custom))
     .filter((e): e is CompendiumEntry => Boolean(e))
     .map((e) => entryItem(e, 1, lang));
 }
@@ -570,6 +571,7 @@ export function buildCharacter(
     ...(breath ? [breath] : []),
     ...spellItems(c, lang, edition, book),
   ];
-  const items = gainFeatures(base, book, edition, null, values, lang);
-  return { values: { ...values, ac: computeAc({ values, items }).ac }, items };
+  const gained = gainFeatures(base, book, edition, null, values, lang);
+  const sheet = applyOwnRules({ values, items: gained }, book);
+  return { values: { ...sheet.values, ac: computeAc(sheet).ac }, items: sheet.items };
 }
