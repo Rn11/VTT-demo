@@ -27,7 +27,9 @@ export function SpellClasses({
   return (
     <fieldset className="chargen-checks" data-testid="spell-classes">
       <legend>{t('spellClasses')}</legend>
-      <p className="muted small">{t('spellClassesHint')}</p>
+      <p className="muted small" style={{ gridColumn: '1 / -1' }}>
+        {t('spellClassesHint')}
+      </p>
       {options.map((k) => (
         <label key={k} className="check">
           <input type="checkbox" checked={isOn(k)} onChange={() => toggle(k)} />
