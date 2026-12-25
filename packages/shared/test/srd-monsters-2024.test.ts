@@ -111,9 +111,14 @@ describe('Monster im Regelstand 2024 (SRD 5.2.1)', () => {
 
   it('lösen nur aus, was schon der erste Misserfolg jedem Ziel bringt', () => {
     const saveOf = (key: string, name: string) => parseSave(actionText(key, name));
-    // Zweiter Misserfolg: gelähmt bzw. bewusstlos.
+    // Zweiter Misserfolg: gelähmt (von Hand) bzw. bewusstlos, dann als Vorstufe gekennzeichnet.
     expect(saveOf('adult-silver-dragon', 'Lähmender Odem')?.condition).toBeUndefined();
-    expect(saveOf('adult-brass-dragon', 'Schlafodem')?.condition).toBeUndefined();
+    expect(saveOf('adult-brass-dragon', 'Schlafodem')).toMatchObject({
+      condition: 'unconscious',
+      deepen: true,
+      fragile: true,
+      shake: true,
+    });
     // Bewusstlos nur bei höchstens 20 TP.
     expect(saveOf('incubus', 'Albtraum')?.condition).toBeUndefined();
     expect(saveOf('basilisk', 'Versteinernder Blick')?.condition).toBe('restrained');
