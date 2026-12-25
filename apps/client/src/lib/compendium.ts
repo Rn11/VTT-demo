@@ -30,7 +30,6 @@ import { freeTokenSpot } from './tokenPlacement';
 import { rollHpOption } from './rollHp';
 import type { IconName } from '../components/Icon';
 import { lang, t, type TextKey } from '../i18n';
-import { rollHpOption } from './rollHp';
 
 export const KIND_LABEL: Record<CompendiumKind, TextKey> = {
   monster: 'compMonsters',
