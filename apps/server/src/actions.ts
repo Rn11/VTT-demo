@@ -188,7 +188,7 @@ import { adoptPortrait, releasePortrait } from './portrait';
 import type { Conn, Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { messageAudience, sceneOfFigure, type MessageScope } from './audience';
-import { handleCombat, saveCombat, type CombatMessage } from './combat';
+import { endsTurn, handleCombat, saveCombat, type CombatMessage } from './combat';
 import {
   cancelDrag,
   countMove,
@@ -357,6 +357,7 @@ import { afterSanityLoss, handleMadness } from './madness';
 import { afterStress, handleBond } from './bonds';
 import { passDyingRound, resettleAid, sdAfterHp, sdAfterTyped, stabilize } from './sdDying';
 import { castSpellCheck, recast, type CastCtx } from './sdMagic';
+import { bookSettled, setAutoHp } from './booking';
 import { mbAttack, mbDefend, mbOmen, mbSacrifice, mbStrike } from './mbCombat';
 import { mbImproveParty, mbUse } from './mbGifts';
 import {
@@ -394,7 +395,7 @@ import { catchFall, mayCatch } from './featherfall';
 import { dropFallers, heightIsBorne, heldAloft, stepOff, type Fallen } from './airfall';
 import { markRecharge, spendResist } from './legendary';
 import { requireSettledId, rollCounterSave } from './counterspell';
-import { castReaction, costsSlot, reactionsFor } from './reactions';
+import { castReaction, passReaction, costsSlot, reactionsFor } from './reactions';
 import type { CastCtx as ReactCtx } from './reactionCore';
 import { withRebukes } from './rebuke';
 import {
@@ -1195,7 +1196,17 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     throw new ActionError('previewReadOnly');
   for (const step of handSteps(db, conn, msg)) {
     try {
-      withSheetLog(db, conn, step.msg, () => performAction(db, rooms, conn, step.msg, step.hand));
+      // Der Zug endet: Wer bis jetzt nicht reagiert hat, tut es nicht mehr. Vorher buchen, solange
+      // Resistenzen und Marken dieses Zugs noch gelten.
+      const adv =
+        TURN_CHANGES.has(msg.type) || msg.type === 'combat.end'
+          ? getAdventure(db, conn.adventureId)
+          : null;
+      if (adv && endsTurn({ db, rooms, adv }, conn.viewer, msg)) bookOpen(db, rooms, conn, true);
+      withSheetLog(db, conn, step.msg, () =>
+        performAction(db, rooms, conn, step.msg, step.hand ? { hand: step.hand } : {}),
+      );
+      bookOpen(db, rooms, conn);
     } catch (err) {
       if (!(err instanceof HandAsk)) throw err;
       rooms.send(conn, err.ask);
@@ -1203,7 +1214,31 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   }
 }
 
-function performAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage, hand?: Hand): void {
+/** Schaden und Heilung buchen, die jetzt feststehen; `force` = nicht länger auf Reaktionen warten. */
+function bookOpen(db: Db, rooms: Rooms, conn: Conn, force = false): void {
+  const { adventureId: advId } = conn;
+  const gm: Conn = { ...conn, viewer: SERVER_GM };
+  bookSettled(
+    {
+      db,
+      rooms,
+      advId,
+      post: (m) => serverCtx(db, rooms, advId)?.post(m),
+      // Wie ein Klick der SL: samt Sturz, Verlauf des Bogens und allen Folgen.
+      run: (m) =>
+        withSheetLog(db, gm, m, () => performAction(db, rooms, gm, m, { auto: true as const })),
+    },
+    force,
+  );
+}
+
+function performAction(
+  db: Db,
+  rooms: Rooms,
+  conn: Conn,
+  msg: ClientMessage,
+  extras: CastExtras = {},
+): void {
   if (msg.type === 'plan.run') {
     const ctx = { db, rooms, advId: conn.adventureId, viewer: conn.viewer };
     runStep(ctx, msg, (m) => handleAction(db, rooms, conn, m));
@@ -1227,7 +1262,7 @@ function performAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage, han
   const leaving = before?.active ? turnMembers(before) : [];
   followRenames({ db, rooms, advId, viewer: conn.viewer }, msg, () =>
     withHistory(db, rooms, conn, msg, () => {
-      runAction(db, rooms, conn, msg, undefined, hand ? { hand } : {});
+      runAction(db, rooms, conn, msg, undefined, extras);
       falls.push(...drop());
       settleZones({ db, rooms, advId });
     }),
@@ -2728,6 +2763,7 @@ function runAction(
             targets: logged,
             undo: true,
             ...(source ? { source } : {}),
+            ...(extras.auto ? { auto: true as const } : {}),
           },
         });
       // Spielercharaktere: 0 TP = bewusstlos, Schaden bei 0 TP = Misserfolg beim Todesrettungswurf.
@@ -2780,7 +2816,7 @@ function runAction(
         dropFallenSummons(conditionCtxOf(ctx));
       }
       if (entry) rememberHpUndo(db, advId, entry.id, stand);
-      mbNoteApplied({ db, rooms, advId }, source);
+      if (!extras.auto) mbNoteApplied({ db, rooms, advId }, source);
       return;
     }
     case 'sheet.log':
@@ -2803,7 +2839,10 @@ function runAction(
         const ids = [...healing.keys()];
         const delta = Math.max(...healing.values());
         const change = { type: 'token.hpDelta', ids, delta, source } as const;
-        runAction(db, rooms, conn, change, groupScene, { healing });
+        runAction(db, rooms, conn, change, groupScene, {
+          healing,
+          ...(extras.auto ? { auto: true as const } : {}),
+        });
       };
       if (msg.type === 'heal.share') shareHeal(healCtx, msg, give);
       else applyHeal(healCtx, msg, give);
@@ -3370,6 +3409,9 @@ function runAction(
         stored,
         msg.edition,
       );
+      return;
+    case 'autoHp.set':
+      setAutoHp({ db, rooms, advId }, stored, msg.mode);
       return;
     case 'player.absence':
       setAbsence({ db, rooms, advId, viewer: conn.viewer, post: (m) => addMessage(ctx, m) }, msg);
@@ -3941,6 +3983,9 @@ function runAction(
       rollCounterSave(reactCtx(), msg.messageId, serverRng);
       return;
     }
+    case 'reaction.pass':
+      passReaction(reactCtx(), msg.messageId, msg.tokenId);
+      return;
     case 'death.save': {
       speakerName(ctx, msg.as);
       const tok = getOne(db, 'tokens', toToken, msg.as, advId);

@@ -15,10 +15,12 @@ import {
   type SituationSource,
   type AttackResult,
 } from '@vtt/shared';
+import { autoBooked } from '../lib/hpLog';
 import { useGame } from '../lib/store';
 import { diceExpr, t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
 import { HpButtons } from './HpQuick';
+import { AutoBooked } from './AutoHp';
 import { DuelDamageNotes, DuelNotes } from './DuelLog';
 import { MbNotes } from './MbLog';
 import { DefenseTag, damageTypeName } from './DamageType';
@@ -138,6 +140,9 @@ function CutTag({ attack, target }: { attack: AttackResult; target: AttackTarget
   );
 }
 
+const useAutoBooked = (messageId: string): string[] =>
+  useGame(useShallow((s) => autoBooked(s.messages, messageId)));
+
 /** Streifen: Schaden trotz Fehlschlag; die SL wendet ihn an. */
 function GrazeLine(props: {
   messageId: string;
@@ -145,10 +150,13 @@ function GrazeLine(props: {
   targets: readonly Pick<AttackTarget, 'tokenId'>[];
 }) {
   const { messageId, graze, targets } = props;
+  const booked = useAutoBooked(messageId);
   const ids = useGame(
     useShallow((s) =>
       s.me?.role === 'gm'
-        ? targets.map((x) => x.tokenId).filter((id) => typeof s.tokens[id]?.hp === 'number')
+        ? targets
+            .map((x) => x.tokenId)
+            .filter((id) => typeof s.tokens[id]?.hp === 'number' && !booked.includes(id))
         : [],
     ),
   );
@@ -161,6 +169,7 @@ function GrazeLine(props: {
         </span>
         <strong className="roll-total">{graze.amount}</strong>
       </div>
+      {booked.length > 0 && <AutoBooked />}
       {ids.length > 0 && (
         <div className="msg-hp">
           <HpButtons
@@ -178,7 +187,10 @@ function GrazeLine(props: {
 
 /** Angriff im Protokoll: Ziele mit Treffer/Daneben, Schadenswurf und (SL) Knöpfe zum Anwenden. */
 export function AttackLog({ messageId, attack }: { messageId: string; attack: AttackResult }) {
-  const hitIds = damagedTargets(attack).map((x) => x.tokenId);
+  const booked = useAutoBooked(messageId);
+  const hitIds = damagedTargets(attack)
+    .map((x) => x.tokenId)
+    .filter((id) => !booked.includes(id));
   // SL wendet Schaden auf die getroffenen, noch vorhandenen Figuren mit LP an.
   const applyIds = useGame(
     useShallow((s) =>
@@ -299,10 +311,11 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
       {attack.graze && (
         <GrazeLine messageId={messageId} graze={attack.graze} targets={attack.targets} />
       )}
+      {dmg && booked.length > 0 && <AutoBooked />}
       <StrikeButtons messageId={messageId} attack={attack} />
       {groups.map(({ ids, parts: [first, ...rest] }) => {
         const names = attack.targets.filter((x) => ids.includes(x.tokenId)).map((x) => x.name);
-        const label = groups.length > 1 ? names.join(', ') : undefined;
+        const label = groups.length > 1 || booked.length > 0 ? names.join(', ') : undefined;
         return (
           <div key={ids.join()} className="msg-hp">
             {label && <span className="muted small">{label}:</span>}

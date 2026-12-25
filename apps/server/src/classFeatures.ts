@@ -59,7 +59,8 @@ import { speakerCombatant } from './economy';
 import { linkedTokens } from './hplink';
 import { writeSheet as write } from './bardic';
 import { getOne, toCharacter, toMessage, toScene, toToken, editionOf } from './repo';
-import { appliedDamage, lapseOffers } from './reroll';
+import { fixedDamage } from './appliedDamage';
+import { lapseOffers } from './reroll';
 import {
   sceneTokens,
   visibilityContext,
@@ -473,7 +474,7 @@ export function loadStrike(
   if (msg.reactions?.countered?.ok || hit === missed) gone();
   // Nur im Zug des Angriffs; die SL darf nachtragen.
   if (!isGm && f.turn !== turnKey(ctx.combat)) gone();
-  if (!afterDamage && appliedDamage(ctx, msg.id).length) throw new ActionError('featureDamage');
+  if (!afterDamage && fixedDamage(ctx, msg.id).length) throw new ActionError('featureDamage');
   return { msg, attack: msg.attack };
 }
 

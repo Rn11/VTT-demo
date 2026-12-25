@@ -62,6 +62,8 @@ export interface CastExtras {
   distant?: boolean;
   /** Heilung eines Wurfs, schon geprüft (heal.ts): Punkte je Figur, auch für verbündete. */
   healing?: ReadonlyMap<string, number>;
+  /** Von selbst gebucht (booking.ts). */
+  auto?: true;
   /** Augen vom Tisch für den ersten Wurf der Aktion (handDice.ts). */
   hand?: Hand;
   /** Teil eines Gruppenangriffs (mob.ts). */

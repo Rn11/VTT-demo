@@ -1,7 +1,7 @@
 import { MB_FIELDS, isMb, mbArmorTier, type AttackResult, type Message } from '@vtt/shared';
 import type { ConditionCtx } from './conditions';
 import { getOne, toCharacter, toMessage, toToken } from './repo';
-import { appliedDamage } from './reroll';
+import { appliedDamage, fixedDamage } from './appliedDamage';
 import { writeValues } from './sdDying';
 
 /**
@@ -33,11 +33,14 @@ export function mbWearArmor(ctx: ConditionCtx, source: string, tokenIds: readonl
   if (struck && tier > 0) writeValues(ctx, mb.defender, { [MB_FIELDS.tier]: tier - 1 });
 }
 
-/** Am Angriff vermerken, ob sein Schaden gerade angewendet ist (Spieler sehen die Quelle nicht). */
+/**
+ * Am Angriff vermerken, ob sein Schaden gerade angewendet ist (Spieler sehen die Quelle nicht). Von
+ * selbst Gebuchtes zählt nicht: Schild und Omen kommen da noch rechtzeitig (booking.ts).
+ */
 export function mbNoteApplied(ctx: Ctx, source: string | undefined): void {
   const m = source ? mbMessage(ctx, source) : null;
   if (!m) return;
-  const applied = appliedDamage(ctx, m.id).length > 0;
+  const applied = fixedDamage(ctx, m.id).length > 0;
   const { applied: was, ...mb } = m.attack.mb;
   if (applied === (was === true)) return;
   const attack: AttackResult = {

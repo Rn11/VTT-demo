@@ -187,6 +187,22 @@ describe('Gruppenangriff', { timeout: 30_000 }, () => {
     expect(x.attacks(x.a)).toHaveLength(1);
   });
 
+  it('von selbst gebucht: Gefallene trifft die Gruppe nicht weiter', async () => {
+    const x = await table({ rolls: bow, ada: { hp: 5 } });
+    await x.run(x.g, { type: 'autoHp.set', mode: 'all' });
+    expect(await x.swing([x.ada.token])).toBeNull();
+    const hits = hitsOf(x.attacks(x.g));
+    expect(hits.length).toBeGreaterThan(1);
+    expect(x.hp(x.ada)).toBe(0);
+    const logs = () =>
+      new Set(x.g.messages.flatMap((m) => (m.type === 'message' && m.item.hp ? [m.item.id] : [])));
+    expect(logs().size).toBe(1);
+    // Den nächsten Treffer bucht erst der Klick der SL.
+    const mobId = hits[0]!.attack!.mob!.id;
+    expect(await x.run(x.g, { type: 'mob.apply', mobId })).toBeNull();
+    expect(logs().size).toBe(2);
+  });
+
   it('Gelöschte Figuren greifen nicht mehr an', async () => {
     const x = await table();
     await x.run(x.g, { type: 'token.delete', id: x.gob[1]!.token });

@@ -313,6 +313,30 @@ describe('Mörk Borg: Abwehr', () => {
     expect(t.sheet(t.grim.id).values['shield']).toBe(false);
   });
 
+  it('von selbst gebucht: Schild und Omen wirken noch, die Buchung zieht nach', async () => {
+    const t = await setup({ hp: 9, hpMax: 9, shield: true });
+    await t.run(t.g, { type: 'autoHp.set', mode: 'all' });
+    const hitBy = async () => {
+      const ask = last((await t.bite()).alex);
+      dice.push(5, 6);
+      return last((await t.run(t.a, { type: 'mb.defend', messageId: ask.id })).alex);
+    };
+    const first = await hitBy();
+    expect(t.sheet(t.grim.id).values['hp']).toBe(4);
+    dice.push(3);
+    expect(errors((await t.omen(first.id, 'less')).alex)).toEqual([]);
+    expect(t.sheet(t.grim.id).values).toMatchObject({ hp: 7, omens: 1 });
+    const second = await hitBy();
+    expect(t.sheet(t.grim.id).values['hp']).toBe(2);
+    // Der ältere Treffer steht fest, der letzte geht noch in den Schild.
+    const late = await t.run(t.a, { type: 'mb.shield', messageId: first.id });
+    expect(errors(late.alex)).toEqual(['reactionExpired']);
+    expect(errors((await t.run(t.a, { type: 'mb.shield', messageId: second.id })).alex)).toEqual(
+      [],
+    );
+    expect(t.sheet(t.grim.id).values).toMatchObject({ hp: 7, shield: false });
+  });
+
   it('geopferter Schild mindert auch andere offene Treffer nicht mehr', async () => {
     const t = await setup({ shield: true });
     const hitBy = async () => {

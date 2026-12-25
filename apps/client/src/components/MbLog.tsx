@@ -13,6 +13,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { isLatestAttack, mbOwnSheets } from '../lib/mbAttack';
 import { defending } from '../lib/percentAttack';
+import { booksItself } from '../lib/hpLog';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
@@ -87,13 +88,18 @@ export function MbNotes({ mb, hit }: { mb: MbAttack; hit: boolean }) {
 export function MbActions({ m }: { m: Message }) {
   const sheets = useGame(useShallow((s) => mbOwnSheets(s, m)));
   const messages = useGame((s) => (sheets.length ? s.messages : null));
+  const auto = useGame((s) => booksItself(s, m));
   if (!messages) return null;
   const defender = sheets.find((c) => c.id === m.attack?.mb?.defender);
   const omens = sheets
     .filter((c) => isLatestAttack(messages, m, c.id))
     .flatMap((c) => mbOmenUses(c, m).map((use) => ({ c, use })));
-  const shield = defender && mbShield(defender) && mbCanSacrifice(m);
-  const gifts = sheets.flatMap((c) => mbStrikeGifts(c, m).map((it) => ({ c, it })));
+  // Bucht der Server von selbst, geht beides nur noch am letzten Angriff.
+  const late = (c: Character) => auto && !isLatestAttack(messages, m, c.id);
+  const shield = defender && mbShield(defender) && mbCanSacrifice(m) && !late(defender);
+  const gifts = sheets
+    .filter((c) => !late(c))
+    .flatMap((c) => mbStrikeGifts(c, m).map((it) => ({ c, it })));
   if (!shield && !omens.length && !gifts.length) return null;
   const left = (c: Character) => mbNumber(c, MB_FIELDS.omens);
   return (

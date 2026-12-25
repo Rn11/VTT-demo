@@ -2024,6 +2024,18 @@ export const en: Dict = {
   knowAc: 'Armor Class',
   knowDefense: 'Defenses (resistances …)',
   knowSameKind: 'Apply to all: {name} ({n})',
+  autoHpTitle: 'Apply damage automatically',
+  autoHpHint:
+    'The server deducts damage and adds healing as soon as the roll is settled. If someone can still react, it waits until the next turn. Every change can be undone in the log.',
+  autoHpOff: 'Off, I click myself',
+  autoHpFoes: 'Only to enemies',
+  autoHpAll: 'To everyone',
+  autoHpDone: 'applied automatically',
+  logAutoHpStuck:
+    'Damage from the roll by {name} has changed but could not be applied again: please adjust it by hand.',
+  autoHpWait: 'Damage is waiting for the reaction',
+  reactionPass: 'No reaction ({name})',
+  reactionPassHint: 'Decline: damage is applied at once, the reaction stays available',
   knowDefaultsTitle: 'New enemies',
   knowDefaultsHint:
     'What players know about newly placed enemies and NPCs. Can be changed per token; allies stay open.',

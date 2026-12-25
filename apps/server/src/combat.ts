@@ -277,7 +277,7 @@ function lapseReadied(ctx: CombatCtx, c: Combatant): void {
 }
 
 /** NSC mit Figur auf 0 LP: im Kampf überspringen (nicht: Spielerfiguren, laufende Sterbeuhr, Trolle). */
-function fallenNpc(ctx: CombatCtx, c: Combatant): boolean {
+function fallenNpc(ctx: TurnCtx, c: Combatant): boolean {
   if (!c.tokenId) return false;
   const tok = getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.adv.id);
   if (!tok || tok.ownerPlayerId || tok.hp !== 0) return false;
@@ -339,7 +339,9 @@ function conditionsOf(ctx: CombatCtx, c: Combatant): readonly Condition[] {
 }
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem Spieler? */
-function ownedBy(ctx: CombatCtx, c: Combatant, viewer: Viewer): boolean {
+type TurnCtx = Pick<CombatCtx, 'db' | 'adv' | 'rooms'>;
+
+function ownedBy(ctx: TurnCtx, c: Combatant, viewer: Viewer): boolean {
   const advId = ctx.adv.id;
   if (c.characterId) {
     const ch = getOne(ctx.db, 'characters', toCharacter, c.characterId, advId);
@@ -614,6 +616,32 @@ function beginTurn(ctx: CombatCtx, before: Combat, advanced: Advanced, round: nu
     if (started.has(c.id) && c.readied?.spell) lapseReadied(ctx, c);
 }
 
+/** Darf der Zug jetzt nach hinten? Liefert, wer dann dran ist, sonst Fehler. */
+function planDelay(ctx: TurnCtx, v: Viewer): Advanced {
+  const { combat } = ctx.adv;
+  if (!combat.active) throw new ActionError('noCombat');
+  const cur = combat.combatants.find((c) => c.id === combat.currentId);
+  if (v.role === 'player' && (!cur || cur.hidden || !ownedBy(ctx, cur, v))) deny();
+  if (!combat.delayTurns) throw new ActionError('delayOff');
+  const begun = v.role === 'player' ? turnMembers(combat).find(turnBegun) : undefined;
+  if (begun) throw new ActionError('delayBegun', { name: begun.name });
+  const secret = (c: Combatant) => v.role === 'player' && ctx.rooms.combatantSecret(ctx.adv.id, c);
+  const delayed = delayTurn(combat, (c) => fallenNpc(ctx, c), secret);
+  if (!cur || !delayed) throw new ActionError('delayLast');
+  return delayed;
+}
+
+/** Beendet diese Nachricht den laufenden Zug, und darf der Absender das? */
+export function endsTurn(ctx: TurnCtx, v: Viewer, msg: ClientMessage): boolean {
+  const { combat } = ctx.adv;
+  if (!combat.active) return false;
+  if (msg.type === 'combat.delay') return !!planDelay(ctx, v);
+  if (msg.type !== 'combat.next' && msg.type !== 'combat.end') return false;
+  if (v.role === 'gm') return true;
+  const cur = combat.combatants.find((c) => c.id === combat.currentId);
+  return msg.type === 'combat.next' && !!cur && !cur.hidden && ownedBy(ctx, cur, v);
+}
+
 export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
   const v = ctx.conn.viewer;
   const combat = ctx.adv.combat;
@@ -739,16 +767,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       return;
     }
     case 'combat.delay': {
-      if (!combat.active) throw new ActionError('noCombat');
-      const cur = combat.combatants.find((c) => c.id === combat.currentId);
-      if (v.role === 'player' && (!cur || cur.hidden || !ownedBy(ctx, cur, v))) deny();
-      if (!combat.delayTurns) throw new ActionError('delayOff');
-      const begun = v.role === 'player' ? turnMembers(combat).find(turnBegun) : undefined;
-      if (begun) throw new ActionError('delayBegun', { name: begun.name });
-      const secret = (c: Combatant) =>
-        v.role === 'player' && ctx.rooms.combatantSecret(ctx.adv.id, c);
-      const delayed = delayTurn(combat, (c) => fallenNpc(ctx, c), secret);
-      if (!cur || !delayed) throw new ActionError('delayLast');
+      const delayed = planDelay(ctx, v);
       logDelay(ctx, turnMembers(combat));
       beginTurn(ctx, combat, delayed, combat.round);
       return;
