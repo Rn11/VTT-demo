@@ -118,6 +118,7 @@ import { macroMessages } from './macros';
 import { soundboardMessages } from './soundboard';
 import { GRID_OFFSET_MAX, GRID_SIZE_MAX, GRID_SIZE_MIN } from './grid';
 import { historyMessages } from './history';
+import { sheetLogMessages } from './sheetLog';
 import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
 import { attackRiderSchema, saveEffectShape } from './rider-schema';
@@ -894,6 +895,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...darkZoneMessages,
   // Rückgängig/Wiederholen (nur Spielleitung, siehe server/history.ts)
   ...historyMessages,
+  // Verlauf eines Bogens (Besitzer und SL, siehe server/sheetLog.ts)
+  ...sheetLogMessages,
   // Kompendium (nur Spielleitung, siehe compendium.ts)
   ...compendiumMessages,
 ]);
@@ -904,6 +907,8 @@ export type ClientMessageType = ClientMessage['type'];
 /** Aktionen, die Spieler grundsätzlich ausführen dürfen (Feinprüfung im Server). */
 export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMessageType>([
   'player.absence',
+  'sheet.log',
+  'sheet.undo',
   'token.move',
   'token.moveMany',
   'token.undoMove',

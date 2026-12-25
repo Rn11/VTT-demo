@@ -128,6 +128,15 @@ Trefferpunkte, Magie- bzw. Willenskraftpunkte, Stabilität, Bewegungsweite und B
 
 Oben im Bogen: **Als Datei sichern** (Besitzer und Spielleitung) und **Drucken**. Eine gesicherte Datei lädt die Spielleitung in jedes andere Abenteuer, siehe [Export und Import](Export-und-Import.md#einzelnen-charakter-mitnehmen).
 
+## Verlauf und Zurücknehmen
+
+**Verlauf** oben im Bogen (Besitzer und Spielleitung) zeigt die letzten 100 Änderungen: wer, wann, welches Feld vorher und nachher, Gegenstände, Zustände, Rast und Aufstieg. Mitgeschrieben wird bei Bögen, die einem Spieler gehören.
+
+- **Zurücknehmen** nimmt nur diesen einen Schritt am Bogen zurück; was danach geschah, bleibt. Auch ein falscher Stufenaufstieg geht so zurück, bei mehreren der letzte zuerst. Das Zurücknehmen steht selbst im Verlauf und lässt sich ebenso umkehren.
+- Spieler nehmen eigene Änderungen und Aufstiege zurück. Rast, Trefferwürfel, vorbereitete Zauber und Aufstiege mit gewürfelten TP nimmt nur die Spielleitung zurück, sonst ließe sich beliebig neu würfeln. Die Spielleitung nimmt jeden Schritt zurück. Dabei ändert sich nur dieser Bogen: Weitergegebene oder gekaufte Gegenstände holt das nicht beim anderen ab.
+- Schaden, Heilung und Reisezeit nimmt weiter das [Protokoll](Protokoll.md) bzw. „Rückgängig“ auf der Karte zurück, die Gestalt endet über **Gestalt wechseln**.
+- Unerkannte Gegenstände stehen für Spieler nur mit Decknamen darin. Der Verlauf geht nicht mit in Export, Kopie oder Charakterdatei.
+
 ## Eigenes Porträt
 
 Oben im Bogen steht **Porträt hochladen** (Besitzer und Spielleitung): Bild wählen, im Kreis zuschneiden, **Übernehmen**.

@@ -283,3 +283,36 @@
     border-bottom: 1px solid var(--line);
   }
 }
+.builder-place {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.builder-place button {
+  min-width: 0;
+  padding: 5px 3px;
+  font-size: 0.8rem;
+  background: var(--leather);
+  border: 1px solid var(--line-soft);
+  color: var(--ink);
+}
+.builder-place button.active {
+  border-color: var(--gold);
+  background: #3a2d1c;
+  color: var(--gold-hi);
+}
+.builder-find {
+  display: grid;
+  gap: 4px;
+}
+.builder-roll {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.builder-roll span {
+  flex-basis: 100%;
+}

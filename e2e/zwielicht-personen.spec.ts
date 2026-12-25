@@ -46,7 +46,10 @@ test('Personen und Orte: vorbereiten, aufdecken, gemeinsam anmerken', async ({ b
   await gm.getByRole('button', { name: 'Graf Orlok' }).click();
   const sharing = gm.getByRole('dialog').getByRole('combobox', { name: 'Sichtbar für' });
   await sharing.selectOption({ label: 'Ausgewählte Spieler' });
-  await gm.getByRole('dialog').getByRole('checkbox', { name: 'Alex' }).check();
+  // Das Häkchen folgt erst der Antwort des Servers: `check()` prüfte zu früh.
+  const alex = gm.getByRole('dialog').getByRole('checkbox', { name: 'Alex' });
+  await alex.click();
+  await expect(alex).toBeChecked();
 
   // Neues steht am Reiter und am Eintrag; der verdeckte Ort bleibt ungenannt.
   const tab = player.getByRole('tab', { name: 'Tagebuch' });

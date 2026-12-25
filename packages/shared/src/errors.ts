@@ -105,6 +105,14 @@ const TEXTS = {
     'Zurücknehmen geht nicht mehr (Gestalt gewechselt oder Figur gelöscht).',
     'Can no longer be undone (shape changed or token deleted).',
   ],
+  sheetUndoStale: [
+    'Davon ist nichts mehr übrig: Der Bogen wurde seither geändert.',
+    'Nothing left to undo: the sheet has changed since.',
+  ],
+  sheetUndoLater: [
+    'Erst den späteren Aufstieg zurücknehmen (Stufe oder Klasse hat sich seither geändert).',
+    'Undo the later level-up first (level or class has changed since).',
+  ],
   luckNone: ['Keine Inspiration bzw. Glücksmarke übrig.', 'No inspiration or luck token left.'],
   rerollLate: [
     'Das kam erst nach diesem Wurf dazu, es gilt für den nächsten.',

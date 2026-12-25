@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { NO_SPEECH, useSpeechShown, withSpeech, type SpeechState } from './speech';
 import type {
   HistoryState,
+  SheetLogEntry,
   Adventure,
   Asset,
   AudioState,
@@ -263,6 +264,8 @@ export interface GameState {
   online: string[];
   /** Rückgängig-/Wiederholen-Schritte der SL (Server zählt). */
   history: HistoryState;
+  /** Zuletzt angeforderter Verlauf eines Bogens. */
+  sheetLog: { characterId: string; entries: SheetLogEntry[] } | null;
   /** serverzeit − lokale Zeit in ms */
   serverOffset: number;
   /** Der Server läuft in anderer Version als dieser Tab. */
@@ -505,6 +508,7 @@ const empty = {
   below: null,
   online: [],
   history: { undo: 0, redo: 0 },
+  sheetLog: null,
   serverOffset: 0,
   outdated: false,
   errors: [],
@@ -915,6 +919,9 @@ export const useGame = create<GameState>((set, get) => ({
       }
       case 'history':
         set({ history: { undo: msg.undo, redo: msg.redo } });
+        return;
+      case 'sheetLog':
+        set({ sheetLog: { characterId: msg.characterId, entries: msg.entries } });
         return;
       case 'dice.ask':
         set((s) => ({ handAsks: queueAsk(s.handAsks, msg) }));

@@ -30,6 +30,30 @@ export interface Rect {
   h: number;
 }
 
+/** Mittleres Feld. */
+export const middle = (r: Rect) => ({
+  x: r.x + Math.floor(r.w / 2),
+  y: r.y + Math.floor(r.h / 2),
+});
+
+/** Zufallswahl ohne Raster, gleicher Samen = gleiche Wahl. */
+export function seededDice(seed: number) {
+  const rnd = seededRandom(normSeed(seed));
+  return {
+    chance: (p: number) => rnd() < p,
+    shuffle: <T>(arr: readonly T[]): T[] => shuffled(arr, rnd),
+  };
+}
+
+function shuffled<T>(arr: readonly T[], rnd: () => number): T[] {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
 export class Grid {
   readonly cells: TileKind[];
   readonly doors: LayoutDoor[] = [];
@@ -100,12 +124,7 @@ export class Grid {
     return arr[Math.floor(this.rnd() * arr.length)]!;
   }
   shuffle<T>(arr: readonly T[]): T[] {
-    const out = [...arr];
-    for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(this.rnd() * (i + 1));
-      [out[i], out[j]] = [out[j]!, out[i]!];
-    }
-    return out;
+    return shuffled(arr, this.rnd);
   }
 
   /** Tür in eine 1 Feld breite Lücke; false, wenn das Feld keine passende Lücke ist. */
