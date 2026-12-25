@@ -125,6 +125,14 @@ export const featsOf = (d: Draft2024, book: Rulebook = srdBook()): FeatPick[] =>
   ...(fromBook(book.species2024, d.species).originFeat ? [d.speciesFeat] : []),
 ];
 
+/** Fertigkeiten, die Expertise bekommen können: auch die aus „Begabt“. */
+export const expertSkills = (d: Draft2024, book: Rulebook = srdBook()): SkillKey[] => [
+  ...new Set([
+    ...chosenSkills(d, book),
+    ...featsOf(d, book).flatMap((f) => (f.pick === 'skilled' ? (f.skills ?? []) : [])),
+  ]),
+];
+
 /** Zauber zur Wahl bei „Eingeweihter“: nichts, was schon anderswo gewählt oder geschenkt ist. */
 export function featSpells(d: Draft2024, self: FeatPick, level: 0 | 1, book: Rulebook = srdBook()) {
   const others = featsOf(d, book).filter((f) => f !== self);
@@ -144,6 +152,7 @@ export function featDone(f: FeatPick): boolean {
   if (f.pick === 'magicInitiate')
     return Boolean(f.list && f.spell) && f.cantrips?.length === INITIATE_CANTRIPS;
   if (f.pick === 'skilled') return f.skills?.length === SKILLED_COUNT;
+  if (f.pick === 'fightingStyle') return f.style !== undefined;
   return !FEATS[f.pick].abilities || f.ability !== undefined;
 }
 
@@ -213,7 +222,7 @@ function cleanOrigin(d: Draft2024, book: Rulebook): Draft2024 {
 }
 
 function cleanClass(d: Draft2024, book: Rulebook): Draft2024 {
-  const { create, create2024: cls } = fromBook(book.classes, d.cls);
+  const { create2024: cls } = fromBook(book.classes, d.cls);
   const granted = grantedSkills2024({ ...d, speciesSkill: d.speciesSkill ?? undefined }, book);
   const options = classSkills2024(d.cls, book);
   const skills = keep(
@@ -225,7 +234,6 @@ function cleanClass(d: Draft2024, book: Rulebook): Draft2024 {
   const next: Draft2024 = {
     ...d,
     skills,
-    expertise: keep(d.expertise, (s) => [...granted, ...skills].includes(s), create.expertise ?? 0),
     languages: d.languages.slice(0, languageCount(d.cls, book)),
     option: d.option && cls.options?.keys.includes(d.option) ? d.option : null,
     masteries: keep(d.masteries, (k) => kinds.includes(k), masteryCount(d.cls)),
@@ -256,7 +264,11 @@ function present(d: Draft2024, book: Rulebook): Draft2024 {
 export function normalize2024(d: Draft2024, book: Rulebook = srdBook()): Draft2024 {
   const clean = cleanClass(cleanOrigin(present(d, book), book), book);
   const withBackground = { ...clean, backgroundFeat: cleanFeat(clean, clean.backgroundFeat, book) };
-  return { ...withBackground, speciesFeat: cleanSpeciesFeat(withBackground, book) };
+  const done = { ...withBackground, speciesFeat: cleanSpeciesFeat(withBackground, book) };
+  const { expertise = 0 } = fromBook(book.classes, done.cls).create;
+  // Zuletzt: Expertise darf auch auf Fertigkeiten aus „Begabt“ liegen.
+  const expert = expertSkills(done, book);
+  return { ...done, expertise: keep(done.expertise, (s) => expert.includes(s), expertise) };
 }
 
 /** Werte samt Hintergrund. */

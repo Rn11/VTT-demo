@@ -49,6 +49,7 @@ import type { OnHitEffect } from './hit-effect';
 import type { SaveResult, SpellSave } from './save';
 import type { CheckResult } from './check';
 import type { MessageReactions } from './reactions';
+import type { Lender } from './prep-flags';
 import type { LostSpell } from './sd-magic';
 import type { DamageType } from './damage';
 import type { AttackRange } from './range';
@@ -412,6 +413,8 @@ export interface SheetItem {
   prepared?: boolean;
   /** Immer vorbereitet (Domänen-/Eidzauber); zählt nicht zur Grenze, setzt nur Server/SL. */
   alwaysPrepared?: boolean;
+  /** Zauber auf Zeit: Zirkelzauber, Buch der Schatten, Magische Entdeckungen; setzt nur der Server. */
+  lent?: { by: Lender; had?: boolean };
   /** Shadowdark: Zauberprobe misslungen, Zauber weg bis zur langen Rast bzw. Buße. */
   lost?: LostSpell;
   /** Schriftrolle zu hohen Grades: Probe gelungen, ein Stück lässt sich wirken (scrolls.ts). */

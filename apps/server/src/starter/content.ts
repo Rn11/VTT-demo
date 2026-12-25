@@ -1,10 +1,12 @@
 import {
+  DEFAULT_EDITION,
   HOUR,
   daylightAt,
   entryPortrait,
   metersToCells,
   presetEntryIds,
   wareOfEntry,
+  type Edition,
   type PlanTarget,
 } from '@vtt/shared';
 import { LAYOUT_CELL, type MapLayout } from '@vtt/shared/mapgen';
@@ -17,6 +19,7 @@ import {
   entryOf,
   passage,
   pin,
+  srdId,
   treasure,
   water,
   type Cell,
@@ -56,6 +59,7 @@ function scenes(
   t: StarterTexts,
   lang: StarterLang,
   maps: Record<SceneKey, MapLayout>,
+  edition: Edition,
 ): SceneData[] {
   const { pins, regions, loot } = t;
   return [
@@ -87,7 +91,7 @@ function scenes(
           ...{ coins: 12, pickDc: 12, forceDc: 13 },
           items: [
             { name: loot.chest.diary, qty: 1, note: loot.chest.diaryNote },
-            treasure('srd-i-potion-healing', 1, lang),
+            treasure(srdId('i', 'potion-healing', edition), 1, lang),
           ],
         },
       ],
@@ -120,12 +124,12 @@ function scenes(
           ...{ coins: 18, pickDc: 11, forceDc: 12 },
           items: [
             { name: loot.niche.brooch, qty: 1, note: loot.niche.broochNote },
-            treasure('srd-i-potion-healing', 1, lang),
+            treasure(srdId('i', 'potion-healing', edition), 1, lang),
           ],
         },
         {
           ...{ ...at([19, 4]), title: loot.gift, icon: 'sack', state: 'hidden', coins: 0 },
-          items: [treasure('srd-i-cloak-of-protection', 1, lang)],
+          items: [treasure(srdId('i', 'cloak-of-protection', edition), 1, lang)],
         },
       ],
     },
@@ -140,10 +144,10 @@ const HERO_SEATS: Readonly<Record<HeroKey, readonly [Cell, string]>> = {
   wizard: [[8, 14], '#7d4bc4'],
 };
 
-function heroes(t: StarterTexts, lang: StarterLang) {
+function heroes(t: StarterTexts, lang: StarterLang, edition: Edition) {
   const built = HERO_KEYS.map((key, sort) => {
     const { name, why } = t.heroes[key];
-    const { values, items } = buildHero(key, t, lang);
+    const { values, items } = buildHero(key, t, lang, edition);
     const [cell, color] = HERO_SEATS[key];
     const hp = Number(values['hp']);
     const id = `hero-${key}`;
@@ -191,11 +195,13 @@ function millwheel(): NonNullable<Data['drawings']> {
   ];
 }
 
-function shop(t: StarterTexts, lang: StarterLang) {
-  const wares = [...presetEntryIds('general'), 'srd-i-potion-healing'].map((id) => ({
-    ...wareOfEntry(entryOf(id, lang)),
-    id: `ware-${id}`,
-  }));
+function shop(t: StarterTexts, lang: StarterLang, edition: Edition) {
+  const wares = [...presetEntryIds('general', edition), srdId('i', 'potion-healing', edition)].map(
+    (id) => ({
+      ...wareOfEntry(entryOf(id, lang)),
+      id: `ware-${id}`,
+    }),
+  );
   return { id: 'shop', name: t.shop, open: false, buyPct: 100, sellPct: 50, wares };
 }
 
@@ -238,16 +244,18 @@ export function starterContent(
   t: StarterTexts,
   lang: StarterLang,
   maps: Record<SceneKey, MapLayout>,
+  edition: Edition = DEFAULT_EDITION,
 ): Data {
-  const party = heroes(t, lang);
+  const party = heroes(t, lang, edition);
   return {
     format: 'vtt-adventure',
     version: 1,
     adventure: {
       name: t.name,
+      edition,
       activeSceneId: 'inn',
       time: { seconds: START_TIME, shown: true },
-      shops: [shop(t, lang)],
+      shops: [shop(t, lang, edition)],
       plan: plan(t.plan),
       quests: (['miller', 'bowl'] as const).map((id) => ({
         ...{ id, title: t.quests[id].title, text: t.quests[id].body },
@@ -255,7 +263,7 @@ export function starterContent(
       })),
     },
     assets: [],
-    scenes: scenes(t, lang, maps),
+    scenes: scenes(t, lang, maps, edition),
     tokens: [
       ...party.tokens,
       npc('host', t.npcs.host, 'inn', [21, 9], false),
@@ -274,17 +282,17 @@ export function starterContent(
     encounters: [
       {
         ...{ id: 'thugs', sceneId: 'mill', name: t.encounters.thugs },
-        groups: [encounterGroup('srd-m-bandit', 3, [9, 8])],
+        groups: [encounterGroup(srdId('m', 'bandit', edition), 3, [9, 8])],
       },
       {
         ...{ id: 'guards', sceneId: 'shrine', name: t.encounters.guards },
-        groups: [encounterGroup('srd-m-skeleton', 2, [4, 5])],
+        groups: [encounterGroup(srdId('m', 'skeleton', edition), 2, [4, 5])],
       },
       {
         ...{ id: 'drowned', sceneId: 'shrine', name: t.encounters.drowned },
         groups: [
-          encounterGroup('srd-m-zombie', 2, [19, 6]),
-          { ...encounterGroup('srd-m-skeleton', 1, [19, 8]), fromRound: 3 },
+          encounterGroup(srdId('m', 'zombie', edition), 2, [19, 6]),
+          { ...encounterGroup(srdId('m', 'skeleton', edition), 1, [19, 8]), fromRound: 3 },
         ],
       },
     ],

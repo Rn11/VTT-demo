@@ -665,6 +665,12 @@ const TEXTS = {
     'So viele Zauber kann der Charakter nicht vorbereiten.',
     'This character cannot prepare that many spells.',
   ],
+  levelUpChoice: [
+    'Diese Wahl passt nicht zur Klassenstufe.',
+    'This choice does not fit the class level.',
+  ],
+  lentUnknown: ['Diese Zauber stehen hier nicht zur Wahl.', 'These spells are not available here.'],
+  lentLocked: ['Neu wählen geht erst nach einer Rast.', 'You can choose again after a rest.'],
   prepareUnknown: [
     'Diese Zauber kann der Charakter nicht vorbereiten.',
     'This character cannot prepare these spells.',

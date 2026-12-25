@@ -145,6 +145,10 @@ export interface EditionRules {
   areaMoveHits: boolean;
   /** Kampfstile: jede Klasse alle, Champion der zweite ab dieser Kämpferstufe. */
   fightingStyles: { any: boolean; second: number };
+  /** Zirkel des Landes: nach jeder langen Rast ein neues Land. */
+  landPerRest: boolean;
+  /** Pakt des Buches: Zahl der Rituale; nach jeder Rast ein neues Buch. */
+  tome: { rituals: number; perRest: boolean };
 }
 
 const IMMOBILE = ['grappled', 'restrained', 'paralyzed', 'unconscious', 'dead'] as const;
@@ -216,6 +220,8 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     counterspell: 'check',
     areaMoveHits: false,
     fightingStyles: { any: false, second: 10 },
+    landPerRest: false,
+    tome: { rituals: 0, perRest: false },
   },
   '2024': {
     exhaustion: { roll: 2, speed: 1.5 },
@@ -300,6 +306,8 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     counterspell: 'save',
     areaMoveHits: true,
     fightingStyles: { any: true, second: 7 },
+    landPerRest: true,
+    tome: { rituals: 2, perRest: true },
   },
 };
 

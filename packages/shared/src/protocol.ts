@@ -55,6 +55,7 @@ import { prefabMessages } from './prefabs';
 import { rewardMessages } from './rewards';
 import { levelUpMessages } from './levelup';
 import { prepareMessages } from './prepare';
+import { lentSpellMessages } from './lent-spells';
 import { chargenMessages } from './chargen';
 import { chargen2024Messages } from './chargen-2024';
 import { sdChargenMessages } from './chargen-sd';
@@ -812,6 +813,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   // Stufenaufstieg (siehe levelup.ts)
   ...levelUpMessages,
   ...prepareMessages,
+  ...lentSpellMessages,
   // Geführte Charaktererstellung (siehe chargen.ts)
   ...chargenMessages,
   ...chargen2024Messages,
@@ -903,6 +905,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'character.hitDie',
   'character.levelUp',
   'character.prepare',
+  'character.land',
+  'character.tome',
   'character.build',
   'character.build2024',
   'character.buildShadowdark',

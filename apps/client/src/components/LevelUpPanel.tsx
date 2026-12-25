@@ -25,6 +25,7 @@ import {
   type LevelUpPlan,
   spellKeyOf,
   isSwappable,
+  withPickedSkills,
   type SpellSwap,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
@@ -43,6 +44,7 @@ import {
   type FeatContext,
   type SubPick,
 } from './LevelUpChoices';
+import { GainFields, gainOpen, gainSpells, gainValue, type GainDraft } from './LevelUpGains';
 import { SpellChecks } from './chargen/StepsChoices';
 import { toggle } from './chargen/draft';
 import { sortSpells } from '../lib/spellPicker';
@@ -145,7 +147,9 @@ function Preview({ plan, hp, fixed }: { plan: LevelUpPlan; hp: HpMode; fixed: nu
       ))}
       {plan.items.map((it) => (
         <li key={it.name} className="levelup-feature">
-          ✧ {it.name === plan.swapIn ? `${plan.swapOut} → ${it.name}` : it.name}
+          ✧ {it.name === plan.swapIn ? `${plan.swapOut} → ` : ''}
+          {it.name === plan.discoverySwap?.in ? `${plan.discoverySwap.out} → ` : ''}
+          {it.name}
           {it.alwaysPrepared && <span className="muted"> · {t('prepareAlways')}</span>}
         </li>
       ))}
@@ -239,7 +243,7 @@ function SpellSwapField({
         <select
           aria-label={t('levelUpSwapOut')}
           value={value.out}
-          onChange={(e) => onChange({ ...value, out: e.target.value })}
+          onChange={(e) => onChange(e.target.value ? { ...value, out: e.target.value } : NO_SWAP)}
         >
           <option value="">{t('levelUpSwapNone')}</option>
           {known.map((n) => (
@@ -288,6 +292,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   const [asiPick, setAsiPick] = useState<AsiPick | null>(null);
   const [picked, setSpells] = useState<string[]>([]);
   const [swapPick, setSwap] = useState<SpellSwap>(NO_SWAP);
+  const [gainDraft, setGains] = useState<GainDraft>({});
   useEffect(() => {
     if (!flash) return;
     const id = window.setTimeout(() => setFlash(false), FLASH_MS);
@@ -295,11 +300,24 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   }, [flash]);
 
   if (!editable || !LEVEL_TEMPLATES.has(c.templateId)) return null;
+  const reset = (key: string) => {
+    setCls(key);
+    setSubPick(null);
+    setAsiPick(null);
+    setSpells([]);
+    setSwap(NO_SWAP);
+    setGains({});
+  };
   const ready = levelUpTo(c) !== null;
+  const first = {
+    ...(cls ? { cls } : {}),
+    ...(die ? { die } : {}),
+  };
+  // Eine Ordnung (Thaumaturg, Magier) bringt einen Zaubertrick mehr: gehört schon zur ersten Planung.
+  const { option } = gainDraft;
+  const chosenBase = option ? { ...first, gains: { option } } : first;
   // Erst ohne Wahl planen (Klasse, Unterklassenstufe), dann mit Unterklasse und ASI.
-  const base = open
-    ? tryPlan(c, { ...(cls ? { cls } : {}), ...(die ? { die } : {}) }, edition, book)
-    : null;
+  const base = open ? tryPlan(c, chosenBase, edition, book) : null;
   const baseOk = typeof base === 'object' && base !== null ? base : null;
   // Standard: SRD- bzw. erste eigene Unterklasse auf ihrer Stufe, sonst (verspätet) „Später“.
   const subMode: SubPick =
@@ -321,20 +339,34 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       : null;
   const asiMode = asiPick ?? defaultPick(c, feats, book);
   const asi = baseOk?.asiPick ? asiValue(asiMode) : undefined;
+  const byFeat =
+    asiMode.mode === 'list' ? [...(asiMode.pick.cantrips ?? []), asiMode.pick.spell ?? ''] : [];
+  // Was die Klassenmerkmale anbieten, hängt an der Unterklasse (Barde des Wissens) und am Talent.
+  const withSub = { ...chosenBase, ...(sub ? { sub } : {}) };
+  const planned = [...(asi ? [{ ...withSub, asi }] : []), withSub]
+    .map((choice) => (baseOk ? tryPlan(c, choice, edition, book) : null))
+    .find((p) => typeof p === 'object' && p !== null);
+  const offer =
+    typeof planned === 'object' && planned
+      ? withPickedSkills(planned.offer, gainDraft.skills)
+      : null;
+  const classSpells = [...picked, ...(swapPick.in ? [swapPick.in] : []), ...byFeat];
+  const gains = offer ? gainValue(offer, gainDraft, classSpells) : undefined;
   // Angefangenes Talent nicht still verlieren.
   const featOpen = Boolean(baseOk?.asiPick) && asiMode.mode === 'list' && !asi;
+  const gainsOpen = offer !== null && gainOpen(offer, gainDraft, gains);
   // Gewählte Zauber, die nicht mehr angeboten werden (Bogen geändert), fallen still heraus.
   // Zauber des Talents stehen für die Klasse nicht noch einmal zur Wahl.
-  const byFeat =
-    asiMode.mode === 'list' ? [...(asiMode.pick.cantrips ?? []), asiMode.pick.spell] : [];
-  const spellOptions = (baseOk?.spellOptions ?? []).filter((e) => !byFeat.includes(spellKeyOf(e)));
+  const spellOptions = (baseOk?.spellOptions ?? []).filter(
+    (e) => ![...byFeat, ...gainSpells(gains)].includes(spellKeyOf(e)),
+  );
   const spells = picked.filter((k) => spellOptions.some((e) => spellKeyOf(e) === k));
   const swap =
     baseOk?.swapPick && swapPick.out && swapPick.in && !spells.includes(swapPick.in)
       ? swapPick
       : undefined;
   const plan =
-    baseOk && (sub || asi || spells.length || swap)
+    baseOk && (sub || asi || spells.length || swap || gains)
       ? tryPlan(
           c,
           {
@@ -344,6 +376,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
             ...(asi ? { asi } : {}),
             ...(spells.length ? { spells } : {}),
             ...(swap ? { swap } : {}),
+            ...(gains ? { gains } : {}),
           },
           edition,
           book,
@@ -364,6 +397,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       ...(asi ? { asi } : {}),
       ...(spells.length ? { spells } : {}),
       ...(swap ? { swap } : {}),
+      ...(gains ? { gains } : {}),
       lang,
     });
     setOpen(false);
@@ -379,11 +413,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
         title={ready ? t('levelUpReady') : undefined}
         onClick={() => {
           if (!open) {
-            setCls(firstKey);
-            setSubPick(null);
-            setAsiPick(null);
-            setSpells([]);
-            setSwap(NO_SWAP);
+            reset(firstKey);
           }
           setOpen(!open);
         }}
@@ -393,19 +423,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       {open && (
         <fieldset className="levelup-form" data-testid="levelup">
           <legend>{t('levelUp')}</legend>
-          {dnd && (
-            <ClassSelect
-              c={c}
-              value={cls}
-              onChange={(v) => {
-                setCls(v);
-                setSubPick(null);
-                setAsiPick(null);
-                setSpells([]);
-                setSwap(NO_SWAP);
-              }}
-            />
-          )}
+          {dnd && <ClassSelect c={c} value={cls} onChange={reset} />}
           {pickDie && (
             <label className="field">
               <span>{t('levelUpDie')}</span>
@@ -432,6 +450,9 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
           )}
           {baseOk?.asiPick && (
             <AsiChoiceField c={c} feats={feats} value={asiMode} onChange={setAsiPick} />
+          )}
+          {offer && (
+            <GainFields offer={offer} value={gainDraft} onChange={setGains} taken={classSpells} />
           )}
           {baseOk?.spellPick && (
             <SpellPicksField
@@ -492,13 +513,18 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
             )}
           </div>
           {featOpen && <p className="hint">{t('levelUpFeatOpen')}</p>}
+          {gainsOpen && <p className="hint">{t('levelUpGainOpen')}</p>}
           {typeof plan === 'string' ? (
             <p className="hint">{plan}</p>
           ) : (
             plan && <Preview plan={plan} hp={hp} fixed={fixed} />
           )}
           <div className="row">
-            <button type="button" disabled={typeof plan === 'string' || featOpen} onClick={confirm}>
+            <button
+              type="button"
+              disabled={typeof plan === 'string' || featOpen || gainsOpen}
+              onClick={confirm}
+            >
               {t('levelUpConfirm')}
             </button>
             <button type="button" className="secondary" onClick={() => setOpen(false)}>

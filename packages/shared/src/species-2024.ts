@@ -1,4 +1,4 @@
-import { ANCESTRIES, ANCESTRY_KEYS, type SkillKey } from './chargen-data';
+import { ANCESTRIES, ANCESTRY_KEYS, SPECIES, type SkillKey } from './chargen-data';
 import { srdEntry } from './compendium-i18n';
 import { DAMAGE_TYPE_NAMES, type DamageType } from './damage';
 import type { Edition } from './edition';
@@ -540,6 +540,12 @@ const withFree = (it: SheetItem, free: SheetItem | undefined): SheetItem =>
 
 type Step = { values: Values; level: number; prof: number };
 
+/** Zähigkeit der Zwerge (SRD 5.1: Hügelzwerg), erkannt am Bogenfeld „Volk“. */
+function hpPerLevel2014(values: Values): number {
+  const text = String(values['species'] ?? '').trim();
+  return Object.values(SPECIES).find((s) => s.name.includes(text))?.hpPerLevel ?? 0;
+}
+
 /** Was die Spezies beim Aufstieg ändert. Bögen von 2014 behalten ihre Merkmale. */
 interface SpeciesRules {
   hpPerLevel: (values: Values) => number;
@@ -547,7 +553,7 @@ interface SpeciesRules {
 }
 
 export const SPECIES_LEVELS: Readonly<Record<Edition, SpeciesRules>> = {
-  '2014': { hpPerLevel: () => 0, items: (items) => [...items] },
+  '2014': { hpPerLevel: hpPerLevel2014, items: (items) => [...items] },
   '2024': {
     hpPerLevel: (values) => {
       const s = speciesOf2024(values);
