@@ -120,7 +120,10 @@ export function withoutPrepKeys<T extends Record<string, unknown>>(values: T): T
 export function keepPrepared(old: readonly SheetItem[], next: readonly SheetItem[]): SheetItem[] {
   const used = new Set<number>();
   return next.map((it) => {
-    const { prepared: _sent, alwaysPrepared: _always, ...rest } = it;
+    const { prepared: _sent, alwaysPrepared: _always, lent: _lent, ...plain } = it;
+    // Geliehene Zauber (Zirkel, Buch) kennzeichnet nur der Server.
+    const lent = old.find((o) => o.lent && o.name === it.name)?.lent;
+    const rest = lent ? { ...plain, lent } : plain;
     const i = old.findIndex((o, k) => !used.has(k) && o.name === it.name && isPreparable(o));
     if (i < 0) return rest;
     used.add(i);

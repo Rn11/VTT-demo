@@ -48,6 +48,12 @@ import {
 } from './rulebook';
 import { DEFAULT_EDITION, rulesOf, sheetEdition, type Edition } from './edition';
 import { alwaysPreparedKeys, freeCasts } from './domain-spells';
+import { CLASS_OPTIONS, CLASS_OPTION_KEYS } from './chargen-2024-data';
+import { SKILL_KEYS } from './chargen-data';
+import { FIGHTING_STYLES } from './fighting-style-keys';
+import { landLevel, landOf, landSpells, lentItem } from './lent-spells';
+import { NO_OFFER, applyGains, type GainChoice, type GainOffer } from './levelup-gains';
+import { bareValues, isOrder, orderValues, ordersOf } from './order-bonus';
 import type { CompendiumEntry } from './compendium';
 
 export * from './levelup-data';
@@ -74,6 +80,7 @@ const SPELL_KEY_MAX = 64;
 export const REF_MAX = 80;
 const SPELL_PICKS_MAX = 12;
 const SPELL_NAME_MAX = 80;
+const GAIN_PICKS_MAX = 3;
 
 export const levelUpMessages = [
   /** Eigener Bogen (SL: alle) steigt eine Stufe auf. `cls` nur D&D 5e, `die` ohne SRD-Klasse. */
@@ -108,6 +115,22 @@ export const levelUpMessages = [
         in: z.string().min(1).max(SPELL_KEY_MAX),
       })
       .optional(),
+    /** Wahl aus den Klassenmerkmalen der Stufe (levelup-gains.ts). */
+    gains: z
+      .object({
+        skills: z.array(z.enum(SKILL_KEYS)).max(GAIN_PICKS_MAX),
+        expertise: z.array(z.enum(SKILL_KEYS)).max(GAIN_PICKS_MAX),
+        style: z.enum(FIGHTING_STYLES),
+        styleCantrips: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(GAIN_PICKS_MAX),
+        option: z.enum(CLASS_OPTION_KEYS),
+        discoveries: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(GAIN_PICKS_MAX),
+        discoverySwap: z.object({
+          out: z.string().trim().min(1).max(SPELL_NAME_MAX),
+          in: z.string().min(1).max(SPELL_KEY_MAX),
+        }),
+      })
+      .partial()
+      .optional(),
   }),
 ] as const;
 
@@ -123,6 +146,7 @@ export class LevelUpError extends Error {
       | 'levelUpAsiCap'
       | 'levelUpSpells'
       | 'levelUpFeat'
+      | 'levelUpChoice'
       | 'buildGone',
   ) {
     super(code);
@@ -358,6 +382,9 @@ export interface LevelUpPlan {
   swapOut: string | null;
   /** Name des eingetauschten Zaubers (steht auch in `items`). */
   swapIn: string | null;
+  /** Wahl aus den Klassenmerkmalen dieser Stufe und die getauschte Entdeckung. */
+  offer: GainOffer;
+  discoverySwap: { out: string; in: string } | null;
   /** Vorhandene Zauber, die jetzt immer vorbereitet sind. */
   alwaysMark: string[];
   /** Bogenwerte ohne TP-Zuwachs. */
@@ -441,6 +468,7 @@ export interface LevelUpChoice {
   asi?: AsiChoice;
   spells?: readonly string[];
   swap?: SpellSwap;
+  gains?: GainChoice;
 }
 
 /** Höchster Platzgrad einer Klasse allein auf dieser Stufe (0 = keiner). */
@@ -473,7 +501,10 @@ function spellsOf(
   if (!key) return none();
   const { level } = part;
   const mod = castMod(part, c.values);
-  const pick = spellPicks(edition, key, level, maxSlotLevel(edition, key, level), mod);
+  const table = spellPicks(edition, key, level, maxSlotLevel(edition, key, level), mod);
+  const option = choice.gains?.option;
+  const more = option ? (CLASS_OPTIONS[option].cantrips ?? 0) : 0;
+  const pick = { ...table, cantrips: table.cantrips + more };
   const items = c.items ?? [];
   const swapPick = SWAP_CLASSES[edition].has(key) && pick.maxLevel > 0 && items.some(isSwappable);
   if (pick.cantrips === 0 && pick.spells === 0 && pick.prepared === null && !swapPick)
@@ -533,16 +564,31 @@ function alwaysOf(
   return { alwaysMark, alwaysItems };
 }
 
+/** Zirkelzauber des gewählten Landes, die der Bogen noch nicht hat (Vorhandene markiert `growLand`). */
+function landItems(edition: Edition, c: Sheet, classText: string, lang: Lang, book: Rulebook) {
+  const key = landOf(edition, c.values);
+  if (!key) return [];
+  const level = landLevel({ ...c, values: { ...c.values, class: classText } }, book);
+  const have = new Set((c.items ?? []).map((it) => norm(it.name)));
+  return landSpells(edition, key, level)
+    .filter((e) => !have.has(norm(e.name)) && !have.has(norm(e.nameEn || e.name)))
+    .map((e) => lentItem(e, 'land', lang));
+}
+
 /** Bogeneinträge nach dem Aufstieg: Tausch entfernen, Domänenzauber markieren, Neues anhängen. */
 export function levelUpItems(
   old: readonly SheetItem[],
-  plan: Pick<LevelUpPlan, 'items' | 'swapOut' | 'alwaysMark'>,
+  plan: Pick<LevelUpPlan, 'items' | 'swapOut' | 'alwaysMark'> &
+    Partial<Pick<LevelUpPlan, 'discoverySwap'>>,
 ): SheetItem[] {
   const out =
     plan.swapOut === null ? -1 : old.findIndex((it) => it.name === plan.swapOut && isSwappable(it));
   const mark = new Set(plan.alwaysMark);
+  const lost = plan.discoverySwap
+    ? old.findIndex((it) => it.lent?.by === 'discovery' && it.name === plan.discoverySwap!.out)
+    : -1;
   const kept = old
-    .filter((_, i) => i !== out)
+    .filter((_, i) => i !== out && i !== lost)
     .map((it) =>
       mark.has(it.name) && it.kind === 'ability'
         ? { ...it, prepared: true, alwaysPrepared: true }
@@ -597,7 +643,6 @@ export function planLevelUp(
   if (!LEVEL_TEMPLATES.has(c.templateId)) throw new LevelUpError('levelUpUnsupported');
   const from = characterLevel(c.values);
   if (from >= CHARACTER_LEVEL_MAX) throw new LevelUpError('levelUpMax');
-  const con = abilityModifier(fieldNumber(c.values['con']) ?? 10);
   const pick = (HIT_DICE as readonly number[]).includes(choice.die ?? 0)
     ? (choice.die as HitDie)
     : null;
@@ -618,7 +663,7 @@ export function planLevelUp(
         hpBonus: 0,
       },
       ...NO_SPELLS,
-      alwaysMark: [],
+      ...{ alwaysMark: [], offer: NO_OFFER, discoverySwap: null },
     };
   }
 
@@ -646,12 +691,14 @@ export function planLevelUp(
 
   const oldProf = fieldNumber(c.values['prof']) ?? profBonus(from);
   const newProf = profBonus(to);
-  const profValues = newProf > oldProf ? bumpProficient(c.values, oldProf, newProf - oldProf) : {};
+  // Gerechnet wird ohne den Bonus der Ordnungen; zum Schluss kommt er neu dazu.
+  const bare = bareValues(c.values);
+  const profValues = newProf > oldProf ? bumpProficient(bare, oldProf, newProf - oldProf) : {};
   const asi =
     asiPick && choice.asi
       ? asiOf(
           edition,
-          { values: { ...c.values, ...profValues }, items: c.items ?? [] },
+          { values: { ...bare, ...profValues }, items: c.items ?? [] },
           choice.asi,
           {
             ...{ oldLevel: from, prof: newProf, epic: boonPick },
@@ -661,20 +708,6 @@ export function planLevelUp(
         )
       : null;
   const slots = cls ? slotValues(edition, c.values, oldParts, parts) : { values: {}, changes: [] };
-  const features = (
-    rows ? featureNames(rows, key && subclassData(edition, key), part.level, lang, sub) : []
-  ).map((f) => {
-    if (!asi || f !== asiName) return f;
-    return choice.asi && 'plus' in choice.asi ? `${tr(ASI_NAME, lang)}: ${asi.text}` : asi.text;
-  });
-  const hitDice = hitDiceText(parts, lang);
-  const head = lang === 'en' ? `Level ${part.level} ${part.label}` : `${part.label} ${part.level}`;
-  const draconic = key === 'sorcerer' && sub.kind === 'srd';
-  const species = ownSpeciesOf(book, c.values['species']);
-  const hpBonus =
-    (draconic ? DRACONIC_HP_PER_LEVEL * (sub.chosen ? part.level : 1) : 0) +
-    (species?.build.hpPerLevel ?? SPECIES_LEVELS[sheetEdition(c)].hpPerLevel(c.values));
-  const after = { ...c.values, ...asi?.values };
   const known = [...(c.items ?? []), ...(asi?.items ?? [])];
   const always = alwaysOf(
     edition,
@@ -684,13 +717,55 @@ export function planLevelUp(
     sub.kind === 'srd',
     lang,
   );
+  const circle = landItems(edition, { ...c, items: known }, formatClasses(parts), lang, book);
+  const given = [...always.alwaysItems, ...circle];
+  const raised = { ...bare, ...profValues, ...asi?.values };
+  const gain = cls
+    ? applyGains(
+        // Schon Gewähltes steht nicht noch einmal zur Wahl.
+        { templateId: c.templateId, values: raised, items: [...known, ...given] },
+        {
+          ...{ edition, cls, level: part.level, oldLevel: from, prof: newProf },
+          ...{ srdSub: sub.kind === 'srd', chosen: sub.kind !== 'none' && sub.chosen },
+          maxSlot: key ? maxSlotLevel(edition, key, part.level) : 0,
+          classText: [formatClasses(oldParts), formatClasses(parts)],
+        },
+        choice.gains ?? {},
+        lang,
+      )
+    : null;
+  const option = choice.gains?.option;
+  const optionText = option
+    ? `${tr(CLASS_OPTIONS[option].name, lang)} – ${tr(CLASS_OPTIONS[option].text, lang)}`
+    : '';
+  const optionLabel = option && gain?.offer.option ? tr(gain.offer.option.label, lang) : null;
+  const classLines = (
+    rows ? featureNames(rows, key && subclassData(edition, key), part.level, lang, sub) : []
+  ).map((f) => {
+    if (f === optionLabel) return `${f}: ${optionText}`;
+    if (!asi || f !== asiName) return f;
+    return choice.asi && 'plus' in choice.asi ? `${tr(ASI_NAME, lang)}: ${asi.text}` : asi.text;
+  });
+  const features = [...classLines, ...(gain?.lines ?? [])];
+  if (option && !classLines.some((f) => f.includes(optionText))) features.push(optionText);
+  const hitDice = hitDiceText(parts, lang);
+  const head = lang === 'en' ? `Level ${part.level} ${part.label}` : `${part.label} ${part.level}`;
+  const draconic = key === 'sorcerer' && sub.kind === 'srd';
+  const species = ownSpeciesOf(book, c.values['species']);
+  const hpBonus =
+    (draconic ? DRACONIC_HP_PER_LEVEL * (sub.chosen ? part.level : 1) : 0) +
+    (species?.build.hpPerLevel ?? SPECIES_LEVELS[sheetEdition(c)].hpPerLevel(c.values));
+  const after = { ...raised, ...gain?.values };
   // Was ohnehin dazukommt, steht nicht mehr zur Wahl.
-  const sheet = { ...c, values: after, items: [...known, ...always.alwaysItems] };
+  const sheet = { ...c, values: after, items: [...known, ...given, ...(gain?.items ?? [])] };
   const spells = spellsOf(edition, sheet, cls ? part : null, choice, lang);
 
+  const orders = [...ordersOf(c.values), ...(isOrder(option) ? [option] : [])];
   const values: Values = {
     ...profValues,
     ...asi?.values,
+    ...gain?.values,
+    ...orderValues(after, orders),
     ...slots.values,
     class: formatClasses(parts),
     ...(newProf !== oldProf || c.values['prof'] === undefined ? { prof: newProf } : {}),
@@ -699,7 +774,7 @@ export function planLevelUp(
   };
   return {
     ...{ from, to, cls, classLevel: part.level, die },
-    conMod: asi ? abilityModifier(fieldNumber(after['con']) ?? 10) : con,
+    conMod: abilityModifier(fieldNumber(after['con']) ?? 10),
     prof: newProf !== oldProf ? { from: oldProf, to: newProf } : null,
     slots: slots.changes,
     features,
@@ -708,11 +783,12 @@ export function planLevelUp(
       subLevel: subbed.subLevel,
       asiPick,
       boonPick,
-      abilities: asi?.abilities ?? [],
+      abilities: [...(asi?.abilities ?? []), ...(gain?.abilities ?? [])],
     },
-    ...{ hpRetro: asi?.hpRetro ?? 0, hpBonus },
+    ...{ hpRetro: (asi?.hpRetro ?? 0) + (gain?.hpRetro ?? 0), hpBonus },
+    ...{ offer: gain?.offer ?? NO_OFFER, discoverySwap: gain?.swapped ?? null },
     ...spells,
-    items: [...(asi?.items ?? []), ...spells.items, ...always.alwaysItems],
+    items: [...(asi?.items ?? []), ...(gain?.items ?? []), ...spells.items, ...given],
     alwaysMark: always.alwaysMark,
     values,
   };

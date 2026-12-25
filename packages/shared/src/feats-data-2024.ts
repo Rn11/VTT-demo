@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { SKILL_KEYS } from './chargen-data';
+import { FIGHTING_STYLES } from './fighting-style-keys';
 import type { Name } from './levelup-data';
 import { ASI_ABILITIES, type AsiAbility } from './subclasses';
 
 /**
  * Talente nach SRD 5.2.1 (CC BY 4.0), Regelstand 2024: Herkunftstalente, Ringer, Epische Gaben.
- * Kampfstil-Talente wählt der Bogen selbst (fighting-styles.ts). Einrechnen: feats-2024.ts.
+ * Kampfstil-Talente stecken in einem Eintrag mit Wahl des Stils. Einrechnen: feats-2024.ts.
  */
 
 export const ORIGIN_FEAT_KEYS = ['alert', 'magicInitiate', 'savageAttacker', 'skilled'] as const;
@@ -19,7 +20,12 @@ export const EPIC_BOON_KEYS = [
   'truesight',
   'spellRecall',
 ] as const;
-export const FEAT_KEYS = [...ORIGIN_FEAT_KEYS, 'grappler', ...EPIC_BOON_KEYS] as const;
+export const FEAT_KEYS = [
+  ...ORIGIN_FEAT_KEYS,
+  'grappler',
+  'fightingStyle',
+  ...EPIC_BOON_KEYS,
+] as const;
 export type FeatKey = (typeof FEAT_KEYS)[number];
 
 /** Zauberlisten für „Eingeweihter der Magie“. */
@@ -39,6 +45,8 @@ export interface Feat {
   needs?: readonly AsiAbility[];
   /** Nur für Klassen, die zaubern. */
   caster?: boolean;
+  /** Kampfstil-Talent: nur mit dem Klassenmerkmal „Kampfstil“. */
+  style?: boolean;
 }
 
 export const FEAT_NEEDS_SCORE = 13;
@@ -82,6 +90,12 @@ export const FEATS: Readonly<Record<FeatKey, Feat>> = {
     kind: 'general',
     abilities: ['str', 'dex'],
     needs: ['str', 'dex'],
+  },
+  fightingStyle: {
+    name: ['Kampfstil', 'Fighting Style'],
+    text: ['ein weiterer Kampfstil, dauerhaft', 'one more fighting style, permanently'],
+    kind: 'general',
+    style: true,
   },
   dimensionalTravel: {
     name: ['Gabe des Dimensionsreisens', 'Boon of Dimensional Travel'],
@@ -160,5 +174,7 @@ export const featPickSchema = z.object({
   spell: spellKey.optional(),
   /** Begabt. */
   skills: z.array(z.enum(SKILL_KEYS)).max(SKILLED_COUNT).optional(),
+  /** Kampfstil. */
+  style: z.enum(FIGHTING_STYLES).optional(),
 });
 export type FeatPick = z.infer<typeof featPickSchema>;

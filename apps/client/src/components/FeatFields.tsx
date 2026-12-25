@@ -15,6 +15,8 @@ import {
   type FeatKey,
   type FeatPick,
   type InitiateList,
+  openStyles,
+  type FightingStyle,
   type SkillKey,
 } from '@vtt/shared';
 import { t } from '../i18n';
@@ -144,6 +146,23 @@ export function FeatFields(props: FeatFieldsProps) {
             {feat.abilities.map((k) => (
               <option key={k} value={k} disabled={full(k)}>
                 {tr(ABILITY_SHORT[k])}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {value.pick === 'fightingStyle' && (
+        <label className="field">
+          <span>{t('fightingStyle')}</span>
+          <select
+            aria-label={t('fightingStyle')}
+            value={value.style ?? ''}
+            onChange={(e) => onChange({ ...value, style: e.target.value as FightingStyle })}
+          >
+            {!value.style && <option value="">{t('chargenNone')}</option>}
+            {openStyles(props.values ?? {}).map((s) => (
+              <option key={s} value={s}>
+                {t(`style_${s}`)}
               </option>
             ))}
           </select>

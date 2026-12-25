@@ -48,6 +48,7 @@ import { SheetCompanions } from './SheetCompanions';
 import { SheetBar } from './SheetBar';
 import { SheetForm } from './SheetForm';
 import { TemplateDialog } from './templates/TemplateDialog';
+import { SheetLentSpells } from './SheetLentSpells';
 import { SheetPrepare } from './SheetPrepare';
 import { MbImprove, MbStatus } from './MbSheet';
 import { SheetClassFeatures } from './ClassFeatures';
@@ -406,6 +407,7 @@ export function Sheet({ c }: { c: Character }) {
       <SheetMind c={c} editable={editable} isGm={isGm} />
       <SheetClassFeatures c={c} editable={editable} />
       <SheetResources c={c} editable={editable} />
+      {!c.form && <SheetLentSpells c={c} editable={editable} isGm={isGm} />}
       {!c.form && <SheetPrepare c={c} editable={editable} isGm={isGm} />}
       <SheetItems c={c} kind="item" editable={editable} />
       <SheetItems c={c} kind="ability" editable={editable} />

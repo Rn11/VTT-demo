@@ -8,6 +8,7 @@ import {
   levelFeatureItems,
   levelCasterItems,
   levelUpItems,
+  growLand,
   withHp,
   openPreparation,
   inRules,
@@ -52,9 +53,15 @@ function gainOf(msg: LevelUpMessage, die: number, conMod: number, rng: Rng) {
 }
 
 /** Neue Zauber fürs Protokoll; ein Tausch als „Alt → Neu“. */
-function spellList(plan: Pick<LevelUpPlan, 'items' | 'swapOut' | 'swapIn'>): string {
+function spellList(
+  plan: Pick<LevelUpPlan, 'items' | 'swapOut' | 'swapIn' | 'discoverySwap'>,
+): string {
+  const found = plan.discoverySwap;
   return plan.items
-    .map(({ name }) => (name === plan.swapIn ? `${plan.swapOut} → ${name}` : name))
+    .map(({ name }) => {
+      if (name === plan.swapIn) return `${plan.swapOut} → ${name}`;
+      return name === found?.in ? `${found.out} → ${name}` : name;
+    })
     .join(', ');
 }
 
@@ -68,7 +75,9 @@ function itemsAfter(
   book: Rulebook,
 ): SheetItem[] {
   const [was, now] = [inRules(c, edition), inRules(after, edition)];
-  const counted = levelFeatureItems(levelUpItems(c.items, plan), was, now, lang);
+  const learned = levelUpItems(c.items, plan);
+  const grown = growLand(edition, { ...after, items: learned }, lang, book);
+  const counted = levelFeatureItems(grown, was, now, lang);
   const cast = levelCasterItems(counted, was, now, lang);
   const own = gainFeatures(cast, book, edition, c.values, after.values, lang);
   if (ownSpeciesOf(book, c.values['species'])) return own;
@@ -99,6 +108,7 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
         asi: msg.asi,
         spells: msg.spells,
         swap: msg.swap,
+        gains: msg.gains,
       },
       msg.lang ?? 'de',
       edition,

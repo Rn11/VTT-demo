@@ -20,6 +20,16 @@ import { spellItem, spellKeyOf } from './levelup-spells';
 import { abilityModifier, fieldNumber } from './sheets';
 import { classSpells } from './spell-classes-2024';
 import { EPIC_SCORE_MAX, ASI_SCORE_MAX } from './subclasses';
+import { bareValues } from './order-bonus';
+import {
+  FIGHTING_STYLES,
+  STYLE_FEATS_KEY,
+  STYLE_NAMES,
+  styleFeats,
+  takenStyles,
+  type FightingStyle,
+} from './fighting-style-keys';
+import { styleSlots } from './fighting-styles';
 import type { Character } from './types';
 
 export * from './feats-data-2024';
@@ -51,10 +61,11 @@ const tr = (n: Name, lang: Lang) => n[lang === 'en' ? 1 : 0];
 const norm = (s: string) => s.trim().toLocaleLowerCase();
 const distinct = <T>(xs: readonly T[]) => new Set(xs).size === xs.length;
 
-/** Steht das Talent schon im Merkmalstext? Wiederholbar sind nur Eingeweihter und Begabt. */
+/** Steht das Talent schon im Merkmalstext? Wiederholbar: Eingeweihter, Begabt, Kampfstil. */
 const hasFeat = (values: Values, key: FeatKey): boolean =>
   key !== 'magicInitiate' &&
   key !== 'skilled' &&
+  key !== 'fightingStyle' &&
   String(values['features'] ?? '')
     .split('\n')
     .some((line) =>
@@ -71,6 +82,12 @@ export function initiateLists(values: Values): InitiateList[] {
   return INITIATE_LISTS.filter((k) => !taken(k));
 }
 
+/** Kampfstile, die der Bogen noch nicht hat. */
+export const openStyles = (values: Values): FightingStyle[] => {
+  const taken = takenStyles(values);
+  return FIGHTING_STYLES.filter((s) => !taken.includes(s));
+};
+
 /** Talente, die der Bogen jetzt wählen darf; `epic` = Stufe 19. */
 export function featOptions(values: Values, epic: boolean, caster: boolean): FeatKey[] {
   return FEAT_KEYS.filter((key) => {
@@ -79,6 +96,7 @@ export function featOptions(values: Values, epic: boolean, caster: boolean): Fea
     if (f.caster && !caster) return false;
     if (f.needs && !f.needs.some((a) => (fieldNumber(values[a]) ?? 10) >= FEAT_NEEDS_SCORE))
       return false;
+    if (f.style && (!styleSlots({ values }).length || !openStyles(values).length)) return false;
     if (key === 'magicInitiate' && !initiateLists(values).length) return false;
     return !hasFeat(values, key);
   });
@@ -99,11 +117,13 @@ export function initiateOptions(
 }
 
 /** Fertigkeiten, in denen der Bogen noch nicht geübt ist. */
-export const untrainedSkills = (values: Values, prof: number): SkillKey[] =>
-  SKILL_KEYS.filter((s) => {
+export function untrainedSkills(sheet: Values, prof: number): SkillKey[] {
+  const values = bareValues(sheet);
+  return SKILL_KEYS.filter((s) => {
     const v = fieldNumber(values[s]);
     return v === null || v < abilityModifier(fieldNumber(values[SKILL_ABILITY[s]]) ?? 10) + prof;
   });
+}
 
 /** Zauber, der immer bereit ist und `uses`-mal je langer Rast keinen Platz kostet. */
 export const freeSpell = (e: CompendiumEntry, lang: Lang, uses: number): SheetItem => ({
@@ -145,6 +165,11 @@ function skilled(values: Values, p: FeatPick, prof: number): Values {
   );
 }
 
+function styleValues(values: Values, p: FeatPick): Values {
+  if (!p.style || !openStyles(values).includes(p.style)) throw new FeatError();
+  return { [STYLE_FEATS_KEY]: [...styleFeats(values), p.style].join(',') };
+}
+
 function alertValues(values: Values, prof: number): Values {
   const init = fieldNumber(values['init']) ?? abilityModifier(fieldNumber(values['dex']) ?? 10);
   return { init: init + prof, [ALERT_KEY]: true };
@@ -155,6 +180,7 @@ function detailOf(p: FeatPick, items: readonly SheetItem[], raised: string, lang
   if (raised) return ` (${raised})`;
   if (p.pick === 'magicInitiate' && p.list)
     return ` (${tr(DND_CLASSES[p.list].name, lang)}: ${items.map((it) => it.name).join(', ')})`;
+  if (p.pick === 'fightingStyle' && p.style) return ` (${tr(STYLE_NAMES[p.style], lang)})`;
   if (p.pick === 'skilled')
     return ` (${(p.skills ?? []).map((s) => tr(SKILL_NAMES[s], lang)).join(', ')})`;
   return '';
@@ -185,7 +211,9 @@ export function applyFeat(
       ? alertValues(sheet.values, at.prof)
       : p.pick === 'skilled'
         ? skilled(sheet.values, p, at.prof)
-        : {};
+        : p.pick === 'fightingStyle'
+          ? styleValues(sheet.values, p)
+          : {};
   return {
     values: { ...raised.values, ...own },
     abilities: raised.abilities,

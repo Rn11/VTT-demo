@@ -491,12 +491,16 @@ export async function buildApp(config: Config) {
   app.post('/api/adventures/starter', async (req) => {
     const gm = requireGm(req);
     enforce(limits.upload, clientKey(req));
-    const { lang, key } = parse(
-      z.object({ lang: z.enum(['de', 'en']), key: z.enum(STARTER_KEYS).default('mill') }),
+    const { lang, key, edition } = parse(
+      z.object({
+        lang: z.enum(['de', 'en']),
+        key: z.enum(STARTER_KEYS).default('mill'),
+        edition: z.enum(EDITIONS).default(DEFAULT_EDITION),
+      }),
       req.body,
     );
     const id = await createStarterAdventure(db, config.dataDir, {
-      ...{ gmId: gm.id, inviteToken: newId(18), key, lang },
+      ...{ gmId: gm.id, inviteToken: newId(18), key, lang, edition },
     });
     return { adventure: summary(getAdventure(db, id)!) };
   });
