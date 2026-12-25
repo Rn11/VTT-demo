@@ -46,6 +46,16 @@ Steht das Abenteuer auf dem [Regelstand 2024](Spielleitung.md#regelstand-2014-od
 5. **Ausrüstung**: je ein Paket oder nur Gold, für Klasse und Hintergrund getrennt.
 6. **Zauber** (auch Paladin und Waldläufer ab Stufe 1) und **Talente** (Eingeweihter der Magie: zwei Zaubertricks und ein Zauber, einmal je langer Rast ohne Zauberplatz).
 
+#### Auf höherer Stufe einsteigen
+
+Für Ersatzcharaktere und Runden, die später beginnen: Im Schritt **Klasse** steht oben **Stufe beim Einstieg** (1–20). **Wie die Gruppe: Stufe N** übernimmt die mittlere Stufe der Spielercharaktere. Vor der Übersicht kommt dann der Schritt **Aufstiege**:
+
+- Je Stufe eine Zeile mit denselben Entscheidungen wie beim [Stufenaufstieg](#stufenaufstieg), auch Mehrfachklassen. Die gewählte Klasse gilt für die folgenden Stufen weiter.
+- **✓** = alles gewählt, **○** = hier ist noch etwas wählbar (erstellen geht trotzdem), **!** = erst fertig wählen.
+- **TP ab Stufe 2**: Durchschnitt oder Würfeln. Beim Erstellen würfelt der Server jede Stufe einzeln; mit [echten Würfeln](Wuerfeln.md) fragt er alle Augen auf einmal. Brichst du dort ab, bleibt der Assistent mit allen Entscheidungen offen.
+- Der Bogen bekommt die EP der Stufe und volle TP. Das Protokoll meldet Stufe, TP und Gold (bei NSC nur für die SL).
+- **Startgeld 2024** nach SRD 5.2.1, zusätzlich zur normalen Ausrüstung: ab Stufe 5 500 Gold + 1W10 × 25, ab 11 5000 + 1W10 × 250, ab 17 20 000 + 1W10 × 250. Magische Gegenstände nennt die Übersicht als Vorschlag, vergeben muss sie die Spielleitung. Das SRD von 2014 nennt nichts, dort bleibt es bei der normalen Ausrüstung.
+
 ### Geführt erstellen (Shadowdark)
 
 **✨ Geführt erstellen (Shadowdark)** im selben Dialog baut einen Shadowdark-Bogen der Stufe 1:
@@ -56,6 +66,8 @@ Steht das Abenteuer auf dem [Regelstand 2024](Spielleitung.md#regelstand-2014-od
 4. **Herkunft**: Gesinnung (rechtschaffen/neutral/chaotisch), Hintergrund (12 zur Auswahl oder eigener), Gottheit.
 5. **Zauber** (Priester 2, Magier 3) aus den Shadowdark-Zaubern Stufe 1 des Kompendiums.
 6. **Übersicht** → **Charakter erstellen**. Erst jetzt würfelt der Server **TP** (Klassenwürfel + KO, mindestens 1), **Talent** (2W6, Mensch zweimal) und **Gold** (2W6); das Ergebnis steht im Protokoll (bei NSC nur für die SL).
+
+**Höher einsteigen:** Im Schritt **Klasse** die **Stufe beim Einstieg** wählen (1–10). Dazu kommen TP je Stufe (Durchschnitt oder gewürfelt), ein Talentwurf auf Stufe 3, 5, 7 und 9 und für Priester und Magier Zauber der höheren Zauberstufen.
 
 Der Bogen enthält Attribute (Talent „+2“ schon eingerechnet), RK aus Rüstung + GE + Schild, TP, Gold, Merkmale/Talente/Sprachen im Feld **Talente**, Startausrüstung (Klassenwaffen und -rüstung plus Rucksack, 2 Fackeln, Rationen, Seil, Feuerstein) und bei Zauberwirkern eine **Zauberprobe** (W20 + Attribut) und die Zauber.
 Alle Texte und Tabellen sind **selbst geschrieben** (inoffiziell, keine Verlagstexte); nicht mit The Arcane Library, LLC verbunden.

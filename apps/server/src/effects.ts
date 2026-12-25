@@ -9,12 +9,14 @@ import {
   effectTarget,
   effectTens,
   rollDice,
+  saveAbilityOf,
   sheetRollKind,
   checkField,
   turnMembers,
   type Advantage,
   type Character,
   type CheckRoll,
+  type RollResult,
   type ClientMessage,
   type Combat,
   type Combatant,
@@ -32,6 +34,7 @@ import { linkedTokens } from './hplink';
 import { editionOf, getAdventure, getOne, toCharacter, toToken } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
+import { traitEdge } from './traits';
 
 /**
  * Eigene Effekte der SL auf dem Server (shared/effects.ts): an Figuren speichern (`tokens.effects`),
@@ -93,20 +96,31 @@ export function checkWithEffects(
   as: string = c.id,
   /** Waffenwurf in Prozentsystemen: Es zählen die Folgen für Angriffe. */
   attack = false,
-): CheckRoll | null {
+): (CheckRoll & { note: (roll: RollResult) => RollResult }) | null {
   const fx = effectsOf(ctx, as);
   const info = checkField(c.templateId, field);
   const kind = (info && sheetRollKind(info)) === 'save' ? 'save' : 'check';
   const percentRoll = attack ? 'attack' : 'check';
-  const edge = combineAdvantage(mode, effectSources(fx, kind));
+  const trait = traitEdge(
+    ctx,
+    as,
+    kind === 'save'
+      ? { kind, ability: saveAbilityOf(field) ?? undefined }
+      : { kind: 'check', field },
+  );
+  const edge = combineAdvantage(mode, [...effectSources(fx, kind), ...trait.sources]);
   const extra = effectTens(c.templateId, field, tens, fx, percentRoll);
   const plan = checkRoll(editionOf(ctx), c, field, edge, extra);
   if (!plan) return null;
   if (plan.target !== null)
-    return { ...plan, target: effectTarget(c.templateId, field, plan.target, fx, percentRoll) };
+    return {
+      ...plan,
+      target: effectTarget(c.templateId, field, plan.target, fx, percentRoll),
+      note: trait.note,
+    };
   // Vorteil steckt schon im Ausdruck: nur noch der Bonus.
   const bonus = fx.map((e) => e.mods[kind] ?? '').join('');
-  return { ...plan, expression: plan.expression + bonus };
+  return { ...plan, expression: trait.lucky(plan.expression + bonus), note: trait.note };
 }
 
 function write(ctx: ConditionCtx, tok: Token, effects: readonly TokenEffect[]): void {

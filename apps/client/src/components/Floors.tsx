@@ -62,7 +62,7 @@ export function FloorBar({ scene }: { scene: Scene }) {
 export function FloorSettings({ scene }: { scene: Scene }) {
   const floors = useFloors(scene);
   const others = Object.values(useGame((s) => s.scenes))
-    .filter((s) => !floors.some((f) => f.id === s.id) && s.id !== scene.id)
+    .filter((s) => !floors.some((f) => f.id === s.id) && s.id !== scene.id && !s.zones)
     .sort((a, b) => a.sort - b.sort);
   const add = (where: 'above' | 'below') => {
     const edge = where === 'above' ? floors[0] : floors.at(-1);

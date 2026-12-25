@@ -9,6 +9,7 @@ import { shownSceneId, useGame } from '../../lib/store';
 import { groupSummary } from '../../lib/mapGroup';
 import { countThings, liveThings } from '../../lib/mapThings';
 import { mapSelection } from '../../lib/tokenClipboard';
+import { useMapless } from '../../lib/zones';
 import { undoMove } from '../../lib/undoMove';
 import { EffectChips } from '../Effects';
 import { HpQuick, hpTargets } from '../HpQuick';
@@ -63,6 +64,7 @@ export function SelectedTokenChip() {
   const setTab = useGame((s) => s.setSidebarTab);
   const hasHpTargets = useGame((s) => hpTargets(s).length > 0);
   const narrow = useNarrow();
+  const mapless = useMapless();
   const [open, setOpen] = useState(false);
   const shown = !!tok && !(gm && tab === 'scene');
   const ref = useRef<HTMLDivElement>(null);
@@ -145,8 +147,8 @@ export function SelectedTokenChip() {
             <HeightControl key={tok.id} token={tok} />
           )}
           {mayAct && <TorchControl token={tok} />}
-          {mayAct && !gm && <SearchControl tokenId={tok.id} />}
-          {mayAct && !gm && <DisarmControl token={tok} />}
+          {mayAct && !gm && !mapless && <SearchControl tokenId={tok.id} />}
+          {mayAct && !gm && !mapless && <DisarmControl token={tok} />}
           {gm && <TokenFloor token={tok} />}
         </div>
       )}

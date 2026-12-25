@@ -69,6 +69,8 @@ export interface MovePlan {
   limit: number | null;
   /** Reittier oder Fahrzeug im Zug des Reiters: zählt gegen dessen eigene Bewegungsrate. */
   ride?: boolean;
+  /** Ohne Karte zählen keine Meter: Es zählt nur, ob sich die Figur bewegen kann. */
+  free?: boolean;
   /** Im Liegen gekrochen. */
   crawl?: boolean;
 }
@@ -151,6 +153,10 @@ export function planMove(
   const start = known && known.turn === turn ? { x: known.x, y: known.y } : { x: t.x, y: t.y };
   if (drag) dragStarts.set(key, { ...start, turn });
   else dragStarts.delete(key);
+  if (scene.zones) {
+    const limit = moveLimit(ctx, t, combatant, ride);
+    return { combatant, start, drag, dist: 0, limit, ride, free: true };
+  }
   // Mit Wegpunkten: Summe der Teilstrecken (nie kürzer als die Luftlinie).
   const path = [start, ...waypoints, to];
   const base = pathMeters(path, scene.gridSize, metersPerCell(scene));
@@ -210,6 +216,7 @@ const movedOf = (plan: MovePlan): number =>
 /** Spieler über dem Limit? Liefert die übrige Bewegung, sonst null. */
 export function overLimit(ctx: MoveCtx, plan: MovePlan): number | null {
   if (ctx.isGm || plan.limit === null) return null;
+  if (plan.free) return plan.limit === 0 ? 0 : null;
   const moved = movedOf(plan);
   return exceedsSpeed(plan.limit, moved + plan.dist) ? movementLeft(plan.limit, moved) : null;
 }
@@ -221,7 +228,7 @@ export function cancelDrag(advId: string, tokenId: string): void {
 
 /** Abgeschlossene Bewegung im Kampfstand zählen; neuer Stand oder undefined bei Zwischenstand. */
 export function countMove(combat: Combat, plan: MovePlan): Combat | undefined {
-  if (plan.drag || plan.dist === 0) return undefined;
+  if (plan.drag || (plan.dist === 0 && !plan.free)) return undefined;
   const total = round1(movedOf(plan) + plan.dist);
   const crawled = round1((plan.combatant.crawled ?? 0) + plan.dist);
   const spent = plan.ride ? { rode: total } : { moved: total, ...(plan.crawl ? { crawled } : {}) };

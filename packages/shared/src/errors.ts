@@ -48,6 +48,7 @@ const ENTITIES = {
   prefab: ['Baustein', 'Prefab'],
   prop: ['Objekt', 'Object'],
   light: ['Licht', 'Light'],
+  zone: ['Gruppe', 'Group'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ErrorEntity = keyof typeof ENTITIES;
@@ -620,6 +621,12 @@ const TEXTS = {
     'Die Figur kann nur auf ein Stockwerk desselben Gebäudes wechseln.',
     'The token can only move to a floor of the same building.',
   ],
+  needsMap: ['Das geht nur in einer Szene mit Karte.', 'This only works in a scene with a map.'],
+  needsZones: [
+    'Gruppen gibt es nur in Szenen ohne Karte.',
+    'Groups only exist in scenes without a map.',
+  ],
+  cannotMove: ['{name} kann sich gerade nicht bewegen.', '{name} cannot move right now.'],
   noActiveScene: ['Es ist keine Szene aktiv.', 'No scene is active.'],
   placeInFog: [
     'Dort liegt noch Nebel. Bitte an eine aufgedeckte Stelle setzen.',

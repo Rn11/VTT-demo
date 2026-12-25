@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
   applyDefense,
-  saveDamage,
+  targetDamage,
   type SaveOutcome,
   type SaveResult,
   type SaveTarget,
@@ -14,7 +14,7 @@ import { canRollSave, npcPending, rollSaves, saveEffectText, SAVE_ABILITY_KEY } 
 import { CONDITION_ICONS } from './map/conditions';
 import { t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
-import { LuckTag } from './LuckReroll';
+import { LuckTag, TraitTag } from './LuckReroll';
 import { BoostButton } from './StrikeFeatures';
 import { DefenseTag, damageTypeName } from './DamageType';
 
@@ -59,8 +59,7 @@ export function SaveLog({ messageId, save, damage }: Props) {
     return open > 0 || sent[id] === all;
   };
   // Schaden nach Rettung; angezeigt nach Abwehr (Server rechnet sie beim Anwenden selbst ein).
-  const rawOf = (x: SaveTarget) =>
-    damage === null ? null : saveDamage(damage, save.half && !x.unharmed, x.outcome);
+  const rawOf = (x: SaveTarget) => (damage === null ? null : targetDamage(damage, save, x));
   const amountOf = (x: SaveTarget) => {
     const n = rawOf(x);
     return n === null ? null : applyDefense(n, x.defense);
@@ -138,6 +137,7 @@ export function SaveLog({ messageId, save, damage }: Props) {
                 )}
               </span>
               <LuckTag roll={x.roll} />
+              {x.evasion && <TraitTag trait="evasion" />}
               {n !== null && <DefenseTag defense={x.defense} />}
               {n !== null && (
                 <span className="muted" data-testid="save-damage">

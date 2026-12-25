@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { sdSpellCount, type SdChoice } from '@vtt/shared';
+import { sdSpellCounts, type SdChoice } from '@vtt/shared';
 import { send } from '../../lib/socket';
 import { lang, t, type TextKey } from '../../i18n';
 import {
@@ -39,14 +39,15 @@ const stepsFor = (d: SdDraft): SdStep[] => [
   'ancestry',
   'class',
   'details',
-  ...(sdSpellCount(d.cls) ? (['spells'] as const) : []),
+  ...(sdSpellCounts(d.cls).length ? (['spells'] as const) : []),
   'summary',
 ];
 
 function stepDone(step: SdStep, d: SdDraft): boolean {
   if (step === 'abilities') return d.scores !== null;
   if (step === 'details') return d.background !== 'custom' || d.backgroundName.trim() !== '';
-  if (step === 'spells') return d.spells.length === sdSpellCount(d.cls);
+  if (step === 'spells')
+    return d.spells.length === sdSpellCounts(d.cls, d.level).reduce((s, n) => s + n, 0);
   return true;
 }
 
@@ -62,6 +63,7 @@ function toChoice(d: SdDraft): SdChoice | null {
     ...(d.deity.trim() ? { deity: d.deity.trim() } : {}),
     scores: d.scores,
     spells: d.spells,
+    ...(d.level > 1 ? { level: d.level, levelHp: d.levelHp } : {}),
   };
 }
 

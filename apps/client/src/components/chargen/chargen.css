@@ -134,3 +134,22 @@
   min-width: 2.5ch;
   text-align: right;
 }
+.start-level {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.start-level-row {
+  display: grid;
+  gap: 0.5rem;
+}
+.start-level-row > button {
+  display: flex;
+  gap: 0.75rem;
+  text-align: left;
+}
+.start-level-mark {
+  margin-left: auto;
+}
+.start-level-row > .levelup-form {
+  padding: 0 0.5rem 0.75rem;
+}

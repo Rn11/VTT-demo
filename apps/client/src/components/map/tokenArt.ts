@@ -1,9 +1,14 @@
 /** Geometrie für Zustands-Plaketten am Figurenrand (reine Mathematik, testbar). */
 
+import type { Health } from '@vtt/shared';
+
 const DEG = Math.PI / 180;
 
 /** LP-Bogen über der Figur: von oben links (−152°) bis oben rechts (−28°), Füllung von links. */
 export const HP_ARC = { start: -152 * DEG, end: -28 * DEG } as const;
+
+/** Fester Füllstand je bekannter Zustandsstufe (keine genauen LP). */
+export const HEALTH_SHARE: Record<Health, number> = { unhurt: 1, hurt: 0.7, bad: 0.25, down: 0 };
 
 /** LP-Farbe nach Anteil: grün, ab der Hälfte bernstein, ab einem Viertel rot. */
 export function hpColor(share: number): number {

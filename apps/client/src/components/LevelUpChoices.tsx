@@ -30,6 +30,7 @@ import { lang, t } from '../i18n';
 /** Wahl im Aufstiegsdialog: Unterklasse (SRD, eigene, später) und Attributswerterhöhung. */
 
 const OWN = 'own:';
+type SheetLike = Pick<Character, 'id' | 'templateId' | 'values' | 'items'>;
 const L = () => (lang === 'en' ? 1 : 0);
 
 export type SubPick =
@@ -142,7 +143,7 @@ function AbilitySelect({
   label,
   onChange,
 }: {
-  c: Character;
+  c: SheetLike;
   value: AsiAbility;
   need: number;
   label: string;
@@ -167,19 +168,19 @@ function AbilitySelect({
 }
 
 /** Wichtigste Attribute der ersten Klasse, z. B. Weisheit beim Kleriker. */
-const favored = (c: Character, book: Rulebook): readonly AsiAbility[] => {
+const favored = (c: SheetLike, book: Rulebook): readonly AsiAbility[] => {
   const part = parseClasses(String(c.values['class'] ?? ''), book)[0];
   const cls = part?.own ?? (part?.key ? book.classes[part.key] : undefined);
   return cls?.create.primary ?? [];
 };
 
 /** Erstes Attribut (wichtige zuerst), das noch `need` Punkte verträgt. */
-const firstOpen = (c: Character, book: Rulebook, need: number, not?: AsiAbility): AsiAbility =>
+const firstOpen = (c: SheetLike, book: Rulebook, need: number, not?: AsiAbility): AsiAbility =>
   [...favored(c, book), ...ASI_ABILITIES].find(
     (k) => k !== not && (fieldNumber(c.values[k]) ?? 10) + need <= ASI_SCORE_MAX,
   ) ?? 'str';
 
-export function defaultAsi(c: Character, book: Rulebook = srdBook()): AsiPick {
+export function defaultAsi(c: SheetLike, book: Rulebook = srdBook()): AsiPick {
   return { mode: 'two', a: firstOpen(c, book, 2) };
 }
 
@@ -196,13 +197,13 @@ export interface FeatContext {
   taken: readonly string[];
 }
 
-const listPick = (c: Character, ctx: FeatContext): AsiPick => {
+const listPick = (c: SheetLike, ctx: FeatContext): AsiPick => {
   const keys = featOptions(c.values, ctx.boon, ctx.caster);
   return { mode: 'list', pick: { pick: (ctx.boon ? keys.at(-1) : keys[0]) ?? 'skilled' } };
 };
 
 /** Vorgabe: Auf Stufe 19 liegt die Epische Gabe nahe, sonst +2. */
-export const defaultPick = (c: Character, ctx: FeatContext | null, book: Rulebook): AsiPick =>
+export const defaultPick = (c: SheetLike, ctx: FeatContext | null, book: Rulebook): AsiPick =>
   ctx?.boon ? listPick(c, ctx) : defaultAsi(c, book);
 
 export function AsiChoiceField({
@@ -211,7 +212,7 @@ export function AsiChoiceField({
   value,
   onChange,
 }: {
-  c: Character;
+  c: SheetLike;
   /** `null` = Regelstand ohne Talentliste. */
   feats: FeatContext | null;
   value: AsiPick;

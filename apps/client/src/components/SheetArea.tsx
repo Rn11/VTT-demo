@@ -41,6 +41,7 @@ import { withMeta } from '../lib/metamagic';
 import { shownSceneId, useGame, type AreaDraft, type GameState } from '../lib/store';
 import { editionOf } from '../lib/edition';
 import { useAllowed } from '../lib/rights';
+import { useMapless } from '../lib/zones';
 import { send } from '../lib/socket';
 import { emptyHint, slotLabel } from '../lib/uses';
 import { useCastHidden } from '../lib/castHidden';
@@ -174,12 +175,21 @@ export function SheetArea({ c, it, editable, use, usable = true, hidden, folded 
   const active = useGame(useShallow((s) => (editable ? activeAreas(s, c, it.name) : [])));
   const isGm = useGame((s) => s.me?.role === 'gm');
   const mayDraw = useAllowed('draw');
+  const mapless = useMapless();
   const zones = useGame((s) => s.scenes[shownSceneId(s) ?? '']?.areas);
   if (!editable || it.kind !== 'ability' || !SAVE_TEMPLATES.has(c.templateId)) return null;
   if (!preset && !it.save) return null;
   // Ohne Recht „Zauberflächen“ nur noch laufende beenden.
   if (!mayDraw && active.length === 0) return null;
-  const o = { ...optionsOf(preset, use?.slot), hidden: secret, ...own };
+  // Ohne Karte gibt es nur Auren; Ziele einer Fläche wählt man in der Gruppe aus.
+  const castable = !mapless || !preset || preset.aura;
+  if (!castable && active.length === 0) return null;
+  const o = {
+    ...optionsOf(preset, use?.slot),
+    hidden: secret,
+    ...own,
+    ...(mapless ? { aura: true } : {}),
+  };
   const set = (p: Partial<Options>) => setOwn({ ...own, ...p });
   const wall = !o.aura && isWallShape(o.shape);
   /** Wind wirken Spieler nur mit einem Windzauber (der Server prüft Form und Größe). */
@@ -251,7 +261,7 @@ export function SheetArea({ c, it, editable, use, usable = true, hidden, folded 
             e.target.value === 'aura' ? set({ aura: true }) : setShape(e.target.value as AreaShape)
           }
         >
-          {AREA_SHAPES.map((s) => (
+          {(mapless ? [] : AREA_SHAPES).map((s) => (
             <option key={s} value={s}>
               {t(`areaShape_${s}` as TextKey)}
             </option>
@@ -406,7 +416,7 @@ export function SheetArea({ c, it, editable, use, usable = true, hidden, folded 
         <button
           type="button"
           className="small"
-          disabled={!usable || !mayDraw}
+          disabled={!usable || !mayDraw || !castable}
           title={
             usable
               ? t(o.aura ? 'areaAuraHint' : isDirected(o.shape) ? 'areaAimHint' : 'areaZoneHint')

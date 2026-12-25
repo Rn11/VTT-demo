@@ -21,6 +21,7 @@ import {
 } from '@vtt/shared';
 import { throwDice, type Hand } from './handDice';
 import { withEffects } from './effects';
+import { traitEdge } from './traits';
 import { getOne, toCharacter, editionOf } from './repo';
 import { sheetHasField } from './hplink';
 import { auraSaveTerm } from './areas';
@@ -156,18 +157,15 @@ export function rollDeathSave(
   if (hp === null || hp > 0 || deathState(deathSavesFromValues(c.values)) !== 'dying')
     throw new ActionError('deathSaveNotDying');
   // Erschöpfung wirkt auch auf den Todesrettungswurf.
-  const roll = throwDice(
-    hand,
-    withEffects(
-      ctx,
-      c.id,
-      'save',
-      exhaustedExpression(editionOf(ctx), '1d20', exhaustionLevel(c.values), 'save') +
-        auraSaveTerm(ctx, c.id),
-    ),
-    rng,
-    c.name,
+  const edge = traitEdge(ctx, c.id, { kind: 'save' });
+  const expression = withEffects(
+    ctx,
+    c.id,
+    'save',
+    exhaustedExpression(editionOf(ctx), '1d20', exhaustionLevel(c.values), 'save') +
+      auraSaveTerm(ctx, c.id),
   );
+  const roll = edge.note(throwDice(hand, edge.apply(expression), rng, c.name));
   const before = deathSavesFromValues(c.values);
   const { step, line } = settleRoll(ctx, c, before, roll, sync);
   const sent = ctx.post({

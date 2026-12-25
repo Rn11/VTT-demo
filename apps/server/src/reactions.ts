@@ -77,6 +77,7 @@ import {
 } from './visibility';
 import { markSlotTurn, withSlotBack } from './slotTurn';
 import { owns } from './standIn';
+import { traitEdge } from './traits';
 
 /**
  * Reaktionszauber (D&D 5e) auf dem Server. Nach einem Treffer bzw. einem gewirkten Zauber
@@ -679,21 +680,15 @@ function counterSave(ctx: CastCtx, a: Applied, rng: Rng): CounterTry {
   // Taumelhieb: Nachteil auf diesen einen Wurf.
   const spent = fighter ? consumeStagger(a.spent, new Set([fighter.id])) : a.spent;
   const dc = spellDc(a.sheet);
-  const roll = rollDice(
-    withEffects(
-      ctx,
-      id,
-      'save',
-      saveExpression(
-        editionOf(ctx),
-        caster,
-        'con',
-        isStaggered(fighter) ? 'disadvantage' : 'normal',
-      ) +
-        buffSaveTerm(token?.buffs, 'con') +
-        auraSaveTerm(ctx, id),
-    ),
-    rng,
+  // Gegenzauber ist Magie: Magieresistenz zählt.
+  const edge = traitEdge(ctx, id, { kind: 'save', ability: 'con', magic: true });
+  const mode = isStaggered(fighter) ? 'disadvantage' : 'normal';
+  const expression =
+    saveExpression(editionOf(ctx), caster, 'con', mode) +
+    buffSaveTerm(token?.buffs, 'con') +
+    auraSaveTerm(ctx, id);
+  const roll = edge.note(
+    rollDice(edge.apply(withEffects(ctx, id, 'save', expression), expression), rng),
   );
   // Rettungsbonus von SL-Figuren bleibt geheim; das Ergebnis steht in der Meldung danach.
   const secret = !(caster ?? token)?.ownerPlayerId;

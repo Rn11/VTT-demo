@@ -133,6 +133,8 @@ export interface EditionRules {
   creation: 'species' | 'background';
   /** Talente aus der Liste des SRD wählbar (feats-2024.ts). */
   featList: boolean;
+  /** Das SRD nennt Startgeld und magische Gegenstände für den Einstieg über Stufe 1. */
+  startWealth: boolean;
   /** Halbzauberer: Plätze schon ab Stufe 1, halbe Stufe auch bei Mehrfachklassen aufgerundet. */
   halfCasterUp: boolean;
   /** Vorbereitete Zauber: Anzahl aus der Klassentabelle oder Attribut + Stufe. */
@@ -170,6 +172,17 @@ export interface EditionRules {
   landPerRest: boolean;
   /** Pakt des Buches: Zahl der Rituale; nach jeder Rast ein neues Buch. */
   tome: { rituals: number; perRest: boolean };
+  /** Merkmale, die von selbst zählen (traits.ts). */
+  traits: {
+    /** Gefahrengespür nur gegen Wirkungen, die man sieht. */
+    dangerSenseSees: boolean;
+    /** Zwergische Unverwüstlichkeit gegen jedes Gift statt nur gegen den Zustand „vergiftet“. */
+    dwarfPoisonDamage: boolean;
+    /** Gnomische Gerissenheit nur gegen Magie. */
+    gnomeMagicOnly: boolean;
+    /** Kein Entrinnen, solange man kampfunfähig ist. */
+    evasionAware: boolean;
+  };
 }
 
 const IMMOBILE = ['grappled', 'restrained', 'paralyzed', 'unconscious', 'dead'] as const;
@@ -230,6 +243,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     encounter: 'thresholds',
     creation: 'species',
     featList: false,
+    startWealth: false,
     halfCasterUp: false,
     prepared: 'modifier',
     uses: {
@@ -250,6 +264,12 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     fightingStyles: { any: false, second: 10 },
     landPerRest: false,
     tome: { rituals: 0, perRest: false },
+    traits: {
+      dangerSenseSees: true,
+      dwarfPoisonDamage: true,
+      gnomeMagicOnly: true,
+      evasionAware: false,
+    },
   },
   '2024': {
     exhaustion: { roll: 2, speed: 1.5 },
@@ -316,6 +336,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     encounter: 'budget',
     creation: 'background',
     featList: true,
+    startWealth: true,
     halfCasterUp: true,
     prepared: 'table',
     uses: {
@@ -343,6 +364,12 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     fightingStyles: { any: true, second: 7 },
     landPerRest: true,
     tome: { rituals: 2, perRest: true },
+    traits: {
+      dangerSenseSees: false,
+      dwarfPoisonDamage: false,
+      gnomeMagicOnly: false,
+      evasionAware: true,
+    },
   },
 };
 

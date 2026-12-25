@@ -167,7 +167,7 @@ export function rollChecks(
       check.blind && ctx.viewer.role !== 'gm' ? null : (hand?.take(parts, x.name) ?? null);
     const at = parts.findIndex(({ part }) => part === 'grasp');
     if (own && at >= 0) grasp.set(x.characterId, partThrows(own, at));
-    const fallen = rollDice(plan.expression, partRng(own, 0, rng));
+    const fallen = plan.note(rollDice(plan.expression, partRng(own, 0, rng)));
     const thrown = own ? byHand(fallen) : fallen;
     const roll = plan.target === null ? thrown : { ...thrown, percent: { field: check.field } };
     const sanity =

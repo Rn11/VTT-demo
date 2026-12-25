@@ -10,6 +10,7 @@ import {
   type LuckUse,
   type Message,
   type RollResult,
+  type TraitKey,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { actorId } from '../lib/rights';
@@ -53,12 +54,24 @@ function HandTag({ roll }: { roll: RollResult | null | undefined }) {
   );
 }
 
-/** Hinweise am Wurf: von Hand eingetragen; Inspiration, Glücksmarke oder Bardische Inspiration wurde eingesetzt. */
+/** Merkmal, das von selbst zählt (Magieresistenz, Entrinnen …). */
+export function TraitTag({ trait }: { trait: TraitKey }) {
+  return (
+    <span className="luck-tag" title={t('traitHint')} data-testid="trait-tag">
+      🧬 {t(`trait_${trait}`)}
+    </span>
+  );
+}
+
+/** Hinweise am Wurf: Merkmale; von Hand eingetragen; Inspiration, Glücksmarke oder Bardische Inspiration wurde eingesetzt. */
 export function LuckTag({ roll }: { roll: RollResult | null | undefined }) {
   const edition = useGame(editionOf);
   return (
     <>
       <HandTag roll={roll} />
+      {roll?.traits?.map((x) => (
+        <TraitTag key={x.key} trait={x.key} />
+      ))}
       {roll?.luck && (
         <span
           className="luck-tag"
