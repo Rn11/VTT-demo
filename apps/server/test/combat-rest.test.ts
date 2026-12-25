@@ -61,6 +61,8 @@ describe('Brutaler Hieb ab 13 und 17', slow, () => {
     // Die dritte Wahl verdrängt die älteste, noch einmal nimmt sie zurück.
     expect(await x.use(x.a, 'brutalSundering')).toBeNull();
     expect(x.me().brutal).toEqual(['staggering', 'sundering']);
+    // Der Hieb gilt nur einem Angriff: Bei 1 oder 20 würfe der Helfer ohne ihn neu.
+    dice.push(10);
     const hit = await x.attack(x.g, x.held, x.orc, { label: 'Großaxt' });
     expect(attackOf(x.g, hit.id).extras).toMatchObject([{ feature: 'brutalStrike' }]);
     expect(kinds(ork(x))).toEqual(expect.arrayContaining(['staggered', 'offGuard', 'sundered']));
