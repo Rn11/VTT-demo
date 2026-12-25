@@ -52,7 +52,8 @@ import { sheetOf } from './percent';
 import type { DuelCtx } from './percentCombat';
 import { writeSheet } from './mbGifts';
 import { getOne, toMessage, toScene, toToken, editionOf } from './repo';
-import { appliedDamage, expireOffers } from './reroll';
+import { appliedDamage, fixedDamage } from './appliedDamage';
+import { expireOffers } from './reroll';
 import { writeValues } from './sdDying';
 import {
   sceneTokens,
@@ -417,15 +418,20 @@ export function mbDefend(ctx: DuelCtx, msg: Msg<'mb.defend'>): void {
   expireOffers(ctx, ctx.advId, me.id, sent.id);
 }
 
-/** Schon angewendeter Schaden: erst zurücknehmen. */
-function requirePending(ctx: DuelCtx, m: Message): void {
-  if (appliedDamage(ctx, m.id).length) throw new ActionError('rerollDamage');
+/**
+ * Schon angewendeter Schaden: erst zurücknehmen. Von selbst gebuchter zieht nach (booking.ts), aber
+ * nur am letzten Angriff dieses Bogens, sonst ginge es beliebig weit zurück.
+ */
+function requirePending(ctx: DuelCtx, m: Message, sheetId: string): void {
+  if (fixedDamage(ctx, m.id).length) throw new ActionError('rerollDamage');
+  if (appliedDamage(ctx, m.id).length && !isLatest(ctx, m.id, sheetId))
+    throw new ActionError('reactionExpired');
 }
 
 export function mbSacrifice(ctx: DuelCtx, msg: Msg<'mb.shield'>): void {
   const { m, attack, mb } = load(ctx, msg.messageId);
   const me = requireOwn(ctx, mbSheet(ctx, mb.defender));
-  requirePending(ctx, m);
+  requirePending(ctx, m, me.id);
   if (!mbCanSacrifice(m) || !mbShield(me)) throw new ActionError('reactionExpired');
   writeValues(ctx, me.id, { [MB_FIELDS.shield]: false });
   const targets = attack.targets.map(({ armor: _a, ...x }): AttackTarget => x);
@@ -449,7 +455,7 @@ function dropShield(ctx: DuelCtx, defender: string, except: string): void {
     const { attack } = m;
     if (attack?.mb?.defender !== defender || attack.mb.applied || attack.mb.sacrificed) continue;
     // „Nur 1 Schaden“ gilt auch ohne Schild.
-    if (attack.mb.thick) continue;
+    if (attack.mb.thick || appliedDamage(ctx, m.id).length) continue;
     const { shield: _s, ...mb } = attack.mb;
     const targets = attack.targets.map(({ armor = 0, ...x }): AttackTarget => ({
       ...x,
@@ -478,7 +484,7 @@ const LESS_DIE = 6;
 export function mbOmen(ctx: DuelCtx, msg: Msg<'mb.omen'>): void {
   const { m, attack, mb, source, target } = load(ctx, msg.messageId);
   const me = requireOwn(ctx, mbSheet(ctx, msg.characterId));
-  requirePending(ctx, m);
+  requirePending(ctx, m, me.id);
   if (mbNumber(me, MB_FIELDS.omens) <= 0) throw new ActionError('luckNone');
   if (!m.roll || !mbOmenUses(me, m).includes(msg.use) || !isLatest(ctx, m.id, me.id))
     throw new ActionError('mbOmenGone');
@@ -515,7 +521,7 @@ export function mbOmen(ctx: DuelCtx, msg: Msg<'mb.omen'>): void {
 export function mbStrike(ctx: DuelCtx, msg: Msg<'mb.strike'>): void {
   const { m, attack, mb, source, target } = load(ctx, msg.messageId);
   const me = requireOwn(ctx, mbSheet(ctx, msg.characterId));
-  requirePending(ctx, m);
+  requirePending(ctx, m, me.id);
   const it = mbStrikeGifts(me, m).find((x) => x.name === msg.item);
   if (!m.roll || !it) throw new ActionError('mbGiftGone');
   const boost = mbGiftsWith(me, 'boost').includes(it);

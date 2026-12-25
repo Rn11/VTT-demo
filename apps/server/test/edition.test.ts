@@ -164,6 +164,7 @@ describe('Regelstand 2024', { timeout: 30_000 }, () => {
     expect(await run(g, TO_2024)).toBeNull();
     expect(a.messages.map(advOf).filter(Boolean).at(-1)!.edition).toBe('2024');
     expect(a.messages.some((m) => msgOf(m)?.i18n?.key === 'logEdition')).toBe(true);
+    expect(await run(g, { type: 'autoHp.set', mode: 'foes' })).toBeNull();
     const zip = await (await gm.get(`/api/adventures/${adv.id}/export`)).raw.arrayBuffer();
     const form = new FormData();
     form.append('file', new Blob([zip], { type: 'application/zip' }), 'a.zip');
@@ -171,7 +172,7 @@ describe('Regelstand 2024', { timeout: 30_000 }, () => {
     const { adventure } = res.json as { adventure: { id: string } };
     const copy = await Client.connect(srv.base, adventure.id, gm);
     open.push(copy);
-    expect(copy.state.adventure.edition).toBe('2024');
+    expect(copy.state.adventure).toMatchObject({ edition: '2024', autoHp: 'foes' });
   });
 
   it('Erschöpfung halbiert die TP nur 2014; Zurückwechseln kürzt TP und Figur', async () => {

@@ -49,7 +49,7 @@ import {
   type ReactionCtx,
 } from './reactionCore';
 import { editionOf, getOne, toScene, toToken } from './repo';
-import { appliedDamage } from './reroll';
+import { fixedDamage } from './appliedDamage';
 import { isSpellAttack } from './traits';
 import { sceneTokens, visibilityContext, visibleEntity } from './visibility';
 
@@ -211,7 +211,7 @@ const say = (ctx: CastCtx, a: Applied, key: string, text: string, params = {}): 
 function ownHit(ctx: CastCtx, a: Applied): AttackTarget {
   const x = a.msg.attack?.targets.find((y) => y.tokenId === a.tok.id);
   if (!x || !struck(x)) return expired();
-  if (appliedDamage(ctx, a.msg.id, a.tok.id).length) throw new ActionError('featureDamage');
+  if (fixedDamage(ctx, a.msg.id, a.tok.id).length) throw new ActionError('featureDamage');
   return x;
 }
 
@@ -256,7 +256,7 @@ function deflect(ctx: CastCtx, a: Applied, rng: Rng): void {
 function cutWords(ctx: CastCtx, a: Applied, kind: 'cutAttack' | 'cutDamage', rng: Rng): void {
   const { attack, roll } = a.msg;
   if (!attack || !roll || !attack.targets.some(struck)) return expired();
-  if (appliedDamage(ctx, a.msg.id).length) throw new ActionError('featureDamage');
+  if (fixedDamage(ctx, a.msg.id).length) throw new ActionError('featureDamage');
   const die = throwDice(ctx.hand, cutDice(a.sheet), rng, a.sheet.name);
   ctx.commitCombat(a.spent);
   writeSheet(ctx.cond, a.sheet, { items: spendBardic(a.sheet.items) });

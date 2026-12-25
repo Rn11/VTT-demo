@@ -78,6 +78,7 @@ const CAUSE_GROUPS: Readonly<Record<string, SheetCause>> = {
   spell: 'use',
   scroll: 'use',
   caster: 'use',
+  reaction: 'use',
   feature: 'use',
   torch: 'use',
   history: 'undo',

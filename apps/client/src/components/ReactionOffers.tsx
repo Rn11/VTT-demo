@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  changesDamage,
   REACTION_LEVEL,
   freeSlots,
   liveReactions,
@@ -10,8 +11,10 @@ import {
   type ReactionOffer,
   type ReactionSpell,
 } from '@vtt/shared';
+import { AutoHpWait } from './AutoHp';
 import { attackTargets, targetNames } from '../lib/attack';
 import { editionOf } from '../lib/edition';
+import { booksItself } from '../lib/hpLog';
 import { send } from '../lib/socket';
 import { useSpectator } from '../lib/rights';
 import { useGame, type GameState } from '../lib/store';
@@ -125,6 +128,28 @@ function RedirectOffer({ m, o }: { m: Message; o: ReactionOffer }) {
   );
 }
 
+/** Auf alles verzichten, was den Schaden noch ändern könnte: Dann bucht der Server sofort. */
+function PassButtons({ m, offers }: { m: Message; offers: readonly ReactionOffer[] }) {
+  const readOnly = useSpectator();
+  const auto = useGame((s) => booksItself(s, m));
+  if (!auto) return null;
+  const open = offers.filter((o) => changesDamage(o.spell));
+  const figures = new Map(open.map((o) => [o.tokenId, o.name]));
+  return [...figures].map(([tokenId, name]) => (
+    <button
+      key={tokenId}
+      type="button"
+      className="small secondary"
+      disabled={readOnly}
+      data-testid="reaction-pass"
+      title={t('reactionPassHint')}
+      onClick={() => send({ type: 'reaction.pass', messageId: m.id, tokenId })}
+    >
+      {t('reactionPass', { name })}
+    </button>
+  ));
+}
+
 /**
  * Angebote einer Nachricht (Schild nach Treffer, Gegenzauber nach Zauber, Ausweichen …).
  * Der Server schickt jedem nur seine Angebote; sichtbar nur in der Runde des Angebots.
@@ -141,6 +166,8 @@ export function ReactionOffers({ m }: { m: Message }) {
         if (o.spell === 'redirect') return <RedirectOffer key={key} m={m} o={o} />;
         return <OfferButton key={key} o={o} onUse={() => send(cast(m, o))} />;
       })}
+      <PassButtons m={m} offers={offers} />
+      <AutoHpWait m={m} />
     </div>
   );
 }

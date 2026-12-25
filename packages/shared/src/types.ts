@@ -68,6 +68,7 @@ import type { Explored } from './explored';
 import type { Below } from './openings';
 import type { SceneLevel } from './floors';
 import type { Speech } from './speech';
+import type { AutoHpMode } from './auto-hp';
 import type { Edition } from './edition';
 
 export type Role = 'gm' | 'player';
@@ -86,6 +87,8 @@ export interface Adventure {
   paused: boolean;
   /** Regelstand für D&D 5e (siehe `edition.ts`). */
   edition: Edition;
+  /** Schaden und Heilung von selbst buchen (siehe `auto-hp.ts`). */
+  autoHp: AutoHpMode;
 }
 
 export interface Player {
@@ -631,6 +634,8 @@ export interface HpLog {
   targets: HpLogTarget[];
   /** Nachricht (Zauber), aus der die Änderung stammt. */
   source?: string;
+  /** Vom Server von selbst gebucht (booking.ts). */
+  auto?: true;
   /** Von Hand eingetippt (Figur oder Bogen). */
   typed?: boolean;
   /** Der Betrachter kann den Eintrag noch zurücknehmen. */

@@ -57,6 +57,7 @@ import type { Rooms } from './rooms';
 import type { RolledSaves } from './save';
 import { resettleClock } from './sdDying';
 import type { TreatNote } from './treat';
+import { appliedDamage, fixedDamage } from './appliedDamage';
 import { visibleMessage, type Viewer } from './visibility';
 import { owns, standIns } from './standIn';
 
@@ -565,30 +566,6 @@ function rerollFocus(
   if (held) announceRefocus(ctx, sheet, focus);
 }
 
-/** Offene (nicht zurückgenommene) Schadenseinträge dieses Wurfs (an der Figur bzw. an allen). */
-export function appliedDamage(
-  { db, advId }: { db: Db; advId: string },
-  messageId: string,
-  tokenId?: string,
-): string[] {
-  return (
-    db
-      .prepare(
-        `SELECT * FROM messages WHERE adventure_id = ? AND hp IS NOT NULL
-         AND json_extract(hp, '$.source') = ?`,
-      )
-      .all(advId, messageId) as Row[]
-  )
-    .map(toMessage)
-    .filter(
-      ({ hp }) =>
-        hp?.source === messageId &&
-        !hp.undone &&
-        (!tokenId || hp.targets.some((x) => x.tokenId === tokenId)),
-    )
-    .map((m) => m.id);
-}
-
 function rerollSave(
   ctx: LuckCtx,
   msg: Message,
@@ -599,9 +576,10 @@ function rerollSave(
 ): void {
   const save = msg.save ?? gone();
   const old = save.targets.find((x) => x.tokenId === tokenId) ?? gone();
-  const damage = appliedDamage(ctx, msg.id, tokenId);
   // Von Hand angewendeter Schaden kann mehrere Ziele auf einmal treffen: den nimmt die SL zurück.
-  if (damage.length && !save.auto) throw new ActionError('rerollDamage');
+  if (!save.auto && fixedDamage(ctx, msg.id, tokenId).length) throw new ActionError('rerollDamage');
+  // Von selbst Gebuchtes zieht booking.ts danach nach.
+  const damage = save.auto ? appliedDamage(ctx, msg.id, tokenId) : [];
   // Vor der ersten Änderung klären: danach darf nichts mehr scheitern.
   if (undo && !ctx.canRevert(undo, tokenId)) gone();
   const { roll } = again(old.roll);
@@ -636,7 +614,7 @@ function rerollRoll(
   rng: Rng,
 ): void {
   const { db, rooms, advId } = ctx;
-  if (msg.attack && appliedDamage(ctx, msg.id).length) throw new ActionError('rerollDamage');
+  if (msg.attack && fixedDamage(ctx, msg.id).length) throw new ActionError('rerollDamage');
   const before = msg.attack;
   const fresh = again(msg.roll, before && note.as && !before.damage ? note.damage : undefined);
   const { roll } = fresh;

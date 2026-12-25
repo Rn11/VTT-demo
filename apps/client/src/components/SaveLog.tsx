@@ -8,7 +8,8 @@ import {
   type SaveTarget,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
-import { appliedFrom } from '../lib/hpLog';
+import { appliedFrom, autoBooked } from '../lib/hpLog';
+import { AutoBooked } from './AutoHp';
 import { applyHp } from './HpQuick';
 import { canRollSave, npcPending, rollSaves, saveEffectText, SAVE_ABILITY_KEY } from '../lib/save';
 import { CONDITION_ICONS } from './map/conditions';
@@ -80,7 +81,11 @@ export function SaveLog({ messageId, save, damage }: Props) {
     setSent({ ...sent, ...(Object.fromEntries(counts) as Record<string, number>) });
   };
   const open = save.targets.filter(applicable);
-  const anyApplied = save.targets.some((x) => (applied[x.tokenId]?.open ?? 0) > 0);
+  // Von selbst Gebuchtes zieht der Server nach, wenn der Schaden noch steigt.
+  const byServer = useMemo(() => autoBooked(messages, messageId), [messages, messageId]);
+  const anyApplied = save.targets.some(
+    (x) => (applied[x.tokenId]?.open ?? 0) > 0 && !byServer.includes(x.tokenId),
+  );
 
   return (
     <div className="attack-log save-log" data-testid="save-log">
@@ -151,6 +156,7 @@ export function SaveLog({ messageId, save, damage }: Props) {
                   ✓ {t('saveAuto')}
                 </span>
               )}
+              {byServer.includes(x.tokenId) && <AutoBooked />}
               {mayRoll.includes(x.tokenId) && (
                 <button
                   type="button"

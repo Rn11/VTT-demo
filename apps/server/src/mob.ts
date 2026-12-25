@@ -29,7 +29,7 @@ import { ActionError } from './actions';
 import { economyOf } from './buffs';
 import { combatantSheet } from './economy';
 import { editionOf, getOne, toMessage, toScene, toToken } from './repo';
-import { appliedDamage } from './reroll';
+import { appliedDamage } from './appliedDamage';
 import type { Viewer } from './visibility';
 
 /**
@@ -225,7 +225,8 @@ function attackAsMob(ctx: MobCtx, msg: AttackMessage): void {
 }
 
 /** Marke am gespeicherten Angriff ergänzen und verteilen. */
-function retag(ctx: MobCtx, msg: Message, add: Partial<MobTag>): void {
+export function retag(
+  ctx: DbCtx & Pick<MobCtx, 'broadcast'>, msg: Message, add: Partial<MobTag>): void {
   const { attack } = msg;
   if (!attack?.mob) return;
   const next = { ...msg, attack: { ...attack, mob: { ...attack.mob, ...add } } };

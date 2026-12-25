@@ -77,6 +77,7 @@ import { zoneListSchema, zoneMessages } from './zones';
 import { rightsMessages } from './rights';
 import { standInMessages } from './standIn';
 import { knowledgeMessages } from './knowledge';
+import { autoHpMessage } from './auto-hp';
 import { editionMessage } from './edition';
 import { pauseMessages } from './pause';
 import { tableScreenMessages } from './tableScreen';
@@ -749,6 +750,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   /** Gegenzauber 2024: ausstehender KO-Rettungswurf des Unterbrochenen (sein Spieler oder die SL). */
   z.object({ type: z.literal('reaction.save'), ...handShape, messageId: id }),
+  /** Auf Reaktionen verzichten, die den Schaden noch ändern könnten (beim Gruppenangriff: auf alle). */
+  z.object({ type: z.literal('reaction.pass'), messageId: id, tokenId: id }),
 
   /** Todesrettungswurf eines Charakters bei 0 TP (Spieler: nur eigener Bogen). */
   z.object({ type: z.literal('death.save'), as: id, ...handShape }),
@@ -864,6 +867,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   // Was Spieler über Gegner wissen (nur Spielleitung, siehe knowledge.ts)
   ...knowledgeMessages,
   editionMessage,
+  autoHpMessage,
   // Spiel anhalten (nur Spielleitung, siehe pause.ts)
   ...pauseMessages,
 
@@ -982,6 +986,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'death.stabilize',
   'reaction.cast',
   'reaction.save',
+  'reaction.pass',
   'combat.roll',
   'combat.next',
   'combat.delay',

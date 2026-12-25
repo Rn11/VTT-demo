@@ -1,5 +1,6 @@
 import type { HpLog, HpLogTarget, Message } from '@vtt/shared';
 import { t } from '../i18n';
+import type { GameState } from './store';
 
 /** „Ork: −7 TP“ bzw. „Ork: +5 TP“. */
 export const hpLogLine = (x: HpLogTarget): string =>
@@ -8,6 +9,24 @@ export const hpLogLine = (x: HpLogTarget): string =>
 /** Ganzer Eintrag als Text (Protokoll-Datei). */
 export const hpLogText = (hp: HpLog): string =>
   hp.targets.map(hpLogLine).join(', ') + (hp.undone ? ` (${t('hpUndone')})` : '');
+
+/** Bucht der Server hieraus von selbst etwas? Verdeckte Würfe nie, je nach Schalter nur an Gegnern. */
+export function booksItself(s: GameState, m: Message): boolean {
+  const mode = s.adventure?.autoHp ?? 'off';
+  if (mode !== 'foes' || m.hidden) return mode === 'all' && !m.hidden;
+  const targets = (m.attack ?? m.save ?? m.heal)?.targets ?? [];
+  return targets.some(({ tokenId }) => {
+    const tok = s.tokens[tokenId];
+    const owner = tok?.ownerPlayerId ?? s.characters[tok?.characterId ?? '']?.ownerPlayerId;
+    return !!tok && !owner && tok.stance !== 'friend';
+  });
+}
+
+/** Figuren, an denen der Server diesen Wurf von selbst gebucht hat (nur SL: Spieler kennen die Quelle nicht). */
+export const autoBooked = (messages: readonly Message[], messageId: string): string[] =>
+  messages.flatMap(({ hp }) =>
+    hp?.source === messageId && hp.auto && !hp.undone ? hp.targets.map((x) => x.tokenId) : [],
+  );
 
 /** Einträge je Figur über angewendeten Schaden dieses Zaubers: alle und noch gültige. */
 export function appliedFrom(

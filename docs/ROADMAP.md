@@ -1307,10 +1307,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Kompendium oder gewürfelt; auch beim Weiterbearbeiten einer Szene. Höhle (`mapgen/dungeon-cave.ts`): Kammern als ausgefranste Ovale,
      gewundene Gänge, Tümpel, nur Geheimdurchgänge statt Türen. Offen: schon Gespeichertes im Baukasten anzeigen, Tiere als Höhlenbewohner,
      Setzen und Malen per Tastatur.
-252. **[+] Schaden von selbst buchen:** Schalter der SL je Abenteuer, Vorgabe aus: Steht der Treffer fest und ist keine Reaktion mehr offen,
+252. ✓ **[+] Schaden von selbst buchen:** Schalter der SL je Abenteuer, Vorgabe aus: Steht der Treffer fest und ist keine Reaktion mehr offen,
      zieht der Server den Schaden ab, bei Rettungswürfen nach jedem Wurf (halb, Resistenzen, temporäre TP wie bisher); Heilung mit Ziel ebenso.
      Wahlweise nur gegen Gegner, dann entscheidet die SL bei Spielerfiguren weiter selbst. Alles bleibt im Protokoll zurücknehmbar, nichts zählt doppelt.
      Gilt in allen Systemen mit Angriff auf ein Ziel. Nach #247. (Midi-QOL) `AN` `PR`
+     Umgesetzt: Schalter im Reiter „Spieler“ (aus, nur an Gegnern, an allen). `booking.ts` geht nach jeder Aktion die geänderten Würfe durch und bucht
+     wie ein Klick der SL; wartet auf Reaktionen, bis jemand „Keine Reaktion“ wählt oder der Zug wechselt. Ändert sich der Wurf später
+     (Niederstrecken, Wiederwurf, Omen), wird zurückgenommen und neu gebucht. Offen: Vorräte (Massen-Heilung), tödliche Treffer und verdeckte Würfe bleiben von Hand.
 253. ✓ **[+] Eigene Klassen, Rest:** Kopierte Merkmale bringen die Kampfautomatik der eingebauten mit (Kampfrausch, Hinterhältiger Angriff,
      Niederstrecken …), dazu Kampfstil und Waffenbeherrschung; eigene Zauber stehen in den Auswahllisten ihrer Klassen; Umbenennen zieht Bögen und
      Unterklassen nach. Nach #244, #247 und #249. (offen aus #233) `CH` `BO`

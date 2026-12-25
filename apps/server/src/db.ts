@@ -486,6 +486,13 @@ function migrate(db: Db): void {
   ensureColumn(db, 'adventures', 'paused', 'paused INTEGER NOT NULL DEFAULT 0');
   // Regelstand für D&D 5e (edition.ts): Bestehende bleiben auf 2014.
   ensureColumn(db, 'adventures', 'edition', "edition TEXT NOT NULL DEFAULT '2014'");
+  // Schaden von selbst buchen (booking.ts): Schalter samt Beginn; je Nachricht, was gebucht ist und ob sie wartet.
+  ensureColumn(db, 'adventures', 'auto_hp', "auto_hp TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'messages', 'booked', 'booked TEXT');
+  ensureColumn(db, 'messages', 'booking', 'booking INTEGER NOT NULL DEFAULT 0');
+  db.exec(
+    'CREATE INDEX IF NOT EXISTS idx_messages_booking ON messages(adventure_id) WHERE booking = 1',
+  );
   // Ausschnitt und Drehung des Tisch-Bildschirms (tableScreen.ts).
   ensureColumn(db, 'adventures', 'table_view', "table_view TEXT NOT NULL DEFAULT '{}'");
   // Linien und Schleier, offene X-Karte (safety.ts).
