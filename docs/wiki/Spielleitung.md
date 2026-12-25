@@ -704,9 +704,11 @@ sie frei. Der Stand ist **offen**, **erledigt** oder **gescheitert**. Freigabe u
 
 Darunter steht das Verzeichnis: wer und wo in eurer Geschichte, mit Bild, Namen und einem Satz. **+ Neue Person oder Ort** legt einen Eintrag an, auf Wunsch mit Ort (ein anderer Eintrag) und Spieltag. **Nur für die Spielleitung** ist dein Teil; ihn bekommen Spieler nie.
 
-- Einträge beginnen verdeckt. Spieler erfahren von ihnen nichts, auch nicht über Suche, Vorschläge oder Verweise. **Für die Spieler aufgedeckt** zeigt sie und nimmt sie wieder weg.
+- Einträge beginnen verdeckt. Spieler erfahren von ihnen nichts, auch nicht über Suche, Vorschläge oder Verweise. **Sichtbar für** deckt sie auf, für alle oder für **Ausgewählte Spieler**, und nimmt sie wieder weg.
+- **Ausgewählte Spieler** lesen am Eintrag „nicht allen bekannt“, aber nicht, wer ihn noch kennt. Schreiben sie Anmerkungen, sehen die anderen Eingeweihten sie samt Namen; deckst du später für alle auf, lesen alle mit.
+- **Ordner** (unter **Bearbeiten**) ordnen dein Verzeichnis, gemeinsam für Personen und Orte. Spieler sehen sie nicht.
 - Den Ort eines Eintrags lesen Spieler erst, wenn auch der Ort aufgedeckt ist, den Tag nur bei eingeblendeter [Spielzeit](#spielzeit).
-- Direkt vom Tisch: **Vorstellen** steht im Kartenmenü einer Figur ohne Spieler und im Chat neben den NSC. Es deckt den Eintrag mit diesem Namen auf oder legt ihn samt Bild an. Bei einem Handout öffnet **Ins Verzeichnis** ein vorbelegtes Fenster.
+- Direkt vom Tisch: **Vorstellen** steht im Kartenmenü einer Figur ohne Spieler und im Chat neben den NSC. Es deckt den Eintrag mit diesem Namen für alle auf oder legt ihn samt Bild an. Bei einem Handout öffnet **Ins Verzeichnis** ein vorbelegtes Fenster.
 - Alle, die im Tagebuch schreiben dürfen, ergänzen **Anmerkungen**. Jeder ändert nur seine eigenen, du kannst jede löschen.
 - Export und Kopie nehmen das Verzeichnis samt Anmerkungen mit.
 
@@ -773,7 +775,7 @@ einen gepackten Obsidian-Ordner. Du kannst sie auch auf den Tisch ziehen.
 - **Zuordnen:** Je Ordner oder je Datei wählst du **Notiz**, **Handout**, **Person**, **Ort** oder **Auslassen**. Heißt ein Ordner etwa „NSC“,
   „Orte“ oder „Handouts“, ist das schon vorgewählt.
 - **Alles landet verdeckt.** Der Text von Personen und Orten steht im Teil **Nur für die Spielleitung**.
-- **Ordner** bleiben bei Notizen und Handouts erhalten, verschachtelte heißen dann „Kapitel 1 / Orte“.
+- **Ordner** bleiben erhalten, verschachtelte heißen dann „Kapitel 1 / Orte“.
 - **Verweise** `[[Name]]` funktionieren weiter, auch mit Pfad, Überschrift oder Beschriftung. Gibt es das Ziel nicht, steht dort nur Text.
 - **Handouts** kommen ohne Kommentare (`%%…%%`, `<!-- … -->`; fehlt das Ende, warnt das Fenster) und ohne die Angaben im Kopf der Datei an, denn die lesen später die Spieler.
 - **Bilder** aus dem ZIP kommen mit, wenn ein Text sie zeigt (`![[Karte.png]]`, `![Karte](Bilder/Karte.png)`), und liegen danach in der Bibliothek. PNG, JPEG, WebP, GIF und AVIF, höchstens 200 auf einmal und 30 MB je Bild. Bilder und Links aus dem Netz stehen nur als Text da. Mehr als 20.000 Zeichen werden auf mehrere Einträge verteilt.
@@ -787,14 +789,15 @@ einen gepackten Obsidian-Ordner. Du kannst sie auch auf den Tisch ziehen.
 Oben im Reiter **Notizen** bereitest du die Sitzung vor: Art und Ziel wählen, auf Wunsch ein **Stichwort** dazu, **Schritt anlegen**.
 Ein Klick startet den Schritt und hakt ihn ab:
 
-| Art        | Knopf         | Was passiert                                                                                                               |
-| ---------- | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Szene      | **Zeigen**    | wird für alle Spieler aktiv                                                                                                |
-| Begegnung  | **Beginnen**  | setzt die Monster und beginnt den Kampf mit allen sichtbaren Figuren der Spieler auf der Szene, auch auf verborgener Szene |
-| Handout    | **Freigeben** | für alle Spieler                                                                                                           |
-| Tabelle    | **Würfeln**   | Ergebnis im Reiter **Tabellen**, nur für dich bis zur Übernahme                                                            |
-| Notiz      | **Öffnen**    | springt zur Notiz                                                                                                          |
-| Merkzettel | –             | nur abhaken                                                                                                                |
+| Art             | Knopf         | Was passiert                                                                                                               |
+| --------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Szene           | **Zeigen**    | wird für alle Spieler aktiv                                                                                                |
+| Begegnung       | **Beginnen**  | setzt die Monster und beginnt den Kampf mit allen sichtbaren Figuren der Spieler auf der Szene, auch auf verborgener Szene |
+| Handout         | **Freigeben** | für alle Spieler                                                                                                           |
+| Tabelle         | **Würfeln**   | Ergebnis im Reiter **Tabellen**, nur für dich bis zur Übernahme                                                            |
+| Notiz           | **Öffnen**    | springt zur Notiz                                                                                                          |
+| Person oder Ort | **Aufdecken** | für alle Spieler                                                                                                           |
+| Merkzettel      | –             | nur abhaken                                                                                                                |
 
 ↑ und ↓ ordnen, der Haken lässt sich auch von Hand setzen. **Noch einmal** wiederholt einen erledigten Schritt; bei Begegnungen
 kommen die Monster dann ein zweites Mal. Spieler sehen vom Plan nichts.
@@ -830,31 +833,31 @@ Aufgaben, Kalender, Personen und Orte. Ein Klick auf das Bild öffnet es groß.
 
 ### Verweise und Würfel im Text
 
-| Eingabe             | Ergebnis                                                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[[Krypta]]`        | springt zu Szene, Bogen, Handout, Notiz, Tagebuch, Tabelle, Aufgabe, Kartennotiz, Person oder Ort, Kompendium-Eintrag oder Regelhilfe „Krypta“ |
-| `[[Krypta\|Gruft]]` | dasselbe, angezeigt wird „Gruft“                                                                                                               |
-| `[[2W6+3]]`         | Würfelknopf                                                                                                                                    |
-| `[[2W6+3\|Feuer]]`  | Würfelknopf mit Beschriftung                                                                                                                   |
+| Eingabe             | Ergebnis                                                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[[Krypta]]`        | springt zu Szene, Bogen, Handout, Notiz, Tagebuch, Tabelle, Aufgabe, Kartennotiz, Person oder Ort, Hausregel, Kompendium-Eintrag oder Regelhilfe „Krypta“ |
+| `[[Krypta\|Gruft]]` | dasselbe, angezeigt wird „Gruft“                                                                                                                          |
+| `[[2W6+3]]`         | Würfelknopf                                                                                                                                               |
+| `[[2W6+3\|Feuer]]`  | Würfelknopf mit Beschriftung                                                                                                                              |
 
 Nach `[[` und den ersten Buchstaben erscheinen Vorschläge. Tragen mehrere Einträge denselben Namen, gilt der erste in der
 Reihenfolge der Tabelle. Rot unterstrichen heißt: kein Eintrag mit diesem Namen. Beides geht auch im **Chat**.
 
-**Umbenennen** zieht Verweise in Handouts, Notizen, Kartennotizen, Kalender, Aufgaben, Personen und Orten und Tagebuch nach. Sehen nicht alle
+**Umbenennen** zieht Verweise in Handouts, Notizen, Kartennotizen, Kalender, Aufgaben, Personen und Orten, Hausregeln und Tagebuch nach. Sehen nicht alle
 Spieler das Ziel, bleibt in ihren Texten der alte Name als Beschriftung stehen, und im Tagebuch ändert sich nichts. Heißt noch
 etwas anderes wie der alte oder der neue Name, bleibt der Verweis, wie er ist. Geschriebenes im Chat ändert sich nie.
 Benennt ein Spieler seinen Charakter um, folgt nur das Tagebuch, deine Texte bleiben.
 
 - **Spieler** bekommen einen Verweis nur, wenn sie das Ziel sehen dürfen. Sonst steht dort bloß der angezeigte Text. Ist der
   Name selbst geheim, schreibe deshalb `[[Name|harmloser Text]]`: Der Name verlässt den Server dann nicht. Szenen, Tabellen,
-  Notizen, Monster und NSC sind für Spieler nie verlinkt, Kartennotizen nur aufgedeckt und auf ihrer Szene, Aufgaben, Personen und Orte nach der
+  Notizen, Monster und NSC sind für Spieler nie verlinkt, Kartennotizen nur aufgedeckt und auf ihrer Szene, Aufgaben, Personen, Orte und Hausregeln nach der
   Freigabe.
 - **Ausnahme Tagebuch:** Dort schreiben und lesen alle denselben Text, auch den Namen vor dem `|`.
 - Würfe aus Notizen und aus noch nicht für alle freigegebenen Texten sind bei dir **verdeckt**.
 
 ### Ordner
 
-Handouts (unter **Bearbeiten**), Notizen, Szenen (im Abschnitt „Karte: …“) und Bögen haben ein Feld **Ordner**: vorhandenen wählen oder neuen Namen eintippen,
+Handouts (unter **Bearbeiten**), Notizen, Szenen (im Abschnitt „Karte: …“), Bögen, Personen und Orte haben ein Feld **Ordner**: vorhandenen wählen oder neuen Namen eintippen,
 leer = kein Ordner. Ordner lassen sich auf- und zuklappen (merkt sich das Gerät), umbenennen und auflösen; die Einträge
 bleiben dabei erhalten. Ein schon vorhandener Name legt beide Ordner zusammen. Spieler sehen Ordnernamen nie.
 
@@ -903,6 +906,12 @@ Die Zauberplatz-Grenze gilt nur im laufenden Kampf und nur für Spieler, die Spi
 **Mehr** (drei Punkte oben rechts) → **SL-Schirm** zeigt die [Regelhilfe](Spieler.md#regelhilfe) der Spieler und dazu Übersichten für
 dich (durchgestrichenes Auge): Schaden für Fallen, Gegenstände zerstören, Reisetempo, Moral, Schwierigkeit festlegen, je nach
 System. Suchfeld und Abschnitte grenzen ein; alles steht auch in **Strg+K**.
+
+### Hausregeln
+
+Ganz oben stehen eure eigenen Regeln. **+ Neue Hausregel** nimmt Titel und Text, mit Formatierung, Bildern, Verweisen und Würfelknöpfen. Mit dem
+Haken **Für alle Spieler** steht sie auch in deren Regelhilfe, ohne ihn nur auf deinem Schirm (durchgestrichenes Auge); Spieler merken davon nichts.
+**Strg+K** findet Hausregeln, `[[Titel]]` verweist auf sie und geht dabei gleichnamigen eingebauten Regeln vor. Export und Kopie nehmen sie mit, höchstens 200 je Abenteuer.
 
 ## Handouts
 

@@ -21,6 +21,8 @@ import type {
   ServerMessage,
   Snapshot,
   Token,
+  HouseRule,
+  LoreEntry,
   SoundLoop,
   SoundTile,
   EffectTemplate,
@@ -55,6 +57,7 @@ import {
   type AdventureData,
   toCharacter,
   toHandout,
+  toHouseRule,
   toLore,
   toPlayer,
   toScene,
@@ -89,6 +92,7 @@ import {
   visibleParty,
   playerSceneOf,
   splitVisibilityContext,
+  seesLore,
   type Viewer,
   type VisibilityContext,
 } from './visibility';
@@ -117,7 +121,13 @@ const REF_KINDS: ReadonlySet<EntityKind> = new Set([
   'journal',
   'compendium',
   'lore',
+  'houseRule',
 ]);
+
+/** Einträge, die die SL aufdeckt: Spieler bekommen nur, was sich für sie ändert. */
+const REVEALED = { lore: ['lore', toLore], houseRule: ['house_rules', toHouseRule] } as const;
+type RevealedKind = keyof typeof REVEALED;
+const isRevealed = (kind: EntityKind): kind is RevealedKind => kind in REVEALED;
 
 const isPreview = (v: Viewer): boolean => v.role === 'player' && v.preview === true;
 /** Sitzt hier die Spielleitung (auch in der Spieleransicht)? */
@@ -142,6 +152,7 @@ const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> =
   journal: 'journal',
   playerNote: 'playerNotes',
   lore: 'lore',
+  houseRule: 'houseRules',
   compendium: 'compendium',
   encounter: 'encounters',
   prefab: 'prefabs',
@@ -246,8 +257,8 @@ export class Rooms {
   private sentBelow = new WeakMap<Conn, string>();
   /** Zuletzt gesendete Handout-Texte (nur mit Verweisen neu verteilt, siehe refreshRefs). */
   private sentHandouts = new WeakMap<Conn, Map<string, string>>();
-  /** Zuletzt gesendete (gefilterte) Personen und Orte je Verbindung. */
-  private sentLore = new WeakMap<Conn, Map<string, string>>();
+  /** Zuletzt gesendete (gefilterte) Personen, Orte und Hausregeln je Verbindung. */
+  private sentEntries = new WeakMap<Conn, Map<string, string>>();
   /** Zuletzt gesendeter (gefilterter) Kalender je Verbindung. */
   private sentCalendar = new WeakMap<Conn, string>();
   /** Zuletzt gesendete (gefilterte) Aufgaben je Verbindung. */
@@ -269,7 +280,10 @@ export class Rooms {
       this.sentLoops.set(conn, JSON.stringify(msg.state.loops ?? []));
       this.sentBelow.set(conn, JSON.stringify(msg.state.below ?? null));
       this.sentHandouts.set(conn, new Map(msg.state.handouts.map((h) => [h.id, h.body])));
-      this.sentLore.set(conn, new Map(msg.state.lore.map((e) => [e.id, JSON.stringify(e)])));
+      this.sentEntries.set(
+        conn,
+        new Map([...msg.state.lore, ...msg.state.houseRules].map((e) => [e.id, JSON.stringify(e)])),
+      );
       this.sentCalendar.set(conn, JSON.stringify(msg.state.calendar));
       this.sentQuests.set(conn, JSON.stringify(msg.state.quests));
     } else if (msg.type === 'combat') {
@@ -287,10 +301,10 @@ export class Rooms {
     } else if (msg.type === 'upsert' && msg.kind === 'handout') {
       const h = msg.item as EntityMap['handout'];
       this.sentHandouts.get(conn)?.set(h.id, h.body);
-    } else if (msg.type === 'upsert' && msg.kind === 'lore') {
-      this.sentLore.get(conn)?.set(msg.item.id, JSON.stringify(msg.item));
-    } else if (msg.type === 'remove' && msg.kind === 'lore') {
-      this.sentLore.get(conn)?.delete(msg.id);
+    } else if (msg.type === 'upsert' && isRevealed(msg.kind)) {
+      this.sentEntries.get(conn)?.set(msg.item.id, JSON.stringify(msg.item));
+    } else if (msg.type === 'remove' && isRevealed(msg.kind)) {
+      this.sentEntries.get(conn)?.delete(msg.id);
     } else if (msg.type === 'upsert' && msg.kind === 'scene') {
       const sc = msg.item as EntityMap['scene'];
       let m = this.sentViews.get(conn);
@@ -605,7 +619,7 @@ export class Rooms {
   private afterChange(adventureId: string, kind: EntityKind): void {
     if (REF_KINDS.has(kind) || (kind === 'scene' && this.pinsChanged(adventureId)))
       this.refreshRefs(adventureId);
-    if (kind === 'lore') this.refreshLore(adventureId);
+    if (isRevealed(kind)) this.refreshRevealed(adventureId, kind);
     // Auch neue Spieler: Ohne Figur erkunden sie mit den Augen der Gruppe.
     if (kind === 'scene' || kind === 'token' || kind === 'adventure' || kind === 'player')
       this.exploreActive(adventureId);
@@ -640,15 +654,17 @@ export class Rooms {
   /** Sendet je Empfänger entweder die (gefilterte) Fassung oder eine Entfernung. */
   private visibilityContext(adventureId: string): VisibilityContext {
     // Je Verteilung einmal geladen: Gefragt wird für jeden Eintrag und jeden Spieler.
-    let places: ReadonlySet<string> | null = null;
+    let places: ReadonlyMap<string, LoreEntry> | null = null;
     let days: boolean | null = null;
     const loadPlaces = () =>
-      new Set(
+      new Map(
         (
           this.db
-            .prepare('SELECT id FROM lore WHERE adventure_id = ? AND shown = 1')
-            .all(adventureId) as { id: string }[]
-        ).map((r) => String(r.id)),
+            .prepare("SELECT * FROM lore WHERE adventure_id = ? AND kind = 'place'")
+            .all(adventureId) as Record<string, unknown>[]
+        )
+          .map(toLore)
+          .map((e) => [e.id, e] as const),
       );
     return splitVisibilityContext(
       this.sceneResolver(adventureId),
@@ -659,7 +675,10 @@ export class Rooms {
       this.refs(adventureId),
       () => editionOf({ db: this.db, advId: adventureId }),
       {
-        placeShown: (id) => (places ??= loadPlaces()).has(id),
+        placeShown: (viewer, id) => {
+          const place = (places ??= loadPlaces()).get(id);
+          return place !== undefined && seesLore(viewer, place);
+        },
         daysShown: () => (days ??= getAdventure(this.db, adventureId)?.time.shown === true),
       },
     );
@@ -726,31 +745,33 @@ export class Rooms {
       }
     }
     if (adv) this.sendPlayerQuests(adventureId, adv.quests, ctx.refs);
-    this.refreshLore(adventureId);
+    this.refreshRevealed(adventureId, 'lore');
+    this.refreshRevealed(adventureId, 'houseRule');
     this.refreshPlayerViews(adventureId);
   }
 
   /**
-   * Personen und Orte an die Spieler, soweit sich für sie etwas ändert: Arbeit an Verborgenem oder am
+   * Personen, Orte und Hausregeln an die Spieler, soweit sich für sie etwas ändert: Arbeit an Verborgenem oder am
    * Teil der SL bemerkt niemand. Zieht auch nach, was von anderem abhängt (Ort, Spielzeit, Verweise).
    */
-  private refreshLore(adventureId: string): void {
+  private refreshRevealed(adventureId: string, kind: RevealedKind): void {
     const players = this.connections(adventureId).filter((c) => c.viewer.role === 'player');
     if (players.length === 0) return;
+    const [table, read] = REVEALED[kind];
     const entries = (
-      this.db.prepare('SELECT * FROM lore WHERE adventure_id = ?').all(adventureId) as Record<
+      this.db.prepare(`SELECT * FROM ${table} WHERE adventure_id = ?`).all(adventureId) as Record<
         string,
         unknown
       >[]
-    ).map(toLore);
+    ).map((r): LoreEntry | HouseRule => read(r));
     if (entries.length === 0) return;
     const ctx = this.visibilityContext(adventureId);
     for (const c of players)
       for (const e of entries) {
-        const item = visibleEntity(c.viewer, 'lore', e, ctx);
-        if (!item) this.send(c, { type: 'remove', kind: 'lore', id: e.id });
-        else if (this.sentLore.get(c)?.get(e.id) !== JSON.stringify(item))
-          this.send(c, { type: 'upsert', kind: 'lore', item });
+        const item = visibleEntity(c.viewer, kind, e, ctx);
+        if (!item) this.send(c, { type: 'remove', kind, id: e.id });
+        else if (this.sentEntries.get(c)?.get(e.id) !== JSON.stringify(item))
+          this.send(c, { type: 'upsert', kind, item } as ServerMessage);
       }
   }
 
@@ -762,6 +783,13 @@ export class Rooms {
       if (item) this.sendGm(adventureId, { type: 'upsert', kind: 'lore', item });
     }
     this.afterChange(adventureId, 'lore');
+  }
+
+  /** Geänderte Hausregel: SL ganz, Spieler nur, was für sie neu ist. */
+  broadcastHouseRule(adventureId: string, id: string): void {
+    const item = getOne(this.db, 'house_rules', toHouseRule, id, adventureId);
+    if (item) this.sendGm(adventureId, { type: 'upsert', kind: 'houseRule', item });
+    this.afterChange(adventureId, 'houseRule');
   }
 
   /**
@@ -975,7 +1003,7 @@ export class Rooms {
     for (const c of this.connections(adventureId))
       this.send(c, { type: 'time', state: c.viewer.role === 'gm' ? time : forPlayers });
     // Tage in Personen und Orten zeigen sich nur mit der Spielzeit.
-    this.refreshLore(adventureId);
+    this.refreshRevealed(adventureId, 'lore');
   }
 
   /** Kalender: Spieler nur mit eingeblendeter Spielzeit, ohne verdeckte Einträge. */

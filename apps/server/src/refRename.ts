@@ -1,5 +1,6 @@
 import {
   CALENDAR_EVENT_TEXT_MAX,
+  HOUSE_RULE_BODY_MAX,
   JOURNAL_BODY_MAX,
   LORE_GM_AUTHOR,
   LORE_GM_TEXT_MAX,
@@ -20,6 +21,7 @@ import {
   getAdventure,
   getOne,
   toHandout,
+  toHouseRule,
   toJournal,
   toLore,
   toNote,
@@ -33,7 +35,7 @@ import type { Viewer } from './visibility';
 
 /**
  * Umbenennen zieht `[[Name]]` nach: in Handouts, Notizen, Kartennotizen, Kalender, Aufgaben,
- * Personen und Orten und Tagebuch. Der Chat bleibt, wie er gesprochen wurde.
+ * Personen und Orten, Hausregeln und Tagebuch. Der Chat bleibt, wie er gesprochen wurde.
  *
  * Neue Namen verborgener Ziele dürfen dabei nicht zu Spielern gelangen: In Texten, die sie lesen
  * können, bleibt der alte Name als Beschriftung stehen (den neuen dahinter entfernt refs.ts); das
@@ -62,6 +64,7 @@ function mayRename(msg: ClientMessage): boolean {
     case 'note.update':
     case 'journal.update':
     case 'quest.set':
+    case 'houseRule.update':
       return msg.title !== undefined;
     case 'pin.save':
       return Boolean(msg.pin.id);
@@ -101,6 +104,7 @@ function targetsOf(s: RefSource): Target[] {
     ...s.journal.map((x) => target('journal', x.id, x.title, true)),
     ...s.rollTables.map((x) => target('table', x.id, x.name, false)),
     ...s.lore.map((x) => target('lore', x.id, x.name, x.shown)),
+    ...s.houseRules.map((x) => target('houseRule', x.id, x.title, x.shown)),
     ...s.quests.map((x) => target('quest', x.id, x.title, x.shown)),
     ...s.compendium.flatMap((x) => [
       target('compendium-de', x.id, x.name, x.kind !== 'monster'),
@@ -147,7 +151,7 @@ function replaced(text: string, r: Rename, keepShown: boolean, max: number): str
 
 function idsWithRefs(
   ctx: RenameCtx,
-  table: 'handouts' | 'notes' | 'journal' | 'player_notes',
+  table: 'handouts' | 'notes' | 'journal' | 'player_notes' | 'house_rules',
 ): string[] {
   const sql = `SELECT id FROM ${table} WHERE adventure_id = ? AND body LIKE '%[[%'`;
   return (ctx.db.prepare(sql).all(ctx.advId) as { id: string }[]).map((r) => String(r.id));
@@ -191,6 +195,16 @@ function renameInHandouts(ctx: RenameCtx, r: Rename): void {
     if (body === handout.body) continue;
     ctx.db.prepare('UPDATE handouts SET body = ? WHERE id = ?').run(body, id);
     ctx.rooms.sendGm(ctx.advId, { type: 'upsert', kind: 'handout', item: { ...handout, body } });
+  }
+}
+
+function renameInHouseRules(ctx: RenameCtx, r: Rename): void {
+  for (const id of idsWithRefs(ctx, 'house_rules')) {
+    const rule = getOne(ctx.db, 'house_rules', toHouseRule, id, ctx.advId)!;
+    const body = replaced(rule.body, r, !r.open, HOUSE_RULE_BODY_MAX);
+    if (body === rule.body) continue;
+    ctx.db.prepare('UPDATE house_rules SET body = ? WHERE id = ?').run(body, id);
+    ctx.rooms.sendGm(ctx.advId, { type: 'upsert', kind: 'houseRule', item: { ...rule, body } });
   }
 }
 
@@ -277,6 +291,7 @@ export function followRenames(ctx: RenameCtx, msg: ClientMessage, run: () => voi
     if (!r.texts || !texts) continue;
     renameInNotes(ctx, r);
     renameInHandouts(ctx, r);
+    renameInHouseRules(ctx, r);
     renameInPins(ctx, r);
     renameInAdventure(ctx, r);
     renameInLore(ctx, (e) => ({

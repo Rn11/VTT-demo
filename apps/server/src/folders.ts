@@ -22,6 +22,7 @@ const TABLES = {
   note: 'notes',
   scene: 'scenes',
   character: 'characters',
+  lore: 'lore',
 } as const satisfies Record<FolderKind, string>;
 
 /** Zusammenlegen: von Hand sortierte Bögen kommen in ihrer Reihenfolge hinter die des Ziels. */
@@ -49,6 +50,14 @@ export function renameFolder(
       `UPDATE ${TABLES[msg.kind]} SET folder = ? WHERE adventure_id = ? AND folder = ? RETURNING *`,
     )
     .all(msg.to, advId, msg.from) as Row[];
+  // Ordner kennt nur die SL: Spieler bekommen dabei keine Nachricht.
+  if (msg.kind === 'lore') {
+    rooms.broadcastLore(
+      advId,
+      rows.map((r) => String(r.id)),
+    );
+    return;
+  }
   for (const r of rows) {
     if (msg.kind === 'handout') rooms.broadcastEntity(advId, 'handout', toHandout(r));
     else if (msg.kind === 'note') rooms.broadcastEntity(advId, 'note', toNote(r));

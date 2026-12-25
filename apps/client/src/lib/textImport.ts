@@ -144,7 +144,7 @@ export function buildEntries(
   const entries = texts.flatMap(({ file, title, convert }): TextEntry[] => {
     const target = choiceOf(file);
     if (target === 'skip') return [];
-    const folder = isLore(target) ? '' : folderOf(file.dirs);
+    const folder = folderOf(file.dirs);
     if (skipKnown && taken.has(sameKey(target, title, folder))) {
       known += 1;
       return [];

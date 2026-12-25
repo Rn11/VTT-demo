@@ -14,9 +14,11 @@ import { LORE_LABEL, sortLore, type LoreDraft } from '../lib/lore';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { FolderField } from './Folders';
 import { FormattedField } from './FormattedField';
 import { TextRefContext } from './TextRef';
 import { ImagePicker, Modal } from './ui';
+import { LoreShare } from './VisibilityControl';
 
 const INERT = { inert: true };
 
@@ -77,10 +79,10 @@ export function LoreEditor({
     e.preventDefault();
     const name = form.name.trim();
     if (!name) return;
-    const { shown, ...rest } = { ...form, name, line: form.line.trim() };
+    const { shown, playerIds, ...rest } = { ...form, name, line: form.line.trim() };
     const sent = entry
       ? send({ type: 'lore.update', id: entry.id, ...rest })
-      : send({ type: 'lore.create', ...rest, shown });
+      : send({ type: 'lore.create', ...rest, shown, playerIds });
     // Ohne Verbindung bleibt der Entwurf stehen.
     if (sent) onDone();
   };
@@ -132,6 +134,7 @@ export function LoreEditor({
           ))}
         </select>
       </label>
+      <FolderField kind="lore" value={form.folder} onChange={(folder) => set({ folder })} />
       <DayField value={form.day} onChange={(day) => set({ day })} />
       <div>
         {t('loreGmText')}
@@ -146,16 +149,7 @@ export function LoreEditor({
           />
         </TextRefContext>
       </div>
-      {!entry && (
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={form.shown}
-            onChange={(e) => set({ shown: e.target.checked })}
-          />{' '}
-          {t('loreShown')}
-        </label>
-      )}
+      {!entry && <LoreShare value={form} onChange={set} />}
       <div className="row end">
         <button type="button" className="secondary" onClick={onDone}>
           {t('cancel')}

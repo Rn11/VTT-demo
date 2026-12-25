@@ -338,7 +338,7 @@ describe('Einträge bauen', () => {
       body: 'Lieber Freund',
     });
     expect(build('note').body).toBe('- **absender:** Orlok\n\nLieber Freund %%gefälscht%%');
-    expect(build('person').folder).toBe('');
+    expect(build('person').folder).toBe('Post');
   });
 
   it('meldet Handouts mit Kommentar ohne Ende', () => {

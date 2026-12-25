@@ -22,6 +22,7 @@ export function isTextImage(db: Db, advId: string, assetId: string): boolean {
       `SELECT EXISTS (SELECT 1 FROM handouts WHERE adventure_id = :adv AND instr(body, :ref))
          OR EXISTS (SELECT 1 FROM notes WHERE adventure_id = :adv AND instr(body, :ref))
          OR EXISTS (SELECT 1 FROM lore WHERE adventure_id = :adv AND instr(line || ' ' || gm_text, :ref))
+         OR EXISTS (SELECT 1 FROM house_rules WHERE adventure_id = :adv AND instr(body, :ref))
          OR EXISTS (SELECT 1 FROM scenes WHERE adventure_id = :adv AND instr(pins, :ref))
          OR EXISTS (SELECT 1 FROM adventures WHERE id = :adv AND instr(quests || ' ' || calendar, :ref))
          AS found`,
@@ -54,6 +55,7 @@ export function shownImages(state: Snapshot, stage: Stage | null): Set<string> {
     ...state.journal.map((j) => j.body),
     ...state.playerNotes.map((n) => n.body),
     ...state.lore.flatMap((e) => [e.line, e.gmText]),
+    ...state.houseRules.map((r) => r.body),
     ...state.scenes.flatMap((s) => s.pins.map((p) => p.text)),
     ...state.quests.map((q) => q.text),
     ...(state.calendar?.events.map((e) => e.text) ?? []),

@@ -9,7 +9,7 @@ import {
 import { newId, tx, type Db } from './db';
 import { getAssetRow, getOne, toLore } from './repo';
 import type { Rooms } from './rooms';
-import type { Viewer } from './visibility';
+import { seesLore, type Viewer } from './visibility';
 import { ActionError } from './actions';
 
 export type LoreMessage = Extract<ClientMessage, { type: `lore.${string}` }>;
@@ -41,10 +41,46 @@ function checkLinks(
   }
 }
 
+/** Freigabe, wie sie gespeichert wird: nur Spieler dieses Abenteuers; für alle macht die Auswahl überflüssig. */
+function shareOf(
+  { db, advId }: LoreCtx,
+  { shown, playerIds }: Pick<LoreEntry, 'shown' | 'playerIds'>,
+): Pick<LoreEntry, 'shown' | 'playerIds'> {
+  if (shown) return { shown, playerIds: [] };
+  const known = db.prepare('SELECT 1 FROM players WHERE id = ? AND adventure_id = ?');
+  for (const id of playerIds)
+    if (!known.get(id, advId)) throw new ActionError('notFound', { what: 'player' });
+  return { shown, playerIds: [...new Set(playerIds)] };
+}
+
+/** Entfernter Spieler: aus der Freigabe nehmen; liefert die betroffenen Einträge. */
+export function dropLorePlayer(db: Db, advId: string, playerId: string): string[] {
+  const rows = db
+    .prepare('SELECT * FROM lore WHERE adventure_id = ? AND instr(player_ids, ?)')
+    .all(advId, JSON.stringify(playerId)) as Record<string, unknown>[];
+  const write = db.prepare('UPDATE lore SET player_ids = ? WHERE id = ?');
+  return rows.map(toLore).map((e) => {
+    write.run(JSON.stringify(e.playerIds.filter((p) => p !== playerId)), e.id);
+    return e.id;
+  });
+}
+
 function save(db: Db, e: LoreEntry): void {
   db.prepare(
-    'UPDATE lore SET kind = ?, name = ?, line = ?, asset_id = ?, place_id = ?, day = ?, gm_text = ?, shown = ? WHERE id = ?',
-  ).run(e.kind, e.name, e.line, e.assetId, e.placeId, e.day, e.gmText, e.shown ? 1 : 0, e.id);
+    'UPDATE lore SET kind = ?, name = ?, line = ?, asset_id = ?, place_id = ?, day = ?, gm_text = ?, shown = ?, player_ids = ?, folder = ? WHERE id = ?',
+  ).run(
+    e.kind,
+    e.name,
+    e.line,
+    e.assetId,
+    e.placeId,
+    e.day,
+    e.gmText,
+    e.shown ? 1 : 0,
+    JSON.stringify(e.playerIds),
+    e.folder,
+    e.id,
+  );
 }
 
 function create(ctx: LoreCtx, msg: Extract<LoreMessage, { type: 'lore.create' }>): void {
@@ -54,9 +90,10 @@ function create(ctx: LoreCtx, msg: Extract<LoreMessage, { type: 'lore.create' }>
   };
   if (Number(n) >= MAX_LORE) throw new ActionError('tooManyLore');
   checkLinks(ctx, msg, null);
+  const share = shareOf(ctx, { shown: msg.shown, playerIds: msg.playerIds ?? [] });
   const id = newId();
   db.prepare(
-    'INSERT INTO lore (id, adventure_id, kind, name, line, asset_id, place_id, day, gm_text, shown) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO lore (id, adventure_id, kind, name, line, asset_id, place_id, day, gm_text, shown, player_ids, folder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     id,
     advId,
@@ -67,7 +104,9 @@ function create(ctx: LoreCtx, msg: Extract<LoreMessage, { type: 'lore.create' }>
     msg.placeId,
     msg.day,
     msg.gmText,
-    msg.shown ? 1 : 0,
+    share.shown ? 1 : 0,
+    JSON.stringify(share.playerIds),
+    msg.folder ?? '',
   );
   rooms.broadcastLore(advId, [id]);
 }
@@ -87,7 +126,8 @@ function update(
 ): void {
   checkLinks(ctx, patch, old.id);
   const given = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
-  const next: LoreEntry = { ...old, ...given };
+  const merged: LoreEntry = { ...old, ...given };
+  const next: LoreEntry = { ...merged, ...shareOf(ctx, merged) };
   const freed = tx(ctx.db, () => {
     save(ctx.db, next);
     return old.kind === 'place' && next.kind !== 'place' ? unlinkPlace(ctx, old.id) : [];
@@ -133,7 +173,7 @@ export function handleLore(ctx: LoreCtx, msg: LoreMessage): void {
   const { db, rooms, advId, viewer } = ctx;
   if (msg.type === 'lore.create') return create(ctx, msg);
   const entry = getOne(db, 'lore', toLore, msg.id, advId);
-  if (!entry || (viewer.role !== 'gm' && !entry.shown)) return missing('lore');
+  if (!entry || !seesLore(viewer, entry)) return missing('lore');
   switch (msg.type) {
     case 'lore.update':
       return update(ctx, entry, msg);

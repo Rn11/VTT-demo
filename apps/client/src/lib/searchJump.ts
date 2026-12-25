@@ -1,7 +1,7 @@
 import type { HitKind, SearchHit } from './search';
 import { useGame, type SidebarTab } from './store';
 
-const TAB_OF: Record<Exclude<HitKind, 'scene' | 'pin' | 'rule'>, SidebarTab> = {
+const TAB_OF: Record<Exclude<HitKind, 'scene' | 'pin' | 'rule' | 'houseRule'>, SidebarTab> = {
   character: 'characters',
   handout: 'handouts',
   note: 'notes',
@@ -35,13 +35,15 @@ export function setHitRelay(fn: ((hit: SearchHit) => void) | null): void {
   relay = fn;
 }
 
+const isRule = ({ kind }: SearchHit): boolean => kind === 'rule' || kind === 'houseRule';
+
 /** Zum Treffer springen. */
 export function openHit(hit: SearchHit): void {
   // Regeln zeigt jedes Fenster selbst.
-  if (relay && hit.kind !== 'rule') return relay(hit);
+  if (relay && !isRule(hit)) return relay(hit);
   const st = useGame.getState();
   if (hit.kind === 'pin') return openPin(hit.sceneId ?? '', hit.id);
-  if (hit.kind === 'rule') {
+  if (hit.kind === 'rule' || hit.kind === 'houseRule') {
     // Erst schließt die Suche und gibt den Fokus zurück, dann merkt ihn sich die Regelhilfe.
     requestAnimationFrame(() => st.openRules([hit.id]));
     return;

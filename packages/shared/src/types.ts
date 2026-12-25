@@ -44,6 +44,7 @@ import type { Deck } from './decks';
 import type { Encounter } from './encounters';
 import type { Prefab } from './prefabs';
 import type { JournalEntry } from './journal';
+import type { HouseRule } from './houseRules';
 import type { LoreEntry } from './lore';
 import type { PlayerNote } from './playerNotes';
 import type { CompendiumEntry } from './compendium';
@@ -725,6 +726,8 @@ export interface Snapshot {
   playerNotes: PlayerNote[];
   /** Personen und Orte. */
   lore: LoreEntry[];
+  /** Hausregeln (Spieler: nur die für alle). */
+  houseRules: HouseRule[];
   /** Eigene Kompendium-Einträge (Spieler: nur Gegenstände und Zauber). */
   compendium: CompendiumEntry[];
   /** Vorbereitete Begegnungen (nur Spielleitung). */
@@ -794,6 +797,7 @@ export interface EntityMap {
   journal: JournalEntry;
   playerNote: PlayerNote;
   lore: LoreEntry;
+  houseRule: HouseRule;
   compendium: CompendiumEntry;
   encounter: Encounter;
   prefab: Prefab;

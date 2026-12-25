@@ -54,6 +54,19 @@ describe('openAlerts', () => {
     expect(keys(state({ ...gm, safetyCard: { at: 5, pause: false } }))).toEqual(['safety:5']);
   });
 
+  it('meldet der SL neu geteilte Notizen, Spielern nie', () => {
+    const shared = {
+      unseenNotes: ['n1', 'weg'],
+      playerNotes: { n1: { id: 'n1', playerId: 'p1', title: 'Verdacht' } },
+      players: { p1: { id: 'p1', name: 'Mira' } },
+    };
+    const [note, ...rest] = openAlerts(state({ ...shared, me: { role: 'gm', name: 'SL' } }));
+    expect(note).toMatchObject({ key: 'note:n1', kind: 'note', noteId: 'n1' });
+    expect(note!.text).toContain('Mira');
+    expect(rest).toEqual([]);
+    expect(keys(state(shared))).toEqual([]);
+  });
+
   it('meldet nur den eigenen Zug, jede Runde neu', () => {
     expect(keys(state({ combat: fight('a') }))).toEqual(['turn:1:a']);
     expect(keys(state({ combat: fight('a', { round: 2 }) }))).toEqual(['turn:2:a']);

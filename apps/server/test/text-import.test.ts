@@ -78,7 +78,7 @@ describe('Texte einlesen', () => {
     const lore = [...state.lore].sort((x, y) => x.name.localeCompare(y.name));
     expect(lore).toMatchObject([
       { kind: 'place', name: 'Schenke', line: '', gmText: SECRET, shown: false },
-      { kind: 'person', name: 'Wirt', line: '', gmText: SECRET, shown: false },
+      { kind: 'person', name: 'Wirt', folder: 'egal', line: '', gmText: SECRET, shown: false },
     ]);
 
     expect((await a.settle(since)).filter((m) => m.type !== 'presence')).toEqual([]);

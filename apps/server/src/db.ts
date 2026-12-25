@@ -192,9 +192,19 @@ CREATE TABLE IF NOT EXISTS lore (
   day INTEGER,
   gm_text TEXT NOT NULL DEFAULT '',
   shown INTEGER NOT NULL DEFAULT 0,
+  player_ids TEXT NOT NULL DEFAULT '[]',
+  folder TEXT NOT NULL DEFAULT '',
   remarks TEXT NOT NULL DEFAULT '[]'
 );
 CREATE INDEX IF NOT EXISTS idx_lore_adventure ON lore(adventure_id);
+CREATE TABLE IF NOT EXISTS house_rules (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  shown INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_house_rules_adventure ON house_rules(adventure_id);
 CREATE TABLE IF NOT EXISTS decks (
   id TEXT PRIMARY KEY,
   adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
@@ -390,8 +400,10 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'grid_offset_x', 'grid_offset_x REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'scenes', 'grid_offset_y', 'grid_offset_y REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
-  for (const table of ['handouts', 'notes', 'scenes', 'characters'])
+  for (const table of ['handouts', 'notes', 'scenes', 'characters', 'lore'])
     ensureColumn(db, table, 'folder', "folder TEXT NOT NULL DEFAULT ''");
+  // Personen und Orte für einzelne Spieler.
+  ensureColumn(db, 'lore', 'player_ids', "player_ids TEXT NOT NULL DEFAULT '[]'");
   // NULL = nicht von Hand sortiert (nach Namen).
   ensureColumn(db, 'characters', 'sort', 'sort INTEGER');
   ensureColumn(db, 'characters', 'quick_rolls', "quick_rolls TEXT NOT NULL DEFAULT '[]'");

@@ -29,6 +29,7 @@ import type {
   HandoutVisibility,
   Message,
   Note,
+  HouseRule,
   LoreEntry,
   LoreRemark,
   PlayerNote,
@@ -516,7 +517,16 @@ export const toLore = (r: Row): LoreEntry => ({
   day: r.day === null ? null : Number(r.day),
   gmText: str(r.gm_text),
   shown: Boolean(r.shown),
+  playerIds: parseJson<string[]>(r.player_ids, []),
+  folder: str(r.folder),
   remarks: parseJson<LoreRemark[]>(r.remarks, []),
+});
+
+export const toHouseRule = (r: Row): HouseRule => ({
+  id: str(r.id),
+  title: str(r.title),
+  body: str(r.body),
+  shown: Boolean(r.shown),
 });
 
 export const toPlayerNote = (r: Row): PlayerNote => ({
@@ -756,6 +766,7 @@ export interface AdventureData {
   /** Private Texte der Spieler: nur über `visibleEntity` weitergeben, nie exportieren. */
   playerNotes: PlayerNote[];
   lore: LoreEntry[];
+  houseRules: HouseRule[];
   compendium: CompendiumEntry[];
   encounters: Encounter[];
   prefabs: Prefab[];
@@ -816,6 +827,9 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
       'SELECT * FROM player_notes WHERE adventure_id = ? ORDER BY updated_at DESC',
     ).map(toPlayerNote),
     lore: all('SELECT * FROM lore WHERE adventure_id = ? ORDER BY rowid').map(toLore),
+    houseRules: all('SELECT * FROM house_rules WHERE adventure_id = ? ORDER BY rowid').map(
+      toHouseRule,
+    ),
     compendium: all('SELECT * FROM compendium WHERE adventure_id = ? ORDER BY rowid').map(
       toCompendium,
     ),

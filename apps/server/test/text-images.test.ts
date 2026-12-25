@@ -113,6 +113,21 @@ describe('Bilder in Texten', () => {
     expect(await load(alex, seen)).toBe(200);
   });
 
+  it('Hausregeln: Bilder nur aus denen für alle', async () => {
+    const { gm, alex, g, upload, load, make } = await setup();
+    const id = await upload('Tabelle');
+    const rule = await make(
+      g,
+      { type: 'houseRule.create', title: 'Patzer', body: img(id), shown: false },
+      'houseRule',
+    );
+    expect(await load(alex, id)).toBe(404);
+    expect(await load(gm, id)).toBe(200);
+    g.send({ type: 'houseRule.update', id: rule.id, shown: true });
+    await g.settle(0);
+    expect(await load(alex, id)).toBe(200);
+  });
+
   it('mit einer gemerkten ID kommt kein Spieler an ein verdecktes Bild', async () => {
     const { alex, bea, a, b, g, upload, load, make, handout, share } = await setup();
     const id = await upload('Siegel');

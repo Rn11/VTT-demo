@@ -87,6 +87,7 @@ describe.each(STARTERS)('Inhalt des Einstiegsabenteuers %s (%s, %s)', (key, lang
       handout: data.handouts.map((h) => h.id),
       table: data.rollTables.map((r) => r.id),
       note: data.notes.map((n) => n.id),
+      lore: data.lore.map((e) => e.id),
     };
     const steps = data.adventure.plan ?? [];
     expect(steps.filter((s) => s.target && !ids[s.target.kind].includes(s.target.id))).toEqual([]);

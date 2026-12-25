@@ -228,6 +228,67 @@ describe('Personen und Orte', () => {
     expect(heard(a)).not.toContain('Nosferatu');
   });
 
+  it('für einzelne Spieler: nur sie erfahren davon, auch über Ort und Verweise', async () => {
+    const { gm, beaSeat, connect, g, a, b, pid, add } = await setup();
+    const preview = await connect(gm, pid('Bea'));
+    const since = [b, preview].map((c) => c.messages.length);
+    const place = await add({ kind: 'place', name: 'Schloss', folder: 'Akt 1' });
+    const told = a.next(isLore);
+    g.send({ type: 'lore.update', id: place.id, playerIds: [pid('Alex'), pid('Alex')] });
+    // Weder Ordner noch wer es sonst noch weiß; `shown: false` heißt: nicht alle.
+    expect(itemOf(await told)).toMatchObject({ shown: false, playerIds: [], folder: '' });
+    for (const [i, c] of [b, preview].entries())
+      expect((await c.settle(since[i]!)).filter((m) => m.type !== 'presence')).toEqual([]);
+
+    const line = 'Wohnt in [[Schloss]], [[Schloss|oben]].';
+    const forA = a.next((m) => isLore(m) && itemOf(m).name === 'Knock');
+    const forB = b.next((m) => isLore(m) && itemOf(m).name === 'Knock');
+    await add({ name: 'Knock', line, placeId: place.id, shown: true });
+    expect(itemOf(await forA)).toMatchObject({ line, placeId: place.id });
+    expect(itemOf(await forB)).toMatchObject({ line: 'Wohnt in Schloss, oben.', placeId: null });
+    expect((await connect(beaSeat)).state.lore.map((e) => e.name)).toEqual(['Knock']);
+
+    const id = place.id;
+    expect(await b.act({ type: 'lore.remark', id, text: 'x' }, isError)).toEqual(
+      await b.act({ type: 'lore.remark', id: 'nix', text: 'x' }, isError),
+    );
+    await a.act({ type: 'lore.remark', id, text: 'Feucht' }, (m) => isLore(m));
+    await b.settle(0);
+    expect(heard(b)).not.toContain('Feucht');
+    const gone = a.next(isGone);
+    g.send({ type: 'lore.update', id, playerIds: [] });
+    expect(await gone).toMatchObject({ id });
+  });
+
+  it('Auswahl: nur Spieler des Abenteuers, „für alle“ löscht sie, Entfernte fallen heraus', async () => {
+    const { g, pid, add } = await setup();
+    const { id } = await add({ playerIds: [pid('Alex'), pid('Bea')] });
+    expect(await g.act({ type: 'lore.update', id, playerIds: ['fremd'] }, isError)).toMatchObject({
+      code: 'notFound',
+    });
+    const left = g.next(isLore);
+    g.send({ type: 'player.remove', id: pid('Alex') });
+    expect(itemOf(await left).playerIds).toEqual([pid('Bea')]);
+    const all = await g.act({ type: 'lore.update', id, shown: true }, isLore);
+    expect(itemOf(all)).toMatchObject({ shown: true, playerIds: [] });
+    // Wieder verdeckt lebt die alte Auswahl nicht auf.
+    const none = await g.act({ type: 'lore.update', id, shown: false }, isLore);
+    expect(itemOf(none)).toMatchObject({ shown: false, playerIds: [] });
+  });
+
+  it('Ordner umbenennen bemerken Spieler nicht', async () => {
+    const { g, a, add } = await setup();
+    const { id } = await add({ folder: 'Akt 1', shown: true });
+    await a.settle(0);
+    const since = a.messages.length;
+    const moved = await g.act(
+      { type: 'folder.rename', kind: 'lore', from: 'Akt 1', to: 'Akt 2' },
+      isLore,
+    );
+    expect(itemOf(moved)).toMatchObject({ id, folder: 'Akt 2' });
+    expect((await a.settle(since)).filter((m) => m.type !== 'presence')).toEqual([]);
+  });
+
   it('Kopie und Export nehmen alles mit; Anmerkungen der SL bleiben gefiltert', async () => {
     const { gm, adv, g, a, pid, add } = await setup();
     const servant = await add({ name: 'Knock', shown: true });
@@ -236,6 +297,7 @@ describe('Personen und Orte', () => {
     await g.act({ type: 'lore.update', id: servant.id, placeId: place.id, day: 3 }, isLore);
     await g.act({ type: 'lore.remark', id: servant.id, text: 'Siehe [[Schloss|dort]]' }, isLore);
     await a.act({ type: 'lore.remark', id: servant.id, text: 'Lügt' }, isLore);
+    await add({ name: 'Zofe', folder: 'Akt 1', playerIds: [pid('Alex')] });
     const json = JSON.stringify(adventureJson(srv.db, adv.id)!.lore);
     expect(json).toContain(SECRET);
     expect(json).not.toContain(pid('Alex'));
@@ -254,6 +316,7 @@ describe('Personen und Orte', () => {
         { authorId: '', author: 'Alex', text: 'Lügt' },
       ],
     });
+    expect(byName('Zofe')).toMatchObject({ folder: 'Akt 1', shown: false, playerIds: [] });
     expect(byName('Schloss').id).not.toBe(place.id);
   });
 });

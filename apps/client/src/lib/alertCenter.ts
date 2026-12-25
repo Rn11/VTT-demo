@@ -67,7 +67,13 @@ export function startAlerts(): () => void {
     if (!before) return;
     if ([...before].some((k) => !keys.has(k))) {
       useAlertToasts.setState((x) => ({
-        items: x.items.filter((a) => a.kind === 'scene' || keys.has(a.key)),
+        // Geteilte Notiz: Im offenen Reiter gilt sie sofort als gesehen, steht aber weit unten.
+        items: x.items.filter(
+          (a) =>
+            a.kind === 'scene' ||
+            (a.noteId !== undefined && s.playerNotes[a.noteId] !== undefined) ||
+            keys.has(a.key),
+        ),
       }));
       tidy(keys);
     }
