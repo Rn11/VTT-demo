@@ -6,6 +6,7 @@ import { useGame } from '../lib/store';
 import { diceExpr, t } from '../i18n';
 import { isNpcTable } from '../lib/npc';
 import { Icon } from './Icon';
+import { EncounterFromTable } from './EncounterFromTable';
 import { NpcFromTable } from './NpcFromTable';
 
 interface Props {
@@ -85,8 +86,10 @@ export function TableResult({ table, onReroll }: Props) {
           {t('tableDiscard')}
         </button>
       </div>
-      {isNpcTable(table.name) && (
+      {isNpcTable(table.name) ? (
         <NpcFromTable key={resultId} result={result} onDone={() => setResult(null)} />
+      ) : (
+        <EncounterFromTable key={resultId} result={result} onDone={() => setResult(null)} />
       )}
     </div>
   );

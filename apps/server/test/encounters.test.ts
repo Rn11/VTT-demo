@@ -276,4 +276,126 @@ describe('Begegnungen', () => {
     expect(e).toMatchObject({ name: 'Höhle', groups: [{ entryId: 'srd-m-goblin', count: 2 }] });
     expect(g2.state.scenes.map((s) => s.id)).toContain(e!.sceneId);
   });
+
+  describe('ausgewürfelte Begegnung', () => {
+    const hero = async (g: Client, sceneId: string, ownerPlayerId: string, name = 'Mira') => {
+      const m = await g.act(
+        {
+          type: 'token.create',
+          sceneId,
+          name,
+          assetId: null,
+          color: '#00aa00',
+          x: 725,
+          y: 525,
+          size: 1,
+          hidden: false,
+          ownerPlayerId,
+        },
+        (x) => x.type === 'upsert' && x.kind === 'token' && x.item.name === name,
+      );
+      return m.type === 'upsert' && m.kind === 'token' ? m.item : null!;
+    };
+    const tokensOf = (list: readonly ServerMessage[]) => {
+      const byId = new Map(
+        list.flatMap((m) =>
+          m.type === 'upsert' && m.kind === 'token' ? [[m.item.id, m.item] as const] : [],
+        ),
+      );
+      return [...byId.values()];
+    };
+    const place = (sceneId: string, over: object = {}) => ({
+      type: 'encounter.place' as const,
+      sceneId,
+      monsters: [
+        { entryId: 'srd-m-goblin', count: 3, assetId: null },
+        { entryId: 'srd-m-hobgoblin', count: 1, assetId: null },
+      ],
+      hidden: true,
+      fight: false,
+      ...over,
+    });
+
+    it('setzt die Figuren verdeckt nahe der Gruppe, Spieler erfahren nichts', async () => {
+      const { g, a, sceneId } = await setup();
+      const mira = await hero(g, sceneId, a.state.me.playerId!);
+      await a.settle(0);
+      const [sinceG, sinceA] = [g.messages.length, a.messages.length];
+      g.send(place(sceneId));
+      const foes = tokensOf(await g.settle(sinceG));
+      expect(foes.map((t) => t.name.replace(/ \d+$/, '')).toSorted()).toEqual([
+        'Goblin',
+        'Goblin',
+        'Goblin',
+        'Hobgoblin',
+      ]);
+      const size = g.state.scenes.find((s) => s.id === sceneId)!.gridSize;
+      for (const t of foes) {
+        expect(t).toMatchObject({ hidden: true, stance: 'foe', sceneId });
+        const far = Math.max(Math.abs(t.x - mira.x), Math.abs(t.y - mira.y)) / size;
+        expect(far).toBeLessThanOrEqual(14);
+        expect(far).toBeGreaterThan(1);
+      }
+      expect(new Set(foes.map((t) => `${t.x},${t.y}`)).size).toBe(4);
+      expect(JSON.stringify(await a.settle(sinceA))).not.toMatch(/goblin/i);
+    });
+
+    it('beginnt auf Wunsch gleich den Kampf mit der Gruppe', async () => {
+      const { g, a, sceneId } = await setup();
+      await hero(g, sceneId, a.state.me.playerId!);
+      const started = await g.act(
+        place(sceneId, { fight: true }),
+        (m) => m.type === 'combat' && m.state.active,
+      );
+      const list = started.type === 'combat' ? started.state.combatants : [];
+      expect(list).toHaveLength(5);
+      expect(list.every((c) => c.initiative !== null)).toBe(true);
+      expect(list.filter((c) => !c.hidden).map((c) => c.name)).toEqual(['Mira']);
+    });
+
+    it('nimmt die Gruppe von der Überlandkarte mit und zeigt allen die Szene', async () => {
+      const { g, a, sceneId } = await setup();
+      const mira = await hero(g, sceneId, a.state.me.playerId!);
+      const made = await g.act(
+        { type: 'scene.create', name: 'Hohlweg' },
+        (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.name === 'Hohlweg',
+      );
+      const target = made.type === 'upsert' ? made.item.id : '';
+      const go = async () => {
+        const since = g.messages.length;
+        g.send(place(target, { bringFrom: sceneId }));
+        return g.settle(since);
+      };
+      const frames = await go();
+      const here = tokensOf(frames).filter((t) => t.sceneId === target);
+      expect(here.filter((t) => t.ownerPlayerId === mira.ownerPlayerId)).toHaveLength(1);
+      expect(here).toHaveLength(5);
+      expect(
+        frames.some(
+          (m) => m.type === 'upsert' && m.kind === 'adventure' && m.item.activeSceneId === target,
+        ),
+      ).toBe(true);
+      // Noch einmal: Wer schon da ist, kommt nicht doppelt.
+      const again = tokensOf(await go()).filter((t) => t.ownerPlayerId === mira.ownerPlayerId);
+      expect(again).toHaveLength(0);
+    });
+
+    it('nur für die Spielleitung; Unbekanntes setzt nichts halb', async () => {
+      const { g, a, sceneId } = await setup();
+      expect(await a.act(place(sceneId), isError)).toMatchObject({ code: 'forbidden' });
+      const since = g.messages.length;
+      const monsters = [
+        { entryId: 'srd-m-goblin', count: 1, assetId: null },
+        { entryId: 'srd-i-dagger', count: 1, assetId: null },
+      ];
+      expect(await g.act(place(sceneId, { monsters }), isError)).toMatchObject({
+        code: 'notAMonster',
+      });
+      expect(await g.act(place('weg'), isError)).toMatchObject({ code: 'notFound' });
+      expect(await g.act(place(sceneId, { bringFrom: 'weg' }), isError)).toMatchObject({
+        code: 'notFound',
+      });
+      expect(tokensOf(await g.settle(since))).toEqual([]);
+    });
+  });
 });

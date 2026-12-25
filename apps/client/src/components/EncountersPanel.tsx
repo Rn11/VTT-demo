@@ -47,7 +47,7 @@ const monsterLabel = (m: CompendiumEntry): string =>
 
 const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en' : 'de');
 
-function RatingBadge({ rating }: { rating: EncounterRating | null }) {
+export function RatingBadge({ rating }: { rating: EncounterRating | null }) {
   const edition = useGame(editionOf);
   if (!rating) return <span className="badge">{t('encounterNoRating')}</span>;
   const [easy, medium, hard, deadly] = rating.thresholds.map(fmt);
