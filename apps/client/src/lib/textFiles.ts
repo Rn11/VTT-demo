@@ -1,5 +1,7 @@
 import { strToU8, unzipSync, zipSync } from 'fflate';
-import type { Note } from '@vtt/shared';
+import { replaceImages, type Note } from '@vtt/shared';
+import type { NoteImages } from './noteImages';
+import { ZIP_IMAGE_MAX_BYTES, ZIP_IMAGE_NAME, imageKey, type ZipImage } from './zipImages';
 
 /** Markdown-Dateien und ZIPs lesen (alles im Browser) und Notizen wieder als solche sichern. */
 
@@ -22,6 +24,8 @@ export interface TextFile {
   /** Dateiname ohne Endung. */
   name: string;
   text: string;
+  /** Nummer des ZIPs, aus dem die Datei stammt; null = einzeln. */
+  zip: number | null;
 }
 
 export type TextProblem = 'zipTooBig' | 'zipBroken' | 'textTooBig' | 'textBinary' | 'tooMuch';
@@ -29,7 +33,9 @@ export type TextProblem = 'zipTooBig' | 'zipBroken' | 'textTooBig' | 'textBinary
 export interface TextRead {
   files: TextFile[];
   problems: { name: string; problem: TextProblem }[];
-  /** Bilder und anderes in ZIPs. */
+  /** Bilder in ZIPs; welche gebraucht werden, zeigt sich beim Umwandeln. */
+  images: ZipImage[];
+  /** Anderes in ZIPs. */
   ignored: number;
 }
 
@@ -60,17 +66,28 @@ export function zipPath(name: string): string {
 interface RawText {
   path: string;
   bytes: Uint8Array;
+  zip: number | null;
 }
 
 /** Verwaltungsordner (`.obsidian`, `.trash`, `__MACOSX`). */
 const isInternal = (path: string): boolean =>
   path.split('/').some((p) => p.startsWith('.') || p === '__MACOSX');
 
+const imageMime = (path: string): string =>
+  `image/${path.split('.').pop()!.toLowerCase().replace('jpg', 'jpeg')}`;
+
+/** Ein Bild erst entpacken, wenn es gebraucht wird. */
+function unpackImage(zip: Uint8Array, name: string, path: string): File {
+  const bytes = unzipSync(zip, { filter: (f) => f.name === name })[name] ?? new Uint8Array();
+  return new File([new Uint8Array(bytes)], path.split('/').pop()!, { type: imageMime(path) });
+}
+
 /** ZIP entpacken: nur Texte, und deren Größe laut Verzeichnis vor dem Entpacken geprüft. */
-function readZip(zip: Uint8Array, zipName: string, into: TextRead): RawText[] {
+function readZip(zip: Uint8Array, zipName: string, zipNo: number, into: TextRead): RawText[] {
   let total = 0;
   let count = 0;
   const problems: TextRead['problems'] = [];
+  const images: { name: string; path: string }[] = [];
   let ignored = 0;
   const entries = unzipSync(zip, {
     filter: ({ name, size, originalSize }) => {
@@ -78,6 +95,10 @@ function readZip(zip: Uint8Array, zipName: string, into: TextRead): RawText[] {
       // Ungepackt Abgelegtes entsteht in der Größe `size`, gleich was als Ursprung angegeben ist.
       const bytes = Math.max(size, originalSize);
       if (path.endsWith('/') || isInternal(path)) return false;
+      if (ZIP_IMAGE_NAME.test(path) && bytes <= ZIP_IMAGE_MAX_BYTES) {
+        images.push({ name, path: path.normalize('NFC') });
+        return false;
+      }
       if (!TEXT_NAME.test(path)) {
         ignored += 1;
         return false;
@@ -100,16 +121,25 @@ function readZip(zip: Uint8Array, zipName: string, into: TextRead): RawText[] {
   const raw = Object.entries(entries).map(([name, bytes]) => ({
     path: zipPath(name),
     bytes,
+    zip: zipNo,
   }));
-  return raw.every((r) => r.path.startsWith(root))
-    ? raw.map((r) => ({ ...r, path: r.path.slice(root.length) }))
-    : raw;
+  const wrapped = raw.every((r) => r.path.startsWith(root));
+  const inside = (path: string) =>
+    wrapped && path.startsWith(root) ? path.slice(root.length) : path;
+  for (const { name, path } of images)
+    into.images.push({
+      key: imageKey(into.images.length),
+      zip: zipNo,
+      path: inside(path),
+      load: () => unpackImage(zip, name, path),
+    });
+  return raw.map((r) => ({ ...r, path: inside(r.path) }));
 }
 
 export async function readTextFiles(list: readonly File[]): Promise<TextRead> {
-  const out: TextRead = { files: [], problems: [], ignored: 0 };
+  const out: TextRead = { files: [], problems: [], images: [], ignored: 0 };
   const raw: RawText[] = [];
-  for (const file of list) {
+  for (const [no, file] of list.entries()) {
     const zip = ZIP_NAME.test(file.name);
     if (file.size > (zip ? ZIP_MAX_BYTES : TEXT_FILE_MAX_BYTES)) {
       out.problems.push({ name: file.name, problem: zip ? 'zipTooBig' : 'textTooBig' });
@@ -117,18 +147,18 @@ export async function readTextFiles(list: readonly File[]): Promise<TextRead> {
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!zip) {
-      raw.push({ path: file.name, bytes });
+      raw.push({ path: file.name, bytes, zip: null });
       continue;
     }
     try {
-      raw.push(...readZip(bytes, file.name, out));
+      raw.push(...readZip(bytes, file.name, no, out));
     } catch (e) {
       console.error('zip unreadable', e);
       out.problems.push({ name: file.name, problem: 'zipBroken' });
     }
   }
   let total = 0;
-  for (const { path, bytes } of raw) {
+  for (const { path, bytes, zip } of raw) {
     total += bytes.length;
     if (total > TEXTS_MAX_BYTES || out.files.length >= TEXTS_MAX) {
       out.problems.push({ name: path, problem: 'tooMuch' });
@@ -142,7 +172,7 @@ export async function readTextFiles(list: readonly File[]): Promise<TextRead> {
     // macOS schreibt Umlaute in Dateinamen zerlegt.
     const parts = path.normalize('NFC').split('/').filter(Boolean);
     const name = parts.pop()!.replace(TEXT_NAME, '');
-    out.files.push({ id: String(out.files.length), dirs: parts, name, text });
+    out.files.push({ id: String(out.files.length), dirs: parts, name, text, zip });
   }
   const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
   out.files.sort(
@@ -158,17 +188,32 @@ const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
 const FILE_NAME_MAX = 100;
 
 /** Name für Windows, macOS und Linux; nie ein Pfad oder eine versteckte Datei. */
-function fileName(title: string): string {
-  const name = title
+export function fileName(title: string): string {
+  // Nach Zeichen kürzen: Ein halbes Emoji ließe sich nicht als Adresse schreiben.
+  const name = Array.from(title)
+    .slice(0, FILE_NAME_MAX)
+    .join('')
     // eslint-disable-next-line no-control-regex -- Steuerzeichen sind in Dateinamen verboten
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-')
-    .slice(0, FILE_NAME_MAX)
     .replace(/^[\s.]+|[\s.]+$/g, '');
   return !name || RESERVED.test(name) ? `${name}_` : name;
 }
 
+/** Pfad als Adresse in Markdown: ohne Leerzeichen und Klammern. */
+const asUrl = (path: string): string =>
+  encodeURI(path).replace(/[()#?]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
+
+const NO_IMAGES: NoteImages = new Map();
+
 /** Pfad → Inhalt. Weicht der Dateiname vom Titel ab, steht der Titel im Kopf der Datei. */
-export function notesAsMarkdown(notes: readonly Note[]): Record<string, string> {
+export function notesAsMarkdown(
+  notes: readonly Note[],
+  images: NoteImages = NO_IMAGES,
+): Record<string, string> {
+  const urlOf = (id: string) => {
+    const image = images.get(id);
+    return image ? asUrl(image.path) : null;
+  };
   const out: Record<string, string> = {};
   const taken = new Set<string>();
   const byTitle = [...notes].sort(
@@ -185,16 +230,23 @@ export function notesAsMarkdown(notes: readonly Note[]): Record<string, string> 
     for (let n = 2; taken.has(`${dir}${name}`.toLowerCase()); n++) name = `${base} (${n})`;
     taken.add(`${dir}${name}`.toLowerCase());
     const head = name === note.title ? '' : `---\ntitle: ${JSON.stringify(note.title)}\n---\n\n`;
-    out[`${dir}${name}.md`] = `${head}${note.body}\n`;
+    out[`${dir}${name}.md`] = `${head}${replaceImages(note.body, urlOf)}\n`;
   }
   return out;
 }
 
-export const notesZip = (notes: readonly Note[]): Uint8Array<ArrayBuffer> =>
+export const notesZip = (
+  notes: readonly Note[],
+  images: NoteImages = NO_IMAGES,
+): Uint8Array<ArrayBuffer> =>
   new Uint8Array(
-    zipSync(
-      Object.fromEntries(
-        Object.entries(notesAsMarkdown(notes)).map(([path, text]) => [path, strToU8(text)]),
+    zipSync({
+      ...Object.fromEntries(
+        Object.entries(notesAsMarkdown(notes, images)).map(([path, text]) => [path, strToU8(text)]),
       ),
-    ),
+      // Bilder sind schon gepackt.
+      ...Object.fromEntries(
+        [...images.values()].map(({ path, bytes }) => [path, [bytes, { level: 0 as const }]]),
+      ),
+    }),
   );

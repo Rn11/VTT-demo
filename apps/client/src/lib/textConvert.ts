@@ -1,4 +1,5 @@
-import { REF_NAME_MAX, refAt, refKey } from '@vtt/shared';
+import { REF_NAME_MAX, imageText, refAt, refKey } from '@vtt/shared';
+import { ZIP_IMAGE_NAME, isImageKey } from './zipImages';
 
 /**
  * Markdown aus anderen Programmen (vor allem Obsidian) in das übersetzen, was der Spieltisch zeigt
@@ -125,9 +126,27 @@ function refTo(name: string, label: string, titles: ReadonlyMap<string, string>)
   return shown && shown !== title ? `[[${title}|${shown}]]` : `[[${title}]]`;
 }
 
+/** Bild aus dem ZIP zu einer Angabe im Text; null = nicht dabei. */
+export type ImageLookup = (target: string) => string | null;
+
+/** Hinter dem Strich steht bei Obsidian die Breite (`300`, `300x200`), sonst eine Beschreibung. */
+const IMAGE_SIZE = /^\s*\d{1,5}(x\d{1,5})?\s*$/;
+
+function imageOr(target: string, label: string, imageOf: ImageLookup, text: string): string {
+  const key = imageOf(target);
+  if (!key) return text;
+  const words = label.split('|').filter((part) => !IMAGE_SIZE.test(part));
+  const name = linkedName(target).replace(ZIP_IMAGE_NAME, '');
+  return imageText(key, words.join(' ').trim() || name);
+}
+
 const WIKI_LINK = /(!?)\[\[([^[\]\n]{1,400})\]\]/g;
 
-const wikiLinks = (text: string, titles: ReadonlyMap<string, string>): string =>
+const wikiLinks = (
+  text: string,
+  titles: ReadonlyMap<string, string>,
+  imageOf: ImageLookup,
+): string =>
   text.replace(WIKI_LINK, (raw: string, embed: string, inner: string) => {
     // Würfelknöpfe (`[[2W6+3]]`) versteht der Tisch schon.
     if (!embed && refAt(raw, 0)?.kind === 'roll') return raw;
@@ -135,7 +154,8 @@ const wikiLinks = (text: string, titles: ReadonlyMap<string, string>): string =>
     const target = (bar < 0 ? inner : inner.slice(0, bar)).replace(/\\$/, '');
     const label = bar < 0 ? '' : inner.slice(bar + 1);
     const name = targetName(target, titles);
-    if (FILE_NAME.test(name)) return embed ? `(${name})` : label || name;
+    if (FILE_NAME.test(name))
+      return embed ? imageOr(target, label, imageOf, `(${name})`) : label || name;
     // Sprung innerhalb derselben Datei: nur der Text.
     if (!name) return label || target.replace(/^[#^]+/, '');
     return refTo(name, label, titles);
@@ -153,10 +173,15 @@ function decoded(url: string): string {
 }
 
 /** Links ins Netz bleiben lesbar, sind am Tisch aber bewusst nicht anklickbar. */
-const mdLinks = (text: string, titles: ReadonlyMap<string, string>): string =>
-  text.replace(MD_LINK, (_raw, image: string, label: string, url: string) => {
+const mdLinks = (text: string, titles: ReadonlyMap<string, string>, imageOf: ImageLookup): string =>
+  text.replace(MD_LINK, (raw: string, image: string, label: string, url: string) => {
     const web = /^(https?:\/\/|mailto:)/i.test(url);
-    if (image) return `(${label || linkedName(decoded(url)) || url})`;
+    // Gerade erst aus `![[…]]` entstanden.
+    if (image && isImageKey(url)) return raw;
+    if (image) {
+      const instead = `(${label || linkedName(decoded(url)) || url})`;
+      return web ? instead : imageOr(decoded(url), label, imageOf, instead);
+    }
     if (web) return label && label !== url ? `${label} (${url})` : url;
     const path = decoded(url);
     if (/\.(md|markdown)(#.*)?$/i.test(path)) return refTo(linkedName(path), label, titles);
@@ -197,8 +222,10 @@ export function convertText(
   text: string,
   title: string,
   titles: ReadonlyMap<string, string>,
+  imageOf: ImageLookup = () => null,
 ): string {
-  return inlineCode(syntax(mdLinks(wikiLinks(dropTitleLine(text, title), titles), titles))).trim();
+  const linked = wikiLinks(dropTitleLine(text, title), titles, imageOf);
+  return inlineCode(syntax(mdLinks(linked, titles, imageOf))).trim();
 }
 
 /** Zu lange Texte an Absätzen teilen; nichts geht verloren. */

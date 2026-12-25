@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { TEXT_IMPORT_MAX, TEXT_TARGETS, type TextEntry } from '@vtt/shared';
-import { importTexts } from '../lib/api';
+import { importTexts, uploadAsset } from '../lib/api';
 import { useGame } from '../lib/store';
 import {
   buildEntries,
@@ -11,6 +11,7 @@ import {
   type TextChoice,
 } from '../lib/textImport';
 import { readTextFiles, type TextFile, type TextProblem, type TextRead } from '../lib/textFiles';
+import { ZIP_IMAGES_MAX, uploadImages, usedImages, withImageIds } from '../lib/zipImages';
 import { t, type TextKey } from '../i18n';
 import { Modal } from './ui';
 
@@ -30,6 +31,11 @@ const PROBLEMS: Record<TextProblem, TextKey> = {
 };
 /** Mehr Hinweise zu einzelnen Dateien helfen nicht weiter. */
 const PROBLEMS_SHOWN = 8;
+
+const shortList = (names: readonly string[]): string =>
+  names.length > PROBLEMS_SHOWN
+    ? `${names.slice(0, PROBLEMS_SHOWN).join(', ')} …`
+    : names.join(', ');
 
 function ChoiceSelect({
   label,
@@ -108,7 +114,14 @@ function FolderChoice({
   );
 }
 
-function Problems({ read }: { read: TextRead }) {
+function Problems({
+  read,
+  unused,
+}: {
+  read: TextRead;
+  /** Bilder, die in keinem Text stehen. */ unused: number;
+}) {
+  const ignored = read.ignored + unused;
   const more = read.problems.length - PROBLEMS_SHOWN;
   return (
     <>
@@ -122,7 +135,7 @@ function Problems({ read }: { read: TextRead }) {
           {more > 0 && <li>{t('textsMoreProblems', { n: more })}</li>}
         </ul>
       )}
-      {read.ignored > 0 && <p className="muted small">{t('textsIgnored', { n: read.ignored })}</p>}
+      {ignored > 0 && <p className="muted small">{t('textsIgnored', { n: ignored })}</p>}
     </>
   );
 }
@@ -167,32 +180,79 @@ function ImportForm({
   const [error, setError] = useState<string | null>(null);
   const folders = useMemo(() => byFolder(read.files), [read]);
   const choiceOf = (f: TextFile): TextChoice => choices[f.id] ?? 'skip';
-  const prepared = useMemo(() => prepareTexts(read.files), [read]);
+  const prepared = useMemo(() => prepareTexts(read.files, read.images), [read]);
   const { entries, known, cut } = useMemo(
     () =>
       buildEntries(prepared, (f) => choices[f.id] ?? 'skip', { notes, handouts, lore }, skipKnown),
     [prepared, choices, notes, handouts, lore, skipKnown],
   );
+  const images = useMemo(() => {
+    const used = new Set(usedImages(entries));
+    return read.images.filter((i) => used.has(i.key));
+  }, [entries, read]);
+  /** Schon hochgeladen (Schlüssel → Datei): Nach einem Fehler geht es dort weiter. */
+  const uploaded = useRef(new Map<string, string | null>());
+  /** Bild, das gerade hochlädt. */
+  const [progress, setProgress] = useState<number | null>(null);
+  /** Eingelesen, aber diese Bilder nahm der Server nicht an. */
+  const [lost, setLost] = useState<string[] | null>(null);
+  const tooManyImages = images.length > ZIP_IMAGES_MAX;
   const limit = useMemo(() => importLimit(entries), [entries]);
 
   const choose = (files: TextFile[], choice: TextChoice) =>
     setChoices((old) => ({ ...old, ...Object.fromEntries(files.map((f) => [f.id, choice])) }));
+  /** Fenster zu: Hochladen beenden und nichts mehr anlegen. */
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
   const submit = async () => {
     setBusy(true);
     setError(null);
     try {
-      await importTexts(adventureId, entries);
+      const done = uploaded.current;
+      await uploadImages(
+        images,
+        done,
+        (file) => uploadAsset(adventureId, file),
+        setProgress,
+        () => !live.current,
+      );
+      if (!live.current) return;
+      setProgress(null);
+      await importTexts(adventureId, withImageIds(entries, done));
       if (useGame.getState().adventure?.id === adventureId) showResult(entries);
-      onClose();
+      if (!live.current) return;
+      const failed = images.filter((i) => !done.get(i.key)).map((i) => i.path);
+      if (failed.length > 0) setLost(failed);
+      else onClose();
     } catch (e) {
       setError((e as Error).message);
+      setProgress(null);
       setBusy(false);
     }
   };
 
+  if (lost)
+    return (
+      <div className="stack">
+        <p className="error" role="alert">
+          {t('textsImagesLost', { names: shortList(lost) })}
+        </p>
+        <div className="row end">
+          <button type="button" autoFocus onClick={onClose}>
+            {t('close')}
+          </button>
+        </div>
+      </div>
+    );
+
   return (
     <div className="stack" data-testid="text-import">
-      <Problems read={read} />
+      <Problems read={read} unused={read.images.length - images.length} />
       {read.files.length === 0 ? (
         <p className="empty">{t('textsNone')}</p>
       ) : (
@@ -217,9 +277,17 @@ function ImportForm({
             {t('textsSkipKnown')}
             {known > 0 && ` (${known})`}
           </label>
+          {images.length > 0 && (
+            <p className="muted small">{t('textsImages', { n: images.length })}</p>
+          )}
+          {tooManyImages && (
+            <p className="error" role="alert">
+              {t('textsTooManyImages', { n: images.length, max: ZIP_IMAGES_MAX })}
+            </p>
+          )}
           {cut.length > 0 && (
             <p className="error" role="alert">
-              {t('textsCut', { names: cut.slice(0, PROBLEMS_SHOWN).join(', ') })}
+              {t('textsCut', { names: shortList(cut) })}
             </p>
           )}
           {limit && (
@@ -242,10 +310,14 @@ function ImportForm({
         </button>
         <button
           type="button"
-          disabled={busy || limit !== null || entries.length === 0}
+          disabled={busy || limit !== null || tooManyImages || entries.length === 0}
           onClick={() => void submit()}
         >
-          {busy ? t('loading') : t('textsImport', { n: entries.length })}
+          {progress !== null
+            ? t('textsImageProgress', { n: progress, total: images.length })
+            : busy
+              ? t('loading')
+              : t('textsImport', { n: entries.length })}
         </button>
       </div>
     </div>

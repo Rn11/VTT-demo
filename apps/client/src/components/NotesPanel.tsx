@@ -84,16 +84,25 @@ function NoteEditor({ note, onMove }: { note: Note; onMove: (folder: string) => 
 function TextFiles({ notes }: { notes: Note[] }) {
   const input = useRef<HTMLInputElement>(null);
   const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
   const save = async () => {
+    setSaving(true);
     setFailed(false);
     try {
-      const { notesZip } = await import('../lib/textFiles');
+      const [{ notesZip }, { loadNoteImages }] = await Promise.all([
+        import('../lib/textFiles'),
+        import('../lib/noteImages'),
+      ]);
+      const { assets } = useGame.getState();
+      const images = await loadNoteImages(notes, assets, t('notesImageFolder'));
       const name = safeFileName(useGame.getState().adventure?.name ?? '', t('tabNotes'));
-      const zip = new Blob([notesZip(notes)], { type: 'application/zip' });
+      const zip = new Blob([notesZip(notes, images)], { type: 'application/zip' });
       downloadBlob(`${name} - ${t('tabNotes')}.zip`, zip);
     } catch (e) {
       console.error('saving notes failed', e);
       setFailed(true);
+    } finally {
+      setSaving(false);
     }
   };
   return (
@@ -111,6 +120,7 @@ function TextFiles({ notes }: { notes: Note[] }) {
           type="button"
           className="link"
           title={t('notesSaveHint')}
+          disabled={saving}
           onClick={() => void save()}
         >
           {t('notesSave')}

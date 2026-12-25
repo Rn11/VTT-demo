@@ -1,5 +1,6 @@
 import { Fragment, memo, useMemo } from 'react';
 import { parseMarkdown, type Block, type Inline, type ListBlock } from '../lib/markdown';
+import { TextImageView } from './TextImage';
 import { TextRefView } from './TextRef';
 
 /** Überschriften im Text liegen unter den Titeln der Reiter und Dialoge (h2). */
@@ -9,6 +10,7 @@ function Inlines({ nodes }: { nodes: Inline[] }) {
   return nodes.map((n, i) => {
     if (n.type === 'text') return <Fragment key={i}>{n.text}</Fragment>;
     if (n.type === 'ref') return <TextRefView key={i} textRef={n.ref} />;
+    if (n.type === 'image') return <TextImageView key={i} image={n.image} />;
     const Tag = n.type;
     return (
       <Tag key={i}>
@@ -17,6 +19,10 @@ function Inlines({ nodes }: { nodes: Inline[] }) {
     );
   });
 }
+
+/** Bewegte Bilder bringen Knöpfe mit, die in einem `<p>` nicht stehen dürfen. */
+const holdsImage = (nodes: Inline[]): boolean =>
+  nodes.some((n) => n.type === 'image' || ('children' in n && holdsImage(n.children)));
 
 function List({ list }: { list: ListBlock }) {
   const items = list.items.map((item, i) => (
@@ -40,12 +46,14 @@ function BlockView({ block }: { block: Block }) {
         </Tag>
       );
     }
-    case 'paragraph':
+    case 'paragraph': {
+      const Tag = holdsImage(block.children) ? 'div' : 'p';
       return (
-        <p>
+        <Tag className={Tag === 'div' ? 'md-figure' : undefined}>
           <Inlines nodes={block.children} />
-        </p>
+        </Tag>
       );
+    }
     case 'list':
       return <List list={block} />;
     case 'table':

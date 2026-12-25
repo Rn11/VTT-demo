@@ -1,6 +1,8 @@
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { TEXT_BODY_MAX, TEXT_IMPORT_MAX, type Note, type TextEntry } from '@vtt/shared';
+import { ApiError } from '../src/lib/api';
+import { uploadImages, usedImages, withImageIds } from '../src/lib/zipImages';
 import { convertText, removeComments, splitBody, splitHead } from '../src/lib/textConvert';
 import {
   decodeText,
@@ -38,6 +40,124 @@ const note = (patch: Partial<Note>): Note => ({
   folder: '',
   updatedAt: 0,
   ...patch,
+});
+
+describe('Bilder aus dem ZIP', () => {
+  const read = () =>
+    readTextFiles([
+      zip('Welt.zip', {
+        'Welt/Orte/Burg.md':
+          '![[Karte 1.PNG|300]] ![Tor|200](../Bilder/tor%20alt.jpg) ![[fehlt.png]] ![x](https://e.org/karte%201.png)',
+        'Welt/Post/Brief.md': '![[siegel.webp|Das Siegel]] %%![[geheim.png]]%% ![a](bild:fremd)',
+        'Welt/Karte 1.png': 'k',
+        'Welt/Bilder/tor alt.jpg': 't',
+        'Welt/Bilder/siegel.webp': 's',
+        'Welt/Bilder/geheim.png': 'g',
+        'Welt/plan.canvas': '{}',
+      }),
+    ]);
+
+  it('findet sie neben der Datei, per Pfad und am Namen', async () => {
+    const { files, images, ignored } = await read();
+    const keyOf = (path: string) => images.find((i) => i.path === path)!.key;
+    expect(ignored).toBe(1);
+    const [burg, brief] = prepareTexts(files, images);
+    expect(burg!.convert(false).body).toBe(
+      `![Karte 1](bild:${keyOf('Karte 1.png')}) ![Tor](bild:${keyOf('Bilder/tor alt.jpg')}) (fehlt.png) (x)`,
+    );
+    // Im Kommentar eines Handouts Verstecktes wird gar nicht erst hochgeladen.
+    const body = brief!.convert(true).body;
+    expect(body).toBe(`![Das Siegel](bild:${keyOf('Bilder/siegel.webp')})  (a)`);
+    expect(usedImages([{ target: 'handout', title: 'B', folder: '', body }])).toEqual([
+      keyOf('Bilder/siegel.webp'),
+    ]);
+    const file = images.find((i) => i.path === 'Bilder/tor alt.jpg')!.load();
+    expect([file.name, file.type, await file.text()]).toEqual(['tor alt.jpg', 'image/jpeg', 't']);
+  });
+
+  it('gilt nur im eigenen ZIP', async () => {
+    const { files, images } = await readTextFiles([
+      zip('a.zip', { 'a.md': '![[x.png]]' }),
+      zip('b.zip', { 'x.png': 'x' }),
+    ]);
+    expect(prepareTexts(files, images)[0]!.convert(false).body).toBe('(x.png)');
+  });
+
+  it('lädt jedes Bild einmal hoch, wartet am Limit und lässt Unlesbares aus', async () => {
+    const { images } = await read();
+    const done = new Map<string, string | null>();
+    const calls: string[] = [];
+    let failOnce = true;
+    const upload = async (file: File) => {
+      calls.push(file.name);
+      if (file.name === 'siegel.webp') throw new ApiError(400, 'unlesbar');
+      if (failOnce) {
+        failOnce = false;
+        throw new ApiError(429, 'zu viele');
+      }
+      if (file.name === 'geheim.png' && calls.length < 6) throw new ApiError(500, 'kaputt');
+      return { id: `id-${file.name[0]}` };
+    };
+    const waits: number[] = [];
+    const run = () =>
+      uploadImages(
+        images,
+        done,
+        upload,
+        () => undefined,
+        () => false,
+        async (ms) => void waits.push(ms),
+      );
+    await expect(run()).rejects.toThrow('kaputt');
+    await run();
+    expect(waits).toHaveLength(1);
+    expect(calls).toHaveLength(6);
+    const entry = (n: number): TextEntry => ({
+      target: 'note',
+      title: 'N',
+      folder: '',
+      body: `![B](bild:${images[n]!.key})`,
+    });
+    const bodies = withImageIds([entry(0), entry(2)], done).map((e) => e.body);
+    expect(bodies).toEqual(['![B](bild:id-K)', 'B']);
+  });
+
+  it('hört nach dem Abbrechen auf; ein beschädigtes Bild hält die anderen nicht auf', async () => {
+    const image = (key: string, load: () => File) => ({ key, zip: 0, path: key, load });
+    const good = image('gut', () => new File(['x'], 'gut.png'));
+    const bad = image('kaputt', () => {
+      throw new Error('unknown compression');
+    });
+    const done = new Map<string, string | null>();
+    let stop = false;
+    const upload = async () => {
+      stop = true;
+      return { id: 'neu' };
+    };
+    const list = [bad, good, image('danach', good.load)];
+    await uploadImages(
+      list,
+      done,
+      upload,
+      () => undefined,
+      () => stop,
+    );
+    expect([...done]).toEqual([
+      ['kaputt', null],
+      ['gut', 'neu'],
+    ]);
+  });
+
+  it('gesicherte Notizen nehmen ihre Bilder mit und lassen sich wieder einlesen', async () => {
+    const body = '![Tor](bild:eins) ![weg](bild:zwei)';
+    const images = new Map([['eins', { path: 'Bilder/Tor (alt) #1.webp', bytes: strToU8('t') }]]);
+    const bytes = notesZip([note({ body, folder: 'Orte / Burg' })], images);
+    const back = await readTextFiles([new File([bytes], 'n.zip')]);
+    expect(back.files[0]!.text).toBe('![Tor](Bilder/Tor%20%28alt%29%20%231.webp) weg\n');
+    expect(prepareTexts(back.files, back.images)[0]!.convert(false).body).toBe(
+      `![Tor](bild:${back.images[0]!.key}) weg`,
+    );
+  });
 });
 
 describe('Umwandeln', () => {
@@ -143,7 +263,8 @@ describe('Dateien lesen', () => {
       [[], 'Start'],
       [['NSC'], 'Orlok'],
     ]);
-    expect(read).toMatchObject({ ignored: 1, problems: [] });
+    expect(read).toMatchObject({ ignored: 0, problems: [] });
+    expect(read.images).toHaveLength(1);
   });
 
   it('meldet, was nicht geht, und liest den Rest', async () => {

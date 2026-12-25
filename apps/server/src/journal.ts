@@ -5,6 +5,7 @@ import { getOne, toJournal } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { ActionError } from './actions';
+import { keepImages } from './textImages';
 
 export type JournalMessage = Extract<ClientMessage, { type: `journal.${string}` }>;
 
@@ -33,14 +34,14 @@ export function handleJournal(ctx: JournalCtx, msg: JournalMessage): void {
       const id = newId();
       db.prepare(
         'INSERT INTO journal (id, adventure_id, title, body, edited_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-      ).run(id, advId, msg.title, msg.body, viewer.name, Date.now());
+      ).run(id, advId, msg.title, keepImages(ctx, '', msg.body), viewer.name, Date.now());
       rooms.broadcastEntity(advId, 'journal', entry(id));
       return;
     }
     case 'journal.update': {
       const e = entry(msg.id);
       const title = msg.title ?? e.title;
-      const body = msg.body ?? e.body;
+      const body = msg.body === undefined ? e.body : keepImages(ctx, e.body, msg.body);
       if (title === e.title && body === e.body) return; // nichts geändert: kein Schreiben, kein Broadcast
       db.prepare(
         'UPDATE journal SET title = ?, body = ?, edited_by = ?, updated_at = ? WHERE id = ? AND adventure_id = ?',

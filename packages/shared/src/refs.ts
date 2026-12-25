@@ -57,7 +57,7 @@ export function refAt(text: string, at: number): TextRef | null {
 }
 
 /** Zeichen maskieren, die als Formatierung gälten: Der Text bleibt wörtlich, wie im Verweis. */
-const literal = (s: string): string =>
+export const literal = (s: string): string =>
   s
     .replace(/[\\*_[|]/g, '\\$&')
     .replace(/^[#>-]/, '\\$&')

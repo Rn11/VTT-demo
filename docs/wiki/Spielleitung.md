@@ -776,11 +776,11 @@ einen gepackten Obsidian-Ordner. Du kannst sie auch auf den Tisch ziehen.
 - **Ordner** bleiben bei Notizen und Handouts erhalten, verschachtelte heißen dann „Kapitel 1 / Orte“.
 - **Verweise** `[[Name]]` funktionieren weiter, auch mit Pfad, Überschrift oder Beschriftung. Gibt es das Ziel nicht, steht dort nur Text.
 - **Handouts** kommen ohne Kommentare (`%%…%%`, `<!-- … -->`; fehlt das Ende, warnt das Fenster) und ohne die Angaben im Kopf der Datei an, denn die lesen später die Spieler.
-- Bilder werden nicht übernommen, Links ins Netz stehen als Text da. Mehr als 20.000 Zeichen werden auf mehrere Einträge verteilt.
+- **Bilder** aus dem ZIP kommen mit, wenn ein Text sie zeigt (`![[Karte.png]]`, `![Karte](Bilder/Karte.png)`), und liegen danach in der Bibliothek. PNG, JPEG, WebP, GIF und AVIF, höchstens 200 auf einmal und 30 MB je Bild. Bilder und Links aus dem Netz stehen nur als Text da. Mehr als 20.000 Zeichen werden auf mehrere Einträge verteilt.
 - **Auslassen, was es hier schon gibt** verhindert Doppeltes, wenn du denselben Ordner noch einmal einliest.
 - **Grenzen:** 500 Einträge und 4 MB Text auf einmal, 1 MB je Datei, 200 MB je ZIP, 2000 Notizen und 2000 Handouts je Abenteuer.
 
-**Als Markdown sichern** lädt alle Notizen als ZIP herunter: eine Datei je Notiz, Ordner als Ordner. Die Szene einer Notiz steht nicht darin.
+**Als Markdown sichern** lädt alle Notizen als ZIP herunter: eine Datei je Notiz, Ordner als Ordner, die Bilder darin unter „Bilder“ (von Videos nur das Standbild). Die Szene einer Notiz steht nicht darin.
 
 ### Ablaufplan
 
@@ -814,7 +814,19 @@ darüber, **Vorschau** zeigt das Ergebnis. Du kannst die Zeichen auch selbst tip
 | `\| A \| B \|`, darunter `\| --- \| --- \|` | Tabelle                                      |
 
 Der **Vorlesekasten** hebt Text zum Vorlesen auf Pergament hervor. In einem Handout sehen ihn auch die Spieler: Er ist
-kein Versteck. HTML, Internet-Links und Bilder im Text bleiben normaler Text. Ein `\` davor zeigt ein Zeichen unverändert (`\*`).
+kein Versteck. HTML, Internet-Links und Bilder aus dem Netz bleiben normaler Text. Ein `\` davor zeigt ein Zeichen unverändert (`\*`).
+
+### Bilder im Text
+
+Der Bild-Knopf über dem Textfeld fügt ein Bild aus der Bibliothek ein oder lädt eines hoch. Im Text steht dann
+`![Beschreibung](bild:…)` in einer eigenen Zeile. Das geht überall, wo es die Formatierung gibt: Handouts, Notizen, Kartennotizen, Tagebuch,
+Aufgaben, Kalender, Personen und Orte. Ein Klick auf das Bild öffnet es groß.
+
+- **Spieler** laden ein Bild aus deinen Texten nur, solange sie es am Tisch sehen dürfen: im Text oder sonst, etwa als Figur. Verdeckst du das Handout wieder, ist auch das Bild weg.
+- Im **Tagebuch** fügt nur die Spielleitung neue Bilder ein. Spieler können den Verweis auf ein Bild, das sie gerade sehen, in Tagebuch und eigene Notizen übernehmen; dort bleibt es dann, auch wenn du das Handout wieder verdeckst.
+- **Kopie und Export** des Abenteuers nehmen die Bilder mit, die Speicherübersicht zählt sie als benutzt. Eigene Notizen der Spieler zählen dort nicht.
+- Löschst du ein Bild aus der Bibliothek, steht im Text nur noch die Beschreibung, bei dir rot unterstrichen.
+- Dient dasselbe Bild als Karte einer Szene mit Nebel oder Dunkelheit, sehen Spieler es auch im Text nur so wie auf der Karte oder gar nicht.
 
 ### Verweise und Würfel im Text
 

@@ -5,6 +5,7 @@ import {
   PORTRAIT_MAX_INPUT_EDGE,
   type Character,
 } from '@vtt/shared';
+import { isTextImage } from './textImages';
 import { AssetError, deleteAsset, insertAssetRow, publicAsset, writeImageFiles } from './assets';
 import { dataDirOf, newId, tx, type Db } from './db';
 import { linkedTokens } from './hplink';
@@ -57,10 +58,12 @@ const REFERENCES = [
   ['prefabs', 'data'],
   ['roll_tables', 'images'],
   ['messages', 'image'],
+  ['journal', 'body'],
 ] as const;
 
 const inUse = ({ db, rooms, advId }: PortraitCtx, assetId: string): boolean =>
   rooms.stage(advId)?.assetId === assetId ||
+  isTextImage(db, advId, assetId) ||
   REFERENCES.some(
     ([table, column]) =>
       db

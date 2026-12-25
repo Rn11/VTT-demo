@@ -5,6 +5,7 @@ import { toPlayerNote } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { ActionError } from './actions';
+import { keepImages } from './textImages';
 
 export type PlayerNoteMessage = Extract<ClientMessage, { type: `playerNote.${string}` }>;
 
@@ -41,7 +42,7 @@ export function handlePlayerNote(ctx: PlayerNoteCtx, msg: PlayerNoteMessage): vo
       const id = newId();
       db.prepare(
         'INSERT INTO player_notes (id, adventure_id, player_id, title, body, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-      ).run(id, advId, playerId, msg.title, msg.body, Date.now());
+      ).run(id, advId, playerId, msg.title, keepImages(ctx, '', msg.body), Date.now());
       rooms.broadcastEntity(advId, 'playerNote', own(id));
       return;
     }
@@ -49,7 +50,7 @@ export function handlePlayerNote(ctx: PlayerNoteCtx, msg: PlayerNoteMessage): vo
       const old = own(msg.id);
       const next = {
         title: msg.title ?? old.title,
-        body: msg.body ?? old.body,
+        body: msg.body === undefined ? old.body : keepImages(ctx, old.body, msg.body),
         shared: msg.shared ?? old.shared,
       };
       const written = next.title !== old.title || next.body !== old.body;

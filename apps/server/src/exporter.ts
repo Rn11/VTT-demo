@@ -57,6 +57,7 @@ import {
   SCENE_LIGHTS_MAX,
   lightSchema,
   propSchema,
+  mapImagesIn,
   remapProps,
   remapLevers,
   type LeverKind,
@@ -751,7 +752,7 @@ async function writeImport(
 export function insertAdventure(
   db: Db,
   { gmId, advId, inviteToken }: ImportTarget,
-  parsed: ExportData,
+  source: ExportData,
   assetRows: readonly AssetRow[],
   { fresh, remap }: IdMap,
 ): void {
@@ -762,6 +763,7 @@ export function insertAdventure(
     const id = remap(old);
     return id && imageIds.has(id) ? id : null;
   };
+  const parsed = mapImagesIn(source, imageFile);
   const audioFile = (old: string): string | null => {
     const id = remap(old);
     return id && audioIds.has(id) ? id : null;
@@ -1073,7 +1075,8 @@ export function insertAdventure(
         db.prepare('UPDATE tokens SET character_id = ? WHERE id = ?').run(characterId, tokenId);
     }
     importLive(db, advId, parsed, remap, templateOf);
-    importPrefabs(db, advId, parsed.prefabs, { remap, templateOf, handoutOf });
+    // Aus der Vorlage: Bausteine setzen ihre neuen IDs selbst ein.
+    importPrefabs(db, advId, source.prefabs, { remap, templateOf, handoutOf });
     // Ziele der Schritte haben erst jetzt alle ihre neuen IDs.
     db.prepare(
       'UPDATE adventures SET active_scene_id = ?, plan = ?, effect_templates = ? WHERE id = ?',
