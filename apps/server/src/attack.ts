@@ -98,6 +98,7 @@ import {
   fieldNumber,
   rulesOf,
   grapplerOf,
+  hasTrait,
   effectAc,
   effectSources,
   effectTerm,
@@ -113,6 +114,7 @@ import { speakerCombatant } from './economy';
 import { getOne, toCharacter, toScene, toToken, editionOf } from './repo';
 import { ActionError } from './actions';
 import { sceneTokens, visibilityContext, visibleEntity, type Viewer } from './visibility';
+import { traitEdge, type TraitEdge } from './traits';
 
 export interface AttackRequest {
   targetIds: string[];
@@ -231,7 +233,8 @@ export function resolveAttack(
     sacredTerm(sheet, weapon) +
     sunderTerm(ctx, as, tokens) +
     effectTerm(fx, 'attack');
-  const attackExpr = advantage ? withAdvantage(buffed, advantage.mode) : buffed;
+  const { luck } = situation;
+  const attackExpr = luck.lucky(advantage ? withAdvantage(buffed, advantage.mode) : buffed);
   const base =
     req.damage &&
     req.damage +
@@ -246,7 +249,7 @@ export function resolveAttack(
     rng,
   );
   const thrown = rollDice(attackExpr, dice.first);
-  const roll = dice.own ? byHand(thrown) : thrown;
+  const roll = luck.note(dice.own ? byHand(thrown) : thrown);
   const die = attackD20(roll);
   const nat = die === 20 ? 20 : die === 1 ? 1 : null;
   const targets = tokens.map((t) => {
@@ -579,6 +582,30 @@ function isFlanked(
   );
 }
 
+/**
+ * Rudeltaktik: Ein handlungsfähiger Verbündeter steht am Ziel. Teilen sich mehrere Figuren den Bogen,
+ * zählt, wer am Zug ist, als Angreifer; ist das offen, braucht es zwei von ihnen am Ziel.
+ */
+function packTactics(
+  ctx: AttackCtx,
+  scene: Scene | null,
+  as: string | null | undefined,
+  target: Token,
+  seen: (t: Token) => boolean,
+): boolean {
+  if (!scene || !as || !hasTrait(sheetOf(ctx, as), 'packTactics')) return false;
+  const { tokens } = attacker(ctx, scene, as);
+  if (tokens.length < 2) return isFlanked(ctx, scene, as, target, seen);
+  const { combat } = ctx;
+  const mover = combat?.active
+    ? speakerCombatant({ db: ctx.db, advId: ctx.advId, combat, isGm: false }, as)
+    : undefined;
+  if (combat && mover?.tokenId && isOnTurn(combat, mover))
+    return isFlanked(ctx, scene, mover.tokenId, target, seen);
+  const near = tokens.filter((t) => canAct(t) && adjacent(t, target, scene.gridSize));
+  return near.length > 1 || isFlanked(ctx, scene, as, target, seen);
+}
+
 /** Womit ein Angriff nach einem Wiederwurf neu bewertet wird (Rest steht in der Nachricht). */
 export interface AttackNote {
   as: string;
@@ -830,6 +857,8 @@ function attackSituation(
   used: AttackUsed;
   /** Abzug durch Erschöpfung (2024). */
   tired: string;
+  /** Halblingsglück; Vorteil und Nachteil stehen schon in `sources`. */
+  luck: Pick<TraitEdge, 'lucky' | 'note'>;
 } {
   const self = attacker(ctx, scene, as);
   const edition = editionOf(ctx);
@@ -899,6 +928,14 @@ function attackSituation(
     if (aim && isShaken(aim)) sources.push({ reason: 'shaken', effect: 'advantage' });
   }
   if (helpers.length) sources.push({ reason: 'help', effect: 'advantage' });
+  const traits = traitEdge(ctx, as, { kind: 'attack' });
+  sources.push(...traits.sources);
+  if (target && packTactics(ctx, scene, as, target, seen))
+    sources.push({
+      reason: 'packTactics',
+      effect: 'advantage',
+      ...(self.players ? {} : { secret: true }),
+    });
   sources.push(...effectSources(effectsOf(ctx, as), 'attack'));
   if (grappledByOther(ctx, self, target)) sources.push(GRAPPLED);
   if (exhaustionDisadvantage(edition, self.exhaustion, 'attack'))
@@ -915,6 +952,7 @@ function attackSituation(
     covers,
     used,
     tired: exhaustionTerm(edition, self.exhaustion),
+    luck: { lucky: traits.lucky, note: traits.note },
   };
 }
 

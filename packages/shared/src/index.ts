@@ -94,6 +94,7 @@ export * from './check';
 export * from './luck';
 export * from './bardic';
 export * from './class-features';
+export * from './traits';
 export * from './caster-features';
 export * from './metamagic';
 export * from './monk';

@@ -13,6 +13,7 @@ import {
   type SaveResult,
 } from '@vtt/shared';
 import { withEffects } from './effects';
+import { traitEdge } from './traits';
 import { newId, type Db } from './db';
 import { getAdventure, getOne, toCharacter, toToken, editionOf } from './repo';
 import { linkedTokens } from './hplink';
@@ -95,7 +96,7 @@ export function applyFailedSaves(
   ctx: ConditionCtx,
   combat: Combat,
   save: Pick<SaveResult, 'condition' | 'rounds' | 'until' | 'fragile' | 'cause' | 'daze'> &
-    Partial<Pick<SaveResult, 'repeat' | 'ability' | 'dc'>>,
+    Partial<Pick<SaveResult, 'repeat' | 'ability' | 'dc' | 'magic'>>,
   label: string,
   failedTokenIds: readonly string[],
 ): Combat {
@@ -113,7 +114,13 @@ export function applyFailedSaves(
       rounds: save.rounds,
       condition,
       ...(save.repeat && save.ability && save.dc
-        ? { save: { ability: save.ability, dc: save.dc } }
+        ? {
+            save: {
+              ability: save.ability,
+              dc: save.dc,
+              ...(save.magic ? { magic: true as const } : {}),
+            },
+          }
         : {}),
       ...(save.until ? { until: save.until } : {}),
       ...(save.fragile ? { fragile: true as const } : {}),
@@ -221,16 +228,13 @@ function repeatSaves(ctx: ConditionCtx, combat: Combat, c: Combatant, rng: Rng):
   let staggered = isStaggered(c);
   for (const e of c.effects) {
     if (!e.save) continue;
+    const who = tok?.id ?? charId;
+    const edge = traitEdge(ctx, who, { kind: 'save', ...e.save, condition: e.condition });
     const mode = staggered ? 'disadvantage' : 'normal';
     staggered = false;
-    const roll = rollDice(
-      withEffects(
-        ctx,
-        tok?.id ?? charId,
-        'save',
-        saveExpression(editionOf(ctx), ch ?? null, e.save.ability, mode) + aura,
-      ),
-      rng,
+    const expression = saveExpression(editionOf(ctx), ch ?? null, e.save.ability, mode) + aura;
+    const roll = edge.note(
+      rollDice(edge.apply(withEffects(ctx, who, 'save', expression), expression), rng),
     );
     const success = roll.total >= e.save.dc;
     if (success) ended.push(e);

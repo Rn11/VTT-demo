@@ -54,6 +54,7 @@ import { letGo } from './hitEffect';
 import { feedRage } from './classFeatures';
 import { visibilityContext, sceneTokens, visibleEntity } from './visibility';
 import type { CombatCtx } from './combat';
+import { traitEdge, type TraitEdge } from './traits';
 
 /**
  * Packen, Stoßen, Befreien, Loslassen (D&D 5e). Packen/Stoßen ersetzen einen Angriff der
@@ -152,8 +153,10 @@ function postRoll(
   /** Im Namen der SL: Der Handelnde sähe seinen eigenen verdeckten Wurf sonst doch. */
   asGm = false,
   hand?: Hand,
+  edge?: TraitEdge,
 ): number {
-  const r = throwDice(hand, expression, rng, who.name);
+  const thrown = throwDice(hand, expression, rng, who.name);
+  const r = edge ? edge.note(thrown) : thrown;
   const [text, key] = ROLL_TEXT[label];
   ctx.post(
     {
@@ -171,6 +174,11 @@ function postRoll(
   return r.total;
 }
 
+const figureId = (ref: FigureRef): string | null => {
+  if (typeof ref === 'string') return ref;
+  return ref && typeof ref === 'object' ? (ref.tokenId ?? ref.characterId) : null;
+};
+
 /** Fertigkeitsprobe samt Erschöpfung. */
 const skillCheck = (
   ctx: CombatCtx,
@@ -179,21 +187,19 @@ const skillCheck = (
   secret: boolean,
   /** Wer handelt, darf echte Würfel eintragen; die Gegenseite wirft der Server. */
   hand?: Hand,
-): number =>
-  postRoll(
-    ctx,
-    who,
-    skill,
-    exhaustedExpression(
-      ctx.adv.edition,
-      skillExpression(who.sheet, skill),
-      exhaustionLevel(who.sheet?.values),
-      'check',
-    ),
-    secret,
-    false,
-    hand,
+): number => {
+  const edge = traitEdge({ db: ctx.db, advId: ctx.adv.id }, figureId(who.ref), {
+    kind: 'check',
+    field: skill,
+  });
+  const expression = exhaustedExpression(
+    ctx.adv.edition,
+    skillExpression(who.sheet, skill),
+    exhaustionLevel(who.sheet?.values),
+    'check',
   );
+  return postRoll(ctx, who, skill, edge.apply(expression), secret, false, hand, edge);
+};
 
 /** Vergleichende Probe (2014): Athletik des Angreifers gegen die bessere Abwehr. */
 function contest(ctx: CombatCtx, att: Roller, def: Roller, secret: boolean): boolean {
@@ -205,16 +211,34 @@ function contest(ctx: CombatCtx, att: Roller, def: Roller, secret: boolean): boo
  * Rettungswurf des Ziels (2024), Stärke oder Geschicklichkeit: das bessere von beiden. Wie bei
  * Zaubern sehen Spieler von NSC nur den Ausgang; der Bonus verriete Werte und verdeckte Auren.
  */
-function resists(ctx: CombatCtx, def: Roller, target: Token, dc: number, secret: boolean): boolean {
+function resists(
+  ctx: CombatCtx,
+  def: Roller,
+  target: Token,
+  dc: number,
+  secret: boolean,
+  /** Stoßen: Trittsichere fallen nicht so leicht. */
+  prone: boolean,
+): boolean {
   const sheet = def.sheet ?? null;
   const dodge = dodging(ctx.adv.combat, target);
-  const edge = (a: SaveAbility) =>
-    (a === 'dex' && dodge) || buffSaveAdvantage(target.buffs, a) ? ADVANTAGE_WORTH : 0;
+  const own = { db: ctx.db, advId: ctx.adv.id };
+  const traits = (a: SaveAbility) =>
+    traitEdge(own, target.id, {
+      kind: 'save',
+      ability: a,
+      ...(prone ? { condition: 'prone' as const } : {}),
+    });
+  const helped = (a: SaveAbility) =>
+    traits(a).sources.some((s) => s.effect === 'advantage') || buffSaveAdvantage(target.buffs, a);
+  const edge = (a: SaveAbility) => ((a === 'dex' && dodge) || helped(a) ? ADVANTAGE_WORTH : 0);
   const worth = (a: SaveAbility) => saveModifier(sheet, a) + edge(a);
   const ability: SaveAbility = worth('dex') > worth('str') ? 'dex' : 'str';
-  const own = { db: ctx.db, advId: ctx.adv.id };
+  const trait = traits(ability);
   // Taumelhieb; die Marke verbraucht `combat.maneuver`.
-  const staggered = isStaggered(combatantOfToken(ctx.adv.combat, target));
+  const staggered =
+    isStaggered(combatantOfToken(ctx.adv.combat, target)) ||
+    trait.sources.some((s) => s.effect === 'disadvantage');
   const mode: Advantage =
     !!edge(ability) === staggered ? 'normal' : staggered ? 'disadvantage' : 'advantage';
   const expression = withEffects(
@@ -226,7 +250,8 @@ function resists(ctx: CombatCtx, def: Roller, target: Token, dc: number, secret:
       auraSaveTerm(own, target.id),
   );
   const npc = !target.ownerPlayerId && !sheet?.ownerPlayerId;
-  return postRoll(ctx, def, ability, expression, secret || npc, npc) >= dc;
+  const lucky = trait.lucky(expression);
+  return postRoll(ctx, def, ability, lucky, secret || npc, npc, undefined, trait) >= dc;
 }
 
 /** Gelingt das Packen oder Stoßen nach dem Regelstand des Abenteuers? */
@@ -236,9 +261,10 @@ function overpowers(
   def: Roller,
   target: Token,
   secret: boolean,
+  prone: boolean,
 ): boolean {
   return rulesOf(ctx.adv.edition).maneuver === 'save'
-    ? !resists(ctx, def, target, maneuverDc(att.sheet), secret)
+    ? !resists(ctx, def, target, maneuverDc(att.sheet), secret, prone)
     : contest(ctx, att, def, secret);
 }
 
@@ -362,6 +388,7 @@ export function maneuver(
     { name: target.name, ref: target.id, sheet: sheetOfToken(ctx, target) },
     target,
     secret,
+    msg.maneuver === 'shove' && msg.mode !== 'push',
   );
   // 2024 verlängert ein erzwungener Rettungswurf den Kampfrausch.
   if (rulesOf(ctx.adv.edition).maneuver === 'save') feedRage(conditionCtx(ctx), cur.characterId);

@@ -858,6 +858,7 @@ D&D 5e läuft je Abenteuer nach den Regeln von **2014** (Vorgabe, auch für alle
 | Betäubt             | keine Bewegung                        | Bewegung bleibt                                                                       |
 | Gepackt             | Bewegung 0                            | dazu Nachteil auf Angriffe gegen andere als den Packenden                             |
 | Waffenbeherrschung  | gibt es nicht                         | [Folgen am Treffer](Kampf.md#klassenmerkmale-im-regelstand-2024)                      |
+| Völker, Merkmale    | Gerissenheit nur gegen Magie          | gegen alles; [Liste](Kampf.md#merkmale-die-von-selbst-zählen-dd-5e)                   |
 | Klassenmerkmale     | Stand von 2014                        | [geänderte Merkmale](Kampf.md#klassenmerkmale-im-regelstand-2024)                     |
 | Verstecken          | gegen passive Wahrnehmung             | gegen SG 15                                                                           |
 | Inspiration         | besseres Ergebnis zählt               | neues Ergebnis gilt                                                                   |

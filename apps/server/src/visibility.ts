@@ -68,6 +68,7 @@ import {
   type CrawlState,
   LORE_GM_AUTHOR,
   type LoreEntry,
+  type RollResult,
   type PlayerNote,
   UNKNOWN_NAME,
   templatesOf,
@@ -670,6 +671,14 @@ function visibleMb(viewer: PlayerViewer, stored: MbAttack): MbAttack {
   };
 }
 
+/** Merkmale von Gegnern am Wurf liest nur die SL. */
+function openTraits<T extends RollResult | null>(roll: T): T {
+  if (!roll?.traits) return roll;
+  const { traits, ...rest } = roll;
+  const open = traits.filter((x) => !x.secret);
+  return (open.length ? { ...rest, traits: open } : rest) as T;
+}
+
 /** Nachricht für Spieler, noch mit den echten Namen. */
 function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
   // Wer mitliest, verrät, wohin die SL andere geschickt hat: Feld bleibt beim SL.
@@ -681,7 +690,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     // Geflüstertes nur für Empfänger (und Spielleitung).
     if (raw.whisperTo && !raw.whisperTo.includes(viewer.playerId)) return null;
   }
-  const m = visibleReactions(viewer, raw);
+  const m = visibleReactions(viewer, raw.roll ? { ...raw, roll: openTraits(raw.roll) } : raw);
   // Angriffe: RK und Abwehr (Resistenz …) bleiben SL-Wissen, unsichtbare Ziele fallen weg.
   // Eigene Würfe: Ziele, die nur der Werfer sieht (z. B. per Dunkelsicht), bleiben bei ihm.
   const mine = m.authorId === viewer.playerId;
@@ -755,7 +764,12 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
   if (m.save) {
     const targets = m.save.targets
       .filter((x) => mine || !x.secret)
-      .map(({ defense: _d, mode: _m, ...x }) => (x.byGm ? { ...x, roll: null } : x));
+      // Entrinnen eines Gegners bleibt wie seine Abwehr bei der SL.
+      .map(({ defense: _d, mode: _m, evasion, ...x }) => ({
+        ...x,
+        roll: x.byGm ? null : openTraits(x.roll),
+        ...(evasion === 'open' ? { evasion } : {}),
+      }));
     const { empower, until: _until, cause: _cause, ...save } = m.save;
     // Angebot nur für den Wirker; der Zug verriete, welche verdeckte Figur gerade handelt.
     const { turn: _t, ...offer } = empower ?? { as: '', owner: null };
