@@ -2,6 +2,7 @@ import { formatTerm, parseDice } from './dice';
 import { rulesOf, sheetEdition } from './edition';
 import { parseClasses, subclassOf } from './levelup';
 import type { DndClassKey } from './levelup-data';
+import { hasOwnRule } from './own-rules';
 import type { Character, SheetItem } from './types';
 import { FIGHTING_STYLES, STYLE_KEYS, styleFeats, type FightingStyle } from './fighting-style-keys';
 
@@ -41,7 +42,8 @@ export function styleSlots(c: Sheet): (readonly FightingStyle[])[] {
       part.key === 'fighter' && part.level >= rule.second && subclassOf(part).kind === 'srd';
     return champion ? [styles, styles] : [styles];
   });
-  return slots.slice(0, STYLE_KEYS.length);
+  const own = (['fightingStyle', 'secondStyle'] as const).filter((r) => hasOwnRule(c.values, r));
+  return [...slots, ...own.map(() => FIGHTING_STYLES)].slice(0, STYLE_KEYS.length);
 }
 
 /** Gewählte Kampfstile, die zur Klasse passen. */

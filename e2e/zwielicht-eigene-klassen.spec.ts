@@ -50,6 +50,10 @@ test('Eigene Klasse anlegen, damit erstellen und aufsteigen', async ({ browser, 
   const dialog = gm.getByRole('dialog');
   await dialog.getByLabel('Kopie aus dem SRD').selectOption({ label: 'Barbar' });
   await expect(dialog.getByTestId('build-feature').first()).toContainText('Kampfrausch');
+  const rage = dialog.getByTestId('build-feature').first();
+  await rage.locator('summary').click();
+  await expect(rage.getByLabel('Zählt wie')).toHaveValue('rage');
+  await shot(gm, 'merkmal');
   const save = dialog.getByRole('button', { name: 'Speichern' });
   // „Barbar“ hieße auf dem Bogen die SRD-Klasse.
   await dialog.getByLabel('Name', { exact: true }).first().fill('Barbar');
@@ -130,6 +134,22 @@ test('Eigene Klasse anlegen, damit erstellen und aufsteigen', async ({ browser, 
   await shot(page, 'aufstieg');
   await up.getByRole('button', { name: 'Aufsteigen' }).click();
   await expect(page.getByLabel('Klasse & Stufe')).toHaveValue('Sturmrufer (Auge des Orkans) 3');
+
+  // Umbenennen zieht den Bogen und die Unterklasse nach (#253).
+  await comp.getByRole('button', { name: 'Bearbeiten' }).click();
+  await dialog.getByLabel('Name', { exact: true }).first().fill('Orkanrufer');
+  await save.click();
+  await expect(page.getByLabel('Klasse & Stufe')).toHaveValue('Orkanrufer (Auge des Orkans) 3');
+
+  // Eigener Zauber mit Klassenliste.
+  await comp.getByRole('button', { name: 'Zauber', exact: true }).click();
+  await comp.getByRole('button', { name: '+ Neuer Eintrag' }).click();
+  await dialog.getByLabel('Name', { exact: true }).first().fill('Sturmfaust');
+  await dialog.getByTestId('spell-classes').getByLabel('Magier').check();
+  await shot(gm, 'zauber');
+  await save.click();
+  await comp.getByRole('button', { name: /Sturmfaust/ }).click();
+  await expect(comp.getByText('Auf der Liste von Magier')).toBeVisible();
   ws.close();
   await gmCtx.close();
   await pCtx.close();

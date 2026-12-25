@@ -38,6 +38,8 @@ import {
   type SpellSwap,
 } from './levelup-spells';
 import { srdEntry } from './compendium-i18n';
+import { spellLists } from './class-spells';
+import { withOwnRules } from './own-rules-of';
 import type { BuildFeature } from './builds';
 import {
   ownClassOf,
@@ -499,6 +501,7 @@ function spellsOf(
   part: ClassPart | null,
   choice: LevelUpChoice,
   lang: Lang,
+  book: Rulebook,
 ) {
   const none = () => {
     if (choice.swap) throw new LevelUpError('levelUpSpells');
@@ -513,15 +516,17 @@ function spellsOf(
   const more = option ? (CLASS_OPTIONS[option].cantrips ?? 0) : 0;
   const pick = { ...table, cantrips: table.cantrips + more };
   const items = c.items ?? [];
+  const cls = bookClass(book, part);
   const swapPick = SWAP_CLASSES[edition].has(key) && pick.maxLevel > 0 && items.some(isSwappable);
   if (pick.cantrips === 0 && pick.spells === 0 && pick.prepared === null && !swapPick)
     return none();
   const options = levelUpSpellOptions(
     edition,
-    part.own?.cast?.list ?? key,
+    cls ? spellLists(cls) : key,
     pick.maxLevel,
     items,
     level,
+    book.custom,
   );
   const chosen = pickedSpells(choice.spells ?? [], pick, options);
   if (!chosen) throw new LevelUpError('levelUpSpells');
@@ -710,6 +715,7 @@ export function planLevelUp(
           {
             ...{ oldLevel: from, prof: newProf, epic: boonPick },
             caster: parts.some((p) => castKey(p) !== null),
+            custom: book.custom,
           },
           lang,
         )
@@ -737,7 +743,10 @@ export function planLevelUp(
           ...{ edition, cls, level: part.level, oldLevel: from, prof: newProf },
           ...{ srdSub: sub.kind === 'srd', chosen: sub.kind !== 'none' && sub.chosen },
           maxSlot: key ? maxSlotLevel(edition, key, part.level) : 0,
-          classText: [formatClasses(oldParts), formatClasses(parts)],
+          sheets: [oldParts, parts].map((p) =>
+            withOwnRules({ ...raised, class: formatClasses(p) }, book),
+          ) as [Values, Values],
+          custom: book.custom,
         },
         choice.gains ?? {},
         lang,
@@ -767,7 +776,7 @@ export function planLevelUp(
   const after = { ...raised, ...gain?.values };
   // Was ohnehin dazukommt, steht nicht mehr zur Wahl.
   const sheet = { ...c, values: after, items: [...known, ...given, ...(gain?.items ?? [])] };
-  const spells = spellsOf(edition, sheet, cls ? part : null, choice, lang);
+  const spells = spellsOf(edition, sheet, cls ? part : null, choice, lang, book);
 
   const orders = [...ordersOf(c.values), ...(isOrder(option) ? [option] : [])];
   const values: Values = {

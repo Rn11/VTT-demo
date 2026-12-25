@@ -292,7 +292,7 @@ export function AsiChoiceField({
           keys={featOptions(c.values, feats.boon, feats.caster)}
           spells={(f, level) =>
             f.list
-              ? initiateOptions(feats.edition, f.list, level, c.items).filter(
+              ? initiateOptions(feats.edition, f.list, level, c.items, book.custom).filter(
                   (e) => !feats.taken.includes(spellKeyOf(e)),
                 )
               : []

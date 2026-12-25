@@ -16,6 +16,7 @@ import {
   SKILL_KEYS,
   buildCopy,
   buildSources,
+  ownClassOf,
   type AsiAbility,
   type Build,
   type BuildOf,
@@ -23,6 +24,7 @@ import {
   type DndClassKey,
   type InitiateList,
   type OriginFeatKey,
+  type Rulebook,
   type SkillKey,
 } from '@vtt/shared';
 import { useState, type ReactNode } from 'react';
@@ -572,6 +574,16 @@ function KindFields({ b, set }: { b: Build; set: (b: Build) => void }) {
   }
 }
 
+/** SRD-Klasse, deren Merkmale bei gleichem Namen gemeint sind; Völker und Hintergründe haben keine. */
+function likeOf(b: Build, book: Rulebook): DndClassKey | null | undefined {
+  if (b.type === 'class') return b.gear;
+  if (b.type !== 'subclass') return undefined;
+  const parent = b.cls.startsWith(OWN_CLASS_PREFIX)
+    ? ownClassOf(book, b.cls.slice(OWN_CLASS_PREFIX.length))
+    : book.classes[b.cls];
+  return parent?.like ?? null;
+}
+
 /** Editor für eigene Klassen, Unterklassen, Völker und Hintergründe (D&D 5e). */
 export function BuildFields({
   build,
@@ -584,6 +596,7 @@ export function BuildFields({
 }) {
   // Eine Kopie ersetzt alles: Felder mit eigenem Text fangen dann neu an.
   const [copies, setCopies] = useState(0);
+  const book = useBook();
   return (
     <div className="stack" data-testid="build-fields">
       {isNew && (
@@ -600,6 +613,7 @@ export function BuildFields({
         <KindFields b={build} set={set} />
         <BuildFeatures
           features={build.features}
+          like={likeOf(build, book)}
           onChange={(features) => set({ ...build, features })}
         />
       </div>

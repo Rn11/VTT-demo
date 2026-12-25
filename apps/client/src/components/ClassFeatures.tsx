@@ -9,12 +9,12 @@ import {
   RECOVERY_POOLS,
   STYLE_KEYS,
   SURGE_LEVEL,
-  classLevel,
   featureUses,
   layPool,
   masterySlots,
   metaSlots,
   rageRounds,
+  ruleLevel,
   raging,
   styleFeats,
   styleSlots,
@@ -131,11 +131,14 @@ function LayOnHands({ c, onUse }: { c: Character; onUse: Use }) {
   );
 }
 
+/** Regeln, die hier einen Knopf bringen. */
+const BUTTON_RULES = ['rage', 'reckless', 'secondWind', 'actionSurge', 'layOnHands'] as const;
+
 /** Hat der Bogen Klassenmerkmale mit eigenem Knopf? */
 export const hasClassFeatures = (edition: Edition, c: Character): boolean =>
   raging(c) ||
   hasCasterFeatures(edition, c) ||
-  (!c.form && (['barbarian', 'fighter', 'paladin'] as const).some((key) => classLevel(c, key) > 0));
+  (!c.form && BUTTON_RULES.some((rule) => ruleLevel(c, rule) > 0));
 
 /**
  * Klassenmerkmale im Kampf (D&D 5e): Kampfrausch, Tollkühner Angriff, Durchatmen, Tatendrang, Handauflegen.
@@ -153,7 +156,6 @@ export function ClassFeatures({ c }: { c: Character }) {
   const { hold } = rulesOf(edition).rage;
   if (!hasClassFeatures(edition, c)) return null;
   const onUse: Use = (feature, extra) => send({ type: 'feature.use', as: c.id, feature, ...extra });
-  const fighter = c.form ? 0 : classLevel(c, 'fighter');
   return (
     <div className="class-features" data-testid="class-features">
       {raging(c) ? (
@@ -167,7 +169,7 @@ export function ClassFeatures({ c }: { c: Character }) {
           🔥 {t('featureRaging', { n: rageRounds(c.values) })}
         </button>
       ) : (
-        classLevel(c, 'barbarian') > 0 && (
+        ruleLevel(c, 'rage') > 0 && (
           <FeatureButton
             feature="rage"
             label={`🔥 ${t('featureRage')}`}
@@ -186,7 +188,7 @@ export function ClassFeatures({ c }: { c: Character }) {
           onUse={onUse}
         />
       )}
-      {fighting && !c.form && classLevel(c, 'barbarian') >= RECKLESS_LEVEL && (
+      {fighting && !c.form && ruleLevel(c, 'reckless') >= RECKLESS_LEVEL && (
         <FeatureButton
           feature="reckless"
           label={`💢 ${t('featureReckless')}`}
@@ -197,7 +199,7 @@ export function ClassFeatures({ c }: { c: Character }) {
         />
       )}
       {!c.form && <BrutalButtons c={c} onUse={onUse} />}
-      {fighter > 0 && (
+      {!c.form && ruleLevel(c, 'secondWind') > 0 && (
         <FeatureButton
           feature="secondWind"
           label={`💨 ${t('featureSecondWind')}`}
@@ -206,7 +208,7 @@ export function ClassFeatures({ c }: { c: Character }) {
           onUse={onUse}
         />
       )}
-      {fighter >= SURGE_LEVEL && (
+      {!c.form && ruleLevel(c, 'actionSurge') >= SURGE_LEVEL && (
         <FeatureButton
           feature="actionSurge"
           label={`⚡ ${t('featureSurge')}`}
@@ -216,7 +218,7 @@ export function ClassFeatures({ c }: { c: Character }) {
           onUse={onUse}
         />
       )}
-      {!c.form && classLevel(c, 'paladin') > 0 && <LayOnHands c={c} onUse={onUse} />}
+      {!c.form && ruleLevel(c, 'layOnHands') > 0 && <LayOnHands c={c} onUse={onUse} />}
       <CasterFeatures c={c} />
     </div>
   );

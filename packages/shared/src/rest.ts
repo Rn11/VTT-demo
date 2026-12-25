@@ -171,9 +171,7 @@ function shortRestUses(edition: Edition, c: Sheet, it: SheetItem): number | null
     ? it.refresh === 'shortOne'
     : c.templateId === 'dnd5e' && rulesOf(edition).shortRestOne && SHORT_REST_ONE.test(it.name);
   if (one) return Math.min(it.usesMax!, (it.uses ?? 0) + 1);
-  return refreshesOnShortRest(it) || (!it.refresh && bardicOnShortRest(c, it))
-    ? it.usesMax
-    : it.uses;
+  return refreshesOnShortRest(it) || bardicOnShortRest(c, it) ? it.usesMax : it.uses;
 }
 
 /** Paktmagie: eine kurze Rast füllt die Plätze des Hexenmeisters auf (Grad + Anzahl aus Stufe). */

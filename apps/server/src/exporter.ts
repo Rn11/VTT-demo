@@ -114,6 +114,7 @@ import {
   zoneListSchema,
 } from '@vtt/shared';
 import { cleanData } from './compendium';
+import { syncOwnRules } from './ownRules';
 import type { Db } from './db';
 import { newId, tx } from './db';
 import { importTemplates } from './sheetTemplates';
@@ -1097,6 +1098,7 @@ export function insertAdventure(
     importLive(db, advId, parsed, remap, templateOf);
     // Aus der Vorlage: Bausteine setzen ihre neuen IDs selbst ein.
     importPrefabs(db, advId, source.prefabs, { remap, templateOf, handoutOf });
+    syncOwnRules(db, advId);
     // Ziele der Schritte haben erst jetzt alle ihre neuen IDs.
     db.prepare(
       'UPDATE adventures SET active_scene_id = ?, plan = ?, effect_templates = ? WHERE id = ?',

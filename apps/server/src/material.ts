@@ -18,9 +18,10 @@ import {
 import { ActionError } from './actions';
 import { animationFile, assetPath, insertAssetRow, processImage, publicAsset } from './assets';
 import { adventureFiles, bringFiles, dropFiles, type Files, type FileSource } from './bringFiles';
-import { cleanData, customEntries } from './compendium';
+import { bookOf, cleanData, customEntries } from './compendium';
+import { followBuildName, syncOwnRules } from './ownRules';
 import { dataDirOf, newId, tx, type Db } from './db';
-import { getAssetRow, getOne, toCompendium, type AssetRow } from './repo';
+import { getAssetRow, getOne, toCharacter, toCompendium, type AssetRow } from './repo';
 import { noteOrigins } from './refresh';
 import type { Rooms } from './rooms';
 import {
@@ -181,6 +182,7 @@ async function takeMaterial(
   if (plan.same.length) return { added: 0, replaced: 0, kept: 0, same: plan.same };
   const files: Files = { ids: new Map(), added: [] };
   let written: string[];
+  const touched = new Set<string>();
   try {
     checkRoom(ctx, plan.add.length);
     const images = [...plan.add, ...plan.replace.map((r) => r.entry)].map((e) => e.assetId);
@@ -193,9 +195,18 @@ async function takeMaterial(
     );
     recheck();
     written = tx(db, () => {
+      const old = new Map(customEntries(db, advId).map((e) => [e.id, e]));
+      const book = bookOf(db, advId);
       const ids = writePlan(ctx, plan, files);
       checkRoom(ctx, 0);
-      return ids;
+      const renamed = plan.replace.flatMap(({ id, entry }) => {
+        const was = old.get(id);
+        return was ? [followBuildName(db, advId, book, was, entry)] : [];
+      });
+      [...renamed.flatMap((r) => r.sheets), ...syncOwnRules(db, advId)].forEach((id) =>
+        touched.add(id),
+      );
+      return [...new Set([...ids, ...renamed.flatMap((r) => r.entries)])];
     });
   } catch (err) {
     dropFiles(db, files.added);
@@ -204,6 +215,8 @@ async function takeMaterial(
   for (const row of files.added) rooms.broadcastCreated(advId, 'asset', publicAsset(row));
   for (const id of written)
     rooms.broadcastCreated(advId, 'compendium', getOne(db, 'compendium', toCompendium, id, advId)!);
+  for (const id of touched)
+    rooms.broadcastEntity(advId, 'character', getOne(db, 'characters', toCharacter, id, advId)!);
   return { added: plan.add.length, replaced: plan.replace.length, kept: plan.kept, same: [] };
 }
 

@@ -3,6 +3,7 @@ import { SKILL_KEYS } from './chargen-data';
 import { damageTypeSchema } from './damage';
 import { INITIATE_LISTS, ORIGIN_FEAT_KEYS } from './feats-data-2024';
 import { DND_CLASS_KEYS, type DndClassKey } from './levelup-data';
+import { OWN_RULES } from './own-rules';
 import { refreshSchema } from './rest-kinds';
 import { ASI_ABILITIES, type AsiAbility } from './subclasses';
 
@@ -49,6 +50,8 @@ export const buildFeatureSchema = z.object({
   roll: z.string().trim().max(BUILD_LIST_MAX),
   uses: z.union([z.number().int().min(1).max(FEATURE_USES_MAX), z.enum(USES_BY), z.null()]),
   refresh: refreshSchema,
+  /** Zählt wie dieses Merkmal des SRD; null = keins, fehlt = am Namen erkannt. */
+  rule: z.enum(OWN_RULES).nullable().optional(),
   /** Zauber (Namen), die das Merkmal bringt: Zaubertricks bzw. immer vorbereitet. */
   spells: z.array(z.string().trim().min(1).max(BUILD_NAME_MAX)).max(FEATURE_SPELLS_MAX),
 });
@@ -80,18 +83,23 @@ export type OwnClass = z.infer<typeof ownClassSchema>;
 /** Verweis auf eine eigene Klasse über ihren Namen: Kennungen ändern sich beim Übernehmen. */
 export const OWN_CLASS_PREFIX = 'own:';
 
+/** SRD-Klasse oder `own:<Name>`. */
+export const classRefSchema = z
+  .string()
+  .trim()
+  .max(OWN_CLASS_PREFIX.length + CLASS_NAME_MAX)
+  .refine(
+    (s) =>
+      (DND_CLASS_KEYS as readonly string[]).includes(s) ||
+      (s.startsWith(OWN_CLASS_PREFIX) && s.length > OWN_CLASS_PREFIX.length),
+  );
+/** So viele Klassen nennt ein eigener Zauber höchstens. */
+export const SPELL_CLASSES_MAX = 30;
+
 export const ownSubclassSchema = z.object({
   type: z.literal('subclass'),
   /** SRD-Klasse oder `own:<Name>`. */
-  cls: z
-    .string()
-    .trim()
-    .max(OWN_CLASS_PREFIX.length + CLASS_NAME_MAX)
-    .refine(
-      (s) =>
-        (DND_CLASS_KEYS as readonly string[]).includes(s) ||
-        (s.startsWith(OWN_CLASS_PREFIX) && s.length > OWN_CLASS_PREFIX.length),
-    ),
+  cls: classRefSchema,
   features,
 });
 export type OwnSubclass = z.infer<typeof ownSubclassSchema>;

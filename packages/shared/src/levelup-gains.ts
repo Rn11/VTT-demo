@@ -129,8 +129,10 @@ export interface GainAt {
   chosen: boolean;
   /** Höchster Platzgrad dieser Klasse. */
   maxSlot: number;
-  /** „Klasse & Stufe“ vorher und nachher. */
-  classText: readonly [before: string, after: string];
+  /** Bogenwerte mit der Klassenstufe vorher und nachher. */
+  sheets: readonly [before: Values, after: Values];
+  /** Eigene Einträge des Abenteuers. */
+  custom: readonly CompendiumEntry[];
 }
 
 export interface GainResult {
@@ -193,18 +195,14 @@ function skillOffers(sheet: GainSheet, at: GainAt): Pick<GainOffer, 'skills' | '
 
 /** Erster freier Platz für einen Kampfstil, wenn die Stufe einen bringt. */
 function styleOffer(sheet: GainSheet, at: GainAt): GainOffer['style'] {
-  const slotsAt = (text: string) =>
-    styleSlots({ templateId: 'dnd5e', values: { ...sheet.values, class: text } });
-  const [before, after] = at.classText.map(slotsAt) as [
-    ReturnType<typeof slotsAt>,
-    ReturnType<typeof slotsAt>,
-  ];
+  const slotsAt = (values: Values) => styleSlots({ templateId: 'dnd5e', values });
+  const [before, after] = [slotsAt(at.sheets[0]), slotsAt(at.sheets[1])];
   if (after.length <= before.length) return null;
   const free = STYLE_KEYS.findIndex((k) => !sheet.values[k]);
   const taken = takenStyles(sheet.values);
   const styles = (after[free] ?? []).filter((s) => !taken.includes(s));
   const list = at.cls.srd && STYLE_CANTRIPS[at.edition][at.cls.srd];
-  const cantrips = list ? levelUpSpellOptions(at.edition, list, 0, sheet.items) : [];
+  const cantrips = list ? levelUpSpellOptions(at.edition, list, 0, sheet.items, 1, at.custom) : [];
   return styles.length ? { styles, cantrips } : null;
 }
 
@@ -216,7 +214,7 @@ function discoveryOffers(
   if (at.cls.srd !== 'bard' || !at.srdSub || level < DISCOVERY.level)
     return { discovery: null, discoverySwap: null };
   const all = DISCOVERY_LISTS[at.edition].lists.flatMap((k) =>
-    levelUpSpellOptions(at.edition, k, at.maxSlot, sheet.items),
+    levelUpSpellOptions(at.edition, k, at.maxSlot, sheet.items, 1, at.custom),
   );
   const options = [...new Map(all.map((e) => [e.id, e])).values()].sort(
     (a, b) => a.level! - b.level! || a.name.localeCompare(b.name),

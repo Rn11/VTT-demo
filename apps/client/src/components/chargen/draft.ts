@@ -240,7 +240,7 @@ export function stepDone(step: Step, d: Draft, edition: Edition, book: Rulebook)
         (!sp.ancestry || d.ancestry !== null) &&
         d.speciesBonus.length === (sp.freeBonus ?? 0) &&
         (!sp.wizardCantrip ||
-          elfCantripOptions(edition).some((e) => spellKey(e.id) === d.speciesCantrip))
+          elfCantripOptions(edition, book).some((e) => spellKey(e.id) === d.speciesCantrip))
       );
     case 'abilities':
       return abilitiesDone(d);

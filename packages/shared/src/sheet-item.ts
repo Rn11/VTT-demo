@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { SheetItem } from './types';
 import { refreshSchema } from './rest-kinds';
+import { OWN_RULES } from './own-rules';
 import { armorStatsSchema } from './armor';
 import { damageTypeSchema } from './damage';
 import { magicSchema } from './magic';
@@ -46,6 +47,7 @@ const openItemSchema = z.object({
   uses: usesValue,
   usesMax: usesValue,
   refresh: refreshSchema.optional(),
+  rule: z.enum(OWN_RULES).optional(),
   usesCost: z.number().int().min(1).max(USES_COST_MAX).optional(),
   weapon: z.enum(['str', 'dex', 'finesse']).optional(),
   percent: percentWeaponSchema.optional(),

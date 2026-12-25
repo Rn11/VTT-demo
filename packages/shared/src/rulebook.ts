@@ -15,6 +15,7 @@ import type { Edition } from './edition';
 import { DND_CLASSES, DND_CLASS_KEYS } from './levelup-data';
 import type { DndClassKey, FeatureRow, Name } from './levelup-data';
 import { classRows, type ClassRows } from './levelup-data-2024';
+import { ruleOf } from './own-rules';
 import { SPECIES_2024, type Species2024 } from './species-2024';
 import type { AsiAbility } from './subclasses';
 
@@ -36,6 +37,8 @@ export interface BookClass {
   ref: string;
   /** null = eigene Klasse. */
   srd: DndClassKey | null;
+  /** SRD-Klasse, deren Merkmale bei gleichem Namen gemeint sind. */
+  like: DndClassKey;
   name: Name;
   die: 6 | 8 | 10 | 12 | 4;
   cast: CastRule | null;
@@ -77,6 +80,7 @@ const firstTraits = (features: readonly BuildFeature[]): Name[] =>
 const srdClass = (key: DndClassKey): BookClass => ({
   ref: key,
   srd: key,
+  like: key,
   name: DND_CLASSES[key].name,
   die: DND_CLASSES[key].die,
   cast: DND_CLASSES[key].caster === 'none' ? null : { like: key, list: key, ability: null },
@@ -102,9 +106,10 @@ function ownRows(c: OwnClass, edition: Edition): ClassRows {
 
 function ownClass(ref: string, name: Name, c: OwnClass): BookClass {
   const spells = c.cast ? CHARGEN_CLASSES[c.cast.like].spells : undefined;
+  const style = c.features.some((f) => f.level === 1 && ruleOf(f, c.gear) === 'fightingStyle');
   const primary = [...(c.cast ? [c.cast.ability] : []), ...c.saves, 'con' as const];
   return {
-    ...{ ref, srd: null, name, die: c.die, cast: c.cast, features: c.features },
+    ...{ ref, srd: null, like: c.gear, name, die: c.die, cast: c.cast, features: c.features },
     create: {
       ...{ saves: c.saves, skillCount: c.skillCount, skills: c.skills, profs: both(c.profs) },
       expertise: orUndefined(c.expertise),
@@ -116,6 +121,7 @@ function ownClass(ref: string, name: Name, c: OwnClass): BookClass {
     create2024: {
       ...{ skills: c.skills, profs: both(c.profs), packs: CHARGEN_CLASSES_2024[c.gear].packs },
       ...(c.cast ? { spellAbility: c.cast.ability } : {}),
+      ...(style ? { style } : {}),
     },
     rows: (edition) => ownRows(c, edition),
   };

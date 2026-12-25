@@ -7,7 +7,6 @@ import {
   SURGE_LEVEL,
   adjacent,
   canLayOn,
-  classLevel,
   combatTurnKey,
   clearedRage,
   computeAc,
@@ -30,6 +29,7 @@ import {
   brutalMax,
   freeSmite,
   rulesOf,
+  ruleLevel,
   type BrutalEffect,
   spellByLabel,
   spendFeature,
@@ -125,7 +125,7 @@ export function say(
 // ---- Kampfrausch ----
 
 function startRage(ctx: FeatureCtx, c: Character): void {
-  if (classLevel(c, 'barbarian') <= 0) throw new ActionError('featureMissing');
+  if (ruleLevel(c, 'rage') <= 0) throw new ActionError('featureMissing');
   if (raging(c)) throw new ActionError('rageActive', { name: c.name });
   const worn = computeAc(c).armor;
   const heavy = c.items.some(
@@ -182,7 +182,7 @@ export function requireCalm(c: Character | null, msg: ClientMessage): void {
 
 /** Vorteil auf Nahkampfangriffe mit Stärke in diesem Zug, dafür Vorteil gegen einen selbst. */
 function goReckless(ctx: FeatureCtx, c: Character): void {
-  if (classLevel(c, 'barbarian') < RECKLESS_LEVEL) throw new ActionError('featureMissing');
+  if (ruleLevel(c, 'reckless') < RECKLESS_LEVEL) throw new ActionError('featureMissing');
   const { combat } = ctx;
   const isGm = ctx.viewer.role === 'gm';
   const self = combat.active ? speakerCombatant({ ...ctx, isGm }, c.id) : undefined;
@@ -281,7 +281,7 @@ export function elapseRage(ctx: ConditionCtx, rounds = Infinity): void {
 // ---- Durchatmen, Tatendrang ----
 
 function secondWind(ctx: FeatureCtx, c: Character): void {
-  const level = classLevel(c, 'fighter');
+  const level = ruleLevel(c, 'secondWind');
   if (level <= 0) throw new ActionError('featureMissing');
   if (featureUses(c, 'secondWind') === 0) throw new ActionError('noUses');
   const max = effectiveHpMax(editionOf(ctx), c.values);
@@ -307,7 +307,7 @@ function secondWind(ctx: FeatureCtx, c: Character): void {
 }
 
 function actionSurge(ctx: FeatureCtx, c: Character): void {
-  if (classLevel(c, 'fighter') < SURGE_LEVEL) throw new ActionError('featureMissing');
+  if (ruleLevel(c, 'actionSurge') < SURGE_LEVEL) throw new ActionError('featureMissing');
   const { combat } = ctx;
   const self = combat.active
     ? speakerCombatant({ ...ctx, isGm: ctx.viewer.role === 'gm' }, c.id)
@@ -362,7 +362,7 @@ function layOnHands(
   msg: Extract<ClientMessage, { type: 'feature.use' }>,
 ): void {
   const cure = msg.feature === 'cure';
-  if (classLevel(c, 'paladin') <= 0) throw new ActionError('featureMissing');
+  if (ruleLevel(c, 'layOnHands') <= 0) throw new ActionError('featureMissing');
   const picked = msg.targetId ? visibleToken(ctx, msg.targetId) : null;
   const self = !picked || picked.characterId === c.id;
   const token = self ? null : picked;
@@ -539,7 +539,7 @@ function smite(
   attack: AttackResult,
   { slot: wanted, free: unpaid }: { slot?: number | undefined; free?: boolean | undefined },
 ): AttackExtra {
-  if (!attack.features?.smite || classLevel(c, 'paladin') < SMITE_LEVEL) return gone();
+  if (!attack.features?.smite || ruleLevel(c, 'smite') < SMITE_LEVEL) return gone();
   const edition = editionOf(ctx);
   const { spell } = rulesOf(edition).smite;
   // 2024 ist es ein Zauber mit Bonusaktion: nicht im Kampfrausch und nur im eigenen Zug.
