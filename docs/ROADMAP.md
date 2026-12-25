@@ -1255,6 +1255,9 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Umgesetzt: `![Beschreibung](bild:ID)` mit Bild-Knopf in allen formatierten Texten (auch Kartennotizen, Aufgaben, Kalender), eingelesene ZIPs
      bringen ihre Bilder mit, gesicherte Notizen auch. Steht ein Bild in einem Text der SL, prüft der Server bei jedem Abruf, ob der Spieler es
      sieht (`apps/server/src/textImages.ts`). Offen: Breite je Bild, einzelne Bilddateien neben Markdown-Dateien ohne ZIP.
+     Für #250: Hausregeln sind ein neuer Textort der SL und gehören in `isTextImage` und `shownImages`; neue Texte der Spieler laufen durch
+     `keepImages`. Aufdecken für einzelne Spieler wirkt über `publicLore` von selbst auch auf Bilder. Ordner für Personen und Orte: Beim Einlesen
+     bleibt `folder` dort noch leer (`textImport.ts` in Client und Server).
 246. **[+] Sicherung im Browser:** Auf der Übersicht steht, wann zuletzt gesichert wurde und ob es geklappt hat; „Vollsicherung laden“ liefert Datenbank
      samt Bildern und Ton als eine Datei. Nur für das zuerst angelegte Konto und nur mit erneuter Eingabe des Passworts, denn die Datei enthält
      alle Abenteuer und Zugänge. Zurückspielen über einen Befehl auf dem Server, nicht über das Netz, auch in Docker und unter Windows.
