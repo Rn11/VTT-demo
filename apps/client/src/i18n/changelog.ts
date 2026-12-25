@@ -12,6 +12,92 @@ export interface Release {
 /** Änderungsliste, neueste Ausgabe zuerst. Die deutsche Fassung steht auch in `CHANGELOG.md` (Test). */
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.5.0',
+    date: '2026-12-25',
+    intro: [
+      'Eigenes Material in jedem Abenteuer, eigene Klassen und Effekte, die mitrechnen, dazu Rudel mit einem Klick und ein Verzeichnis für Personen und Orte.',
+      'Your own material in every adventure, custom classes and effects that count, packs that attack with one click and a directory of people and places.',
+    ],
+    sections: [
+      {
+        title: ['Eigenes Material und eigene Regeln', 'Your own material and rules'],
+        items: [
+          [
+            'Eigene Monster, Zauber und Gegenstände aus anderen Abenteuern übernehmen oder als Datei sichern; Zauber und magische Gegenstände auch aus Text.',
+            'Bring your own monsters, spells and items over from other adventures or save them as a file; spells and magic items also from text.',
+          ],
+          [
+            'Eigene Klassen, Unterklassen, Völker und Hintergründe für D&D 5e, auch als Kopie aus dem SRD. Erstellung und Aufstieg bieten sie an.',
+            'Custom classes, subclasses, species and backgrounds for D&D 5e, also as a copy from the SRD. Creation and level up offer them.',
+          ],
+          [
+            'Effekte mit Folgen: Bonus, Vorteil, RK, Bewegung, Schaden oder Heilung je Runde rechnen mit und lassen sich als Vorlage speichern.',
+            'Effects with consequences: bonuses, advantage, AC, speed, damage or healing per round are applied for you and can be saved as templates.',
+          ],
+          [
+            'Eigene Bogen-Vorlagen rechnen: Felder aus anderen Feldern, Würfe mit mehreren Werten, Auswahlfelder.',
+            'Custom sheet templates calculate: fields from other fields, rolls with several values, choice fields.',
+          ],
+        ],
+      },
+      {
+        title: ['Kampf', 'Combat'],
+        items: [
+          [
+            'Rudel: Gleiche Monster einer Gruppe greifen mit einem Klick an, das Protokoll fasst zusammen. TP auf Wunsch gewürfelt.',
+            'Packs: identical monsters in a group attack with one click and the log sums it up. HP can be rolled.',
+          ],
+          [
+            'Gesetzte Monster auffrischen: Änderungen am Eintrag ziehen nach, laufende TP und von Hand Geändertes bleiben.',
+            'Refresh placed monsters: changes to the entry carry over, current HP and manual edits stay.',
+          ],
+          [
+            'Figuren mit bis zu acht Bildern, umschaltbar im Kartenmenü.',
+            'Tokens with up to eight images, switched from the map menu.',
+          ],
+          [
+            'Echte Würfel auch für Wiederwürfe, Folgewürfe, Trefferwürfel und TP beim Aufstieg.',
+            'Real dice also for rerolls, follow-up rolls, hit dice and HP on level up.',
+          ],
+        ],
+      },
+      {
+        title: ['D&D 5e', 'D&D 5e'],
+        items: [
+          [
+            'Weitere Kampfmerkmale wirken mit, etwa Taktischer Meister, Wilder Angreifer und Göttliche Macht; der waffenlose Schlag steht allen offen.',
+            'More combat features take effect, such as Tactical Master, Savage Attacker and Channel Divinity; everyone can make an unarmed strike.',
+          ],
+          [
+            'Aufstieg 2024 fragt alles ab, was die Stufe bringt; „Das stille Mühlrad“ gibt es auch mit Helden von 2024.',
+            'The 2024 level up asks for everything the level brings; “The Silent Millwheel” also comes with 2024 heroes.',
+          ],
+          [
+            'Beschworene Wesen mit Werten je Zaubergrad, Gegenzauber und Verwandlung nach den Regeln von 2024.',
+            'Summoned creatures scale with the spell level; Counterspell and Polymorph follow the 2024 rules.',
+          ],
+        ],
+      },
+      {
+        title: ['Vorbereiten', 'Preparing'],
+        items: [
+          [
+            'Personen und Orte: ein Verzeichnis, das die Spielleitung Eintrag für Eintrag aufdeckt und alle ergänzen.',
+            'People and places: a directory the game master reveals entry by entry and everyone can add to.',
+          ],
+          [
+            'Texte aus Markdown einlesen, auch als ZIP aus Obsidian, und Notizen wieder als Markdown sichern.',
+            'Read in Markdown texts, also as a ZIP from Obsidian, and save notes as Markdown again.',
+          ],
+          [
+            'Passwort ändern, andere Geräte abmelden und ein vergessenes Passwort auf dem Server zurücksetzen.',
+            'Change your password, sign out other devices and reset a forgotten password on the server.',
+          ],
+        ],
+      },
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-24',
     intro: [

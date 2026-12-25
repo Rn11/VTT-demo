@@ -107,6 +107,7 @@ export const en: Dict = {
     'This invite link is invalid or has been renewed. Ask the game master for the current link.',
 
   noAccess: 'You have no access to this adventure. Please use the game master’s invite link.',
+  noAccessLogin: 'Game master? Sign in here',
   adventureGone: 'This adventure no longer exists.',
   kicked: 'The game master removed you from this adventure.',
   rejoinInvalid:
@@ -1240,7 +1241,7 @@ export const en: Dict = {
   templateFormulaMax: 'Maximum calculated from',
   templateFormulaExample: '@{A}/2 + 3',
   templateFormulaHint:
-    'Calculated: + − * / and parentheses, min(a; b), max(a; b), ceil(…), round(…); @{A} is the value of the field A, in rolls too. The result is rounded down.',
+    'Calculated: + − * / and parentheses, min(a; b), max(a; b), ceil(…), floor(…), round(…); @{A} is the value of the field A, in rolls too. The result is rounded down.',
   templateOptions: 'Entries (one per line)',
   templateOptionsExample: 'Trained = 2',
   templateOptionsHint: 'Choice: with “= number” at the end, formulas and rolls can use it.',
@@ -3663,6 +3664,8 @@ export const en: Dict = {
   refreshScene: 'This scene',
   refreshAdventure: 'Whole adventure',
   refreshNothing: 'Everything matches the compendium.',
+  refreshUnknown:
+    'No matching entry, probably renamed: {names}. It works once the sheet has its compendium name again.',
   refreshCount: 'changes: {n}',
   refreshKept: 'Changed by hand, stays:',
   refreshGuessed:

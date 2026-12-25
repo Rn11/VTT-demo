@@ -9,7 +9,6 @@ import {
   type RolledTerm,
   type ItemUse,
   type ActionCost,
-  INITIATIVE_LABEL,
   percentSystem,
 } from '@vtt/shared';
 import {
@@ -36,6 +35,7 @@ import { DieIcon, RolledDie } from './DieIcon';
 import { DiceHelp } from './DiceHelp';
 import { Dice3DToggle } from './Dice3D';
 import { rollDrama } from '../lib/rollDrama';
+import { offersHp } from '../lib/rollHpButtons';
 import { GmDiceToggle } from './HandDice';
 import { Icon } from './Icon';
 import { PopoutButton } from './PopoutButton';
@@ -191,11 +191,6 @@ function RollHp({ total }: { total: number }) {
   );
 }
 
-/** W20- und Prozentproben sind nie Schaden, ebenso feste Initiative (Cthulhu): keine LP-Knöpfe. */
-const isCheckRoll = ({ text, roll }: Message): boolean =>
-  text === INITIATIVE_LABEL ||
-  roll!.terms.some((x) => x.type === 'dice' && (x.sides === 20 || x.sides === 100));
-
 /** Übernommenes Tabellenergebnis: Ereigniskarte ohne Werfenden und ohne Würfel. */
 function EventItem({ m }: { m: Message }) {
   const table = String(m.i18n?.params.table ?? '');
@@ -273,7 +268,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
             <AttackLog messageId={m.id} attack={m.attack} />
           ) : m.heal ? (
             <HealLog m={m} />
-          ) : m.save || countsSuccesses(m.roll) || isCheckRoll(m) ? null : (
+          ) : !offersHp(m) ? null : (
             <RollHp total={m.roll.total} />
           )}
         </>

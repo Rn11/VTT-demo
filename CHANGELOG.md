@@ -2,6 +2,36 @@
 
 Dieselbe Liste steht im Spieltisch unter „Was ist neu?“ (`apps/client/src/i18n/changelog.ts`). Was im Einzelnen gebaut wurde: [Fahrplan](docs/ROADMAP.md).
 
+## 1.5.0 (2026-12-25)
+
+Eigenes Material in jedem Abenteuer, eigene Klassen und Effekte, die mitrechnen, dazu Rudel mit einem Klick und ein Verzeichnis für Personen und Orte.
+
+### Eigenes Material und eigene Regeln
+
+- Eigene Monster, Zauber und Gegenstände aus anderen Abenteuern übernehmen oder als Datei sichern; Zauber und magische Gegenstände auch aus Text.
+- Eigene Klassen, Unterklassen, Völker und Hintergründe für D&D 5e, auch als Kopie aus dem SRD. Erstellung und Aufstieg bieten sie an.
+- Effekte mit Folgen: Bonus, Vorteil, RK, Bewegung, Schaden oder Heilung je Runde rechnen mit und lassen sich als Vorlage speichern.
+- Eigene Bogen-Vorlagen rechnen: Felder aus anderen Feldern, Würfe mit mehreren Werten, Auswahlfelder.
+
+### Kampf
+
+- Rudel: Gleiche Monster einer Gruppe greifen mit einem Klick an, das Protokoll fasst zusammen. TP auf Wunsch gewürfelt.
+- Gesetzte Monster auffrischen: Änderungen am Eintrag ziehen nach, laufende TP und von Hand Geändertes bleiben.
+- Figuren mit bis zu acht Bildern, umschaltbar im Kartenmenü.
+- Echte Würfel auch für Wiederwürfe, Folgewürfe, Trefferwürfel und TP beim Aufstieg.
+
+### D&D 5e
+
+- Weitere Kampfmerkmale wirken mit, etwa Taktischer Meister, Wilder Angreifer und Göttliche Macht; der waffenlose Schlag steht allen offen.
+- Aufstieg 2024 fragt alles ab, was die Stufe bringt; „Das stille Mühlrad“ gibt es auch mit Helden von 2024.
+- Beschworene Wesen mit Werten je Zaubergrad, Gegenzauber und Verwandlung nach den Regeln von 2024.
+
+### Vorbereiten
+
+- Personen und Orte: ein Verzeichnis, das die Spielleitung Eintrag für Eintrag aufdeckt und alle ergänzen.
+- Texte aus Markdown einlesen, auch als ZIP aus Obsidian, und Notizen wieder als Markdown sichern.
+- Passwort ändern, andere Geräte abmelden und ein vergessenes Passwort auf dem Server zurücksetzen.
+
 ## 1.4.0 (2026-12-24)
 
 Die Regeln von D&D 2024 als Wahl, zaubernde Monster, eigene Notizen für Spieler und Karten, die beim Hineinziehen zur Szene werden.

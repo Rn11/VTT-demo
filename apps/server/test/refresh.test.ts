@@ -4,6 +4,7 @@ import {
   type Character,
   type CompendiumData,
   type CompendiumEntry,
+  type RefreshPreview,
   type RefreshSheet,
   type Token,
 } from '@vtt/shared';
@@ -46,8 +47,8 @@ async function setup() {
     return (m as { item: Token }).item.characterId!;
   };
   const url = `/api/adventures/${adv.id}/refresh`;
-  const preview = async (query = ''): Promise<RefreshSheet[]> =>
-    (await gm.get(url + query)).json.sheets;
+  const load = async (query = ''): Promise<RefreshPreview> => (await gm.get(url + query)).json;
+  const preview = async (query = ''): Promise<RefreshSheet[]> => (await load(query)).sheets;
   const apply = async (ids: string[]) => {
     const r = await gm.post(url, { ids });
     await g.settle(0);
@@ -66,7 +67,7 @@ async function setup() {
       .prepare("UPDATE characters SET origin = NULL, items = '[]', quick_rolls = ? WHERE id = ?")
       .run(JSON.stringify(bare), id);
   };
-  return { gm, adv, g, sceneId, spawn, preview, apply, sheet, age, url };
+  return { gm, adv, g, sceneId, spawn, load, preview, apply, sheet, age, url };
 }
 
 const data = ({ id: _i, source: _s, edition: _e, ...e }: CompendiumEntry): CompendiumData =>
@@ -157,6 +158,22 @@ describe('Gesetzte Monster auffrischen', { timeout: 30_000 }, () => {
       entryId: rows[0]!.id,
       base: { values: { ac: wolf.monster!.ac } },
     });
+  });
+
+  it('nennt umbenannte ältere Monster, zu denen sich kein Eintrag findet, sonst niemanden', async () => {
+    const x = await setup();
+    const id = await x.spawn('srd-m-mage');
+    x.age(id);
+    await x.g.act(
+      { type: 'character.update', id, name: 'Meister Orvald' },
+      (m) => m.type === 'upsert' && m.kind === 'character',
+    );
+    await x.g.act(
+      { type: 'character.create', name: 'Wirtin', templateId: 'dnd5e', ownerPlayerId: null },
+      (m) => m.type === 'upsert' && m.kind === 'character' && m.item.name === 'Wirtin',
+    );
+    expect(await x.load()).toEqual({ sheets: [], unknown: ['Meister Orvald'] });
+    expect((await x.load(`?character=${id}`)).unknown).toEqual(['Meister Orvald']);
   });
 
   it('Spieler: kein Zugriff, eigene Bögen bleiben, Herkunft verlässt den Server nicht', async () => {

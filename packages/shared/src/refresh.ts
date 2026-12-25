@@ -52,6 +52,13 @@ export interface RefreshSheet {
   kept: RefreshChange[];
 }
 
+/** Antwort der Vorschau. */
+export interface RefreshPreview {
+  sheets: RefreshSheet[];
+  /** Namen der Monsterbögen, zu denen sich kein Eintrag findet (umbenannt, Eintrag gelöscht). */
+  unknown: string[];
+}
+
 /** So viele Schnellwürfe und Zeilen fasst ein Bogen. */
 const ROLLS_MAX = 30;
 /** Längere Texte nennt die Vorschau nur beim Namen. */

@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 2026-12-24, Version 1.4 (Phasen 1–13 umgesetzt). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
+Stand: 2026-12-25, Version 1.5 (Phasen 1–14 umgesetzt). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
 und weitere Features nach Ermessen. three.js erlaubt für Effekte/Animationen, aber sparsam. Reihenfolge = Umsetzung, je Block ein PR.
 
 Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
@@ -1198,10 +1198,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
      in `edition.ts`. Schlaghagel fragt mit echten Würfeln alle Schläge auf einmal. Initiative tauscht man nur vor Kampfbeginn.
      Offen: Göttliches Gespür des Paladins 2024, Schlaf und ähnliche Zauber enden bei Schaden nicht von selbst, Verstärkter Zauber
      würfelt immer der Server.
-241. **[+] Version 1.5:** Probeabend am echten Server mit eigenem Material: Notizen aus Markdown, eigene Unterklasse, Hausregel-Effekt, Monster aus
+241. ✓ **[+] Version 1.5:** Probeabend am echten Server mit eigenem Material: Notizen aus Markdown, eigene Unterklasse, Hausregel-Effekt, Monster aus
      einem zweiten Abenteuer, ein Rudel Gegner; dazu eine Runde mit eigener Bogen-Vorlage samt berechneten Feldern, ein altes Abenteuer
      mit aufgefrischten Monstern und das Zurücksetzen des Passworts nach Anleitung. Funde beheben, Änderungsliste, Wiki, Vorschau neu
      veröffentlichen. Als Letztes. `OB`
+     Umgesetzt: Update von 1.4 mitten im Kampf, Abenteuer aus 1.3 per Export übernommen und aufgefrischt, Kampf gegen fünf eigene
+     Nebelhunde mit eigener Unterklasse und Hausregel-Effekt, Bogen „Raumfahrerin“ am Handy, Passwort nach Anleitung zurückgesetzt.
+     Funde: `docs/QA.md`, 121–129. Offen: umbenannte Monster aus der Zeit vor 1.5 nennt „Auffrischen“ nur, zuordnen kann es sie nicht.
 
 ### Parallel bauen (Phase 14)
 

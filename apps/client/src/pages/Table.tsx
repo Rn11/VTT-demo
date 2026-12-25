@@ -30,6 +30,7 @@ import { navigate } from '../lib/router';
 import { send } from '../lib/socket';
 import { startPopoutHost } from '../lib/popoutLink';
 import { useTableSession } from '../lib/tableSession';
+import { TableWait } from '../components/TableWait';
 import { incomingOffers } from '../lib/offers';
 import { useSpectator } from '../lib/rights';
 import { PreviewBar } from '../components/PreviewBar';
@@ -564,7 +565,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
     document.title = name ? `${name} – ${t('appName')}` : t('appName');
   }, [name]);
 
-  if (waiting) return <div className="center-msg">{waiting}</div>;
+  if (waiting) return <TableWait reason={waiting} />;
 
   return (
     <div className={preview ? 'table previewing' : asTable ? 'table table-screen' : 'table'}>

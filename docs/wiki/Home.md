@@ -39,7 +39,7 @@ Delta Green, Shadowdark, Mörk Borg oder frei). Spieler brauchen kein Konto, nur
 | [Sichtbarkeit](Sichtbarkeit.md) | Geheimnisse der Spielleitung, Filterregeln |
 | [Entwicklung](Entwicklung.md)   | Befehle, Tests, CI, Konventionen           |
 
-Aktuelle Version: **1.4.0**, siehe [Änderungsliste](https://github.com/Rn11/VTT-demo/blob/main/CHANGELOG.md).
+Aktuelle Version: **1.5.0**, siehe [Änderungsliste](https://github.com/Rn11/VTT-demo/blob/main/CHANGELOG.md).
 
 Lizenz: MIT (`LICENSE`), Kompendium-Inhalte und Regeln aus dem SRD 5.1 und 5.2.1 unter CC BY 4.0, Drittpakete in `NOTICE`.
 
