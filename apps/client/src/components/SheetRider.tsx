@@ -63,6 +63,7 @@ export function hitEffectText(e: OnHitEffect): string {
     ...(size ? [t(size)] : []),
     ...(e.until ? [t(e.until === 'source' ? 'hitEffectSource' : 'hitEffectTarget')] : []),
     ...(e.escapeDc ? [t('hitEffectEscape', { dc: e.escapeDc })] : []),
+    ...(e.maxHeld ? [t('hitEffectHeld', { n: e.maxHeld })] : []),
   ].join(' · ');
 }
 

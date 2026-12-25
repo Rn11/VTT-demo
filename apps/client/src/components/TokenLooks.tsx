@@ -1,18 +1,10 @@
 import { useState } from 'react';
-import {
-  LOOKS_MAX,
-  LOOK_LABEL_MAX,
-  type ClientMessage,
-  type Token,
-  type TokenLook,
-} from '@vtt/shared';
+import { LOOKS_MAX, LOOK_LABEL_MAX, type LookPatch, type Token, type TokenLook } from '@vtt/shared';
 import { t } from '../i18n';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { tokenRing } from '../lib/tokenRing';
 import { TokenImagePicker } from './TokenImagePicker';
-
-type LookList = Extract<ClientMessage, { type: 'token.looks' }>['list'];
 
 const SIZE_MIN = 0.25;
 const SIZE_MAX = 20;
@@ -53,19 +45,18 @@ function CommitField({ label, value, narrow, onCommit, ...rest }: FieldProps) {
 interface RowProps {
   token: Token;
   look: TokenLook;
-  onChange: (look: TokenLook) => void;
-  onRemove: () => void;
 }
 
-function LookRow({ token, look, onChange, onRemove }: RowProps) {
+function LookRow({ token, look }: RowProps) {
   const ownerColor = useGame((s) => s.players[token.ownerPlayerId ?? '']?.color ?? null);
   const base = token.looks?.base;
-  const { name: _name, ...unnamed } = look;
-  const { size: _size, ...unsized } = look;
+  // Nur das geänderte Feld: Die Antwort auf die vorige Eingabe kann noch unterwegs sein.
+  const edit = (patch: LookPatch) =>
+    send({ type: 'token.look.edit', id: token.id, look: look.id, patch });
   const setSize = (raw: string) => {
     const size = Number(raw.replace(',', '.'));
-    if (!raw) onChange(unsized);
-    else if (size >= SIZE_MIN && size <= SIZE_MAX) onChange({ ...look, size });
+    if (!raw) edit({ size: null });
+    else if (size >= SIZE_MIN && size <= SIZE_MAX) edit({ size });
   };
   return (
     <li className="stack token-look">
@@ -74,7 +65,7 @@ function LookRow({ token, look, onChange, onRemove }: RowProps) {
           label={t('lookLabel')}
           value={look.label}
           maxLength={LOOK_LABEL_MAX}
-          onCommit={(label) => label && onChange({ ...look, label })}
+          onCommit={(label) => label && edit({ label })}
         />
         <LookSwitch token={token} id={look.id} />
         <button
@@ -82,14 +73,14 @@ function LookRow({ token, look, onChange, onRemove }: RowProps) {
           className="icon"
           aria-label={t('lookRemove', { name: look.label })}
           title={t('lookRemove', { name: look.label })}
-          onClick={onRemove}
+          onClick={() => send({ type: 'token.look.remove', id: token.id, look: look.id })}
         >
           ✕
         </button>
       </div>
       <TokenImagePicker
         value={look.assetId}
-        onChange={(assetId) => onChange({ ...look, assetId })}
+        onChange={(assetId) => edit({ assetId })}
         ring={tokenRing(token, ownerColor)}
       />
       <div className="row">
@@ -98,7 +89,7 @@ function LookRow({ token, look, onChange, onRemove }: RowProps) {
           value={look.name ?? ''}
           placeholder={base?.name ?? token.name}
           maxLength={120}
-          onCommit={(name) => onChange(name ? { ...look, name } : unnamed)}
+          onCommit={(name) => edit({ name: name || null })}
         />
         <CommitField
           label={t('size')}
@@ -129,7 +120,6 @@ function LookSwitch({ token, id }: { token: Token; id: string | null }) {
 /** Weitere Bilder einer Figur anlegen und umschalten (nur SL; Änderungen gelten sofort). */
 export function TokenLooks({ token }: { token: Token }) {
   const list = token.looks?.list ?? [];
-  const save = (next: LookList) => send({ type: 'token.looks', id: token.id, list: next });
   return (
     <fieldset className="stack" data-testid="token-looks">
       <legend>{t('looksTitle')}</legend>
@@ -142,13 +132,7 @@ export function TokenLooks({ token }: { token: Token }) {
       )}
       <ul className="token-looks">
         {list.map((look) => (
-          <LookRow
-            key={look.id}
-            token={token}
-            look={look}
-            onChange={(next) => save(list.map((l) => (l.id === look.id ? next : l)))}
-            onRemove={() => save(list.filter((l) => l.id !== look.id))}
-          />
+          <LookRow key={look.id} token={token} look={look} />
         ))}
       </ul>
       {list.length < LOOKS_MAX - 1 && (
@@ -156,7 +140,10 @@ export function TokenLooks({ token }: { token: Token }) {
           type="button"
           className="secondary small"
           onClick={() =>
-            save([...list, { label: t('lookNew', { n: String(list.length + 2) }), assetId: null }])
+            send({
+              ...{ type: 'token.look.add', id: token.id },
+              label: t('lookNew', { n: String(list.length + 2) }),
+            })
           }
         >
           {t('lookAdd')}

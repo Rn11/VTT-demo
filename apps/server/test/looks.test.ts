@@ -175,6 +175,24 @@ describe('Figur mit mehreren Bildern', () => {
     expect(now(guard.id)).toMatchObject({ name: 'Posten', asset_id: awake, looks: null });
   });
 
+  it('schnelle Einzeländerungen aus demselben Stand überschreiben sich nicht', async () => {
+    const { g, a, run, make, dress, looksOf } = await setup();
+    const guard = await make('Wache');
+    const ids = await dress(guard.id);
+    const edit = { type: 'token.look.edit' as const, id: guard.id, look: ids.sleep };
+    await run(g, { ...edit, patch: { name: 'Gräfin' } });
+    await run(g, { ...edit, patch: { size: 2 } });
+    await run(g, { type: 'token.look.add', id: guard.id, label: 'Neu' });
+    expect(looksOf(guard.id).list[0]).toMatchObject({ label: 'Schläft', name: 'Gräfin', size: 2 });
+    expect(looksOf(guard.id).list).toHaveLength(3);
+    await run(g, { ...edit, patch: { name: null } });
+    expect(looksOf(guard.id).list[0]).not.toHaveProperty('name');
+    await run(g, { type: 'token.look.remove', id: guard.id, look: ids.mask });
+    expect(looksOf(guard.id).list.map((l) => l.label)).toEqual(['Schläft', 'Neu']);
+    expect((await run(g, { ...edit, look: 'weg', patch: {} })).error).toBe('notFound');
+    expect((await run(a, { ...edit, patch: { name: 'X' } })).error).toBeDefined();
+  });
+
   it('höchstens acht Bilder, nur Bilder aus diesem Abenteuer', async () => {
     const { g, run, make, now } = await setup();
     const guard = await make('Wache');

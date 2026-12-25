@@ -235,7 +235,14 @@ import {
   undressToken,
   type FormCtx,
 } from './forms';
-import { editShownLook, setLooks, showBase, switchLook, syncCombatName } from './looks';
+import {
+  changedLooks,
+  editShownLook,
+  setLooks,
+  showBase,
+  switchLook,
+  syncCombatName,
+} from './looks';
 import { handleReward, type RewardMessage } from './rewards';
 import { handOverTokens } from './tokenOwner';
 import { placeEntry, renameFolder } from './folders';
@@ -2266,11 +2273,17 @@ function runAction(
       return;
     }
     case 'token.look':
-    case 'token.looks': {
+    case 'token.looks':
+    case 'token.look.add':
+    case 'token.look.edit':
+    case 'token.look.remove': {
       const t = token(msg.id);
       if (!isGm && (!mine(t.ownerPlayerId) || t.hidden || t.sceneId !== adv.activeSceneId)) deny();
       if (msg.type === 'token.look') switchLook({ db, rooms, advId }, t, msg.look);
-      else setLooks({ db, rooms, advId }, t, msg.list, (id) => requireAsset(ctx, id, 'image'));
+      else {
+        const list = msg.type === 'token.looks' ? msg.list : changedLooks(t, msg);
+        setLooks({ db, rooms, advId }, t, list, (id) => requireAsset(ctx, id, 'image'));
+      }
       syncCombatName({ db, rooms, advId }, t);
       return;
     }

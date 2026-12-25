@@ -81,13 +81,27 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 - **Als eigene Kopie:** eingebauten Eintrag kopieren und anpassen (auch Kreaturen anderer Systeme).
 - Eigene Einträge haben ein ★, gehören zum Abenteuer und wandern mit [Export und Import](Export-und-Import.md).
 
+### Gesetzte Monster auffrischen
+
+Schon gesetzte Monster behalten ihren Bogen, auch wenn sich das Kompendium ändert: durch eine neue Version oder weil ein eigener Eintrag
+bearbeitet wurde. Bei den Monstern gleicht **Gesetzte auffrischen** sie ab, für **Diese Szene** oder das **Ganze Abenteuer**; ein
+einzelner Bogen hat dafür **Aus dem Kompendium auffrischen**.
+
+- Die **Vorschau** nennt je Bogen jede Änderung (neue Folgen bei Treffer, Zauber, Rettungswürfe, Werte). Haken weg = Bogen bleibt.
+- **Es bleiben:** laufende TP, Zustände, verbrauchte Zauberplätze und Nutzungen sowie alles, was von Hand geändert, ergänzt oder gelöscht
+  wurde. Weicht es vom Kompendium ab, steht es unter „Von Hand geändert, bleibt“.
+- Steigt das TP-Maximum, haben unverletzte Monster wieder volle TP; verletzte behalten ihren Stand.
+- Vor Version 1.5 gesetzte Monster erkennt der Tisch am Namen („Goblin 3“) und an ihren Werten. Umbenannte findet er dann nicht, und von Hand Gelöschtes
+  kann bei ihnen wiederkommen; die Vorschau weist darauf hin.
+- Bögen von Spielern und Monster in fremder Gestalt bleiben unberührt, ebenso Bild und Größe der Figur.
+
 ### Eigenes Material aus anderen Abenteuern
 
 **Eigenes Material** oben im Reiter öffnet die eigenen Einträge aller anderen Abenteuer desselben Kontos.
 
 - **Übernehmen** holt einen Eintrag, **Alle übernehmen** alle eines Abenteuers (mit Suche: nur die Treffer). Es entsteht eine Kopie samt Bild; spätere Änderungen wirken nur dort, wo sie gemacht werden.
 - **Als Datei → Sichern** lädt alle eigenen Einträge dieses Abenteuers samt Bildern als ZIP herunter, **Einlesen** holt sie herein, auch auf einem anderen Server.
-- **Gleichnamige:** Gibt es einen Eintrag gleicher Art und gleichen Systems schon, aber mit anderem Inhalt, fragt der Spieltisch: **Vorhandene behalten**, **Ersetzen** (Begegnungen zeigen weiter auf den Eintrag, schon gesetzte Figuren ändern sich nicht) oder **Beide** (der neue heißt dann „Name (2)“). Genau gleiche Einträge zählen als „unverändert“.
+- **Gleichnamige:** Gibt es einen Eintrag gleicher Art und gleichen Systems schon, aber mit anderem Inhalt, fragt der Spieltisch: **Vorhandene behalten**, **Ersetzen** (Begegnungen zeigen weiter auf den Eintrag, schon gesetzte Figuren ändern sich erst beim [Auffrischen](#gesetzte-monster-auffrischen)) oder **Beide** (der neue heißt dann „Name (2)“). Genau gleiche Einträge zählen als „unverändert“.
 - Gegenstände und Zauber sehen danach auch die Spieler, Monster nicht.
 - Die zweite Spielleitung kann sichern und einlesen, sieht aber die anderen Abenteuer nicht.
 

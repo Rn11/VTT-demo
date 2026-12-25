@@ -19,6 +19,7 @@ import {
   type CompendiumData,
   type CatalogOptions,
   type CompendiumEntry,
+  type SheetOrigin,
   type Stance,
 } from '@vtt/shared';
 import type { Db } from './db';
@@ -37,6 +38,7 @@ import type { Viewer } from './visibility';
 import type { Rooms } from './rooms';
 import { ActionError, SHEET_MAX_CHARS } from './actions';
 import { owns } from './standIn';
+import { noteOrigins } from './refresh';
 
 export type CompendiumMessage = Extract<ClientMessage, { type: `compendium.${string}` }>;
 
@@ -104,13 +106,13 @@ export function customEntries(db: Db, advId: string): CompendiumEntry[] {
 }
 
 /** Woher die Zauber der Monster kommen: eigene Einträge, dann der Regelstand des Abenteuers. */
-const spellCatalog = (db: Db, advId: string): CatalogOptions => ({
+export const spellCatalog = (db: Db, advId: string): CatalogOptions => ({
   custom: customEntries(db, advId),
   edition: editionOf({ db, advId }),
 });
 
 /** Bogen (Vorlage, Werte, Zauber, Schnellwürfe, Größe) für ein Monster oder eine Kreatur. */
-function spawnSheet(e: CompendiumEntry, lang: 'de' | 'en', catalog: CatalogOptions) {
+export function spawnSheet(e: CompendiumEntry, lang: 'de' | 'en', catalog: CatalogOptions) {
   if (e.monster) {
     const base = {
       values: monsterSheetValues(e.monster, lang === 'en' ? 'CR' : 'HG', lang),
@@ -239,8 +241,10 @@ export function createMonsterSheet(
   const shownName = lang === 'en' && entry.nameEn ? entry.nameEn : entry.name;
   const name = numberedName(db, advId, shownName).slice(0, 120);
   const charId = newId();
+  const { values, items, quickRolls } = sheet;
+  const origin: SheetOrigin = { entryId: found.id, lang, base: { values, items, quickRolls } };
   db.prepare(
-    'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, items, quick_rolls, companion_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, items, quick_rolls, companion_of, origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     charId,
     advId,
@@ -251,6 +255,7 @@ export function createMonsterSheet(
     JSON.stringify(sheet.items),
     JSON.stringify(sheet.quickRolls),
     req.companionOf ?? null,
+    JSON.stringify(origin),
   );
   ctx.broadcastCharacter(charId);
   return { characterId: charId, name, size: sheet.size, entry };
@@ -328,6 +333,7 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
     }
     case 'compendium.update': {
       const before = own(msg.id);
+      if (before.kind === 'monster') noteOrigins(db, advId, [msg.id]);
       const raw = cleanData(msg.entry);
       const data = { ...raw, assetId: validImage(raw.assetId) };
       db.prepare('UPDATE compendium SET kind = ?, data = ?, updated_at = ? WHERE id = ?').run(
