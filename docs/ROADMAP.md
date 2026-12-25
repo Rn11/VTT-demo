@@ -1254,10 +1254,14 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Gelegenheitsangriffe, Reiten und Initiative unverändert. Verborgene Gruppen rechnet der Server als Nebel. „Hierher“, Ziehen mit der Maus, „Alle wählen“ für
      Flächenzauber, Menü wie auf der Karte. Entfällt: gesetzte Flächen, Deckung, Wegstoßen, Bewegung in Metern, Wände, Licht, Notizen, Beute und Objekte auf der Karte.
      Offen: Verzweigte Anordnung statt Reihe, Beute und Notizen an einer Gruppe, eine Karte in eine Szene ohne Karte umwandeln.
-244. **[+] Höher einsteigen:** Geführte Erstellung beginnt auf Wunsch auf einer höheren Stufe (D&D 5e 2014 und 2024, Shadowdark): Stufe wählen,
+244. ✓ **[+] Höher einsteigen:** Geführte Erstellung beginnt auf Wunsch auf einer höheren Stufe (D&D 5e 2014 und 2024, Shadowdark): Stufe wählen,
      danach alle Entscheidungen der Aufstiege am Stück, TP nach Durchschnitt oder gewürfelt, Startgeld und Ausrüstung, wo das SRD sie nennt.
      Vorschlag ist die Stufe der Gruppe. Bisher heißt ein Ersatzcharakter auf Stufe 7 sechs Aufstiege nacheinander.
      (D&D Beyond Quickbuilder) `CH`
+     Umgesetzt: Die Nachricht der Erstellung trägt je Stufe die Wahl eines Aufstiegs (`start-level.ts`), der Server wendet sie auf einmal an.
+     Aufstieg im Bogen und Einstieg teilen sich Regeln (`levelup-apply.ts`) und Oberfläche (`LevelFields.tsx`). Startgold 2024 nach der
+     Tabelle im SRD 5.2.1, magische Gegenstände nur als Vorschlag; das SRD 5.1 nennt nichts. Shadowdark bis Stufe 10 mit Talenten und Zaubern.
+     Offen: Der Aufstieg im Shadowdark-Bogen bringt weiter nur Stufe und TP.
 245. **[+] Bilder in Texten:** Bilder aus der eigenen Bibliothek in Notizen, Handouts, Tagebuch und „Personen und Orte“ einfügen; beim Einlesen
      von Markdown kommen die Bilder aus dem ZIP mit. Keine fremden Adressen. Ein Spieler lädt ein Bild nur, wenn er den Text sehen darf, in dem es
      steht; Export und Kopie nehmen sie mit, die Speicherübersicht zählt sie als benutzt. Hebt den Ausschluss aus #114 für eigene Bilder auf.

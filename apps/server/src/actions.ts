@@ -422,6 +422,7 @@ import {
   spendForRoll,
 } from './uses';
 import { handleLevelUp } from './levelup';
+import { raiseBuilt } from './startLevel';
 import { actingEyes, actingIds, owns, releaseStandIn, setAbsence } from './standIn';
 import { standsFast } from './lastStand';
 import { regenerateTurn, stopRegeneration } from './regeneration';
@@ -2926,10 +2927,19 @@ function runAction(
         if (err instanceof ChargenError) throw new ActionError(err.code);
         throw err;
       }
-      const data = JSON.stringify(built.values);
+      const raised = raiseBuilt(
+        built,
+        msg,
+        { edition: adv.edition, book, lang: msg.lang ?? 'de' },
+        { rng: serverRng, hand },
+      );
+      const data = JSON.stringify(raised.built.values);
       if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
-      insertCharacter(msg.name, 'dnd5e', msg.ownerPlayerId, data, sheetJson(built.items));
+      insertCharacter(msg.name, 'dnd5e', msg.ownerPlayerId, data, sheetJson(raised.built.items));
       useAbilityRoll(rollId);
+      // NSC-Bögen kennen Spieler nicht.
+      const npc = isGm && msg.ownerPlayerId === null;
+      if (raised.log) addMessage(ctx, { ...raised.log, hidden: npc });
       return;
     }
     case 'character.buildShadowdark': {

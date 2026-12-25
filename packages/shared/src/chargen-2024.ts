@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
+import { startLevelShape } from './start-level-schema';
 import { computeAc } from './armor';
 import { levelCasterItems } from './caster-features';
 import {
@@ -138,9 +140,11 @@ export const chargen2024Schema = z.object({
 export type Chargen2024Choice = z.infer<typeof chargen2024Schema>;
 
 export const chargen2024Messages = [
-  /** Fertigen Stufe-1-Bogen nach 2024 anlegen; nur in Abenteuern mit diesem Regelstand. */
+  /** Fertigen Bogen nach 2024 anlegen, auf Wunsch gleich höher als Stufe 1; nur in Abenteuern mit diesem Regelstand. */
   z.object({
     type: z.literal('character.build2024'),
+    ...handShape,
+    ...startLevelShape,
     name: z.string().trim().min(1).max(120),
     ownerPlayerId: z.string().min(1).max(64).nullable(),
     choice: chargen2024Schema,

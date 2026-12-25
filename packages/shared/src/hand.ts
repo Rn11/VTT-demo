@@ -53,6 +53,8 @@ export const HAND_TYPES = [
   'downtime.spend',
   'character.hitDie',
   'character.levelUp',
+  'character.build',
+  'character.build2024',
 ] as const satisfies readonly ClientMessage['type'][];
 export type HandMessage = Extract<ClientMessage, { type: (typeof HAND_TYPES)[number] }>;
 
