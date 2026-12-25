@@ -35,6 +35,7 @@ import { CompendiumDetail } from './CompendiumDetail';
 import { Icon } from './Icon';
 import { MonsterFilterBar } from './MonsterFilterBar';
 import { CompendiumEditor, blankEntry } from './CompendiumEditor';
+import { MonsterRefresh } from './MonsterRefresh';
 import { CompendiumMaterial } from './CompendiumMaterial';
 import { StatblockImport } from './StatblockImport';
 import { DRAG_THRESHOLD, beginCompendiumDrag, type DropTarget } from '../lib/compendiumDrag';
@@ -146,6 +147,7 @@ export function CompendiumPanel() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<CompendiumEntry | null>(null);
   const [pasting, setPasting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [material, setMaterial] = useState(false);
 
   useReveal('compendium', (id) => {
@@ -209,6 +211,11 @@ export function CompendiumPanel() {
         {isGm && !building && (
           <button type="button" className="small link" onClick={() => setPasting(true)}>
             {t('statblockImport')}
+          </button>
+        )}
+        {isGm && kind === 'monster' && (
+          <button type="button" className="small link" onClick={() => setRefreshing(true)}>
+            {t('refreshOpen')}
           </button>
         )}
         {isGm && (
@@ -331,6 +338,7 @@ export function CompendiumPanel() {
         <StatblockImport kind={kind} onClose={() => setPasting(false)} />
       )}
       {material && <CompendiumMaterial onClose={() => setMaterial(false)} />}
+      {refreshing && <MonsterRefresh onClose={() => setRefreshing(false)} />}
       {editing && <CompendiumEditor entry={editing} onClose={() => setEditing(null)} />}
     </div>
   );

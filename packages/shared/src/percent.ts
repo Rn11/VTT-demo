@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { percentileOutcome, rollDice, TENS_MAX, type RollResult, type Rng } from './dice';
+import { handShape } from './hand-schema';
 import { fieldNumber, getTemplate, type SheetField } from './sheets';
 import {
   OTHER_SKILLS,
@@ -54,7 +55,7 @@ export const tensSchema = z.number().int().min(-TENS_MAX).max(TENS_MAX);
 
 export const percentMessages = [
   /** Misslungenen Prozentwurf einmal forcieren (neu würfeln). */
-  z.object({ type: z.literal('percent.push'), messageId: id, characterId: id }),
+  z.object({ type: z.literal('percent.push'), messageId: id, characterId: id, ...handShape }),
   /** Glück ausgeben, bis der Wurf den Erfolgsgrad erreicht. */
   z.object({
     type: z.literal('percent.luck'),

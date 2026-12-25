@@ -87,3 +87,19 @@ describe('Griff mit festem SG', () => {
     expect(releaseGrapple(left, 't2').combatants[0]).toEqual({ id: 'a' });
   });
 });
+
+describe('Höchstzahl gehaltener Ziele', () => {
+  const grip = 'Target grappled (escape DC 14)';
+  it.each([
+    [`${grip} from one of two pincers.`, 2],
+    [`${grip} from both claws.`, 1],
+    [`${grip}; one per tentacle, ten tentacles.`, 10],
+    ['Ziel wird von einem der vier Tentakel gepackt (Flucht-SG 14).', 4],
+    ['Ziel wird von allen acht Tentakeln gepackt (Flucht-SG 14).', 1],
+    ['Ziel gepackt (Entkommen SG 11); je Schere eines.', 2],
+    [`${grip}. Until this grapple ends, the crocodile can't bite another target.`, 1],
+    [`${grip} and restrained while held.`, undefined],
+  ])('%s', (text, max) => {
+    expect(parseHitEffect(text)?.maxHeld).toBe(max);
+  });
+});

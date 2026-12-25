@@ -29,6 +29,7 @@ import {
 import { editionOf, getOne, toCharacter } from './repo';
 import { bookOf } from './compendium';
 import { ActionError, SHEET_MAX_CHARS, type NewMessage } from './actions';
+import { throwDice, type Hand } from './handDice';
 import type { UsesCtx } from './uses';
 import { owns } from './standIn';
 
@@ -42,14 +43,23 @@ export type LevelUpMessage = Extract<ClientMessage, { type: 'character.levelUp' 
 export interface LevelUpCtx extends UsesCtx {
   post: (m: NewMessage) => void;
   rng: Rng;
+  hand?: Hand | undefined;
 }
 
-function gainOf(msg: LevelUpMessage, die: number, conMod: number, rng: Rng) {
+function gainOf(
+  msg: LevelUpMessage,
+  die: number,
+  conMod: number,
+  { rng, hand }: Pick<LevelUpCtx, 'rng' | 'hand'>,
+  name: string,
+) {
   if (msg.hp === 'fixed') return { gain: msg.hpFixed ?? 0, detail: '' };
-  const base = msg.hp === 'roll' ? rng(die) : averageRoll(die);
+  const thrown = msg.hp === 'roll' ? throwDice(hand, `1d${die}`, rng, name) : null;
+  const base = thrown?.total ?? averageRoll(die);
+  const own = !thrown?.hand ? '' : msg.lang === 'en' ? ', by hand' : ', von Hand';
   const con = conMod === 0 ? '' : conMod > 0 ? ` +${conMod}` : ` ${conMod}`;
   const w = msg.lang === 'en' ? 'd' : 'W';
-  return { gain: hpGain(base, conMod), detail: `${w}${die}: ${base}${con}` };
+  return { gain: hpGain(base, conMod), detail: `${w}${die}: ${base}${con}${own}` };
 }
 
 /** Neue Zauber fürs Protokoll; ein Tausch als „Alt → Neu“. */
@@ -118,7 +128,7 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
     if (err instanceof LevelUpError) throw new ActionError(err.code);
     throw err;
   }
-  const rolled = gainOf(msg, plan.die, plan.conMod, ctx.rng);
+  const rolled = gainOf(msg, plan.die, plan.conMod, ctx, c.name);
   // Drachenblut kommt zum Wurf; rückwirkende TP (KO-Erhöhung) stecken schon in plan.values.
   const gain = rolled.gain + plan.hpBonus;
   const detail = rolled.detail;

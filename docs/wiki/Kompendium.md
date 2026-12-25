@@ -87,9 +87,23 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 - **Kopie aus dem SRD** füllt alle Felder mit einem eingebauten Eintrag des Regelstands; danach nach Belieben ändern.
 - **Klasse**: Trefferwürfel, geübte Rettungswürfe, Fertigkeiten, Zauberart (zaubert wie …) und Zauberliste. **Unterklasse**: gehört zu einer eingebauten oder eigenen Klasse. **Volk**: Bewegung, Dunkelsicht, Resistenz, Attributsbonus. **Hintergrund**: Fertigkeiten und Ausrüstung.
 - **Merkmale** je Stufe mit Text, Wurf, Nutzungen (Zahl, Übungsbonus oder Attribut), Rast und Zaubern. Gleicher Name auf höherer Stufe ersetzt das frühere Merkmal.
-- Eine eigene Klasse braucht einen eigenen Namen: „Barbar“ wäre auf dem Bogen die eingebaute.
+- Der Name muss eigen sein und je Art einmalig: „Barbar“ oder „Zwerg“ wäre auf dem Bogen der eingebaute Eintrag.
 - Spieler sehen die Einträge und wählen sie bei [Erstellung](Charakterboegen.md#geführt-erstellen-dd-5e) und [Aufstieg](Charakterboegen.md#stufenaufstieg). Der Bogen findet sie über den Namen: nach dem Umbenennen dort „Klasse & Stufe“ anpassen.
 - Kopierte Merkmale stehen mit Text und Nutzungen im Bogen, die Kampfautomatik der eingebauten Klasse kommt nicht mit.
+
+### Gesetzte Monster auffrischen
+
+Schon gesetzte Monster behalten ihren Bogen, auch wenn sich das Kompendium ändert: durch eine neue Version oder weil ein eigener Eintrag
+bearbeitet wurde. Bei den Monstern gleicht **Gesetzte auffrischen** sie ab, für **Diese Szene** oder das **Ganze Abenteuer**; ein
+einzelner Bogen hat dafür **Aus dem Kompendium auffrischen**.
+
+- Die **Vorschau** nennt je Bogen jede Änderung (neue Folgen bei Treffer, Zauber, Rettungswürfe, Werte). Haken weg = Bogen bleibt.
+- **Es bleiben:** laufende TP, Zustände, verbrauchte Zauberplätze und Nutzungen sowie alles, was von Hand geändert, ergänzt oder gelöscht
+  wurde. Weicht es vom Kompendium ab, steht es unter „Von Hand geändert, bleibt“.
+- Steigt das TP-Maximum, haben unverletzte Monster wieder volle TP; verletzte behalten ihren Stand.
+- Vor Version 1.5 gesetzte Monster erkennt der Tisch am Namen („Goblin 3“) und an ihren Werten. Umbenannte findet er dann nicht, und von Hand Gelöschtes
+  kann bei ihnen wiederkommen; die Vorschau weist darauf hin.
+- Bögen von Spielern und Monster in fremder Gestalt bleiben unberührt, ebenso Bild und Größe der Figur.
 
 ### Eigenes Material aus anderen Abenteuern
 
@@ -97,7 +111,7 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 
 - **Übernehmen** holt einen Eintrag, **Alle übernehmen** alle eines Abenteuers (mit Suche: nur die Treffer). Es entsteht eine Kopie samt Bild; spätere Änderungen wirken nur dort, wo sie gemacht werden.
 - **Als Datei → Sichern** lädt alle eigenen Einträge dieses Abenteuers samt Bildern als ZIP herunter, **Einlesen** holt sie herein, auch auf einem anderen Server.
-- **Gleichnamige:** Gibt es einen Eintrag gleicher Art und gleichen Systems schon, aber mit anderem Inhalt, fragt der Spieltisch: **Vorhandene behalten**, **Ersetzen** (Begegnungen zeigen weiter auf den Eintrag, schon gesetzte Figuren ändern sich nicht) oder **Beide** (der neue heißt dann „Name (2)“). Genau gleiche Einträge zählen als „unverändert“.
+- **Gleichnamige:** Gibt es einen Eintrag gleicher Art und gleichen Systems schon, aber mit anderem Inhalt, fragt der Spieltisch: **Vorhandene behalten**, **Ersetzen** (Begegnungen zeigen weiter auf den Eintrag, schon gesetzte Figuren ändern sich erst beim [Auffrischen](#gesetzte-monster-auffrischen)) oder **Beide** (der neue heißt dann „Name (2)“). Genau gleiche Einträge zählen als „unverändert“.
 - Gegenstände und Zauber sehen danach auch die Spieler, Monster nicht.
 - Die zweite Spielleitung kann sichern und einlesen, sieht aber die anderen Abenteuer nicht.
 

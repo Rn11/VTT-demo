@@ -1,4 +1,5 @@
 import {
+  byHand,
   DAY,
   DOWNTIME,
   adaptAfter,
@@ -25,6 +26,7 @@ import {
 import { ActionError } from './actions';
 import type { ConditionCtx } from './conditions';
 import { advanceTime } from './gametime';
+import { handSources, type Hand } from './handDice';
 import { loadSheet, writeSheet } from './madness';
 import { toCharacter, toMessage } from './repo';
 import { visibleMessage, type Viewer } from './visibility';
@@ -131,20 +133,28 @@ function openDowntime(ctx: BondCtx, days: number): void {
   });
 }
 
-function spend(ctx: BondCtx, msg: Extract<BondMessage, { type: 'downtime.spend' }>, rng: Rng) {
+function spend(
+  ctx: BondCtx,
+  msg: Extract<BondMessage, { type: 'downtime.spend' }>,
+  rng: Rng,
+  hand?: Hand,
+) {
   const c = ownSheet(ctx, msg.characterId);
   if (!inDowntime(c)) throw new ActionError('downtimeNone');
   const { pursuit, name, field } = msg;
   const choice = { pursuit, name, field, bond: bondNamed(c, msg.bond) ?? undefined };
   if (missingChoice(c, choice)) throw new ActionError('downtimeChoice');
-  const { values, roll, target, effects } = spendDowntime(c, choice, rng);
+  // „Fall“ kennt keinen Prozentwurf; was danach fällt, wirft der Server.
+  const asked = pursuit === 'case' ? undefined : hand;
+  const dice = handSources(asked, [{ part: 'roll', expression: 'd100' }], rng, c.name);
+  const { values, roll, target, effects } = spendDowntime(c, choice, dice.first);
   writeSheet(ctx, c, values);
   const list = packEffects(effects);
   ctx.post({
     kind: roll ? 'roll' : 'system',
     text: `${c.name}, Zwischenzeit: ${pursuit} (${list || '–'})`,
     i18n: { key: roll ? 'logDowntime' : 'logDowntimeFor', params: { name: c.name, pursuit, list } },
-    roll,
+    roll: roll && dice.own ? byHand(roll) : roll,
     hidden: c.ownerPlayerId === null,
     about: c.id,
     target,
@@ -180,7 +190,7 @@ export function afterStress(
 }
 
 /** Rechte: `downtime.open`/`close` nur SL (PLAYER_ACTIONS), der Rest nur am eigenen Bogen. */
-export function handleBond(ctx: BondCtx, msg: BondMessage, rng: Rng): void {
+export function handleBond(ctx: BondCtx, msg: BondMessage, rng: Rng, hand?: Hand): void {
   switch (msg.type) {
     case 'bond.project':
       return project(ctx, msg, rng);
@@ -192,6 +202,6 @@ export function handleBond(ctx: BondCtx, msg: BondMessage, rng: Rng): void {
       for (const c of agents(ctx)) if (inDowntime(c)) writeSheet(ctx, c, { [DOWNTIME]: false });
       return;
     case 'downtime.spend':
-      return spend(ctx, msg, rng);
+      return spend(ctx, msg, rng, hand);
   }
 }

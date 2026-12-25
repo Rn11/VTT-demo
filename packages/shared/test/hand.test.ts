@@ -94,6 +94,26 @@ describe('Echte Würfel', () => {
     expect(rerollD20('2014', own, 'inspiration', () => 2)!.hand).toBe(true);
   });
 
+  it('Intelligenzprobe kommt erst dazu, wenn ein Verlust hoch genug ist', () => {
+    const parts: HandPart[] = [
+      { part: 'roll', expression: 'd100' },
+      { part: 'lossPass', expression: '1' },
+      { part: 'lossFail', expression: '1d10' },
+      { part: 'grasp', expression: 'd100' },
+    ];
+    expect(handDice(parts, none)).toHaveLength(2);
+    expect(readHand(parts, [50, 4])).toHaveLength(2);
+    expect(readHand(parts, [50, 5])).toBeNull();
+    expect(readHand(parts, [50, 5, 70])?.at(-1)).toEqual({ at: 3, sides: 100, value: 70 });
+  });
+
+  it('Wiederwurf mit eigenen Augen bleibt von Hand', () => {
+    const old = rollDice('d20+3', () => 4);
+    expect(rerollD20('2014', old, 'luck', () => 15, true)).toMatchObject({ total: 18, hand: true });
+    // Inspiration (2014) behält den besseren: Der alte Wurf des Servers gilt weiter.
+    expect(rerollD20('2014', old, 'inspiration', () => 2, true)!.hand).toBeUndefined();
+  });
+
   it('Protokoll nimmt nur ganze Zahlen in vernünftiger Menge', () => {
     const msg = (hand: unknown) =>
       clientMessage.safeParse({ type: 'dice.roll', expression: 'd20', hand }).success;

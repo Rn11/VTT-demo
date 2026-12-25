@@ -21,6 +21,7 @@ import { adventureFiles, bringFiles, dropFiles, type Files, type FileSource } fr
 import { cleanData, customEntries } from './compendium';
 import { dataDirOf, newId, tx, type Db } from './db';
 import { getAssetRow, getOne, toCompendium, type AssetRow } from './repo';
+import { noteOrigins } from './refresh';
 import type { Rooms } from './rooms';
 import {
   ImportError,
@@ -147,6 +148,13 @@ function writePlan({ db, advId }: MaterialCtx, plan: Plan, files: Files): string
     ).run(id, advId, e.kind, linked(e), Date.now());
     return id;
   };
+  const monsters = plan.replace.filter((r) => r.entry.kind === 'monster');
+  if (monsters.length)
+    noteOrigins(
+      db,
+      advId,
+      monsters.map((r) => r.id),
+    );
   const replaced = plan.replace.map(({ id, entry }) => {
     const { changes } = db
       .prepare('UPDATE compendium SET data = ?, updated_at = ? WHERE id = ? AND adventure_id = ?')

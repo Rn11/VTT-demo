@@ -9,6 +9,7 @@ import {
   type Rng,
 } from './dice';
 import type { ClientMessage } from './protocol';
+import { SANITY_TEMP_LOSS } from './sanity';
 
 /**
  * Echte Würfel: Wer am Tisch selbst würfelt, trägt die Augen der einzelnen Würfel ein (Recht
@@ -42,6 +43,14 @@ export const HAND_TYPES = [
   'trap.disarm',
   'feature.strike',
   'feature.mastery',
+  'luck.spend',
+  'mb.omen',
+  'percent.push',
+  'reaction.cast',
+  'madness.reality',
+  'downtime.spend',
+  'character.hitDie',
+  'character.levelUp',
 ] as const satisfies readonly ClientMessage['type'][];
 export type HandMessage = Extract<ClientMessage, { type: (typeof HAND_TYPES)[number] }>;
 
@@ -54,9 +63,10 @@ export const HAND_MAX_DICE = 40;
 export interface HandPart {
   /**
    * `damage` nach `attack`: bei einer natürlichen 20 doppelte Würfel. `lossPass`/`lossFail`:
-   * Stabilitätsverlust bei gelungenem bzw. misslungenem Wurf, es zählt nur einer.
+   * Stabilitätsverlust bei gelungenem bzw. misslungenem Wurf, es zählt nur einer. `grasp`:
+   * Intelligenzprobe danach, nur wenn einer der Verluste dafür hoch genug ist.
    */
-  part: 'roll' | 'attack' | 'damage' | 'lossPass' | 'lossFail';
+  part: 'roll' | 'attack' | 'damage' | 'lossPass' | 'lossFail' | 'grasp';
   expression: string;
 }
 
@@ -118,6 +128,13 @@ function isNat20(expression: string, values: readonly (number | undefined)[]): b
   return attackD20(rollDice(expression, () => values[i++] ?? 1)) === 20;
 }
 
+/** Eingetragener Verlust, der eine Intelligenzprobe verlangt? */
+function isShock(expression: string, values: readonly (number | undefined)[]): boolean {
+  if (values.some((v) => v === undefined)) return false;
+  let i = 0;
+  return rollDice(expression, () => values[i++] ?? 1).total >= SANITY_TEMP_LOSS;
+}
+
 /**
  * Welche Würfel braucht der Wurf, in der Folge, in der `rollDice` sie wirft? Wiederwurf, Explodieren
  * und kritischer Schaden kommen dazu, sobald die Augen davor feststehen.
@@ -125,7 +142,9 @@ function isNat20(expression: string, values: readonly (number | undefined)[]): b
 export function handDice(parts: readonly HandPart[], valueOf: HandValue): HandDie[] {
   const dice: HandDie[] = [];
   let crit = false;
+  let shock = false;
   parts.forEach(({ part, expression }, p) => {
+    if (part === 'grasp' && !shock) return;
     const values: (number | undefined)[] = [];
     let explosions = 0;
     const ask = (die: Omit<HandDie, 'part' | 'at'>) => {
@@ -138,6 +157,7 @@ export function handDice(parts: readonly HandPart[], valueOf: HandValue): HandDi
       if (t.type === 'dice') termDice(t, `${p}.${i}`, ask, () => explosions++ < MAX_EXPLOSIONS);
     });
     if (part === 'attack') crit = isNat20(expression, values);
+    if (part === 'lossPass' || part === 'lossFail') shock ||= isShock(expression, values);
   });
   return dice;
 }

@@ -465,6 +465,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   /** Trefferwürfel ausgeben (D&D 5e): Server würfelt Wurf + KO, heilt bis TP-Maximum. */
   z.object({
     type: z.literal('character.hitDie'),
+    ...handShape,
     id,
     die: z.union([z.literal(6), z.literal(8), z.literal(10), z.literal(12)]),
   }),
@@ -697,6 +698,7 @@ export const clientMessage = z.discriminatedUnion('type', [
    */
   z.object({
     type: z.literal('luck.spend'),
+    ...handShape,
     messageId: id,
     characterId: id,
     bardic: z.boolean().optional(),
@@ -722,6 +724,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   /** Reaktionszauber aus einem Angebot im Protokoll (Schild, Gegenzauber). `slot`: gewählter Grad. */
   z.object({
     type: z.literal('reaction.cast'),
+    ...handShape,
     messageId: id,
     tokenId: id,
     spell: reactionSpellSchema,

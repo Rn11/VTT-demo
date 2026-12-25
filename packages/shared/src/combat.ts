@@ -126,6 +126,8 @@ export const isSurprised = (c: Pick<Combatant, 'surprised' | 'ambushed'>): boole
 export interface Hold {
   dc: number;
   also: Condition[];
+  /** Angriff, der hält; steht nur dabei, wenn sein Text eine Höchstzahl nennt. */
+  by?: string;
 }
 
 export interface Combat {

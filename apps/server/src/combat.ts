@@ -39,7 +39,7 @@ import { throwDice, type Hand } from './handDice';
 import { clearEffectConditions, endTurnSaves, type ConditionCtx } from './conditions';
 import type { Db } from './db';
 import { newId } from './db';
-import { rollDying } from './wounds';
+import { rollDying, settleOpenWounds } from './wounds';
 import { tickDying } from './sdDying';
 import { mbFightStart } from './mbGifts';
 import { mbTurnEnd } from './mbBroken';
@@ -590,6 +590,7 @@ function beginTurn(ctx: CombatCtx, before: Combat, advanced: Advanced, round: nu
   save(ctx, next);
   announceExpired(ctx, next, expired);
   startActing(ctx, acting);
+  settleOpenWounds(conditionCtx(ctx), acting, rng, 'awake');
   for (const c of acting) {
     rageTurnStart(conditionCtx(ctx), c.characterId ?? c.tokenId);
     sacredTurnStart(conditionCtx(ctx), c.characterId ?? c.tokenId);
@@ -634,6 +635,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       // Beschwörungen von höchstens 1 Minute (Spirituelle Waffe) ebenso.
       endCombatSummons(conditionCtx(ctx));
       endBouts(conditionCtx(ctx));
+      settleOpenWounds(conditionCtx(ctx), combat.combatants, rng);
       elapseRage(conditionCtx(ctx));
       elapseSacred(conditionCtx(ctx));
       for (const castId of endCombatAreas(conditionCtx(ctx)))

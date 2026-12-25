@@ -27,6 +27,7 @@ import {
   type Rng,
 } from '@vtt/shared';
 import type { Db } from './db';
+import { throwDice, type Hand } from './handDice';
 import { getOne, toCharacter, toToken, editionOf } from './repo';
 import type { Viewer } from './visibility';
 import { loadParty } from './party';
@@ -161,15 +162,30 @@ export interface HitDieSpent {
   roll: number;
   conMod: number;
   healed: number;
+  /** Augen vom Tisch (echte Würfel). */
+  own: boolean;
 }
 
 /** Trefferwürfel ausgeben: Server würfelt, heilt, bucht ab. */
-export function hitDieCharacter(ctx: UsesCtx, id: string, die: number, rng: Rng): HitDieSpent {
+export function hitDieCharacter(
+  ctx: UsesCtx,
+  id: string,
+  die: number,
+  rng: Rng,
+  hand?: Hand,
+): HitDieSpent {
   const c = ownSheet(ctx, id);
+  let own = false;
+  // Geworfen wird erst, wenn feststeht, dass der Würfel ausgegeben werden darf.
+  const thrown: Rng = (sides) => {
+    const roll = throwDice(hand, `1d${sides}`, rng, c.name);
+    own = !!roll.hand;
+    return roll.total;
+  };
   try {
-    const r = spendHitDie(editionOf(ctx), c, die, rng);
+    const r = spendHitDie(editionOf(ctx), c, die, thrown);
     save(ctx, c, c.items, r.values);
-    return { c, roll: r.roll, conMod: r.conMod, healed: r.healed };
+    return { c, roll: r.roll, conMod: r.conMod, healed: r.healed, own };
   } catch (err) {
     if (err instanceof RestError) throw new ActionError(err.code);
     throw err;
