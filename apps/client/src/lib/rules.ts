@@ -7,21 +7,28 @@ import {
   type Character,
   type CompendiumSystem,
   type Condition,
+  type HouseRule,
 } from '@vtt/shared';
 import { lang, t, type TextKey } from '../i18n';
-import { ruleBook, type RuleGroup } from '../i18n/rules';
+import { RULE_GROUPS, ruleBook, type RuleGroup } from '../i18n/rules';
+
+/** Abschnitte der Regelhilfe: die eingebauten und davor die Hausregeln der SL. */
+export type RuleSection = RuleGroup | 'house';
+export const RULE_SECTIONS: readonly RuleSection[] = ['house', ...RULE_GROUPS];
 
 /** Eintrag der Regelhilfe in der aktuellen Sprache. */
 export interface Rule {
+  /** Bei Hausregeln ihre ID. */
   key: string;
-  group: RuleGroup;
+  group: RuleSection;
   title: string;
   /** Mit Formatierung (`lib/markdown.ts`). */
   text: string;
   gm: boolean;
 }
 
-export const RULE_GROUP_LABEL: Record<RuleGroup, TextKey> = {
+export const RULE_GROUP_LABEL: Record<RuleSection, TextKey> = {
+  house: 'houseRules',
   checks: 'rules_checks',
   actions: 'rules_actions',
   combat: 'rules_combat',
@@ -60,6 +67,18 @@ export function rulesFor(
     })),
   ];
 }
+
+/** Hausregeln als Einträge, nach Titel; der Server hat für Spieler schon gefiltert. */
+export const houseRulesOf = (rules: Readonly<Record<string, HouseRule>>): Rule[] =>
+  Object.values(rules)
+    .map((r) => ({
+      key: r.id,
+      group: 'house' as const,
+      title: r.title,
+      text: r.body,
+      gm: !r.shown,
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title) || a.key.localeCompare(b.key));
 
 const storageKey = (adventureId: string) => `vtt.rules.${adventureId}`;
 

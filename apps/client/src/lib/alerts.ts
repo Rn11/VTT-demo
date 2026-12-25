@@ -12,10 +12,12 @@ import type { GameState } from './store';
 export interface Alert {
   /** Eindeutig je Anlass: gleicher Schlüssel = schon gemeldet. */
   key: string;
-  kind: 'turn' | 'roll' | 'offer' | 'safety' | 'scene' | 'return';
+  kind: 'turn' | 'roll' | 'offer' | 'safety' | 'scene' | 'return' | 'note';
   text: string;
   /** Protokolleintrag mit dem Würfelknopf (nur `roll`). */
   messageId?: string;
+  /** Notiz eines Spielers (nur `note`). */
+  noteId?: string;
   /** Szene, zu der der Hinweis führt (nur `scene`). */
   sceneId?: string;
 }
@@ -76,9 +78,27 @@ const returnAlerts = ({ seatReturns = [] }: GameState): Alert[] =>
     text: t('returnAsks', { name: r.name }),
   }));
 
-/** Offene Anlässe: beim Spieler, was auf ihn wartet; bei der SL X-Karte und Rückkehrer. Zuschauer bekommen keine. */
+/** SL: Ein Spieler hat eine Notiz neu geteilt. */
+const noteAlerts = ({ me, unseenNotes = [], playerNotes, players }: GameState): Alert[] =>
+  me?.role !== 'gm'
+    ? []
+    : unseenNotes.flatMap((id): Alert[] => {
+        const n = playerNotes[id];
+        if (!n) return [];
+        const name = players[n.playerId]?.name ?? '?';
+        return [
+          {
+            key: `note:${id}`,
+            kind: 'note',
+            noteId: id,
+            text: t('alertNote', { name, title: n.title }),
+          },
+        ];
+      });
+
+/** Offene Anlässe: beim Spieler, was auf ihn wartet; bei der SL X-Karte, Rückkehrer und neu geteilte Notizen. Zuschauer bekommen keine. */
 export function openAlerts(s: GameState): Alert[] {
-  const lead = [...safetyAlerts(s), ...returnAlerts(s)];
+  const lead = [...safetyAlerts(s), ...returnAlerts(s), ...noteAlerts(s)];
   if (lead.length > 0) return lead;
   if (s.me?.role !== 'player' || s.me.spectator || s.me.preview) return [];
   return [...turnAlert(s), ...rollAlerts(s), ...offerAlerts(s)];
@@ -112,6 +132,7 @@ export const alertsTouched = (prev: GameState, next: GameState): boolean =>
   prev.me !== next.me ||
   prev.safetyCard !== next.safetyCard ||
   prev.seatReturns !== next.seatReturns ||
+  prev.unseenNotes !== next.unseenNotes ||
   prev.combat !== next.combat ||
   prev.crawl !== next.crawl ||
   prev.messages !== next.messages ||

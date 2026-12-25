@@ -256,7 +256,8 @@ import {
 import { handleReward, type RewardMessage } from './rewards';
 import { handOverTokens } from './tokenOwner';
 import { placeEntry, renameFolder } from './folders';
-import { handleLore, type LoreMessage } from './lore';
+import { dropLorePlayer, handleLore, type LoreMessage } from './lore';
+import { handleHouseRule, type HouseRuleMessage } from './houseRules';
 import { handlePlayerNote, type PlayerNoteMessage } from './playerNotes';
 import { handleJournal, type JournalMessage } from './journal';
 import {
@@ -1916,6 +1917,11 @@ function runAction(
     return;
   }
 
+  if (msg.type.startsWith('houseRule.')) {
+    handleHouseRule({ db, rooms, advId, viewer: conn.viewer }, msg as HouseRuleMessage);
+    return;
+  }
+
   if (msg.type.startsWith('lore.')) {
     handleLore({ db, rooms, advId, viewer: conn.viewer }, msg as LoreMessage);
     return;
@@ -3382,6 +3388,7 @@ function runAction(
       )
         .map(toHandout)
         .filter((h) => h.playerIds.includes(pid));
+      let loreIds: string[] = [];
       tx(db, () => {
         db.prepare('UPDATE tokens SET owner_player_id = NULL WHERE owner_player_id = ?').run(pid);
         db.prepare('UPDATE characters SET owner_player_id = NULL WHERE owner_player_id = ?').run(
@@ -3393,6 +3400,7 @@ function runAction(
             h.id,
           );
         }
+        loreIds = dropLorePlayer(db, advId, pid);
         deleteMacros(db, advId, pid);
         db.prepare('DELETE FROM players WHERE id = ?').run(pid);
       });
@@ -3411,6 +3419,7 @@ function runAction(
       for (const t of tokenIds) rooms.broadcastEntity(advId, 'token', token(t));
       for (const c of charIds) rooms.broadcastEntity(advId, 'character', character(c));
       for (const h of handouts) rooms.broadcastEntity(advId, 'handout', handout(h.id));
+      rooms.broadcastLore(advId, loreIds);
       return;
     }
 

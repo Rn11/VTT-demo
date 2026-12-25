@@ -15,6 +15,7 @@ import { t } from '../i18n';
 import { ChatText } from './ChatText';
 import { FormattedText } from './FormattedText';
 import { LoreEditor } from './LoreEditor';
+import { LoreShare } from './VisibilityControl';
 import { AssetImage } from './MovingImage';
 import { TextRefContext } from './TextRef';
 import { Modal, confirmDelete } from './ui';
@@ -145,14 +146,11 @@ function GmPart({
         </section>
       )}
       <div className="row wrap">
-        <label className="check grow">
-          <input
-            type="checkbox"
-            checked={entry.shown}
-            onChange={(e) => send({ type: 'lore.update', id: entry.id, shown: e.target.checked })}
-          />{' '}
-          {t('loreShown')}
-        </label>
+        <LoreShare
+          key={entry.id}
+          value={entry}
+          onChange={(share) => send({ type: 'lore.update', id: entry.id, ...share })}
+        />
         <button type="button" className="link" onClick={onEdit}>
           {t('edit')}
         </button>

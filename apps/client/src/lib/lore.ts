@@ -32,7 +32,11 @@ export interface LoreSource {
 export type LoreDraft = Omit<LoreEntry, 'id' | 'remarks'>;
 
 /** Neuer Eintrag mit dem, was Figur oder Handout schon hergeben (eine PDF ist kein Bild). */
-export const loreDraft = (kind: LoreKind, source?: LoreSource, shown = false): LoreDraft => ({
+export const loreDraft = (
+  kind: LoreKind,
+  source?: LoreSource,
+  share: Partial<Pick<LoreEntry, 'shown' | 'playerIds'>> = {},
+): LoreDraft => ({
   kind,
   name: source?.name.trim().slice(0, LORE_NAME_MAX) ?? '',
   line: '',
@@ -40,7 +44,10 @@ export const loreDraft = (kind: LoreKind, source?: LoreSource, shown = false): L
   placeId: null,
   day: null,
   gmText: '',
-  shown,
+  shown: false,
+  playerIds: [],
+  folder: '',
+  ...share,
 });
 
 /** Person vorstellen: vorhandenen Eintrag aufdecken, sonst neu anlegen; null = längst bekannt. */
@@ -50,7 +57,7 @@ export function introduce(
 ): Extract<ClientMessage, { type: 'lore.create' | 'lore.update' }> | null {
   const known = findLore(lore, source.name);
   if (known?.shown) return null;
-  const draft = loreDraft('person', source, true);
+  const draft = loreDraft('person', source, { shown: true });
   if (!known) return { type: 'lore.create', ...draft };
   return {
     type: 'lore.update',

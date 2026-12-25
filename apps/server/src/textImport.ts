@@ -46,7 +46,7 @@ export function importTexts(ctx: TextCtx, entries: readonly TextEntry[]): void {
       "INSERT INTO handouts (id, adventure_id, title, body, asset_id, visibility, folder, updated_at) VALUES (?, ?, ?, ?, NULL, 'none', ?, ?)",
     );
     const lore = db.prepare(
-      "INSERT INTO lore (id, adventure_id, kind, name, line, gm_text, shown) VALUES (?, ?, ?, ?, '', ?, 0)",
+      "INSERT INTO lore (id, adventure_id, kind, name, line, gm_text, folder, shown) VALUES (?, ?, ?, ?, '', ?, ?, 0)",
     );
     // Die Listen zeigen Neues zuerst: rückwärts gezählt steht das Eingelesene in seiner Reihenfolge.
     const now = Date.now();
@@ -54,7 +54,7 @@ export function importTexts(ctx: TextCtx, entries: readonly TextEntry[]): void {
       if (e.target === 'note') note.run(newId(), advId, e.title, e.body, e.folder, now - i);
       else if (e.target === 'handout')
         handout.run(newId(), advId, e.title, e.body, e.folder, now - i);
-      else lore.run(newId(), advId, e.target, e.title, e.body);
+      else lore.run(newId(), advId, e.target, e.title, e.body, e.folder);
     });
   });
   rooms.broadcastHiddenBatch(advId);

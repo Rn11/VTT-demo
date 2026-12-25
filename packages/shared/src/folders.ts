@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-/** Ordner für Handouts, Notizen, Szenen und Bögen: nur ein Name je Eintrag, leer = kein Ordner. */
+/** Ordner für Handouts, Notizen, Szenen, Bögen, Personen und Orte: nur ein Name je Eintrag, leer = kein Ordner. */
 export const FOLDER_MAX = 60;
-export const FOLDER_KINDS = ['handout', 'note', 'scene', 'character'] as const;
+export const FOLDER_KINDS = ['handout', 'note', 'scene', 'character', 'lore'] as const;
 export type FolderKind = (typeof FOLDER_KINDS)[number];
 /** Listen, die die SL von Hand sortiert. */
 export const SORTED_KINDS = ['scene', 'character'] as const;

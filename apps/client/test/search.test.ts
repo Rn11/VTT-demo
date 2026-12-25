@@ -35,6 +35,7 @@ const state = (patch: object = {}): SearchState =>
     journal: {},
     playerNotes: {},
     lore: {},
+    houseRules: {},
     rollTables: {},
     compendium: {},
     ...patch,

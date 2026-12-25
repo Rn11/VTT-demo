@@ -46,7 +46,9 @@ test('Texte einlesen: ZIP wählen, zuordnen, verdeckt anlegen, wieder sichern', 
   expect(strFromU8(files['Start.md']!)).toBe('Der Wirt [[Bodo|schweigt]]. [[Niemand]]\n');
   await gm.getByTestId('text-ref').click();
   await expect(gm.getByTestId('lore-view')).toContainText('Ist der Mörder.');
-  await expect(gm.getByRole('checkbox', { name: 'Für die Spieler aufgedeckt' })).not.toBeChecked();
+  await expect(gm.getByRole('dialog').getByRole('combobox', { name: 'Sichtbar für' })).toHaveValue(
+    'none',
+  );
   await gm.keyboard.press('Escape');
   await gm.getByRole('tab', { name: 'Handouts' }).click();
   await expect(gm.getByTestId('handout')).toHaveCount(1);

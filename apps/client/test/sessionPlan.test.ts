@@ -9,6 +9,7 @@ const sources = {
   handouts: { h1: { id: 'h1', title: 'Brief' } },
   rollTables: {},
   notes: {},
+  lore: { l1: { id: 'l1', name: 'Graf Orlok' } },
 } as unknown as Sources;
 const step = (target: PlanStep['target']): PlanStep => ({ id: 'x', target, text: '', done: false });
 
@@ -21,6 +22,7 @@ describe('Ablaufplan', () => {
 
   it('nennt das Ziel, null wenn gelöscht oder ohne Ziel', () => {
     expect(planTargetName(sources, step({ kind: 'handout', id: 'h1' }))).toBe('Brief');
+    expect(planTargetName(sources, step({ kind: 'lore', id: 'l1' }))).toBe('Graf Orlok');
     expect(planTargetName(sources, step({ kind: 'handout', id: 'weg' }))).toBeNull();
     expect(planTargetName(sources, step(null))).toBeNull();
   });

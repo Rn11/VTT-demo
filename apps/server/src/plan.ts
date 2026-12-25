@@ -8,7 +8,16 @@ import {
   type Quest,
 } from '@vtt/shared';
 import { newId, type Db } from './db';
-import { getAdventure, getOne, toEncounter, toHandout, toNote, toRollTable, toScene } from './repo';
+import {
+  getAdventure,
+  getOne,
+  toEncounter,
+  toHandout,
+  toLore,
+  toNote,
+  toRollTable,
+  toScene,
+} from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { ActionError } from './actions';
@@ -55,6 +64,7 @@ function requireTarget({ db, advId }: PlanCtx, { kind, id }: { kind: PlanTarget;
     handout: () => getOne(db, 'handouts', toHandout, id, advId),
     table: () => getOne(db, 'roll_tables', toRollTable, id, advId),
     note: () => getOne(db, 'notes', toNote, id, advId),
+    lore: () => getOne(db, 'lore', toLore, id, advId),
   }[kind]();
   if (!found) throw new ActionError('notFound', { what: kind });
 }
@@ -112,6 +122,8 @@ function actionOf(ctx: PlanCtx, step: PlanStep, msg: RunMessage): ClientMessage 
       return { type: 'handout.update', id, visibility: 'all' };
     case 'table':
       return { type: 'table.roll', id, hidden: false };
+    case 'lore':
+      return { type: 'lore.update', id, shown: true };
     case 'note':
       return null;
   }
