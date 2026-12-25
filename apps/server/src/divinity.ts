@@ -84,6 +84,7 @@ function sparkHarm(
     damage,
     damageType,
     half: true,
+    magic: true,
     pay: planChannel(ctx, c, lang),
   });
 }
@@ -118,6 +119,7 @@ export function abjureFoes(ctx: CasterCtx, c: Character, msg: UseMessage): void 
     rounds: TURN_ROUNDS,
     fragile: true,
     daze: true,
+    magic: true,
     pay: planChannel(ctx, c, msg.lang),
   });
 }

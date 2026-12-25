@@ -588,6 +588,29 @@ Beschwörungszauber setzen beim Wirken Figuren neben die Figur des Wirkers (akti
 - Verdeckte Angriffe bleiben verdeckt, auch ihre Zusatzwirkung. Ein Fehlwurf löst nichts aus.
 - Einstellen im Bogen: bei **Waffen** im Inventar und bei **Schnellwürfen mit W20** (Monster) die Zeile **✦**: Rettungswurf-Attribut, **SG**, optional **Zusatzschaden** (z. B. `2W8`, halb bei Erfolg) und **Zustand** mit Runden und Wiederholung. Monster aus dem Kompendium bringen das mit; eigene Einträge erkennen „KO-Rettungswurf SG 10 oder 1 Minute gelähmt (Wiederholung am Zugende)“ bzw. „DC 11 Con save or 9 (2d8) poison (half on success)“.
 
+## Merkmale, die von selbst zählen (D&D 5e)
+
+Der Server liest sie aus dem Feld **Merkmale** (Monster „Name: Text“, Charaktere als Liste) oder aus einem gleichnamigen Eintrag im Bogen, deutsch oder englisch. Eigene Monster brauchen nur denselben Namen. Den Grund nennt der Wurf im Protokoll (🧬), bei Gegnern nur der Spielleitung.
+
+| Merkmal                                            | Wirkung                                                                                                                                         |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Magieresistenz                                     | Vorteil auf Rettungswürfe gegen Zauber, magische Gegenstände und Fähigkeiten, deren Text „magisch“ sagt                                         |
+| Gefahrengespür (Barbar ab 2)                       | Vorteil auf GE-Rettungswürfe, nicht kampfunfähig (2014 auch nicht blind)                                                                        |
+| Feenblut, Tapferkeit, Zwergische Unverwüstlichkeit | Vorteil gegen bezaubert, verängstigt, vergiftet (2014 beim Zwerg auch gegen Giftschaden)                                                        |
+| Gnomische Gerissenheit                             | Vorteil auf IN-, WE- und CH-Rettungswürfe, 2014 nur gegen Magie                                                                                 |
+| Entrinnen (Mönch, Schurke ab 7)                    | GE-Rettung für halben Schaden: bei Erfolg nichts, sonst die Hälfte (2024 nicht kampfunfähig)                                                    |
+| Halblingsglück                                     | eine 1 auf dem W20 wird neu gewürfelt                                                                                                           |
+| Rudeltaktik                                        | Vorteil auf den Angriff, wenn ein handlungsfähiger Verbündeter direkt am Ziel steht                                                             |
+| Empfindlich gegen Sonnenlicht                      | Nachteil je nach Text (Angriffe, Wahrnehmung, Proben, Rettung) in Szenen mit [Tageslicht](Spielleitung.md), tagsüber bei klarem Himmel          |
+| Durchhaltevermögen, Unerbittlich (Eber)            | 1 TP statt 0, einmal je Rast. Den Zähler legt der Bogen beim ersten Einsatz an                                                                  |
+| Untote Zähigkeit                                   | KO-Rettung gegen 5 + Schaden, bei Erfolg 1 TP; nicht bei gleißendem Schaden oder kritischem Treffer                                             |
+| Regeneration                                       | heilt zu Beginn des eigenen Zugs; die genannte Schadensart setzt sie einmal aus. Ein Troll steht auch bei 0 TP wieder auf, sonst stirbt er dann |
+
+- **Kritischer Treffer** und Untote Zähigkeit: Der Server weiß davon, wenn du den Schaden am Treffer anwendest, nicht bei von Hand eingetragenen TP.
+- **Schaden zurücknehmen** gibt auch die Nutzung von Durchhaltevermögen zurück.
+- Drinnen in einer Außenszene, unter einem Sonnenschirm: Stelle für den einen Wurf **Vorteil** ein, das hebt den Nachteil auf.
+- Weiter von Hand: Unerbittlicher Kampfrausch, Mächtige Magieresistenz, magische Fallen, fließendes Wasser.
+
 ## Monster-Spezialfähigkeiten (D&D 5e)
 
 Liest der Server aus dem Bogentext (Merkmale/Angriffe); SRD-Monster bringen alles mit, z. B. der **Ausgewachsene Rote Drache**. Eigene Monster: gleiche Schreibweise im Merkmal bzw. Aktionsnamen (Deutsch oder Englisch).

@@ -1234,11 +1234,16 @@ Angriff auf ein Ziel würfeln; und bei der Vorbereitung bleiben Wege von Hand (Z
 Bau-Wellen, darin nach Nutzen. Funktion vor Leistung, Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw.
 Herkunft, am Ende die Bereiche (Kürzel).
 
-242. **[+] Merkmale, die von selbst zählen (D&D 5e):** Magieresistenz, Rudeltaktik, Gefahrengespür, Entrinnen, Vorteil der Völker gegen
+242. ✓ **[+] Merkmale, die von selbst zählen (D&D 5e):** Magieresistenz, Rudeltaktik, Gefahrengespür, Entrinnen, Vorteil der Völker gegen
      Bezauberung und Gift, Gnomische Gerissenheit, Halblingsglück, Durchhaltevermögen, Untote Zähigkeit, Regeneration (mit der Schadensart, die sie
      aussetzt) und Empfindlichkeit gegen Sonnenlicht wirken auf Rettung, Angriff und TP. Erkannt am Bogentext wie Mehrfachangriff, also auch
      bei eigenen Monstern; der Wurf nennt den Grund, bei Gegnern nur der SL. Beide Regelstände, jede Regel am SRD prüfen.
      (Midi-QOL, Durchsicht Code) `AN`
+     Umgesetzt: Erkennung und Regeln in `shared/src/traits.ts`, am Wurf über `traitEdge` (`server/src/traits.ts`), 1 TP statt 0 in `lastStand.ts`,
+     Regeneration in `regeneration.ts`, Unterschiede der Regelstände in `edition.ts`. Rettungswürfe wissen jetzt, ob sie gegen Magie gehen
+     (`save.magic`). Dazu Tapferkeit, Finstere Hingabe, Duergar, mehrere Köpfe, Trittsicher und Unerbittlich (Eber).
+     Offen: Unerbittlicher Kampfrausch, Mächtige Magieresistenz des Rakshasa (besteht immer), Zauberresistenz aus Gegenständen, Haken
+     „magisch“ an Fallen, Sonnenlicht aus Zaubern, fließendes Wasser, Durchhaltevermögen beim Fall aus einer Gestalt.
 243. **[+] Szene ohne Karte:** Neue Art Szene: Hintergrundbild und Figuren als Karten in Gruppen, Abstand als Stufe (direkt daneben, nah,
      fern) statt Feldern. Die SL schiebt Figuren zwischen Gruppen, Spieler die eigene. Ziele, Angriffe, Reichweite, Zustände und Initiative laufen
      weiter wie auf der Karte, in allen Systemen; was ein Raster braucht (Flächen, Deckung, Bewegung in Metern), wählt man aus der Liste der

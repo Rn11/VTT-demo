@@ -128,6 +128,8 @@ export interface FeatureSave {
   destroy?: number;
   /** Ziele mit Vorteil auf den Wurf. */
   favored?: readonly string[];
+  /** Magische Wirkung (Göttliche Macht): Magieresistenz zählt. */
+  magic?: true;
 }
 
 /** Ziele zum Rettungswurf bitten; NSC würfeln sofort, wenn die SL das Merkmal einsetzt. */
@@ -154,6 +156,7 @@ export function postSave(ctx: CasterCtx, c: Character, req: FeatureSave): void {
       ...(req.damageType ? { damageType: req.damageType } : {}),
       ...(rounds ? { rounds } : {}),
       ...(repeat ? { repeat } : {}),
+      ...(req.magic ? { magic: true } : {}),
     },
     ctx.rng,
     req.damage && !req.closed ? ctx.hand : undefined,
@@ -338,6 +341,7 @@ function turnAway(ctx: CasterCtx, c: Character, turning: Turning, msg: UseMessag
     pay,
     ...(sear ? { damage: sear, damageType: 'radiant' as const, closed: true as const } : {}),
     condition: 'turned',
+    magic: true,
     rounds: TURN_ROUNDS,
     ...(destroy !== null ? { destroy } : {}),
     favored: targets.filter((t) => resistsTurning(load(ctx, t.characterId))).map((t) => t.id),

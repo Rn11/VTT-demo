@@ -272,7 +272,7 @@ export function treat(ctx: TreatCtx, msg: Extract<ClientMessage, { type: 'aid.tr
   const system = percentSystem(helper.templateId);
   if (!system) {
     const plan = checkWithEffects(ctx, helper, 'medicine', msg.advantage ?? 'normal');
-    const roll = throwDice(ctx.hand, plan!.expression, ctx.rng, helper.name);
+    const roll = plan!.note(throwDice(ctx.hand, plan!.expression, ctx.rng, helper.name));
     const check = { field: 'medicine', dc: DEATH_STABILIZE_DC };
     const sent = postCheck(ctx, helper, target, kind, roll, check, null);
     pay();

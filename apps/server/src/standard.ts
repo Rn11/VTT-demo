@@ -38,6 +38,7 @@ import { endReadied, startConcentration } from './concentration';
 import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
 import { visibilityContext, sceneTokens, visibleEntity } from './visibility';
 import type { CombatCtx } from './combat';
+import { traitEdge } from './traits';
 
 /**
  * Standardaktionen (D&D 5e) der Figur am Zug: verbrauchen die Aktion (Rückzug/Verstecken mit
@@ -402,19 +403,20 @@ function postHideDetail(ctx: CombatCtx, seen: readonly Watcher[]): void {
   secretLog(`Passive Wahrnehmung: ${list}`, 'logHideDetail', list);
 }
 
-const stealthRoll = (ctx: CombatCtx, cur: Combatant, sheet: Character | undefined): RollResult =>
-  throwDice(
-    ctx.hand,
-    exhaustedExpression(
-      ctx.adv.edition,
-      skillExpression(sheet, STEALTH_FIELD),
-      exhaustionLevel(sheet?.values),
-      'check',
-      armorStealthDisadvantage(sheet),
-    ),
-    rng,
-    cur.name,
+const stealthRoll = (ctx: CombatCtx, cur: Combatant, sheet: Character | undefined): RollResult => {
+  const edge = traitEdge({ db: ctx.db, advId: ctx.adv.id }, cur.tokenId ?? cur.characterId, {
+    kind: 'check',
+    field: STEALTH_FIELD,
+  });
+  const expression = exhaustedExpression(
+    ctx.adv.edition,
+    skillExpression(sheet, STEALTH_FIELD),
+    exhaustionLevel(sheet?.values),
+    'check',
+    armorStealthDisadvantage(sheet),
   );
+  return edge.note(throwDice(ctx.hand, edge.apply(expression), rng, cur.name));
+};
 
 /**
  * Heimlichkeitswurf gegen die passive Wahrnehmung sehender Feinde (2024: gegen festen SG). Sieht ein Feind klar (helles

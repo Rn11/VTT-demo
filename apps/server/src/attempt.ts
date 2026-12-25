@@ -24,6 +24,7 @@ import { isDragged } from './regions';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { actingIds, owns } from './standIn';
+import { traitEdge } from './traits';
 
 /**
  * Versuch eines Spielers an einem Ding auf der Karte (Tür, Truhe, Falle, Suche): Der Server würfelt
@@ -138,7 +139,9 @@ export function attempt(ctx: AttemptCtx, a: Attempt): CheckOutcome {
   const payAction = ctx.planAction(token.id);
   const sheet = sheetOf(ctx, token);
   const plan = deedRoll(editionOf(ctx), sheet, deed, a.mode);
-  const roll = throwDice(ctx.hand, plan.expression, ctx.rng, sheet?.name ?? token.name);
+  const edge = traitEdge(ctx, token.id, { kind: 'check' });
+  const expression = plan.target === null ? edge.apply(plan.expression) : plan.expression;
+  const roll = edge.note(throwDice(ctx.hand, expression, ctx.rng, sheet?.name ?? token.name));
   const outcome = a.settle(roll.total, plan.target);
   const templateId = sheet?.templateId ?? 'free';
   const target: CheckTarget = {
