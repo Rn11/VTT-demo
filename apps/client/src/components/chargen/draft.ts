@@ -1,27 +1,26 @@
 import {
   ASI_ABILITIES,
-  BACKGROUNDS,
-  CHARGEN_CLASSES,
   POINT_BUY_MIN,
-  SPECIES,
   STANDARD_ARRAY,
+  classSkillCount,
   classSkillOptions,
   classSpellOptions,
   elfCantripOptions,
   finalScores,
+  fromBook,
   scoresValid,
   spellCounts,
+  srdBook,
   srdKeyOf,
+  unique,
   type AbilityMethod,
   type AncestryKey,
   type AsiAbility,
-  type BackgroundKey,
   type ChargenChoice,
-  type DndClassKey,
+  type Rulebook,
   type Edition,
   type Scores,
   type SkillKey,
-  type SpeciesKey,
 } from '@vtt/shared';
 
 /**
@@ -31,7 +30,8 @@ import {
 
 /** Attributswahl, für beide Regelstände gleich. */
 export interface AbilityDraft {
-  cls: DndClassKey;
+  /** SRD-Schlüssel oder eigene Klasse (`own:…`), ebenso Volk und Hintergrund. */
+  cls: string;
   method: AbilityMethod;
   /** Standardreihe/Wurf: order[i] erhält den i-größten Wert. */
   order: AsiAbility[];
@@ -41,11 +41,11 @@ export interface AbilityDraft {
 }
 
 export interface Draft extends AbilityDraft {
-  species: SpeciesKey;
+  species: string;
   ancestry: AncestryKey | null;
   speciesBonus: AsiAbility[];
   speciesCantrip: string | null;
-  background: BackgroundKey;
+  background: string;
   backgroundName: string;
   alignment: string;
   /** Fertigkeiten aus der Klassenliste. */
@@ -72,15 +72,15 @@ export type Step = (typeof STEPS)[number];
 
 export const spellKey = srdKeyOf;
 
-export function suggestOrder(cls: DndClassKey): AsiAbility[] {
-  const primary = CHARGEN_CLASSES[cls].primary;
+export function suggestOrder(cls: string, book: Rulebook = srdBook()): AsiAbility[] {
+  const { primary } = fromBook(book.classes, cls).create;
   return [...primary, ...ASI_ABILITIES.filter((k) => !primary.includes(k))];
 }
 
 const flatPointBuy = (): Scores =>
   Object.fromEntries(ASI_ABILITIES.map((k) => [k, POINT_BUY_MIN])) as Scores;
 
-export const initialAbilities = (cls: DndClassKey): AbilityDraft => ({
+export const initialAbilities = (cls: string): AbilityDraft => ({
   cls,
   method: 'standard',
   order: suggestOrder(cls),
@@ -126,16 +126,22 @@ export function baseScores(d: AbilityDraft): Scores {
 }
 
 /** Fertigkeiten, die Volk und Hintergrund fest mitbringen. */
-export function fixedSkills(d: Pick<Draft, 'species' | 'background'>): SkillKey[] {
-  return [...(SPECIES[d.species].skills ?? []), ...BACKGROUNDS[d.background].skills];
+export function fixedSkills(d: Pick<Draft, 'species' | 'background'>, book: Rulebook): SkillKey[] {
+  return unique([
+    ...(fromBook(book.species, d.species).skills ?? []),
+    ...fromBook(book.backgrounds, d.background).skills,
+  ]);
 }
 
-export function freeSkillCount(d: Pick<Draft, 'species' | 'background'>): number {
-  return (SPECIES[d.species].freeSkills ?? 0) + BACKGROUNDS[d.background].freeSkills;
+export function freeSkillCount(d: Pick<Draft, 'species' | 'background'>, book: Rulebook): number {
+  return (
+    (fromBook(book.species, d.species).freeSkills ?? 0) +
+    fromBook(book.backgrounds, d.background).freeSkills
+  );
 }
 
-export function toChoice(d: Draft): ChargenChoice {
-  const sp = SPECIES[d.species];
+export function toChoice(d: Draft, book: Rulebook): ChargenChoice {
+  const sp = fromBook(book.species, d.species);
   const spFree = sp.freeSkills ?? 0;
   const name = d.backgroundName.trim();
   return {
@@ -152,33 +158,51 @@ export function toChoice(d: Draft): ChargenChoice {
     ...(sp.freeBonus ? { speciesBonus: d.speciesBonus } : {}),
     ...(spFree ? { speciesSkills: d.freeSkills.slice(0, spFree) } : {}),
     ...(sp.wizardCantrip && d.speciesCantrip ? { speciesCantrip: d.speciesCantrip } : {}),
-    ...(BACKGROUNDS[d.background].freeSkills
+    ...(fromBook(book.backgrounds, d.background).freeSkills
       ? { backgroundSkills: d.freeSkills.slice(spFree) }
       : {}),
     ...(d.background === 'custom' && name ? { backgroundName: name } : {}),
     ...(d.alignment ? { alignment: d.alignment } : {}),
-    ...(CHARGEN_CLASSES[d.cls].expertise ? { expertise: d.expertise } : {}),
+    ...(fromBook(book.classes, d.cls).create.expertise ? { expertise: d.expertise } : {}),
   };
 }
 
 const keep = <T>(xs: readonly T[], ok: (x: T) => boolean, max: number) =>
   xs.filter(ok).slice(0, max);
 
+/** Inzwischen gelöschtes eigenes Material durch die Vorgabe ersetzen. */
+export function present(d: Draft, book: Rulebook): Draft {
+  const start = initialDraft();
+  const { order } = start;
+  return {
+    ...d,
+    ...(Object.hasOwn(book.classes, d.cls) ? {} : { cls: start.cls, order }),
+    ...(Object.hasOwn(book.species, d.species) ? {} : { species: start.species }),
+    ...(Object.hasOwn(book.backgrounds, d.background) ? {} : { background: start.background }),
+  };
+}
+
 /** Wahl nach einer Änderung bereinigen (Doppelte, nicht mehr passende Optionen, Höchstzahlen). */
-export function normalize(d: Draft, edition: Edition): Draft {
-  const sp = SPECIES[d.species];
-  const fixed = fixedSkills(d);
-  const freeSkills = keep(d.freeSkills, (s) => !fixed.includes(s), freeSkillCount(d));
-  const options = classSkillOptions(d.cls);
+export function normalize(raw: Draft, edition: Edition, book: Rulebook): Draft {
+  const d = present(raw, book);
+  const sp = fromBook(book.species, d.species);
+  const fixed = fixedSkills(d, book);
+  const freeSkills = keep(d.freeSkills, (s) => !fixed.includes(s), freeSkillCount(d, book));
+  const options = classSkillOptions(d.cls, book);
   const skills = keep(
     d.skills,
     (s) => options.includes(s) && !fixed.includes(s) && !freeSkills.includes(s),
-    CHARGEN_CLASSES[d.cls].skillCount,
+    classSkillCount(d.cls, [...fixed, ...freeSkills], book),
   );
   const all = [...fixed, ...freeSkills, ...skills];
-  const counts = spellCounts(edition, d.cls, finalScores({ ...d, scores: baseScores(d) }));
+  const counts = spellCounts(
+    edition,
+    d.cls,
+    finalScores({ ...d, scores: baseScores(d) }, book),
+    book,
+  );
   const opts = (level: 0 | 1) =>
-    classSpellOptions(edition, d.cls, level).map((e) => spellKey(e.id));
+    classSpellOptions(edition, d.cls, level, book).map((e) => spellKey(e.id));
   return {
     ...d,
     ancestry: sp.ancestry ? d.ancestry : null,
@@ -186,7 +210,11 @@ export function normalize(d: Draft, edition: Edition): Draft {
     speciesCantrip: sp.wizardCantrip ? d.speciesCantrip : null,
     freeSkills,
     skills,
-    expertise: keep(d.expertise, (s) => all.includes(s), CHARGEN_CLASSES[d.cls].expertise ?? 0),
+    expertise: keep(
+      d.expertise,
+      (s) => all.includes(s),
+      fromBook(book.classes, d.cls).create.expertise ?? 0,
+    ),
     cantrips: keep(
       d.cantrips,
       (k) => opts(0).includes(k) && !(sp.wizardCantrip && k === d.speciesCantrip),
@@ -196,15 +224,16 @@ export function normalize(d: Draft, edition: Edition): Draft {
   };
 }
 
-export const hasSpells = (cls: DndClassKey): boolean => Boolean(CHARGEN_CLASSES[cls].spells);
+export const hasSpells = (cls: string, book: Rulebook): boolean =>
+  Boolean(fromBook(book.classes, cls).create.spells);
 
 /** Schritte für diese Klasse (Zauber nur bei Zauberwirkern auf Stufe 1). */
-export const stepsFor = (cls: DndClassKey): Step[] =>
-  STEPS.filter((s) => s !== 'spells' || hasSpells(cls));
+export const stepsFor = (cls: string, book: Rulebook): Step[] =>
+  STEPS.filter((s) => s !== 'spells' || hasSpells(cls, book));
 
 /** Ist der Schritt vollständig? */
-export function stepDone(step: Step, d: Draft, edition: Edition): boolean {
-  const sp = SPECIES[d.species];
+export function stepDone(step: Step, d: Draft, edition: Edition, book: Rulebook): boolean {
+  const sp = fromBook(book.species, d.species);
   switch (step) {
     case 'species':
       return (
@@ -217,12 +246,18 @@ export function stepDone(step: Step, d: Draft, edition: Edition): boolean {
       return abilitiesDone(d);
     case 'skills':
       return (
-        d.skills.length === CHARGEN_CLASSES[d.cls].skillCount &&
-        d.freeSkills.length === freeSkillCount(d) &&
-        d.expertise.length === (CHARGEN_CLASSES[d.cls].expertise ?? 0)
+        d.skills.length ===
+          classSkillCount(d.cls, [...fixedSkills(d, book), ...d.freeSkills], book) &&
+        d.freeSkills.length === freeSkillCount(d, book) &&
+        d.expertise.length === (fromBook(book.classes, d.cls).create.expertise ?? 0)
       );
     case 'spells': {
-      const n = spellCounts(edition, d.cls, finalScores({ ...d, scores: baseScores(d) }));
+      const n = spellCounts(
+        edition,
+        d.cls,
+        finalScores({ ...d, scores: baseScores(d) }, book),
+        book,
+      );
       return d.cantrips.length === n.cantrips && d.spells.length === n.spells;
     }
     default:

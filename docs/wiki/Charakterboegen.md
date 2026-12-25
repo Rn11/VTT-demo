@@ -33,6 +33,8 @@ Im Dialog **+ Neuer Charakter** führt **✨ Geführt erstellen (D&D 5e)** Schri
 
 Der fertige Bogen enthält Attribute, geübte Rettungswürfe und Fertigkeiten als Gesamtbonus, TP (Trefferwürfel + KO, Zwerg +1), Bewegung, Dunkelsicht, Resistenz, Übungsbonus, Zauberplätze, Übungen, Sprachen, Merkmale, Gold und das Inventar: Waffen mit Angriff, Rüstung und Schild **angelegt** ([RK automatisch](#rüstung-und-rüstungsklasse-dd-5e)), Zauber mit Grad/Rettungswurf, Klassenfähigkeiten mit Nutzungen (z. B. Kampfrausch 2, Zweiter Wind). Der Server prüft die Wahl und baut den Bogen; danach ist alles frei änderbar.
 
+Eigene Klassen, Völker und Hintergründe der SL ([Kompendium](Kompendium.md#eigene-klassen-unterklassen-völker-und-hintergründe-dd-5e)) stehen in denselben Listen.
+
 #### Mit den Regeln von 2024
 
 Steht das Abenteuer auf dem [Regelstand 2024](Spielleitung.md#regelstand-2014-oder-2024), fragt derselbe Knopf nach dem SRD 5.2.1:
@@ -163,7 +165,7 @@ Bögen für **D&D 5e** und **Shadowdark** haben oben den Knopf **⬆ Stufenaufst
 
 **D&D 5e** (Regeldaten SRD 5.1):
 
-- **Klasse**: erkannt aus „Klasse & Stufe“ (deutsch/englisch, auch „Kämpferin“, „Magier (Hervorrufung) 5“). Eine andere Klasse wählen = **Mehrfachklasse** („Kämpfer 2 / Magier 1“). Leeres Feld wird zur gewählten Klasse; eine unbekannte eigene Klasse bleibt stehen (SRD-Klasse kommt als Mehrfachklasse dazu), „Eigene Klasse“ zählt nur ihre Stufe hoch (Trefferwürfel wählbar).
+- **Klasse**: erkannt aus „Klasse & Stufe“ (deutsch/englisch, auch „Kämpferin“, „Magier (Hervorrufung) 5“). Eine andere Klasse wählen = **Mehrfachklasse** („Kämpfer 2 / Magier 1“). Leeres Feld wird zur gewählten Klasse; eine unbekannte eigene Klasse bleibt stehen (SRD-Klasse kommt als Mehrfachklasse dazu), „Eigene Klasse“ zählt nur ihre Stufe hoch (Trefferwürfel wählbar). Klassen und Unterklassen, die die SL im [Kompendium](Kompendium.md#eigene-klassen-unterklassen-völker-und-hintergründe-dd-5e) angelegt hat, steigen wie eingebaute auf.
 - **Trefferpunkte**: **Würfeln** (Server würfelt den Trefferwürfel), **Durchschnitt** (halber Würfel + 1) oder **Fester Wert** (am Tisch gewürfelt, Zuwachs gesamt). Würfeln und Durchschnitt addieren den KO-Modifikator, mindestens 1. TP maximal und aktuell steigen gleich.
 - **Übungsbonus** (Stufe 5, 9, 13, 17): Feld wird angepasst; geübte Rettungswürfe und Fertigkeiten (Wert = Modifikator + Übungsbonus, Expertise doppelt) wachsen mit, ebenso der Zauber-SG.
 - **Zauberplätze**: nach SRD-Tabelle (Voll-, Halbzauberer, Mehrfachklassen, Paktmagie des Hexenmeisters). Eigene Änderungen bleiben, nur der Unterschied kommt dazu; neue Plätze sind voll.
@@ -183,12 +185,26 @@ Im [Regelstand 2024](Spielleitung.md#regelstand-2014-oder-2024) gelten Merkmale,
 - **Talente**: neben den Attributspunkten **Talent aus dem SRD** (der Server prüft die Wahl und trägt die Folgen ein) oder ein eigenes als Freitext. Auf Stufe 19 kommt eine **epische Gabe**.
 - **Vorbereitete Zauber**: feste Zahl je Klasse und Stufe statt Modifikator + Stufe. Paladin und Waldläufer zaubern ab Stufe 1.
 - **Nutzungen** von Klassen- und Speziesmerkmalen wachsen mit der Stufe.
+- **Expertise** (Barde 2 und 9, Schurke 6, Waldläufer 9, Magier 2 auf eine gelehrte Fertigkeit): geübte Fertigkeiten ankreuzen, der doppelte Übungsbonus steht danach im Bogen. Barbaren (Stufe 3) und Barden des Wissens bekommen neue Fertigkeiten. Nach den Tabellen von 2014 geht das auch dort.
+- **Kampfstil**, wo die Stufe einen bringt; Paladin und Waldläufer wählen stattdessen auf Wunsch zwei Zaubertricks. Wer das Merkmal hat, kann einen weiteren Stil auch als Talent nehmen.
+- **Göttliche und Urtümliche Ordnung**: auch wenn Kleriker oder Druide die zweite Klasse ist. Der Weisheitsbonus von Thaumaturg und Magier steckt in den beiden Fertigkeiten und wächst mit.
+- **Magische Entdeckungen** (Barde des Wissens 6): zwei Zauber von Kleriker, Druide oder Magier, immer vorbereitet; auf jeder weiteren Bardenstufe lässt sich einer tauschen.
+- **Stufe 20**: Barbar (ST, KO) und Mönch (GE, WE) bekommen +4, höchstens 25.
+
+Weggelassenes trägt niemand nach; die Spielleitung ändert es im Bogen.
 
 **Bögen von 2014** rechnet niemand um. In einem Abenteuer mit dem Stand 2024 steht oben im Bogen ein Hinweis. Aufstiege folgen dort dem Abenteuer, die vorhandenen Merkmale und ihre Nutzungen bleiben auf 2014. **Als Bogen von 2024 führen** stellt nur die Zählung um; Volk, Hintergrund und Merkmale passt ihr selbst an.
 
 ### Zauber vorbereiten (D&D 5e)
 
 Kleriker, Druiden, Paladine (ab Stufe 2) und Magier haben im Bogen den Kasten **Vorbereitete Zauber (x/N)**: Grenze = Attributsmodifikator + Stufe (Paladin halbe Stufe, mindestens 1, bei Mehrfachklassen je Klasse addiert). Zauber ab Grad 1 ankreuzen → **📖 Vorbereiten**. Danach erscheinen nur die vorbereiteten Zauber (und alle Zaubertricks) als Schnellwurf; ein unvorbereiteter Zauber lässt sich nicht wirken. Neu wählen geht erst nach einer **langen Rast** (eigene oder Gruppenrast), die Spielleitung darf jederzeit korrigieren. Zauber aus späterem Aufstieg oder Kompendium sind zunächst nicht vorbereitet. Alte Bögen ohne Vorbereitung bleiben unverändert (alles bereit). Das Protokoll meldet „Ilse bereitet 2 Zauber vor.“
+
+#### Zauber, die nach einer Rast wechseln
+
+- **Zirkel des Landes** (Druide ab Stufe 3): Kasten **Zirkel des Landes** im Bogen, Land wählen, **Land wählen** drücken. Die Zirkelzauber stehen dann immer vorbereitet im Bogen und kommen mit den Druidenstufen dazu. 2024 darf nach jeder langen Rast ein anderes Land her, 2014 gilt die erste Wahl.
+- **Buch der Schatten** (Hexenmeister mit „Pakt des Buches“ in den Merkmalen): drei Zaubertricks aus allen Listen, 2024 dazu zwei Rituale des 1. Grades. Neu schreiben geht nach jeder Rast, 2014 nur einmal.
+
+Ein Wechsel nimmt nur die geliehenen Zauber mit; eigene bleiben. Die Spielleitung darf jederzeit umstellen.
 
 **Shadowdark**: Stufe +1, TP per Trefferwürfel der Klasse (Kämpfer W8, Priester W6, Dieb/Magier W4, sonst wählbar) ohne KO, Durchschnitt oder fester Wert. Andere Systeme haben keine Stufen.
 

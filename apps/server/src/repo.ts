@@ -82,6 +82,7 @@ import {
   type Travel,
   fieldNumber,
   compendiumDataSchema,
+  isBuildKind,
   EMPTY_COMBAT,
   crawlRulesSchema,
   normalizeCrawl,
@@ -555,11 +556,15 @@ export const toCompendium = (r: Row): CompendiumEntry => {
         creature: null,
         assetId: null,
       };
-  // Nur Monster tragen Werte (auch bei importierten Daten); Monster ohne Werte wird Gegenstand.
+  // Nur Monster tragen Werte (auch bei importierten Daten); ohne Werte bzw. Bau wird es ein Gegenstand.
   const hasCreature = !!data.creature && data.system !== 'dnd5e';
-  const kind = data.kind === 'monster' && !data.monster && !hasCreature ? 'item' : data.kind;
+  const { build, ...rest } = data;
+  const built = isBuildKind(data.kind) ? build?.type === data.kind : undefined;
+  const bare = built === false || (data.kind === 'monster' && !data.monster && !hasCreature);
+  const kind = bare ? 'item' : data.kind;
   return {
-    ...data,
+    ...rest,
+    ...(built ? { build } : {}),
     kind,
     monster: kind === 'monster' ? data.monster : null,
     creature: kind === 'monster' && !data.monster ? data.creature : null,

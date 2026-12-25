@@ -7,6 +7,14 @@ import {
   isReady,
   isSpellItem,
   prepareSpells,
+  LentSpellError,
+  SHEET_ITEMS_MAX,
+  chooseLand,
+  landOpen,
+  tomeOpen,
+  writeTome,
+  type Edition,
+  type Rulebook,
   RestError,
   restSheet,
   spendHitDie,
@@ -23,6 +31,7 @@ import { throwDice, type Hand } from './handDice';
 import { getOne, toCharacter, toToken, editionOf } from './repo';
 import type { Viewer } from './visibility';
 import { loadParty } from './party';
+import { bookOf } from './compendium';
 import { updateSavedItems } from './forms';
 import { ActionError, SHEET_MAX_CHARS } from './actions';
 import { markSlotTurn } from './slotTurn';
@@ -121,14 +130,19 @@ function ownSheet(ctx: UsesCtx, id: string): Character {
 export function restCharacter(ctx: UsesCtx, id: string, kind: RestKind): Character {
   const c = ownSheet(ctx, id);
   const edition = editionOf(ctx);
-  const { items, values: rested } = restSheet(edition, c, kind);
+  const book = bookOf(ctx.db, ctx.advId);
+  const { items, values: rested } = restSheet(edition, c, kind, book);
   // Unerkanntes im eigenen Bogen oder bei der Gruppe lässt sich bei der kurzen Rast untersuchen.
   const unknown = () =>
     c.items.some((it) => it.secret) ||
     loadParty(ctx.db, ctx.advId).items.some((it) => it.stats?.secret);
   const values = studyAfterRest(c, rested, kind === 'short' && unknown());
   save(ctx, c, items, values);
-  updateSavedItems(ctx.db, c.id, (list) => restSheet(edition, { ...c, items: list }, kind).items);
+  updateSavedItems(
+    ctx.db,
+    c.id,
+    (list) => restSheet(edition, { ...c, items: list }, kind, book).items,
+  );
   return c;
 }
 
@@ -191,11 +205,48 @@ export function prepareCharacter(
   if (c.form) throw new ActionError('formActive');
   try {
     if (ctx.viewer.role !== 'gm' && !canPrepare(c)) throw new PrepareError('prepareLocked');
-    const next = prepareSpells(editionOf(ctx), c, spells);
+    const next = prepareSpells(editionOf(ctx), c, spells, bookOf(ctx.db, ctx.advId));
     save(ctx, c, next.items, next.values);
     return { c, count: next.items.filter((it) => it.prepared === true).length };
   } catch (err) {
     if (err instanceof PrepareError) throw new ActionError(err.code);
+    throw err;
+  }
+}
+
+/** Zirkel des Landes (SL alle, Spieler eigene): Land wählen; Spieler neu erst nach der Rast. */
+export function landCharacter(ctx: UsesCtx, id: string, land: string, lang: 'de' | 'en'): void {
+  changeLent(ctx, id, landOpen, (edition, c, book) => chooseLand(edition, c, land, lang, book));
+}
+
+/** Pakt des Buches: Zaubertricks und Rituale ins Buch schreiben; Spieler neu erst nach der Rast. */
+export function tomeCharacter(
+  ctx: UsesCtx,
+  id: string,
+  pick: { cantrips: readonly string[]; rituals: readonly string[] },
+  lang: 'de' | 'en',
+): void {
+  const open = (_edition: Edition, values: Character['values']) => tomeOpen(values);
+  changeLent(ctx, id, open, (edition, c, book) => writeTome(edition, c, pick, lang, book));
+}
+
+function changeLent(
+  ctx: UsesCtx,
+  id: string,
+  open: (edition: Edition, values: Character['values']) => boolean,
+  change: (edition: Edition, c: Character, book: Rulebook) => Pick<Character, 'items' | 'values'>,
+): void {
+  const c = ownSheet(ctx, id);
+  if (c.form) throw new ActionError('formActive');
+  const edition = editionOf(ctx);
+  try {
+    if (ctx.viewer.role !== 'gm' && !open(edition, c.values))
+      throw new LentSpellError('lentLocked');
+    const next = change(edition, c, bookOf(ctx.db, ctx.advId));
+    if (next.items.length > SHEET_ITEMS_MAX) throw new ActionError('sheetTooLarge');
+    save(ctx, c, next.items, next.values);
+  } catch (err) {
+    if (err instanceof LentSpellError) throw new ActionError(err.code);
     throw err;
   }
 }

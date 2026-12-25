@@ -187,6 +187,7 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
   const [name, setName] = useState('');
   const [samples, setSamples] = useState(true);
   const [edition, setEdition] = useState<Edition>(DEFAULT_EDITION);
+  const [starterEdition, setStarterEdition] = useState<Edition>(DEFAULT_EDITION);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadingStarter, setLoadingStarter] = useState<StarterKey | null>(null);
@@ -226,11 +227,12 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
   };
 
   const createStarter = async (key: StarterKey) => {
+    const rules = key === 'mill' ? { edition: starterEdition } : {};
     setBusy(true);
     setLoadingStarter(key);
     setError(null);
     try {
-      await api.post('/api/adventures/starter', { key, lang });
+      await api.post('/api/adventures/starter', { key, lang, ...rules });
       load();
     } catch (err) {
       setError((err as Error).message);
@@ -328,6 +330,23 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
               <div className="grow">
                 <h3 id={`starter-${key}`}>{t(name)}</h3>
                 <p className="muted small">{t(hint)}</p>
+                {key === 'mill' && (
+                  <label className="check">
+                    {t('newEdition')}
+                    <select
+                      value={starterEdition}
+                      aria-describedby={`starter-${key}`}
+                      data-testid="starter-edition"
+                      onChange={(e) => setStarterEdition(e.target.value as Edition)}
+                    >
+                      {EDITIONS.map((x) => (
+                        <option key={x} value={x}>
+                          {x}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
               <button
                 type="button"

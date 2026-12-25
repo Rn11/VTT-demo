@@ -1,3 +1,4 @@
+import type { Refresh } from './rest-kinds';
 import type { TokenLooks } from './looks';
 import type { HealResult } from './heal';
 import type { ItemCast } from './item-spells';
@@ -48,6 +49,7 @@ import type { OnHitEffect } from './hit-effect';
 import type { SaveResult, SpellSave } from './save';
 import type { CheckResult } from './check';
 import type { MessageReactions } from './reactions';
+import type { Lender } from './prep-flags';
 import type { LostSpell } from './sd-magic';
 import type { DamageType } from './damage';
 import type { AttackRange } from './range';
@@ -377,6 +379,8 @@ export interface SheetItem {
   /** Verbleibende / maximale Nutzungen (Zauberplätze, Ladungen); null = unbegrenzt. */
   uses: number | null;
   usesMax: number | null;
+  /** Merkmal aus eigenem Material: wann die Nutzungen zurückkommen; fehlt = aus Notiz und Name. */
+  refresh?: Refresh;
   /** Ladungen je Einsatz (Stab des Feuers: Feuerball kostet 3); fehlt = 1. */
   usesCost?: number;
   /** Waffe: Angriffsattribut (`finesse` = besseres von ST/GE); fehlt = keine Waffe. */
@@ -409,6 +413,8 @@ export interface SheetItem {
   prepared?: boolean;
   /** Immer vorbereitet (Domänen-/Eidzauber); zählt nicht zur Grenze, setzt nur Server/SL. */
   alwaysPrepared?: boolean;
+  /** Zauber auf Zeit: Zirkelzauber, Buch der Schatten, Magische Entdeckungen; setzt nur der Server. */
+  lent?: { by: Lender; had?: boolean };
   /** Shadowdark: Zauberprobe misslungen, Zauber weg bis zur langen Rast bzw. Buße. */
   lost?: LostSpell;
   /** Schriftrolle zu hohen Grades: Probe gelungen, ein Stück lässt sich wirken (scrolls.ts). */

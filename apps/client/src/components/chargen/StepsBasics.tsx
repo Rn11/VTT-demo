@@ -7,19 +7,17 @@ import {
   ANCESTRIES,
   ANCESTRY_KEYS,
   ASI_ABILITIES,
-  BACKGROUNDS,
-  BACKGROUND_KEYS,
-  CHARGEN_CLASSES,
   DAMAGE_TYPE_NAMES,
-  DND_CLASSES,
-  DND_CLASS_KEYS,
   SKILL_NAMES,
-  SPECIES,
-  SPECIES_KEYS,
   elfCantripOptions,
+  fromBook,
   signed,
+  type Background,
+  type BookClass,
   type Name,
+  type Species,
 } from '@vtt/shared';
+import { useBook } from '../../lib/book';
 import { diceExpr, lang, t } from '../../i18n';
 import { spellKey, toggle, type Draft } from './draft';
 
@@ -74,10 +72,9 @@ const bonusText = (b: Partial<Record<string, number>>) =>
     .map((k) => `${tr(ABILITY_SHORT[k])} ${signed(b[k]!)}`)
     .join(', ');
 
-function speciesInfo(k: (typeof SPECIES_KEYS)[number]): string {
-  const s = SPECIES[k];
+function speciesInfo(s: Species): string {
   return [
-    bonusText(s.bonus) + (s.freeBonus ? ` +1/+1` : ''),
+    bonusText(s.bonus) + (s.freeBonus ? ` ${Array(s.freeBonus).fill('+1').join('/')}` : ''),
     t('chargenSpeed', { m: s.speed.toLocaleString(lang) }),
     ...(s.darkvision ? [t('chargenDarkvision', { m: s.darkvision })] : []),
     ...s.traits.map(tr),
@@ -86,17 +83,18 @@ function speciesInfo(k: (typeof SPECIES_KEYS)[number]): string {
 
 export function StepSpecies({ d, set }: StepProps) {
   const edition = useGame(editionOf);
-  const sp = SPECIES[d.species];
+  const { species } = useBook();
+  const sp = fromBook(species, d.species);
   return (
     <div className="stack">
       <Cards
         name="species"
         label={t('chargenStepSpecies')}
-        keys={SPECIES_KEYS}
+        keys={Object.keys(species)}
         value={d.species}
-        onChange={(species) => set({ species })}
-        title={(k) => tr(SPECIES[k].name)}
-        info={speciesInfo}
+        onChange={(k) => set({ species: k })}
+        title={(k) => tr(species[k]!.name)}
+        info={(k) => speciesInfo(species[k]!)}
       />
       {sp.ancestry && (
         <label className="field">
@@ -151,31 +149,30 @@ export function StepSpecies({ d, set }: StepProps) {
   );
 }
 
-function classInfo(k: (typeof DND_CLASS_KEYS)[number]): string {
-  const c = CHARGEN_CLASSES[k];
+export function classInfo({ create, die }: BookClass): string {
   return [
-    t('chargenHitDie', { die: diceExpr(`d${DND_CLASSES[k].die}`) }),
-    t('chargenSaves', { list: c.saves.map((s) => tr(ABILITY_SHORT[s])).join(', ') }),
-    ...(c.spells ? [t('chargenCaster')] : []),
+    t('chargenHitDie', { die: diceExpr(`d${die}`) }),
+    t('chargenSaves', { list: create.saves.map((s) => tr(ABILITY_SHORT[s])).join(', ') }),
+    ...(create.spells ? [t('chargenCaster')] : []),
   ].join(' · ');
 }
 
 export function StepClass({ d, set }: StepProps) {
+  const { classes } = useBook();
   return (
     <Cards
       name="class"
       label={t('chargenStepClass')}
-      keys={DND_CLASS_KEYS}
+      keys={Object.keys(classes)}
       value={d.cls}
       onChange={(cls) => set({ cls })}
-      title={(k) => tr(DND_CLASSES[k].name)}
-      info={classInfo}
+      title={(k) => tr(classes[k]!.name)}
+      info={(k) => classInfo(classes[k]!)}
     />
   );
 }
 
-function backgroundInfo(k: (typeof BACKGROUND_KEYS)[number]): string {
-  const b = BACKGROUNDS[k];
+function backgroundInfo(b: Background): string {
   return [
     ...b.skills.map((s) => tr(SKILL_NAMES[s])),
     ...(b.freeSkills ? [t('chargenFreeSkills', { picked: '–', n: b.freeSkills })] : []),
@@ -184,16 +181,17 @@ function backgroundInfo(k: (typeof BACKGROUND_KEYS)[number]): string {
 }
 
 export function StepBackground({ d, set }: StepProps) {
+  const { backgrounds } = useBook();
   return (
     <div className="stack">
       <Cards
         name="background"
         label={t('chargenStepBackground')}
-        keys={BACKGROUND_KEYS}
+        keys={Object.keys(backgrounds)}
         value={d.background}
         onChange={(background) => set({ background })}
-        title={(k) => tr(BACKGROUNDS[k].name)}
-        info={backgroundInfo}
+        title={(k) => tr(backgrounds[k]!.name)}
+        info={(k) => backgroundInfo(backgrounds[k]!)}
       />
       {d.background === 'custom' && (
         <label className="field">

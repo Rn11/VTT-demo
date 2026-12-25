@@ -8,24 +8,22 @@ import { DEFAULT_EDITION, type Edition } from './edition';
 import { classSpells } from './spell-classes-2024';
 import { entryToSheetItem, type CompendiumEntry } from './compendium';
 import { localizeEntry } from './compendium-i18n';
-import { DND_CLASSES, DND_CLASS_KEYS, type DndClassKey, type Name } from './levelup-data';
-import { expectedSlots, parseClasses } from './levelup';
+import type { Name } from './levelup-data';
+import { REF_MAX, expectedSlots, parseClasses } from './levelup';
+import { gainFeatures } from './build-gain';
+import { findEntryByName } from './catalog';
+import { NAMED_GEAR, srdBook, type Rulebook } from './rulebook';
 import { ASI_ABILITIES, type AsiAbility } from './subclasses';
 import { armorOf, computeAc } from './armor';
 import { slotKey, slotMaxKey } from './uses';
 import {
   ANCESTRIES,
   ANCESTRY_KEYS,
-  BACKGROUNDS,
-  BACKGROUND_KEYS,
-  CHARGEN_CLASSES,
   GEAR,
   SAVE_FIELD,
   SKILL_ABILITY,
   SKILL_KEYS,
   SKILL_NAMES,
-  SPECIES,
-  SPECIES_KEYS,
   type ChargenClass,
   type ClassFeature,
   type GearRow,
@@ -59,8 +57,6 @@ const POINT_COST: Readonly<Record<number, number>> = {
   14: 7,
   15: 9,
 };
-/** 4W6, niedrigster Würfel fällt weg; sechs Werte in einem Wurf. */
-export const ABILITY_ROLL_EXPRESSION = Array.from({ length: 6 }, () => '4d6kh3').join('+');
 export const ROLL_MIN = 3;
 export const ROLL_MAX = 18;
 export const SCORE_CAP = 20;
@@ -69,6 +65,7 @@ const PROF = 2;
 export const ABILITY_METHODS = ['standard', 'pointBuy', 'roll'] as const;
 export type AbilityMethod = (typeof ABILITY_METHODS)[number];
 const SPELL_NAME_MAX = 40;
+const bookRef = z.string().min(1).max(REF_MAX);
 const LABEL_MAX = 40;
 export const oneLine = z
   .string()
@@ -89,15 +86,16 @@ const skillList = (max: number) => z.array(z.enum(SKILL_KEYS)).max(max);
 const spellList = (max: number) => z.array(z.string().min(1).max(SPELL_NAME_MAX)).max(max);
 
 export const chargenChoiceSchema = z.object({
-  species: z.enum(SPECIES_KEYS),
+  /** SRD-Schlüssel oder eigener Eintrag (`own:<Kennung>`), ebenso Klasse und Hintergrund. */
+  species: bookRef,
   ancestry: z.enum(ANCESTRY_KEYS).optional(),
   /** Halbelf: zwei Attribute mit +1. */
-  speciesBonus: z.array(z.enum(ASI_ABILITIES)).max(2).optional(),
+  speciesBonus: z.array(z.enum(ASI_ABILITIES)).max(3).optional(),
   speciesSkills: skillList(2).optional(),
   /** Hochelf: Zaubertrick aus der Magierliste. */
   speciesCantrip: z.string().min(1).max(SPELL_NAME_MAX).optional(),
-  cls: z.enum(DND_CLASS_KEYS),
-  background: z.enum(BACKGROUND_KEYS),
+  cls: bookRef,
+  background: bookRef,
   backgroundName: oneLine.optional(),
   backgroundSkills: skillList(2).optional(),
   alignment: oneLine.optional(),
@@ -124,7 +122,7 @@ export const chargenMessages = [
 ] as const;
 
 export type ChargenErrorCode =
-  'chargenScores' | 'chargenChoice' | 'chargenSkills' | 'chargenSpells';
+  'buildGone' | 'chargenScores' | 'chargenChoice' | 'chargenSkills' | 'chargenSpells';
 
 export class ChargenError extends Error {
   constructor(public readonly code: ChargenErrorCode) {
@@ -133,7 +131,16 @@ export class ChargenError extends Error {
 }
 
 const tr = (n: Name, lang: Lang) => n[lang === 'en' ? 1 : 0];
+
+/** Eintrag des Regelbuchs; eigenes Material kann inzwischen gelöscht sein. */
+export function fromBook<T>(table: Readonly<Record<string, T>>, ref: string): T {
+  const found = Object.hasOwn(table, ref) ? table[ref] : undefined;
+  if (found === undefined) throw new ChargenError('buildGone');
+  return found;
+}
 const distinct = <T>(xs: readonly T[]) => new Set(xs).size === xs.length;
+/** Dieselbe Fertigkeit aus Volk und Hintergrund zählt einmal. */
+export const unique = <T>(xs: readonly T[]): T[] => [...new Set(xs)];
 
 // ---------------------------------------------------------------------------------------------
 // Attribute
@@ -154,8 +161,11 @@ export function scoresValid(method: AbilityMethod, scores: Scores): boolean {
 }
 
 /** Werte nach Volksboni (höchstens 20). */
-export function finalScores(c: Pick<ChargenChoice, 'species' | 'speciesBonus' | 'scores'>): Scores {
-  const sp = SPECIES[c.species];
+export function finalScores(
+  c: Pick<ChargenChoice, 'species' | 'speciesBonus' | 'scores'>,
+  book: Rulebook = srdBook(),
+): Scores {
+  const sp = fromBook(book.species, c.species);
   const free = sp.freeBonus ? (c.speciesBonus ?? []) : [];
   const out = { ...c.scores };
   for (const k of ASI_ABILITIES) {
@@ -166,11 +176,13 @@ export function finalScores(c: Pick<ChargenChoice, 'species' | 'speciesBonus' | 
 }
 
 /** Vorschlag: Werte absteigend auf die wichtigsten Attribute der Klasse verteilen. */
-export function suggestScores(cls: DndClassKey, values: readonly number[]): Scores {
-  const order = [
-    ...CHARGEN_CLASSES[cls].primary,
-    ...ASI_ABILITIES.filter((k) => !CHARGEN_CLASSES[cls].primary.includes(k)),
-  ];
+export function suggestScores(
+  cls: string,
+  values: readonly number[],
+  book: Rulebook = srdBook(),
+): Scores {
+  const { primary } = fromBook(book.classes, cls).create;
+  const order = [...primary, ...ASI_ABILITIES.filter((k) => !primary.includes(k))];
   const sorted = [...values].sort((a, b) => b - a);
   const out = {} as Scores;
   order.forEach((k, i) => (out[k] = sorted[i] ?? POINT_BUY_MIN));
@@ -192,28 +204,40 @@ export function scoresFromRoll(roll: {
 /** Fertigkeiten, die Volk und Hintergrund fest bzw. frei gewählt mitbringen. */
 export function grantedSkills(
   c: Pick<ChargenChoice, 'species' | 'speciesSkills' | 'background' | 'backgroundSkills'>,
+  book: Rulebook = srdBook(),
 ): SkillKey[] {
-  const sp = SPECIES[c.species];
-  const bg = BACKGROUNDS[c.background];
+  const sp = fromBook(book.species, c.species);
+  const bg = fromBook(book.backgrounds, c.background);
   return [
-    ...(sp.skills ?? []),
+    ...unique([...(sp.skills ?? []), ...bg.skills]),
     ...(sp.freeSkills ? (c.speciesSkills ?? []) : []),
-    ...bg.skills,
     ...(bg.freeSkills ? (c.backgroundSkills ?? []) : []),
   ];
 }
 
-export const classSkillOptions = (cls: DndClassKey): readonly SkillKey[] =>
-  CHARGEN_CLASSES[cls].skills ?? SKILL_KEYS;
+/** Fertigkeiten, die die Klasse wählen lässt: höchstens so viele, wie noch offen sind. */
+export function classSkillCount(
+  cls: string,
+  granted: readonly SkillKey[],
+  book: Rulebook = srdBook(),
+): number {
+  const open = classSkillOptions(cls, book).filter((s) => !granted.includes(s));
+  return Math.min(fromBook(book.classes, cls).create.skillCount, open.length);
+}
+
+export const classSkillOptions = (cls: string, book: Rulebook = srdBook()): readonly SkillKey[] =>
+  fromBook(book.classes, cls).create.skills ?? SKILL_KEYS;
 
 /** Zauber der Klassenliste mit Grad (0 = Zaubertricks, 1 = Grad 1). */
 export function classSpellOptions(
   edition: Edition,
-  cls: DndClassKey,
+  cls: string,
   level: 0 | 1,
+  book: Rulebook = srdBook(),
 ): CompendiumEntry[] {
-  if (!CHARGEN_CLASSES[cls].spells) return [];
-  return classSpells(edition, cls)
+  const { create, cast } = fromBook(book.classes, cls);
+  if (!create.spells || !cast) return [];
+  return classSpells(edition, cast.list)
     .map((key) => srdEntry('s', key, edition))
     .filter((e): e is CompendiumEntry => e?.level === level);
 }
@@ -227,24 +251,25 @@ const keyOf = (e: CompendiumEntry) => srdKeyOf(e.id);
 /** Wie viele Zaubertricks/Zauber die Klasse auf Stufe 1 wählt (begrenzt auf die Auswahl). */
 export function spellCounts(
   edition: Edition,
-  cls: DndClassKey,
+  cls: string,
   scores: Scores,
+  book: Rulebook = srdBook(),
 ): { cantrips: number; spells: number } {
-  const sp = CHARGEN_CLASSES[cls].spells;
+  const sp = fromBook(book.classes, cls).create.spells;
   if (!sp) return { cantrips: 0, spells: 0 };
   const n =
     sp.prep === 'prepared' ? Math.max(1, abilityModifier(scores[sp.ability]) + 1) : sp.spells;
   return {
-    cantrips: Math.min(sp.cantrips, classSpellOptions(edition, cls, 0).length),
-    spells: Math.min(n, classSpellOptions(edition, cls, 1).length),
+    cantrips: Math.min(sp.cantrips, classSpellOptions(edition, cls, 0, book).length),
+    spells: Math.min(n, classSpellOptions(edition, cls, 1, book).length),
   };
 }
 
 // ---------------------------------------------------------------------------------------------
 // Prüfung
 
-function checkSpecies(c: ChargenChoice, edition: Edition) {
-  const sp = SPECIES[c.species];
+function checkSpecies(c: ChargenChoice, edition: Edition, book: Rulebook) {
+  const sp = fromBook(book.species, c.species);
   if (Boolean(sp.ancestry) !== Boolean(c.ancestry)) throw new ChargenError('chargenChoice');
   const bonus = c.speciesBonus ?? [];
   if (sp.freeBonus) {
@@ -256,16 +281,17 @@ function checkSpecies(c: ChargenChoice, edition: Edition) {
     throw new ChargenError('chargenChoice');
 }
 
-function checkSkills(c: ChargenChoice) {
-  const sp = SPECIES[c.species];
-  const bg = BACKGROUNDS[c.background];
-  const cls = CHARGEN_CLASSES[c.cls];
+function checkSkills(c: ChargenChoice, book: Rulebook) {
+  const sp = fromBook(book.species, c.species);
+  const bg = fromBook(book.backgrounds, c.background);
+  const cls = fromBook(book.classes, c.cls).create;
   if ((c.speciesSkills ?? []).length !== (sp.freeSkills ?? 0))
     throw new ChargenError('chargenSkills');
   if ((c.backgroundSkills ?? []).length !== bg.freeSkills) throw new ChargenError('chargenSkills');
-  const granted = grantedSkills(c);
-  const options = classSkillOptions(c.cls);
-  if (c.skills.length !== cls.skillCount || !c.skills.every((s) => options.includes(s)))
+  const granted = grantedSkills(c, book);
+  const options = classSkillOptions(c.cls, book);
+  const count = classSkillCount(c.cls, granted, book);
+  if (c.skills.length !== count || !c.skills.every((s) => options.includes(s)))
     throw new ChargenError('chargenSkills');
   const all = [...granted, ...c.skills];
   if (!distinct(all)) throw new ChargenError('chargenSkills');
@@ -274,10 +300,10 @@ function checkSkills(c: ChargenChoice) {
     throw new ChargenError('chargenSkills');
 }
 
-function checkSpells(c: ChargenChoice, scores: Scores, edition: Edition) {
-  const counts = spellCounts(edition, c.cls, scores);
+function checkSpells(c: ChargenChoice, scores: Scores, edition: Edition, book: Rulebook) {
+  const counts = spellCounts(edition, c.cls, scores, book);
   const ok = (picked: readonly string[], level: 0 | 1, n: number) => {
-    const options = classSpellOptions(edition, c.cls, level).map(keyOf);
+    const options = classSpellOptions(edition, c.cls, level, book).map(keyOf);
     return picked.length === n && distinct(picked) && picked.every((k) => options.includes(k));
   };
   // Hochelf-Zaubertrick zählt nicht doppelt.
@@ -287,12 +313,16 @@ function checkSpells(c: ChargenChoice, scores: Scores, edition: Edition) {
 }
 
 /** Wirft ChargenError, wenn die Wahl nicht zu den Regeln passt. */
-export function validateChoice(c: ChargenChoice, edition: Edition = DEFAULT_EDITION): void {
+export function validateChoice(
+  c: ChargenChoice,
+  edition: Edition = DEFAULT_EDITION,
+  book: Rulebook = srdBook(),
+): void {
   if (!scoresValid(c.method, c.scores)) throw new ChargenError('chargenScores');
   if (c.background !== 'custom' && c.backgroundName) throw new ChargenError('chargenChoice');
-  checkSpecies(c, edition);
-  checkSkills(c);
-  checkSpells(c, finalScores(c), edition);
+  checkSpecies(c, edition, book);
+  checkSkills(c, book);
+  checkSpells(c, finalScores(c, book), edition, book);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -304,12 +334,26 @@ function entryItem(e: CompendiumEntry, qty: number, lang: Lang): SheetItem {
   return { ...it, qty };
 }
 
-function gearItem([key, qty]: GearRow, lang: Lang, edition: Edition): SheetItem | null {
+const plainItem = (name: string, qty: number): SheetItem => ({
+  ...{ kind: 'item', name, qty, note: '', roll: '', uses: null, usesMax: null },
+});
+
+function gearItem(
+  [key, qty]: GearRow,
+  lang: Lang,
+  edition: Edition,
+  custom: readonly CompendiumEntry[],
+): SheetItem | null {
+  if (key.startsWith(NAMED_GEAR)) {
+    const own = key.slice(NAMED_GEAR.length);
+    const known = findEntryByName('item', own, { custom, edition });
+    return known ? entryItem(known, qty, lang) : plainItem(own, qty);
+  }
   const entry = srdEntry('i', key, edition);
   if (entry) return entryItem(entry, qty, lang);
   const name = GEAR[key];
   if (!name) return null;
-  return { kind: 'item', name: tr(name, lang), qty, note: '', roll: '', uses: null, usesMax: null };
+  return plainItem(tr(name, lang), qty);
 }
 
 /** Ausrüstungszeilen als Inventar (Kompendium-Einträge mit Werten, sonst einfache Gegenstände). */
@@ -317,9 +361,10 @@ export function gearItems(
   rows: readonly GearRow[],
   lang: Lang,
   edition: Edition = DEFAULT_EDITION,
+  custom: readonly CompendiumEntry[] = [],
 ): SheetItem[] {
   return rows
-    .map((row) => gearItem(row, lang, edition))
+    .map((row) => gearItem(row, lang, edition, custom))
     .filter((it): it is SheetItem => it !== null);
 }
 
@@ -382,8 +427,8 @@ function breathItem(c: ChargenChoice, scores: Scores, lang: Lang): SheetItem | n
   };
 }
 
-function spellItems(c: ChargenChoice, lang: Lang, edition: Edition): SheetItem[] {
-  const sp = SPECIES[c.species];
+function spellItems(c: ChargenChoice, lang: Lang, edition: Edition, book: Rulebook): SheetItem[] {
+  const sp = fromBook(book.species, c.species);
   const keys = [
     ...c.cantrips,
     ...(sp.cantrip ? [sp.cantrip] : []),
@@ -396,9 +441,15 @@ function spellItems(c: ChargenChoice, lang: Lang, edition: Edition): SheetItem[]
     .map((e) => entryItem(e, 1, lang));
 }
 
-function featuresText(c: ChargenChoice, lang: Lang): string {
-  const sp = SPECIES[c.species];
-  const bg = BACKGROUNDS[c.background];
+/** Merkmale eines eigenen Hintergrunds auf Stufe 1. */
+export const backgroundTraits = (book: Rulebook, ref: string): string[] =>
+  (book.ownBackgrounds.find((b) => b.ref === ref)?.build.features ?? [])
+    .filter((f) => f.level === CHARGEN_LEVEL)
+    .map((f) => f.name);
+
+function featuresText(c: ChargenChoice, lang: Lang, book: Rulebook): string {
+  const sp = fromBook(book.species, c.species);
+  const bg = fromBook(book.backgrounds, c.background);
   const lines = [
     ...sp.traits.map((t) => {
       const a = c.ancestry ? ANCESTRIES[c.ancestry] : null;
@@ -407,26 +458,38 @@ function featuresText(c: ChargenChoice, lang: Lang): string {
         ? `${tr(t, lang)}: ${tr(a.name, lang)} (${DAMAGE_TYPE_NAMES[lang][a.type]})`
         : tr(t, lang);
     }),
-    ...CHARGEN_CLASSES[c.cls].features.map((f) => tr(f.name, lang)),
+    ...fromBook(book.classes, c.cls).create.features.map((f) => tr(f.name, lang)),
     ...(bg.feature ? [tr(bg.feature, lang)] : []),
+    ...backgroundTraits(book, c.background),
   ];
   return [...new Set(lines)].join('\n');
 }
 
-function proficiencyText(c: ChargenChoice, skills: readonly SkillKey[], lang: Lang): string {
+function proficiencyText(
+  c: ChargenChoice,
+  skills: readonly SkillKey[],
+  lang: Lang,
+  book: Rulebook,
+): string {
   const exp = c.expertise ?? [];
   const skillNames = skills.map(
     (s) => tr(SKILL_NAMES[s], lang) + (exp.includes(s) ? ' (Expertise)' : ''),
   );
   return [
-    tr(CHARGEN_CLASSES[c.cls].profs, lang),
+    tr(fromBook(book.classes, c.cls).create.profs, lang),
     `${lang === 'en' ? 'Skills' : 'Fertigkeiten'}: ${skillNames.join(', ')}`,
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
-export function firstSlots(edition: Edition, classText: string): Values {
+export function firstSlots(
+  edition: Edition,
+  classText: string,
+  book: Rulebook = srdBook(),
+): Values {
   const out: Values = {};
-  expectedSlots(edition, parseClasses(classText)).forEach((n, i) => {
+  expectedSlots(edition, parseClasses(classText, book)).forEach((n, i) => {
     if (n > 0) {
       out[slotMaxKey(i + 1)] = n;
       out[slotKey(i + 1)] = n;
@@ -435,8 +498,8 @@ export function firstSlots(edition: Edition, classText: string): Values {
   return out;
 }
 
-function speciesLabel(c: ChargenChoice, lang: Lang): string {
-  const name = tr(SPECIES[c.species].name, lang);
+function speciesLabel(c: ChargenChoice, lang: Lang, book: Rulebook): string {
+  const name = tr(fromBook(book.species, c.species).name, lang);
   return c.ancestry ? `${name} (${tr(ANCESTRIES[c.ancestry].name, lang)})` : name;
 }
 
@@ -450,17 +513,17 @@ export function buildCharacter(
   c: ChargenChoice,
   lang: Lang = 'de',
   edition: Edition = DEFAULT_EDITION,
+  book: Rulebook = srdBook(),
 ): BuiltCharacter {
-  validateChoice(c, edition);
-  const sp = SPECIES[c.species];
-  const bg = BACKGROUNDS[c.background];
-  const cls = CHARGEN_CLASSES[c.cls];
-  const die = DND_CLASSES[c.cls].die;
-  const scores = finalScores(c);
+  validateChoice(c, edition, book);
+  const sp = fromBook(book.species, c.species);
+  const bg = fromBook(book.backgrounds, c.background);
+  const { create: cls, die, name: clsName } = fromBook(book.classes, c.cls);
+  const scores = finalScores(c, book);
   const mod = (k: AsiAbility) => abilityModifier(scores[k]);
-  const skills = [...grantedSkills(c), ...c.skills];
+  const skills = [...grantedSkills(c, book), ...c.skills];
   const exp = c.expertise ?? [];
-  const classText = `${tr(DND_CLASSES[c.cls].name, lang)} ${CHARGEN_LEVEL}`;
+  const classText = `${tr(clsName, lang)} ${CHARGEN_LEVEL}`;
   const hp = Math.max(1, die + mod('con') + (sp.hpPerLevel ?? 0) * CHARGEN_LEVEL);
   const resist = sp.resist ?? (c.ancestry ? ANCESTRIES[c.ancestry].type : undefined);
   const bgName =
@@ -468,7 +531,7 @@ export function buildCharacter(
 
   const values: Values = {
     class: classText,
-    species: speciesLabel(c, lang),
+    species: speciesLabel(c, lang, book),
     background: bgName,
     ...(c.alignment ? { alignment: c.alignment } : {}),
     xp: 0,
@@ -484,23 +547,25 @@ export function buildCharacter(
     hitDice: `${CHARGEN_LEVEL}${lang === 'en' ? 'd' : 'W'}${die}`,
     prof: PROF,
     ...(resist ? { dmgResist: DAMAGE_TYPE_NAMES[lang][resist] } : {}),
-    skills: proficiencyText(c, skills, lang),
+    skills: proficiencyText(c, skills, lang, book),
     languages: [sp.languages, ...(bg.languages ? [bg.languages] : [])]
       .map((l) => tr(l, lang))
+      .filter(Boolean)
       .join(', '),
-    features: featuresText(c, lang),
+    features: featuresText(c, lang, book),
     gold: bg.gold,
-    ...firstSlots(edition, classText),
+    ...firstSlots(edition, classText, book),
     acAuto: true,
   };
 
-  const gear = gearItems([...cls.packs[c.pack].items, ...bg.items], lang, edition);
+  const gear = gearItems([...cls.packs[c.pack].items, ...bg.items], lang, edition, book.custom);
   const breath = breathItem(c, scores, lang);
-  const items = [
+  const base = [
     ...equipFirst(gear),
     ...featureItems(cls, scores, lang),
     ...(breath ? [breath] : []),
-    ...spellItems(c, lang, edition),
+    ...spellItems(c, lang, edition, book),
   ];
+  const items = gainFeatures(base, book, edition, null, values, lang);
   return { values: { ...values, ac: computeAc({ values, items }).ac }, items };
 }

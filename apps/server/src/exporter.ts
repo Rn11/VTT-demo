@@ -6,6 +6,7 @@ import { strFromU8, strToU8, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import {
+  isBuildKind,
   mapLookImages,
   COMPENDIUM_MAX,
   compendiumDataSchema,
@@ -105,6 +106,7 @@ import {
   EFFECT_TEMPLATES_MAX,
   tokenEffectSchema,
 } from '@vtt/shared';
+import { cleanData } from './compendium';
 import type { Db } from './db';
 import { newId, tx } from './db';
 import { importTemplates } from './sheetTemplates';
@@ -658,7 +660,12 @@ export async function importAdventure(
   if (!raw) throw new ImportError('importMissingJson');
   let parsed: ExportData;
   try {
-    parsed = exportSchema.parse(JSON.parse(strFromU8(raw)));
+    const data = exportSchema.parse(JSON.parse(strFromU8(raw)));
+    // Eigene Klassen usw. nach denselben Regeln wie im Editor.
+    const compendium = data.compendium.map((e) =>
+      isBuildKind(e.kind) ? { ...cleanData(e), id: e.id } : e,
+    );
+    parsed = { ...data, compendium };
   } catch {
     throw new ImportError('importUnknownFormat');
   }

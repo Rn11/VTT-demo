@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  DND_CLASSES,
-  DND_CLASS_KEYS,
   HIT_DICE,
   HP_FIXED_MAX,
   LEVEL_TEMPLATES,
@@ -14,11 +12,12 @@ import {
   planLevelUp,
   signed,
   type Character,
-  type DndClassKey,
+  type ClassPart,
   type Edition,
   type HpMode,
+  type Rulebook,
   type LevelUpChoice,
-  firstSubLevel,
+  castKey,
   fieldNumber,
   profBonus,
   rulesOf,
@@ -26,69 +25,83 @@ import {
   type LevelUpPlan,
   spellKeyOf,
   isSwappable,
+  withPickedSkills,
   type SpellSwap,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
+import { useBook } from '../lib/book';
 import { editionOf } from '../lib/edition';
 import {
   AsiChoiceField,
   SubclassChoice,
   asiValue,
   defaultPick,
+  defaultSub,
+  subStands,
   subValue,
   type AsiPick,
   type FeatContext,
   type SubPick,
 } from './LevelUpChoices';
+import { GainFields, gainOpen, gainSpells, gainValue, type GainDraft } from './LevelUpGains';
 import { SpellChecks } from './chargen/StepsChoices';
 import { toggle } from './chargen/draft';
 import { sortSpells } from '../lib/spellPicker';
 import { lang, t } from '../i18n';
 
 const FLASH_MS = 1600;
-const className = (k: DndClassKey) => DND_CLASSES[k].name[lang === 'en' ? 1 : 0];
+/** Schlüssel eines Abschnitts im Regelbuch; null = unbekannte Klasse. */
+const refOf = (p: ClassPart): string | null => p.own?.ref ?? p.key;
 
-function tryPlan(c: Character, choice: LevelUpChoice, edition: Edition): LevelUpPlan | string {
+function tryPlan(
+  c: Character,
+  choice: LevelUpChoice,
+  edition: Edition,
+  book: Rulebook,
+): LevelUpPlan | string {
   try {
-    return planLevelUp(c, choice, lang, edition);
+    return planLevelUp(c, choice, lang, edition, book);
   } catch (err) {
     if (err instanceof LevelUpError) return localizeError({ code: err.code }, lang);
     throw err;
   }
 }
 
-/** Klassenauswahl: vorhandene Klassen zuerst, dann neue (Mehrfachklasse) bzw. alle SRD-Klassen. */
+/** Klassenauswahl: vorhandene Klassen zuerst, dann neue (Mehrfachklasse) bzw. alle Klassen des Regelbuchs. */
 function ClassSelect({
   c,
   value,
   onChange,
 }: {
   c: Character;
-  value: DndClassKey | '';
-  onChange: (v: DndClassKey | '') => void;
+  value: string;
+  onChange: (v: string) => void;
 }) {
-  const parts = parseClasses(String(c.values['class'] ?? ''));
-  const own = parts.filter((p, i) => p.key && parts.findIndex((q) => q.key === p.key) === i);
-  const others = DND_CLASS_KEYS.filter((k) => !own.some((p) => p.key === k));
+  const book = useBook();
+  const parts = parseClasses(String(c.values['class'] ?? ''), book);
+  const own = parts.filter(
+    (p, i) => refOf(p) && parts.findIndex((q) => refOf(q) === refOf(p)) === i,
+  );
+  const others = Object.values(book.classes).filter((k) => !own.some((p) => refOf(p) === k.ref));
   return (
     <label className="field">
       <span>{t('levelUpClass')}</span>
       <select
         aria-label={t('levelUpClass')}
         value={value}
-        onChange={(e) => onChange(e.target.value as DndClassKey | '')}
+        onChange={(e) => onChange(e.target.value)}
       >
         {own.map((p) => (
-          <option key={p.key} value={p.key!}>
+          <option key={refOf(p)} value={refOf(p)!}>
             {p.label} {p.level} → {p.level + 1}
           </option>
         ))}
         {own.length === 0 && <option value="">{t('levelUpOwnClass')}</option>}
         <optgroup label={own.length ? t('levelUpMulticlass') : t('levelUpSrdClass')}>
           {others.map((k) => (
-            <option key={k} value={k}>
-              {className(k)}
+            <option key={k.ref} value={k.ref}>
+              {k.name[lang === 'en' ? 1 : 0]}
             </option>
           ))}
         </optgroup>
@@ -134,7 +147,9 @@ function Preview({ plan, hp, fixed }: { plan: LevelUpPlan; hp: HpMode; fixed: nu
       ))}
       {plan.items.map((it) => (
         <li key={it.name} className="levelup-feature">
-          ✧ {it.name === plan.swapIn ? `${plan.swapOut} → ${it.name}` : it.name}
+          ✧ {it.name === plan.swapIn ? `${plan.swapOut} → ` : ''}
+          {it.name === plan.discoverySwap?.in ? `${plan.discoverySwap.out} → ` : ''}
+          {it.name}
           {it.alwaysPrepared && <span className="muted"> · {t('prepareAlways')}</span>}
         </li>
       ))}
@@ -228,7 +243,7 @@ function SpellSwapField({
         <select
           aria-label={t('levelUpSwapOut')}
           value={value.out}
-          onChange={(e) => onChange({ ...value, out: e.target.value })}
+          onChange={(e) => onChange(e.target.value ? { ...value, out: e.target.value } : NO_SWAP)}
         >
           <option value="">{t('levelUpSwapNone')}</option>
           {known.map((n) => (
@@ -262,10 +277,14 @@ function SpellSwapField({
  */
 export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean }) {
   const edition = useGame(editionOf);
+  const book = useBook();
   const [open, setOpen] = useState(false);
   const [flash, setFlash] = useState(false);
-  const firstKey = parseClasses(String(c.values['class'] ?? '')).find((p) => p.key)?.key ?? '';
-  const [cls, setCls] = useState<DndClassKey | ''>(firstKey);
+  const parts = parseClasses(String(c.values['class'] ?? ''), book);
+  const firstKey = parts.map(refOf).find(Boolean) ?? '';
+  const [clsPick, setCls] = useState(firstKey);
+  // Eine inzwischen gelöschte eigene Klasse zählt als nicht gewählt.
+  const cls = Object.hasOwn(book.classes, clsPick) ? clsPick : firstKey;
   const [die, setDie] = useState<number | null>(null);
   const [hp, setHp] = useState<HpMode>('roll');
   const [fixed, setFixed] = useState(1);
@@ -273,6 +292,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   const [asiPick, setAsiPick] = useState<AsiPick | null>(null);
   const [picked, setSpells] = useState<string[]>([]);
   const [swapPick, setSwap] = useState<SpellSwap>(NO_SWAP);
+  const [gainDraft, setGains] = useState<GainDraft>({});
   useEffect(() => {
     if (!flash) return;
     const id = window.setTimeout(() => setFlash(false), FLASH_MS);
@@ -280,17 +300,30 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   }, [flash]);
 
   if (!editable || !LEVEL_TEMPLATES.has(c.templateId)) return null;
+  const reset = (key: string) => {
+    setCls(key);
+    setSubPick(null);
+    setAsiPick(null);
+    setSpells([]);
+    setSwap(NO_SWAP);
+    setGains({});
+  };
   const ready = levelUpTo(c) !== null;
+  const first = {
+    ...(cls ? { cls } : {}),
+    ...(die ? { die } : {}),
+  };
+  // Eine Ordnung (Thaumaturg, Magier) bringt einen Zaubertrick mehr: gehört schon zur ersten Planung.
+  const { option } = gainDraft;
+  const chosenBase = option ? { ...first, gains: { option } } : first;
   // Erst ohne Wahl planen (Klasse, Unterklassenstufe), dann mit Unterklasse und ASI.
-  const base = open
-    ? tryPlan(c, { ...(cls ? { cls } : {}), ...(die ? { die } : {}) }, edition)
-    : null;
+  const base = open ? tryPlan(c, chosenBase, edition, book) : null;
   const baseOk = typeof base === 'object' && base !== null ? base : null;
-  // Standard: SRD-Unterklasse auf ihrer Stufe, sonst (verspätet) „Später“.
+  // Standard: SRD- bzw. erste eigene Unterklasse auf ihrer Stufe, sonst (verspätet) „Später“.
   const subMode: SubPick =
-    subPick ??
-    (baseOk?.cls && baseOk.classLevel === firstSubLevel(edition, baseOk.cls)
-      ? { mode: 'srd' }
+    (subPick && subStands(book, baseOk?.cls ?? null, subPick) ? subPick : null) ??
+    (baseOk?.cls && baseOk.classLevel === baseOk.subLevel
+      ? defaultSub(book, baseOk.cls)
       : { mode: 'later' });
   const sub = baseOk?.subPick ? subValue(edition, subMode, baseOk.cls) : undefined;
   const feats: FeatContext | null =
@@ -298,32 +331,42 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       ? {
           edition,
           boon: baseOk.boonPick,
-          caster:
-            (baseOk.cls && DND_CLASSES[baseOk.cls].caster !== 'none') ||
-            parseClasses(String(c.values['class'] ?? '')).some(
-              (p) => p.key && DND_CLASSES[p.key].caster !== 'none',
-            ),
+          caster: Boolean(baseOk.cls?.cast) || parts.some((p) => castKey(p) !== null),
           prof: baseOk.prof?.to ?? fieldNumber(c.values['prof']) ?? profBonus(baseOk.to),
           values: { ...c.values, ...baseOk.values },
           taken: [...picked, ...(swapPick.in ? [swapPick.in] : [])],
         }
       : null;
-  const asiMode = asiPick ?? defaultPick(c, feats);
+  const asiMode = asiPick ?? defaultPick(c, feats, book);
   const asi = baseOk?.asiPick ? asiValue(asiMode) : undefined;
+  const byFeat =
+    asiMode.mode === 'list' ? [...(asiMode.pick.cantrips ?? []), asiMode.pick.spell ?? ''] : [];
+  // Was die Klassenmerkmale anbieten, hängt an der Unterklasse (Barde des Wissens) und am Talent.
+  const withSub = { ...chosenBase, ...(sub ? { sub } : {}) };
+  const planned = [...(asi ? [{ ...withSub, asi }] : []), withSub]
+    .map((choice) => (baseOk ? tryPlan(c, choice, edition, book) : null))
+    .find((p) => typeof p === 'object' && p !== null);
+  const offer =
+    typeof planned === 'object' && planned
+      ? withPickedSkills(planned.offer, gainDraft.skills)
+      : null;
+  const classSpells = [...picked, ...(swapPick.in ? [swapPick.in] : []), ...byFeat];
+  const gains = offer ? gainValue(offer, gainDraft, classSpells) : undefined;
   // Angefangenes Talent nicht still verlieren.
   const featOpen = Boolean(baseOk?.asiPick) && asiMode.mode === 'list' && !asi;
+  const gainsOpen = offer !== null && gainOpen(offer, gainDraft, gains);
   // Gewählte Zauber, die nicht mehr angeboten werden (Bogen geändert), fallen still heraus.
   // Zauber des Talents stehen für die Klasse nicht noch einmal zur Wahl.
-  const byFeat =
-    asiMode.mode === 'list' ? [...(asiMode.pick.cantrips ?? []), asiMode.pick.spell] : [];
-  const spellOptions = (baseOk?.spellOptions ?? []).filter((e) => !byFeat.includes(spellKeyOf(e)));
+  const spellOptions = (baseOk?.spellOptions ?? []).filter(
+    (e) => ![...byFeat, ...gainSpells(gains)].includes(spellKeyOf(e)),
+  );
   const spells = picked.filter((k) => spellOptions.some((e) => spellKeyOf(e) === k));
   const swap =
     baseOk?.swapPick && swapPick.out && swapPick.in && !spells.includes(swapPick.in)
       ? swapPick
       : undefined;
   const plan =
-    baseOk && (sub || asi || spells.length || swap)
+    baseOk && (sub || asi || spells.length || swap || gains)
       ? tryPlan(
           c,
           {
@@ -333,8 +376,10 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
             ...(asi ? { asi } : {}),
             ...(spells.length ? { spells } : {}),
             ...(swap ? { swap } : {}),
+            ...(gains ? { gains } : {}),
           },
           edition,
+          book,
         )
       : base;
   const dnd = c.templateId === 'dnd5e';
@@ -352,6 +397,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       ...(asi ? { asi } : {}),
       ...(spells.length ? { spells } : {}),
       ...(swap ? { swap } : {}),
+      ...(gains ? { gains } : {}),
       lang,
     });
     setOpen(false);
@@ -367,11 +413,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
         title={ready ? t('levelUpReady') : undefined}
         onClick={() => {
           if (!open) {
-            setCls(firstKey);
-            setSubPick(null);
-            setAsiPick(null);
-            setSpells([]);
-            setSwap(NO_SWAP);
+            reset(firstKey);
           }
           setOpen(!open);
         }}
@@ -381,18 +423,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       {open && (
         <fieldset className="levelup-form" data-testid="levelup">
           <legend>{t('levelUp')}</legend>
-          {dnd && (
-            <ClassSelect
-              c={c}
-              value={cls}
-              onChange={(v) => {
-                setCls(v);
-                setAsiPick(null);
-                setSpells([]);
-                setSwap(NO_SWAP);
-              }}
-            />
-          )}
+          {dnd && <ClassSelect c={c} value={cls} onChange={reset} />}
           {pickDie && (
             <label className="field">
               <span>{t('levelUpDie')}</span>
@@ -419,6 +450,9 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
           )}
           {baseOk?.asiPick && (
             <AsiChoiceField c={c} feats={feats} value={asiMode} onChange={setAsiPick} />
+          )}
+          {offer && (
+            <GainFields offer={offer} value={gainDraft} onChange={setGains} taken={classSpells} />
           )}
           {baseOk?.spellPick && (
             <SpellPicksField
@@ -479,13 +513,18 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
             )}
           </div>
           {featOpen && <p className="hint">{t('levelUpFeatOpen')}</p>}
+          {gainsOpen && <p className="hint">{t('levelUpGainOpen')}</p>}
           {typeof plan === 'string' ? (
             <p className="hint">{plan}</p>
           ) : (
             plan && <Preview plan={plan} hp={hp} fixed={fixed} />
           )}
           <div className="row">
-            <button type="button" disabled={typeof plan === 'string' || featOpen} onClick={confirm}>
+            <button
+              type="button"
+              disabled={typeof plan === 'string' || featOpen || gainsOpen}
+              onClick={confirm}
+            >
               {t('levelUpConfirm')}
             </button>
             <button type="button" className="secondary" onClick={() => setOpen(false)}>

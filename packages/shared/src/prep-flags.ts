@@ -16,6 +16,15 @@ export const STUDY_KEY = 'studyReady';
 /** Merker im Bogen: Tage ohne Essen und letzter Spieltag mit abgerechneter Mahlzeit (meals.ts). */
 export const HUNGER_KEY = 'hungerDays';
 export const MEAL_DAY_KEY = 'mealDay';
+/** Woher ein Zauber kommt, der wieder wechseln kann (lent-spells.ts). */
+export const LENDERS = ['land', 'tome', 'discovery'] as const;
+export type Lender = (typeof LENDERS)[number];
+/** Zirkel des Landes: gewähltes Land; Merker, dass die Rast eine neue Wahl erlaubt. */
+export const LAND_KEY = 'circleLand';
+export const LAND_OPEN_KEY = 'circleLandOpen';
+/** Pakt des Buches: geschrieben; Merker, dass die Rast ein neues Buch erlaubt. */
+export const TOME_KEY = 'pactTome';
+export const TOME_OPEN_KEY = 'pactTomeOpen';
 /** Diese Werte setzt nur der Server bzw. die Spielleitung. */
 export const PREP_KEYS: readonly string[] = [
   PREP_ACTIVE_KEY,
@@ -23,6 +32,10 @@ export const PREP_KEYS: readonly string[] = [
   STUDY_KEY,
   HUNGER_KEY,
   MEAL_DAY_KEY,
+  LAND_KEY,
+  LAND_OPEN_KEY,
+  TOME_KEY,
+  TOME_OPEN_KEY,
 ];
 
 type Sheet = Pick<Character, 'values'>;

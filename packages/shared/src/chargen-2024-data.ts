@@ -162,16 +162,16 @@ export const CLASS_OPTIONS: Readonly<Record<ClassOptionKey, ClassOption>> = {
   thaumaturge: {
     name: ['Thaumaturg', 'Thaumaturge'],
     text: [
-      'ein weiterer Zaubertrick; WE-Modifikator (mindestens +1) auf Arkane Kunde und Religion (selbst eintragen)',
-      'one more cantrip; WIS modifier (at least +1) to Arcana and Religion (enter it yourself)',
+      'ein weiterer Zaubertrick; WE-Modifikator (mindestens +1) auf Arkane Kunde und Religion (eingerechnet)',
+      'one more cantrip; WIS modifier (at least +1) to Arcana and Religion (included)',
     ],
     cantrips: 1,
   },
   magician: {
     name: ['Magier', 'Magician'],
     text: [
-      'ein weiterer Zaubertrick; WE-Modifikator (mindestens +1) auf Arkane Kunde und Naturkunde (selbst eintragen)',
-      'one more cantrip; WIS modifier (at least +1) to Arcana and Nature (enter it yourself)',
+      'ein weiterer Zaubertrick; WE-Modifikator (mindestens +1) auf Arkane Kunde und Naturkunde (eingerechnet)',
+      'one more cantrip; WIS modifier (at least +1) to Arcana and Nature (included)',
     ],
     cantrips: 1,
   },
@@ -200,8 +200,8 @@ export const CLASS_OPTIONS: Readonly<Record<ClassOptionKey, ClassOption>> = {
   pactTome: {
     name: ['Pakt des Buches', 'Pact of the Tome'],
     text: [
-      'Buch mit drei Zaubertricks und zwei Ritualen des 1. Grades (von Hand eintragen)',
-      'book with three cantrips and two level 1 rituals (add by hand)',
+      'Buch mit drei Zaubertricks und zwei Ritualen des 1. Grades (im Bogen wählen)',
+      'book with three cantrips and two level 1 rituals (choose on the sheet)',
     ],
   },
   armorOfShadows: {

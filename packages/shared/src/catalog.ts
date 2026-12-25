@@ -38,7 +38,7 @@ type NameIndex = ReadonlyMap<string, CompendiumEntry>;
 function nameIndex(edition: Edition): NameIndex {
   const map = new Map<string, CompendiumEntry>();
   for (const e of BUILTIN_ENTRIES) {
-    if (e.kind === 'monster' || !inEdition(e, edition)) continue;
+    if ((e.kind !== 'item' && e.kind !== 'spell') || !inEdition(e, edition)) continue;
     for (const name of [e.name, e.nameEn]) {
       const k = indexKey(e.kind, e.system, name);
       if (name && !map.has(k)) map.set(k, e);

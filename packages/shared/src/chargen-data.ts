@@ -922,3 +922,6 @@ export const ALIGNMENTS: readonly Name[] = [
   ['Neutral böse', 'Neutral evil'],
   ['Chaotisch böse', 'Chaotic evil'],
 ];
+
+/** 4W6, niedrigster Würfel fällt weg; sechs Werte in einem Wurf. */
+export const ABILITY_ROLL_EXPRESSION = Array.from({ length: 6 }, () => '4d6kh3').join('+');

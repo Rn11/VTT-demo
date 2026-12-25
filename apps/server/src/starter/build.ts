@@ -3,9 +3,11 @@ import {
   builtinEntry,
   entryToSheetItem,
   itemStats,
+  srdEntry,
   localizeEntry,
   statsField,
   type CompendiumEntry,
+  type Edition,
   type PartyItemInput,
   type RegionInput,
 } from '@vtt/shared';
@@ -43,6 +45,13 @@ export function entryOf(id: string, lang: StarterLang): CompendiumEntry {
   if (!entry) throw new Error(`Kompendium-Eintrag ${id} fehlt`);
   const local = localizeEntry(entry, lang);
   return lang === 'en' ? { ...local, name: entry.nameEn || entry.name } : local;
+}
+
+/** Kennung eines SRD-Eintrags in der Fassung des Regelstands. */
+export function srdId(kind: 'i' | 'm', key: string, edition: Edition): string {
+  const entry = srdEntry(kind, key, edition);
+  if (!entry) throw new Error(`Kompendium-Eintrag ${key} fehlt (${edition})`);
+  return entry.id;
 }
 
 /** Gegenstand aus dem Kompendium als Beute, mit seinen Werten. */

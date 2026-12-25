@@ -2,7 +2,6 @@ import {
   ABILITY_SHORT,
   ASI_ABILITIES,
   ASI_SCORE_MAX,
-  CHARGEN_CLASSES,
   parseClasses,
   FEAT_MAX_CHARS,
   SUBCLASS_MAX_CHARS,
@@ -11,32 +10,58 @@ import {
   initiateLists,
   initiateOptions,
   spellKeyOf,
+  ownSubclasses,
+  srdBook,
   subclassData,
   untrainedSkills,
   type AsiAbility,
   type AsiChoice,
+  type BookClass,
   type Character,
-  type DndClassKey,
   type Edition,
   type FeatPick,
+  type Rulebook,
 } from '@vtt/shared';
+import { useBook } from '../lib/book';
 import { FeatFields } from './FeatFields';
 import { featDone } from './chargen/draft2024';
 import { lang, t } from '../i18n';
 
 /** Wahl im Aufstiegsdialog: Unterklasse (SRD, eigene, später) und Attributswerterhöhung. */
 
+const OWN = 'own:';
 const L = () => (lang === 'en' ? 1 : 0);
 
-export type SubPick = { mode: 'srd' } | { mode: 'later' } | { mode: 'custom'; text: string };
+export type SubPick =
+  | { mode: 'srd' }
+  | { mode: 'later' }
+  /** Aus dem eigenen Material. */
+  | { mode: 'own'; name: string }
+  | { mode: 'custom'; text: string };
+
+/** Eigene Unterklassen einer Klasse mit Namen in der Sprache der Oberfläche. */
+const ownNames = (book: Rulebook, cls: BookClass): string[] =>
+  ownSubclasses(book, cls).map((s) => s.name[L()]);
+
+/** Gibt es die gewählte eigene Unterklasse noch? Die SL kann sie inzwischen löschen oder umbenennen. */
+export const subStands = (book: Rulebook, cls: BookClass | null, pick: SubPick): boolean =>
+  pick.mode !== 'own' || (cls !== null && ownNames(book, cls).includes(pick.name));
+
+/** Vorgabe auf der Stufe der Unterklasse: SRD, sonst die erste eigene, sonst später. */
+export function defaultSub(book: Rulebook, cls: BookClass): SubPick {
+  if (cls.srd) return { mode: 'srd' };
+  const name = ownNames(book, cls)[0];
+  return name ? { mode: 'own', name } : { mode: 'later' };
+}
 
 export function subValue(
   edition: Edition,
   pick: SubPick,
-  key: DndClassKey | null,
+  cls: BookClass | null,
 ): string | undefined {
-  if (pick.mode === 'later' || !key) return undefined;
-  if (pick.mode === 'srd') return subclassData(edition, key).name[L()];
+  if (pick.mode === 'later' || !cls) return undefined;
+  if (pick.mode === 'srd') return cls.srd ? subclassData(edition, cls.srd).name[L()] : undefined;
+  if (pick.mode === 'own') return pick.name;
   return pick.text.trim() || undefined;
 }
 
@@ -47,23 +72,33 @@ export function SubclassChoice({
   onChange,
 }: {
   edition: Edition;
-  cls: DndClassKey;
+  cls: BookClass;
   value: SubPick;
   onChange: (v: SubPick) => void;
 }) {
+  const own = ownNames(useBook(), cls);
   return (
     <div className="levelup-choice">
       <label className="field">
         <span>{t('levelUpSubclass')}</span>
         <select
           aria-label={t('levelUpSubclass')}
-          value={value.mode}
+          value={value.mode === 'own' ? `${OWN}${value.name}` : value.mode}
           onChange={(e) => {
-            const mode = e.target.value as SubPick['mode'];
+            if (e.target.value.startsWith(OWN)) {
+              onChange({ mode: 'own', name: e.target.value.slice(OWN.length) });
+              return;
+            }
+            const mode = e.target.value as Exclude<SubPick['mode'], 'own'>;
             onChange(mode === 'custom' ? { mode, text: '' } : { mode });
           }}
         >
-          <option value="srd">{subclassData(edition, cls).name[L()]}</option>
+          {cls.srd && <option value="srd">{subclassData(edition, cls.srd).name[L()]}</option>}
+          {own.map((name) => (
+            <option key={name} value={`${OWN}${name}`}>
+              {name}
+            </option>
+          ))}
           <option value="custom">{t('levelUpSubCustom')}</option>
           <option value="later">{t('levelUpSubLater')}</option>
         </select>
@@ -132,19 +167,20 @@ function AbilitySelect({
 }
 
 /** Wichtigste Attribute der ersten Klasse, z. B. Weisheit beim Kleriker. */
-const favored = (c: Character): readonly AsiAbility[] => {
-  const cls = parseClasses(String(c.values['class'] ?? ''))[0]?.key;
-  return cls ? CHARGEN_CLASSES[cls].primary : [];
+const favored = (c: Character, book: Rulebook): readonly AsiAbility[] => {
+  const part = parseClasses(String(c.values['class'] ?? ''), book)[0];
+  const cls = part?.own ?? (part?.key ? book.classes[part.key] : undefined);
+  return cls?.create.primary ?? [];
 };
 
 /** Erstes Attribut (wichtige zuerst), das noch `need` Punkte verträgt. */
-const firstOpen = (c: Character, need: number, not?: AsiAbility): AsiAbility =>
-  [...favored(c), ...ASI_ABILITIES].find(
+const firstOpen = (c: Character, book: Rulebook, need: number, not?: AsiAbility): AsiAbility =>
+  [...favored(c, book), ...ASI_ABILITIES].find(
     (k) => k !== not && (fieldNumber(c.values[k]) ?? 10) + need <= ASI_SCORE_MAX,
   ) ?? 'str';
 
-export function defaultAsi(c: Character): AsiPick {
-  return { mode: 'two', a: firstOpen(c, 2) };
+export function defaultAsi(c: Character, book: Rulebook = srdBook()): AsiPick {
+  return { mode: 'two', a: firstOpen(c, book, 2) };
 }
 
 /** Was der Bogen bei der Talentwahl mitbringt. */
@@ -166,8 +202,8 @@ const listPick = (c: Character, ctx: FeatContext): AsiPick => {
 };
 
 /** Vorgabe: Auf Stufe 19 liegt die Epische Gabe nahe, sonst +2. */
-export const defaultPick = (c: Character, ctx: FeatContext | null): AsiPick =>
-  ctx?.boon ? listPick(c, ctx) : defaultAsi(c);
+export const defaultPick = (c: Character, ctx: FeatContext | null, book: Rulebook): AsiPick =>
+  ctx?.boon ? listPick(c, ctx) : defaultAsi(c, book);
 
 export function AsiChoiceField({
   c,
@@ -181,6 +217,7 @@ export function AsiChoiceField({
   value: AsiPick;
   onChange: (v: AsiPick) => void;
 }) {
+  const book = useBook();
   const title = t(feats?.boon ? 'levelUpBoon' : 'levelUpAsi');
   const modes = [
     ['two', 'levelUpAsiTwo'],
@@ -190,10 +227,10 @@ export function AsiChoiceField({
     ['later', 'levelUpSubLater'],
   ] as const satisfies readonly (readonly [AsiPick['mode'], string])[];
   const setMode = (m: AsiPick['mode']) => {
-    if (m === 'two') onChange({ mode: m, a: firstOpen(c, 2) });
+    if (m === 'two') onChange({ mode: m, a: firstOpen(c, book, 2) });
     else if (m === 'split') {
-      const a = firstOpen(c, 1);
-      onChange({ mode: m, a, b: firstOpen(c, 1, a) });
+      const a = firstOpen(c, book, 1);
+      onChange({ mode: m, a, b: firstOpen(c, book, 1, a) });
     } else if (m === 'feat') onChange({ mode: m, text: '' });
     else if (m === 'list') {
       if (feats) onChange(listPick(c, feats));
@@ -232,7 +269,7 @@ export function AsiChoiceField({
             label={`${t('levelUpAsiAbility')} 1`}
             value={value.a}
             onChange={(a) =>
-              onChange({ ...value, a, b: a === value.b ? firstOpen(c, 1, a) : value.b })
+              onChange({ ...value, a, b: a === value.b ? firstOpen(c, book, 1, a) : value.b })
             }
           />
           <AbilitySelect
@@ -241,7 +278,7 @@ export function AsiChoiceField({
             label={`${t('levelUpAsiAbility')} 2`}
             value={value.b}
             onChange={(b) =>
-              onChange({ ...value, b, a: b === value.a ? firstOpen(c, 1, b) : value.a })
+              onChange({ ...value, b, a: b === value.a ? firstOpen(c, book, 1, b) : value.a })
             }
           />
         </div>

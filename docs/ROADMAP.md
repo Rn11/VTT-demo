@@ -1140,10 +1140,15 @@ Herkunft, am Ende die Bereiche (Kürzel).
      seither unverändert ist, zieht nach (`packages/shared/src/refresh.ts`). Ältere Bögen finden ihren Eintrag über Name und Werte.
      Unverletzte behalten volle TP, Verletzte ihren Stand. Griffe zählen je Angriff bis zur Höchstzahl im Text (`maxHeld`).
      Offen: Bild und Größe der Figur ziehen nicht nach; umbenannte ältere Bögen ohne Vermerk bleiben außen vor.
-233. **[+] Eigene Klassen, Unterklassen, Völker und Hintergründe:** Die SL legt sie an: Trefferwürfel, geübte Rettungen, Zauberart, Merkmale
+233. ✓ **[+] Eigene Klassen, Unterklassen, Völker und Hintergründe:** Die SL legt sie an: Trefferwürfel, geübte Rettungen, Zauberart, Merkmale
      je Stufe mit Nutzungen und Rast. Erstellung und Aufstieg bieten sie an wie die des SRD, für 2014 und 2024. Startpunkt ist eine Kopie des
      SRD-Eintrags. Sie wandern mit dem eigenen Material aus #228. Bisher zählt eine eigene Klasse nur ihre Stufe hoch. Nach #228.
      (D&D Beyond Homebrew, Foundry) `CH`
+     Umgesetzt: vier neue Arten im Kompendium mit Feld `build` (`shared/src/builds.ts`), Kopie aus dem SRD je Regelstand (`build-copy.ts`).
+     `rulebook.ts` stellt eigene neben eingebaute Einträge; Erstellung, Aufstieg, Vorbereiten und Rast lesen nur noch dort. Der Bogen erkennt
+     eigenes Material am Namen, darum darf eine eigene Klasse nicht wie eine des SRD heißen. Material, Datei und Export nehmen es mit.
+     Offen: Kampfautomatik der kopierten Merkmale (Kampfrausch, Hinterhältiger Angriff …), Waffenbeherrschung und Kampfstil für eigene Klassen,
+     eigene Zauber in den Auswahllisten (bisher nur über Merkmale), Umbenennen zieht Bögen und Unterklassen nicht nach.
 234. ✓ **[+] Texte einlesen:** Markdown-Dateien (auch mehrere oder ein ZIP, etwa aus Obsidian) werden Notizen, Handouts oder Personen und Orte;
      Ordner bleiben Ordner, `[[Name]]` wird zum Verweis, unbekannte Verweise bleiben Text. Alles landet zuerst verdeckt. Rückweg: Notizen als
      Markdown sichern. Grenzen für Größe und Zahl, mit `security-reviewer`. Nach #230. (Foundry-Module für Obsidian) `LI`
@@ -1168,9 +1173,14 @@ Herkunft, am Ende die Bereiche (Kürzel).
      (`packages/shared/src/mob.ts`, `apps/server/src/mob.ts`). „Offene Treffer anwenden“ bucht alle und hält an, sobald ein Ziel fällt.
      Wer nicht angriff und warum, sieht nur die SL. „TP würfeln“ ist ein Haken je Gerät, auch für Begegnungen und Verstärkung.
      Offen: Zauber mit Zauberplatz oder Rettungswurf, Angriffe in Prozentsystemen und Mörk Borg für die ganze Gruppe.
-238. **[+] Erstellung und Aufstieg 2024, Rest:** Expertise und Kampfstil-Talente beim Aufstieg, Zirkelzauber des Landes, Magische Entdeckungen, Pakt des
+238. ✓ **[+] Erstellung und Aufstieg 2024, Rest:** Expertise und Kampfstil-Talente beim Aufstieg, Zirkelzauber des Landes, Magische Entdeckungen, Pakt des
      Buches, Zauber der Ordnungen Thaumaturg und Magier, Attribute auf Stufe 20; Hügelzwerg 2014 bekommt sein +1 TP je Stufe. „Das stille
      Mühlrad“ auch mit Helden von 2024. Jede Regel am SRD prüfen. Nach #233. (offen aus #223) `CH`
+     Umgesetzt: Der Aufstieg fragt alles ab, was die Stufe bringt (`shared/src/levelup-gains.ts`), auch neue Fertigkeiten, geübte Rettungswürfe und
+     die Ordnung einer zweiten Klasse; 2014 nach dessen Tabellen. Land und Buch der Schatten stehen im Bogen (`lent-spells.ts`), weil sie nach
+     einer Rast wechseln. Der Bonus von Thaumaturg und Magier steckt in den Fertigkeiten (`order-bonus.ts`).
+     Offen: Zauber des Hervorrufers im Zauberbuch, freier Zirkelzauber der Natürlichen Erholung und Resistenz nach Land, übrige Anrufungen,
+     Magische Geheimnisse 2014 aus allen Listen; vorhandene Hügelzwerge bekommen das +1 TP erst ab dem nächsten Aufstieg.
 239. **[+] Zauber 2024, Rest:** Beschworene Figuren mit Werten je Zaubergrad (Reittier finden, Rieseninsekt, Drachen herbeirufen, belebte
      Gegenstände), wandernde Fläche der Tiergeister, temporäre TP bei Verwandlung, KO-Rettungswurf beim Gegenzauber, Tempo je Gestalt. Jede
      Regel am SRD 5.2.1 prüfen. (offen aus #221 und #222) `KO` `RE`

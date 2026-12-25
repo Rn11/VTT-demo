@@ -297,7 +297,7 @@ import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handlePointer, type PointerMessage } from './pointers';
 import { buildStage, turnStagePage } from './stage';
 import { handleScreen } from './tableScreen';
-import { handleCompendium, type CompendiumMessage } from './compendium';
+import { bookOf, handleCompendium, type CompendiumMessage } from './compendium';
 import { combatantFor, planOffhand, settleMarks, spendMarks, useMastery } from './weaponMastery';
 import { markSlotTurn } from './slotTurn';
 import { attacker, recklessNow, resolveAttack } from './attack';
@@ -393,6 +393,8 @@ import {
   hitDieCharacter,
   partyCharacterIds,
   prepareCharacter,
+  landCharacter,
+  tomeCharacter,
   restCharacter,
   planUse,
   isSheetSpell,
@@ -2779,12 +2781,13 @@ function runAction(
         msg.choice.method === 'roll'
           ? requireAbilityRoll(isGm ? 'gm' : playerId, Object.values(msg.choice.scores))
           : null;
+      const book = bookOf(db, adv.id);
       let built;
       try {
         built =
           msg.type === 'character.build2024'
-            ? buildCharacter2024(msg.choice, msg.lang ?? 'de')
-            : buildCharacter(msg.choice, msg.lang ?? 'de', adv.edition);
+            ? buildCharacter2024(msg.choice, msg.lang ?? 'de', book)
+            : buildCharacter(msg.choice, msg.lang ?? 'de', adv.edition, book);
       } catch (err) {
         if (err instanceof ChargenError) throw new ActionError(err.code);
         throw err;
@@ -3104,6 +3107,14 @@ function runAction(
         characterName: null,
         target: null,
       });
+      return;
+    }
+    case 'character.land': {
+      landCharacter(usesCtx, msg.id, msg.land, msg.lang ?? 'de');
+      return;
+    }
+    case 'character.tome': {
+      tomeCharacter(usesCtx, msg.id, msg, msg.lang ?? 'de');
       return;
     }
     case 'character.levelUp': {
