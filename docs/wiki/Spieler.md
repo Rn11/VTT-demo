@@ -68,6 +68,10 @@ Fliegt oder klettert deine Figur, klicke sie an und stelle unten rechts die **H�
 
 Mehrere eigene Figuren (z. B. mit Begleiter): **Umschalt+Ziehen** auf freier Fläche zieht einen Rahmen, dann eine davon ziehen; alle bewegen sich gemeinsam.
 
+### Szene ohne Karte
+
+Manche Szenen zeigen statt der Karte Gruppen mit Figuren darin. Neben jeder Gruppe steht, wie weit sie von deiner Figur weg ist: direkt daneben, nah oder fern. **Hierher** schickt deine Figur in die Gruppe. Eine andere Figur antippen macht sie zum Ziel, wie auf der Karte; langes Drücken oder Rechtsklick öffnet das Menü. Steht deine Figur unter „Abseits“, ist sie an einem Ort, den die anderen gerade nicht sehen.
+
 ### Lineal
 
 1. In der Leiste „Kartenwerkzeuge“ **Lineal** klicken.

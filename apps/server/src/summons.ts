@@ -106,6 +106,8 @@ function checkForm(ctx: SummonCtx, key: SummonKey, entryId: string | undefined):
 /** Positionen rund um den Wirker (Feld des Wirkers bleibt frei). */
 function positionsAround(ctx: SummonCtx, caster: Token, count: number) {
   const scene = getOne(ctx.db, 'scenes', toScene, caster.sceneId, ctx.advId);
+  // Ohne Karte: in dieselbe Gruppe.
+  if (scene?.zones) return Array.from({ length: count }, () => ({ x: caster.x, y: caster.y }));
   const step = (scene?.gridSize ?? 50) * Math.max(1, caster.size);
   const maxX = scene?.mapWidth ?? Infinity;
   const maxY = scene?.mapHeight ?? Infinity;

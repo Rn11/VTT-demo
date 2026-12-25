@@ -1,4 +1,5 @@
 import type { Combatant, Maneuver, PercentManeuver, ShoveMode } from '@vtt/shared';
+import { useMapless } from '../lib/zones';
 import { send } from '../lib/socket';
 import { editionOf, editionText } from '../lib/edition';
 import { useGame, type GameState } from '../lib/store';
@@ -81,10 +82,11 @@ function grappled(s: GameState, c: Combatant): boolean {
 export function ManeuverButtons({ c, target, percent }: Props & { percent: boolean }) {
   const edition = useGame(editionOf);
   const held = useGame((s) => grappled(s, c));
+  const mapless = useMapless();
   if (percent) return <PercentManeuverButtons target={target} held={held} />;
   return (
     <>
-      {BUTTONS.map((b) => (
+      {BUTTONS.filter((b) => !mapless || b.mode !== 'push').map((b) => (
         <button
           key={b.label}
           type="button"

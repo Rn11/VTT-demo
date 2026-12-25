@@ -100,17 +100,21 @@ function DropChoice({ files, sceneId }: { files: File[]; sceneId: string }) {
           {scene && !scene.mapAssetId && files.length === 1 && (
             <button type="button" className="secondary" onClick={() => choose('map')}>
               <Icon name="map" size={22} />
-              <strong>{t('dropAsMap')}</strong>
-              <span className="muted small">{t('dropAsMapHint', { name: scene.name })}</span>
+              <strong>{t(scene.zones ? 'sceneBackdrop' : 'dropAsMap')}</strong>
+              <span className="muted small">
+                {t(scene.zones ? 'sceneBackdropHint' : 'dropAsMapHint', { name: scene.name })}
+              </span>
             </button>
           )}
-          {USES.map(({ use, label, hint, icon }) => (
-            <button key={use} type="button" className="secondary" onClick={() => choose(use)}>
-              <Icon name={icon} size={22} />
-              <strong>{t(label)}</strong>
-              <span className="muted small">{t(hint)}</span>
-            </button>
-          ))}
+          {USES.filter(({ use }) => use !== 'prop' || !scene?.zones).map(
+            ({ use, label, hint, icon }) => (
+              <button key={use} type="button" className="secondary" onClick={() => choose(use)}>
+                <Icon name={icon} size={22} />
+                <strong>{t(label)}</strong>
+                <span className="muted small">{t(hint)}</span>
+              </button>
+            ),
+          )}
         </div>
         <label className="check">
           <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />

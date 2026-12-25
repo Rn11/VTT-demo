@@ -5,6 +5,7 @@ import { useGame } from '../lib/store';
 import { combatantToken, meters, moveBudget } from '../lib/movement';
 import { t } from '../i18n';
 import { isOwn } from '../lib/ownTurn';
+import { useMapless } from '../lib/zones';
 
 type Props = { c: Combatant };
 
@@ -15,16 +16,19 @@ export function MoveBudget({ c }: Props) {
   const prone = useGame((s) => !!combatantToken(s, c)?.conditions.includes('prone'));
   const { moved, limit, dash } = budget;
   const { riding, rode, rideLimit } = budget;
+  // Ohne Karte zählen keine Meter: Aufstehen bleibt, Rest und Spurt entfallen.
+  const mapless = useMapless();
   const over =
     (limit !== null && moved > limit) || (riding && rideLimit !== null && rode > rideLimit);
   const label = (used: number, max: number | null) =>
     max === null
       ? t('moveUsed', { moved: meters(used) })
       : t('moveLeft', { left: meters(Math.max(0, max - used)), limit: meters(max) });
+  if (mapless && !(mayDash && prone)) return null;
   return (
     <span className={`move-budget${over ? ' over' : ''}`} data-testid="move-budget">
-      <span title={t('moveHint')}>👣 {label(moved, limit)}</span>
-      {riding && (
+      {!mapless && <span title={t('moveHint')}>👣 {label(moved, limit)}</span>}
+      {!mapless && riding && (
         <span title={t('rideHint')} data-testid="ride-budget">
           <span aria-hidden>🐎</span> <span className="sr-only">{t('rideHint')}: </span>
           {label(rode, rideLimit)}
@@ -41,7 +45,7 @@ export function MoveBudget({ c }: Props) {
           🧍
         </button>
       )}
-      {mayDash && (
+      {mayDash && !mapless && (
         <button
           type="button"
           className={`icon dash${dash ? ' active' : ''}`}

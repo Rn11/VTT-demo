@@ -32,6 +32,8 @@ import type {
   AttackResult,
 } from '@vtt/shared';
 import {
+  EMPTY_FOG,
+  playerZones,
   ownerLooks,
   isSkillLineKey,
   EMPTY_MOOD,
@@ -387,6 +389,14 @@ export function visibleEntity<K extends EntityKind>(
         ...sc
       } = item as EntityMap['scene'];
       if (sc.id !== ctx.sceneOf(viewer.playerId)) return null;
+      // Ohne Karte: Verborgene Gruppen fehlen, auch der Nebel, der sie bei der Sichtprüfung vertritt.
+      if (sc.zones)
+        return {
+          ...sc,
+          mood: EMPTY_MOOD,
+          fog: EMPTY_FOG,
+          zones: playerZones(sc.zones),
+        } as EntityMap[K];
       // Wände/Türen verraten den Grundriss: nur, was der Spieler sieht oder ertastet.
       // Magische Dunkelheit sieht jeder; an wessen Konzentration sie hängt, nur die SL.
       const darkZones = (sc.darkZones ?? []).map(publicDarkZone);

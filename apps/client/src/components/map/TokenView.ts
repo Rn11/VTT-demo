@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
-import { BUFFS, type Health, type Token } from '@vtt/shared';
+import { BUFFS, type Token } from '@vtt/shared';
 import { assetUrl } from '../../lib/api';
 import { CONDITION_ICONS } from './conditions';
 import { ConditionAura } from './ConditionAura';
@@ -10,7 +10,7 @@ import { easeInOut, pointAlong, routeDuration, routeLength, type Point } from '.
 import { LABEL_MAX_CELLS, MIN_NAME_LETTERS, fitName, labelBoost } from './nameTag';
 import { textScale, useContrast, usePatterns } from '../../lib/readability';
 import type { Ring } from '../../lib/tokenRing';
-import { badgeSpots, visibleBadges } from './tokenArt';
+import { HEALTH_SHARE, badgeSpots, visibleBadges } from './tokenArt';
 import { drawFrame, drawHpArc, drawShade, drawShadow, rimWidth } from './tokenFrame';
 
 const FONT = 'Inter Variable, system-ui, sans-serif';
@@ -68,7 +68,6 @@ function tint(hex: string, amount: number): number {
 }
 
 /** Füllstand des LP-Bogens, wenn Spieler nur den Zustand kennen. */
-const HEALTH_SHARE: Record<Health, number> = { unhurt: 1, hurt: 0.7, bad: 0.25, down: 0 };
 
 /** Spielfigur auf der Karte: Schatten, Rahmen, Bild oder Initialen, Namensschild, LP und Zustände. */
 export class TokenView {

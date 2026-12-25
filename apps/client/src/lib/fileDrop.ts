@@ -112,6 +112,11 @@ async function setMap(adventureId: string, files: readonly File[], sceneId: stri
   await eachFile(adventureId, files.slice(0, 1), async (file) => {
     const asset = await uploadAsset(adventureId, file);
     if (!atTable(adventureId)) return;
+    // Ohne Karte ist das Bild nur Hintergrund.
+    if (useGame.getState().scenes[sceneId]?.zones) {
+      send({ type: 'scene.update', id: sceneId, mapAssetId: asset.id });
+      return;
+    }
     const grid = await gridOf(file.name, asset);
     if (!atTable(adventureId)) return;
     if (send({ type: 'scene.update', id: sceneId, mapAssetId: asset.id, ...grid }))
