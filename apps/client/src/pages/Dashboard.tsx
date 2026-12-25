@@ -4,6 +4,7 @@ import { api, copyText, inviteUrl, type AdventureSummary, type Gm } from '../lib
 import { navigate } from '../lib/router';
 import { lang, t } from '../i18n';
 import { AccountSettings } from '../components/AccountSettings';
+import { BackupSettings } from '../components/BackupSettings';
 import { LanguageToggle } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { MyTables, type MyTable } from '../components/MyTables';
@@ -410,6 +411,7 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
           <p className="muted small">{t('importHint')}</p>
           <AddGm />
           <AccountSettings name={gm.name} />
+          <BackupSettings name={gm.name} />
         </div>
         <VersionLine />
       </div>

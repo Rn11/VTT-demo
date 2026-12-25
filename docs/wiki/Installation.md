@@ -66,7 +66,7 @@ Der Spieltisch läuft dann auf <http://localhost:3000>. `npm run demo` macht Bau
 
 ## Neue Version einspielen (ohne Docker)
 
-1. Spieltisch mit Strg+C beenden und den Ordner `data/` als Sicherung kopieren.
+1. Auf der Übersicht [Vollsicherung laden](Sicherheit-und-Backups.md#vollsicherung-im-browser), dann den Spieltisch mit Strg+C beenden.
 2. Neuen Code holen:
    - mit Git: `git pull`
    - mit ZIP: neue ZIP in einen neuen Ordner entpacken und den alten Ordner `data/` hineinkopieren

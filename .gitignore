@@ -10,3 +10,4 @@ playwright-report/
 deploy/.env
 .leistung-data/
 deploy/sicherungen
+spieltisch-*.tar*

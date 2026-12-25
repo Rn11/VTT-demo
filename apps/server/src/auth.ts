@@ -35,6 +35,16 @@ export function gmCount(db: Db): number {
 }
 
 /**
+ * Zuerst angelegtes Konto: Wer den Spieltisch eingerichtet hat, darf an die Vollsicherung.
+ * Nach Reihenfolge des Anlegens, nicht nach Uhrzeit: Die Uhr des Servers kann nachgehen.
+ */
+export function isFirstGm(db: Db, gmId: string): boolean {
+  const r = db.prepare('SELECT id FROM gm_users ORDER BY rowid LIMIT 1').get() as
+    { id: string } | undefined;
+  return r?.id === gmId;
+}
+
+/**
  * Legt eine Spielleitung an. Mit `onlyIfFirst` nur, solange es noch keine gibt: Hash zuerst,
  * dann Prüfen und Einfügen ohne `await` dazwischen – zwei gleichzeitige Einrichtungen
  * können so nicht beide durchkommen.
@@ -136,6 +146,13 @@ export async function changePassword(
   if (!r || !(await verifyPassword(current, r.pass_hash))) return null;
   const hash = await hashPassword(next);
   return replacePassword(db, gmId, hash, r.pass_hash) ? createSession(db, gmId, hash) : null;
+}
+
+/** Eigenes Passwort zur Bestätigung noch einmal prüfen. */
+export async function checkPassword(db: Db, gmId: string, password: string): Promise<boolean> {
+  const r = db.prepare('SELECT pass_hash FROM gm_users WHERE id = ?').get(gmId) as
+    { pass_hash: string } | undefined;
+  return r ? verifyPassword(password, r.pass_hash) : false;
 }
 
 /** Vergessenes Passwort neu setzen (nur Server-Befehl, siehe `passwort.ts`); alle Geräte sind abgemeldet. */

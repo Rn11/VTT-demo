@@ -30,6 +30,18 @@ jobs:
             test-results
           retention-days: 7
 
+  # Zurückspielen verschiebt Dateien und prüft Sperren: Beides verhält sich unter Windows anders.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run apps/server/test/full-backup.test.ts
+
   docker:
     runs-on: ubuntu-24.04
     defaults:
@@ -60,9 +72,30 @@ jobs:
           api adventures -d '{"name":"Nachher"}' > /dev/null
           ZUSTIMMEN=ja ./wiederherstellen.sh sicherungen/*.tar.gz
           docker compose -f docker-compose.caddy.yml --env-file .env up -d --wait --wait-timeout 120
+          # Anmeldungen kommen nicht zurück.
+          if api adventures; then exit 1; fi
+          api login -d '{"name":"SL","password":"geheim1234"}' > /dev/null
           liste=$(api adventures)
           echo "$liste" | grep -q '"Vorher"'
           if echo "$liste" | grep -q '"Nachher"'; then exit 1; fi
+      - name: Vollsicherung aus dem Browser laden und per Befehl zurückspielen
+        run: |
+          dc() { docker compose -f docker-compose.caddy.yml --env-file .env "$@"; }
+          jar=$(mktemp)
+          api() { curl -fsk -H content-type:application/json -b "$jar" -c "$jar" "https://localhost/api/$@"; }
+          api login -d '{"name":"SL","password":"geheim1234"}' > /dev/null
+          api backup -d '{"password":"geheim1234"}' > /dev/null
+          api backup/file -o voll.tar.gz
+          api adventures -d '{"name":"Danach"}' > /dev/null
+          # Solange der Spieltisch läuft, ändert der Befehl nichts.
+          if dc exec -T vtt npm run -s wiederherstellen -- - < voll.tar.gz; then exit 1; fi
+          dc stop vtt
+          dc run --rm --no-deps -T vtt npm run -s wiederherstellen -- - < voll.tar.gz
+          dc up -d --wait --wait-timeout 120
+          api login -d '{"name":"SL","password":"geheim1234"}' > /dev/null
+          liste=$(api adventures)
+          echo "$liste" | grep -q '"Vorher"'
+          if echo "$liste" | grep -q '"Danach"'; then exit 1; fi
       - name: Vergessenes Passwort neu setzen
         run: |
           dc() { docker compose -f docker-compose.caddy.yml --env-file .env "$@"; }
