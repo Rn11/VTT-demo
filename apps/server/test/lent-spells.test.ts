@@ -70,15 +70,13 @@ describe('Zauber, die nach einer Rast wechseln', () => {
 
   it('Buch der Schatten: schreiben, gesperrt, nach kurzer Rast neu', async () => {
     const { a, id } = await setup({ class: 'Hexenmeister 1', features: 'Pakt des Buches' });
-    const write = {
-      ...{ type: 'character.tome', id, lang: 'de' },
-      ...{ cantrips: ['guidance', 'light', 'mending'], rituals: ['alarm', 'identify'] },
-    } as const;
-    expect(charOf(await a.act(write, isWritten))!.items).toHaveLength(5);
-    expect(errCode(await a.act(write, failed))).toBe('lentLocked');
+    const cantrips = ['guidance', 'light', 'mending'];
+    const write = (...rituals: string[]) =>
+      ({ type: 'character.tome', id, lang: 'de', cantrips, rituals }) as const;
+    expect(charOf(await a.act(write('alarm', 'identify'), isWritten))!.items).toHaveLength(5);
+    expect(errCode(await a.act(write('alarm', 'identify'), failed))).toBe('lentLocked');
     await a.act({ type: 'character.rest', id, kind: 'short' }, isAda);
-    const again = { ...write, rituals: ['alarm', 'detect-magic'] };
-    expect(charOf(await a.act(again, isAda))!.items).toHaveLength(5);
+    expect(charOf(await a.act(write('alarm', 'detect-magic'), isAda))!.items).toHaveLength(5);
   });
 
   it('Aufstieg speichert Expertise und lehnt Unpassendes ab', async () => {
