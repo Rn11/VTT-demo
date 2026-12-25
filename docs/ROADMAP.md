@@ -1323,7 +1323,7 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Umgesetzt: Rettungswürfe kennen „endet bei Schaden“, „Wachrütteln“ und den zweiten Misserfolg (Schlaf 2024), erkannt am Regeltext, auch in
      alten Bögen (`shared/endings.ts`, `save.ts`). Im Kampf hängt das am Effekt, sonst an der Figur (`tokens.breaks`). `condition.shake`,
      `spell.cure`, Schlaf 2014 als Vorrat nach TP, Gegenzauber weckt wieder. Göttliches Gespür flüstert dem Spieler, Verborgenes erfährt nur die SL.
-     Offen: taub, versteinert, Krankheiten, Flüche; Wort der Macht: Heilung; neuer Rettungswurf bei Schaden (Beherrschen, Fürchterliches Gelächter);
+     Offen: taub, versteinert, Krankheiten, Flüche; Wort der Macht: Heilung; neuer Rettungswurf bei Schaden (Beherrschen, Fürchterlicher Lachanfall);
      Person bezaubern endet bei Angriff; Göttliches Gespür 2014 und als Dauerwirkung; Ablauf nach Spielzeit außerhalb des Kampfs.
 255. **[+] Version 1.6:** Probeabend am echten Server: ein Abend ohne Karte in Call of Cthulhu; in D&D 5e ein Ersatzcharakter auf Stufe 5, eine
      Zufallsbegegnung direkt aus der Reise und ein Kampf mit Reaktionen, bei dem Schaden von selbst gebucht wird; Vollsicherung laden und auf einem
