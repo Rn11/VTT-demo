@@ -69,6 +69,7 @@ function mayRename(msg: ClientMessage): boolean {
     case 'compendium.update':
     case 'history.undo':
     case 'history.redo':
+    case 'sheet.undo':
       return true;
     default:
       return false;

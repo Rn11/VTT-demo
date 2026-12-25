@@ -1271,9 +1271,12 @@ Herkunft, am Ende die Bereiche (Kürzel).
 248. **[+] Vom Würfelergebnis zur Begegnung:** Zeilen wie „2W6 Goblins und 1 Hobgoblin“ in Tabellen erkennt der Tisch über das Kompendium. Knopf
      „Als Begegnung setzen“ am Ergebnis, auch aus Erkundungsrunde und Reise: Figuren verdeckt in der Nähe der Gruppe, auf Wunsch gleich in den Kampf; auf
      der Überlandkarte wählt die SL vorher die Szene. Unbekanntes bleibt sichtbarer Text. (Owlbear Phases, eigener Vorschlag) `TA` `ZT`
-249. **[+] Verlauf des Bogens:** Wer hat wann was geändert (Feld, alt, neu; Gegenstände, Rast, Aufstieg)? Einzelne Schritte zurücknehmen, auch einen
+249. ✓ **[+] Verlauf des Bogens:** Wer hat wann was geändert (Feld, alt, neu; Gegenstände, Rast, Aufstieg)? Einzelne Schritte zurücknehmen, auch einen
      falschen Aufstieg. Besitzer und SL sehen ihn, Unerkanntes steht für Spieler nur mit Decknamen darin. Begrenzte Länge, nicht im Export. Bisher
      lassen sich nur LP zurücknehmen. Mit `security-reviewer`. (Wunschliste D&D Beyond: Charakterprotokoll) `BO`
+     Umgesetzt: Knopf **Verlauf** im Bogen, 100 Einträge je Spielerbogen. Ein Auslöser der Datenbank hält den alten Stand fest, egal welches Modul
+     schreibt (`db.ts`, `sheetLog.ts`, `sheetDiff.ts`); gespeichert sind eine Fassung für die SL und eine für Spieler. Zurück geht es wie im
+     Protokoll (Drei-Wege-Abgleich). Spieler nur eigene Änderungen und Aufstiege ohne gewürfelte TP, SL alle. Offen: NSC-Bögen, Handel auf beiden Seiten zurücknehmen.
 250. **[+] Nachschlagen und Aufdecken, Rest:** Eigene Einträge der SL in der Regelhilfe (Hausregeln, für alle oder nur auf dem SL-Schirm), auch
      in Strg+K und als Verweisziel. „Personen und Orte“ für einzelne Spieler aufdecken, in Ordner legen, als Schritt im Ablaufplan. Hinweis bei
      der SL, wenn ein Spieler eine Notiz neu teilt. Nach #245. Mit `security-reviewer`. (offen aus #144, #216, #230) `LI`

@@ -165,6 +165,7 @@ import {
   refreshSceneAudio,
 } from './audio';
 import type { Db } from './db';
+import { sendSheetLog, undoSheetStep, withSheetLog } from './sheetLog';
 import { newId, tx } from './db';
 import {
   getAdventure,
@@ -1159,11 +1160,12 @@ function turnResumed(db: Db, advId: string): boolean {
 }
 
 export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
-  if (conn.viewer.role === 'player' && conn.viewer.preview)
+  // Lesen darf auch die Spieleransicht der SL, und zwar die Fassung des Spielers.
+  if (conn.viewer.role === 'player' && conn.viewer.preview && msg.type !== 'sheet.log')
     throw new ActionError('previewReadOnly');
   for (const step of handSteps(db, conn, msg)) {
     try {
-      performAction(db, rooms, conn, step.msg, step.hand);
+      withSheetLog(db, conn, step.msg, () => performAction(db, rooms, conn, step.msg, step.hand));
     } catch (err) {
       if (!(err instanceof HandAsk)) throw err;
       rooms.send(conn, err.ask);
@@ -2716,6 +2718,12 @@ function runAction(
       mbNoteApplied({ db, rooms, advId }, source);
       return;
     }
+    case 'sheet.log':
+      sendSheetLog({ db, rooms, advId, conn }, msg.characterId);
+      return;
+    case 'sheet.undo':
+      undoSheetStep({ ...undoCtx(), viewer: conn.viewer }, msg.id);
+      return;
     case 'hp.undo':
       undoHp({ ...undoCtx(), viewer: conn.viewer }, msg.messageId);
       return;

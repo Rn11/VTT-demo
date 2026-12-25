@@ -25,6 +25,7 @@ import type { ItemOffer } from './offers';
 import type { Shop } from './shops';
 import type { PlanStep, Quest } from './sessionPlan';
 import type { Boundary, SafetyCard } from './safety';
+import type { SheetLogEntry } from './sheetLog';
 import type { SheetTemplate } from './sheets';
 import type { Session } from './schedule';
 import type { SessionPoll } from './sessionPoll';
@@ -859,6 +860,8 @@ export type ServerMessage =
   | { type: 'presence'; online: string[] }
   /** Rückgängig-/Wiederholen-Schritte, nur an die Spielleitung. */
   | { type: 'history'; undo: number; redo: number }
+  /** Verlauf eines Bogens, nur an den, der danach gefragt hat (Besitzer oder SL). */
+  | { type: 'sheetLog'; characterId: string; entries: SheetLogEntry[] }
   /** Erkundeter Nebel des Empfängers auf der aktiven Szene (null = zurückgesetzt). */
   | { type: 'explored'; sceneId: string; explored: Explored | null }
   /** Neuer Blick durch Öffnungen im Boden (null = nichts mehr zu sehen). */
