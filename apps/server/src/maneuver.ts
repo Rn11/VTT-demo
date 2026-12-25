@@ -353,6 +353,9 @@ export function maneuver(
   if (!isGm && !adjacent(self, target, scene.gridSize))
     throw new ActionError('maneuverTooFar', { name: cur.name });
   if (!sizeAllows(self.size, target.size)) throw new ActionError('maneuverTooLarge');
+  // Ohne Karte gibt es kein Feld daneben: vor dem Würfeln ablehnen, die Aktion bleibt.
+  if (scene.zones && msg.maneuver === 'shove' && msg.mode === 'push')
+    throw new ActionError('needsMap');
   if (msg.maneuver === 'grapple' && (cur.grapples?.length ?? 0) >= MAX_GRAPPLES)
     throw new ActionError('forbidden');
   const spent = spendFor(ectx, cur, 'attack', sheet) ?? combat;

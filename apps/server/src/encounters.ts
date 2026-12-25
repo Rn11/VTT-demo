@@ -16,6 +16,7 @@ import { newId } from './db';
 import { getOne, toEncounter, toScene, toToken } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
+import { zoneLanding } from './zones';
 import { ActionError, type NewMessage } from './actions';
 import { saveCombat } from './combat';
 import { findEntry, monsterEntrySize, spawnMonster, type CompendiumCtx } from './compendium';
@@ -80,7 +81,9 @@ function placeGroups(
     throw new ActionError('tooManyCombatants');
   const sizes = groups.map((g) => groupSize(ctx, g));
   return groups.flatMap((g, i) =>
-    groupPositions(g, scene.gridSize, sizes[i]!).map((p) => {
+    groupPositions(g, scene.gridSize, sizes[i]!).map((spot) => {
+      // Ohne Karte steht die ganze Begegnung in einer Gruppe.
+      const p = zoneLanding(scene, g, true) ?? spot;
       const s = spawnMonster(ctx.compendium, {
         entryId: g.entryId,
         sceneId: scene.id,

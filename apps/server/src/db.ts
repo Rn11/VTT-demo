@@ -402,6 +402,8 @@ function migrate(db: Db): void {
   // Erkundungsrunden (crawl.ts): Einstellungen je Szene, laufender Stand je Abenteuer.
   ensureColumn(db, 'scenes', 'crawl', 'crawl TEXT');
   ensureColumn(db, 'adventures', 'crawl', 'crawl TEXT');
+  // Szene ohne Karte (zones.ts): Gruppen als JSON, NULL = Szene mit Karte.
+  ensureColumn(db, 'scenes', 'zones', 'zones TEXT');
   ensureColumn(db, 'scenes', 'daylight', 'daylight INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'light', 'light REAL NOT NULL DEFAULT 0');
   // Abbrennende Lichtquelle (torches.ts).

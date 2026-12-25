@@ -1353,7 +1353,8 @@ export async function buildApp(config: Config) {
       .prepare('SELECT * FROM scenes WHERE adventure_id = ? AND map_asset_id = ?')
       .all(adventureId, assetId) as Record<string, unknown>[];
     const scenes = rows.map(toScene);
-    const secret = (sc: Scene) => sc.fog.enabled || isDarkBurned(sc);
+    // Ohne Karte ist das Bild nur Hintergrund; ihr „Nebel“ sind verborgene Gruppen.
+    const secret = (sc: Scene) => !sc.zones && (sc.fog.enabled || isDarkBurned(sc));
     const active = scenes.find((sc) => sc.id === activeId);
     if (!active) return scenes.some(secret) ? 'deny' : 'raw';
     if (!secret(active)) return 'raw';

@@ -73,6 +73,7 @@ import { propMessages } from './props';
 import { LIGHT_MAX, lightMessages } from './lights';
 import { MAX_PLAYLIST } from './audio';
 import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
+import { zoneListSchema, zoneMessages } from './zones';
 import { rightsMessages } from './rights';
 import { standInMessages } from './standIn';
 import { knowledgeMessages } from './knowledge';
@@ -158,7 +159,13 @@ export const fieldValue = z.union([z.string().max(5000), z.number().finite(), z.
 
 export const clientMessage = z.discriminatedUnion('type', [
   // Szenen
-  z.object({ type: z.literal('scene.create'), name: shortText.min(1) }),
+  z.object({
+    type: z.literal('scene.create'),
+    name: shortText.min(1),
+    /** Szene ohne Karte mit diesen Gruppen (siehe zones.ts). */
+    zones: zoneListSchema.optional(),
+  }),
+  ...zoneMessages,
   z.object({
     type: z.literal('scene.update'),
     id,
