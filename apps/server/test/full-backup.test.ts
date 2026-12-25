@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -84,7 +85,7 @@ describe('Vollsicherung laden', () => {
     expect(denied.status).toBe(403);
     expect(denied.json.code).toBe('backupFirstGmOnly');
     expect((await second.get('/api/backup/file')).status).toBe(403);
-    expect(await status()).toEqual({ daily: null, fullAt: null });
+    expect(await status()).toEqual({ daily: null, fullAt: null, fullActive: false });
   });
 
   it('verlangt das Passwort und bremst Durchprobieren', async () => {
@@ -154,13 +155,42 @@ describe('Kopie auf der Platte', () => {
       const { ticket } = backups.prepare('sitzung') as { ticket: string };
       return backups.open('sitzung', ticket)!;
     };
-    const stream = start();
+    const aborted = start();
     expect(backups.prepare('sitzung')).toBe('busy');
-    stream.destroy();
+    aborted.archive.destroy();
+    aborted.end(false);
     await vi.waitFor(() => expect(copies()).toEqual([]));
     expect(backups.lastAt()).toBeNull();
-    await buffer(start());
+    const complete = start();
+    await buffer(complete.archive);
+    expect(backups.active).toBe(true);
+    complete.end(true);
+    expect(backups.active).toBe(false);
     expect(backups.lastAt()).not.toBeNull();
+  });
+
+  it('verschwindet auch, wenn der Browser mitten im Laden auflegt', async () => {
+    // Unpackbar und größer als alle Puffer, damit das Laden sicher noch läuft.
+    addUpload();
+    fs.writeFileSync(path.join(srv.dataDir, 'uploads/abenteuer/gross.mp3'), randomBytes(40 << 20));
+    const { json } = await gm.post('/api/backup', { password: PASSWORD });
+    const abort = new AbortController();
+    const res = await fetch(srv.base + json.path, {
+      headers: { cookie: gm.cookieHeader },
+      signal: abort.signal,
+    });
+    expect(res.status).toBe(200);
+    expect((await status())!.fullActive).toBe(true);
+    abort.abort();
+    await vi.waitFor(async () =>
+      expect(await status()).toMatchObject({ fullActive: false, fullAt: null }),
+    );
+    await vi.waitFor(() => expect(copies()).toEqual([]));
+  });
+
+  it('ein unlesbarer Ordner verhindert den Start nicht', () => {
+    fs.writeFileSync(backupDir(), 'Datei statt Ordner');
+    expect(full().lastAt()).toBeNull();
   });
 
   it('wird nach einem Absturz beim nächsten Start entfernt', () => {
@@ -236,6 +266,13 @@ describe('Zurückspielen', () => {
     expect(fs.existsSync(path.join(aside, 'vtt.sqlite'))).toBe(true);
     expect(fs.existsSync(path.join(target(), 'uploads/alt'))).toBe(false);
     expect(names(target())).toHaveLength(1);
+  });
+
+  it('räumt den Rest eines abgebrochenen Laufs weg', async () => {
+    fs.mkdirSync(path.join(target(), '.wiederherstellung/uploads'), { recursive: true });
+    fs.writeFileSync(path.join(target(), '.wiederherstellung/sicherung.sqlite'), 'halb');
+    expect(await runRestore(target(), source(await download()))).toMatchObject({ ok: true });
+    expect(fs.readdirSync(target()).sort()).toEqual(['uploads', 'vtt.sqlite']);
   });
 
   it('weigert sich, solange der Spieltisch läuft', async () => {

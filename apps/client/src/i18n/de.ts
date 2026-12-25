@@ -91,6 +91,8 @@ export const de = {
   backupPassword: 'Zur Bestätigung dein Passwort',
   backupStart: 'Herunterladen',
   backupStarted: 'Der Browser lädt die Datei jetzt. Je nach Menge der Bilder dauert das etwas.',
+  backupFinished: 'Die Vollsicherung ist vollständig geladen.',
+  backupAborted: 'Die Vollsicherung wurde nicht vollständig geladen. Bitte noch einmal versuchen.',
   forgotPassword:
     'Passwort vergessen? Auf dem Server setzt „{command}“ ein neues (Docker: „{docker}“).',
   addGm: 'Weiteres Spielleiter-Konto anlegen',

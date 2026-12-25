@@ -76,6 +76,7 @@ lädt `spieltisch-<Zeit>.tar.gz` mit der Datenbank und allen Bildern, Ton und PD
 - Sie enthält auch Passwort-Hashes und die Zugänge der Spieler, aber keine laufenden SL-Anmeldungen. Sicher aufbewahren und
   nicht weitergeben.
 - Während des Ladens braucht der Server so viel freien Platz wie die Datenbank. Es läuft immer nur eine Vollsicherung.
+- Ein angehaltener Download endet nach 5 Minuten.
 - Bricht das Laden ab, einfach neu starten; „zuletzt geladen“ zählt nur vollständige.
 - Automatisch und ohne Browser, etwa per cron: `deploy/sichern.sh`, siehe [Hosting → Sicherungen](Hosting.md#sicherungen).
   Beide erzeugen dasselbe Format.

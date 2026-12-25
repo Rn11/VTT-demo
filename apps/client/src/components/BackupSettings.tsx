@@ -3,6 +3,12 @@ import type { BackupStatus } from '@vtt/shared';
 import { api } from '../lib/api';
 import { t } from '../i18n';
 
+/** So oft fragt die Übersicht nach, ob die Datei fertig ist. */
+const POLL_MS = 3000;
+
+const loadStatus = async () =>
+  (await api.get<{ backup: BackupStatus | null }>('/api/backup')).backup;
+
 const when = (at: number) =>
   new Date(at).toLocaleString(t('timeLocale'), { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -35,14 +41,14 @@ export function BackupSettings({ name }: { name: string }) {
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [progress, setProgress] = useState<'started' | 'finished' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let stale = false;
-    api.get<{ backup: BackupStatus | null }>('/api/backup').then(
-      (r) => !stale && setBackup(r.backup),
+    loadStatus().then(
+      (r) => !stale && setBackup(r),
       (err: Error) => !stale && setError(err.message),
     );
     return () => {
@@ -50,15 +56,38 @@ export function BackupSettings({ name }: { name: string }) {
     };
   }, []);
 
+  // Den Download selbst sieht die Seite nicht: Der Server weiß, ob alles angekommen ist.
+  const before = backup?.fullAt ?? null;
+  useEffect(() => {
+    if (progress !== 'started') return;
+    let stale = false;
+    const timer = setInterval(() => {
+      loadStatus().then(
+        (r) => {
+          if (stale || !r || r.fullActive) return;
+          setBackup(r);
+          setProgress(r.fullAt === before ? null : 'finished');
+          if (r.fullAt === before) setError(t('backupAborted'));
+        },
+        // Kurz ohne Verbindung: beim nächsten Mal wieder.
+        () => {},
+      );
+    }, POLL_MS);
+    return () => {
+      stale = true;
+      clearInterval(timer);
+    };
+  }, [progress, before]);
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setDone(false);
+    setProgress(null);
     setError(null);
     try {
       const { path } = await api.post<{ path: string }>('/api/backup', { password });
       startDownload(path);
-      setDone(true);
+      setProgress('started');
       setOpen(false);
       toggle.current?.focus();
     } catch (err) {
@@ -93,7 +122,7 @@ export function BackupSettings({ name }: { name: string }) {
             setOpen(!open);
             setPassword('');
             setError(null);
-            setDone(false);
+            if (progress === 'finished') setProgress(null);
           }}
         >
           {t('backupLoad')}
@@ -123,7 +152,7 @@ export function BackupSettings({ name }: { name: string }) {
         </form>
       )}
       <p role="status" className="muted small">
-        {done && t('backupStarted')}
+        {progress && t(progress === 'started' ? 'backupStarted' : 'backupFinished')}
       </p>
       {error && (
         <p role="alert" className="error-text">

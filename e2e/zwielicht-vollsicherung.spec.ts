@@ -28,7 +28,7 @@ test('Vollsicherung laden braucht das Passwort und liefert eine Datei', async ({
   expect(tar.subarray(0, 17).toString()).toBe('sicherung.sqlite\0');
   await expect(backup.getByRole('status')).toContainText('lädt die Datei jetzt');
 
-  await page.reload();
+  await expect(backup.getByRole('status')).toContainText('vollständig geladen');
   await expect(backup).toContainText(/Vollsicherung zuletzt geladen: \d/);
   await phone.close();
 });

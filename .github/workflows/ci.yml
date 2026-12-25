@@ -72,6 +72,9 @@ jobs:
           api adventures -d '{"name":"Nachher"}' > /dev/null
           ZUSTIMMEN=ja ./wiederherstellen.sh sicherungen/*.tar.gz
           docker compose -f docker-compose.caddy.yml --env-file .env up -d --wait --wait-timeout 120
+          # Anmeldungen kommen nicht zurück.
+          if api adventures; then exit 1; fi
+          api login -d '{"name":"SL","password":"geheim1234"}' > /dev/null
           liste=$(api adventures)
           echo "$liste" | grep -q '"Vorher"'
           if echo "$liste" | grep -q '"Nachher"'; then exit 1; fi

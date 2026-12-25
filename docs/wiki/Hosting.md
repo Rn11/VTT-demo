@@ -152,7 +152,7 @@ sudo ./wiederherstellen.sh sicherungen/spieltisch-2026-12-03T043000Z.tar.gz
 ```
 
 Das Skript fragt nach, stoppt den Spieltisch, ersetzt Datenbank und Uploads und startet wieder. Der vorherige Stand
-bleibt im Volume als `vtt-vorher.sqlite` und `uploads-vorher/` liegen (beim nächsten Wiederherstellen überschrieben).
+bleibt im Volume unter `vorher-<Zeit>/` liegen und braucht Platz, bis du ihn löschst. Alle Spielleitungen melden sich neu an.
 Ohne Nachfrage (Skripte): `ZUSTIMMEN=ja ./wiederherstellen.sh …`.
 
 ## Updates einspielen

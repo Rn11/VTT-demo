@@ -34,9 +34,12 @@ export function gmCount(db: Db): number {
   return Number(r.n);
 }
 
-/** Zuerst angelegtes Konto: Wer den Spieltisch eingerichtet hat, darf an die Vollsicherung. */
+/**
+ * Zuerst angelegtes Konto: Wer den Spieltisch eingerichtet hat, darf an die Vollsicherung.
+ * Nach Reihenfolge des Anlegens, nicht nach Uhrzeit: Die Uhr des Servers kann nachgehen.
+ */
 export function isFirstGm(db: Db, gmId: string): boolean {
-  const r = db.prepare('SELECT id FROM gm_users ORDER BY created_at, rowid LIMIT 1').get() as
+  const r = db.prepare('SELECT id FROM gm_users ORDER BY rowid LIMIT 1').get() as
     { id: string } | undefined;
   return r?.id === gmId;
 }

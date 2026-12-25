@@ -9,6 +9,8 @@ import { enforce, type RateLimiter } from './security';
 
 const TICKET_COOKIE = 'vtt_backup';
 const DOWNLOAD_PATH = '/api/backup/file';
+/** Angehaltene Downloads enden dann: Sonst bliebe die Kopie liegen und sperrte jede weitere Vollsicherung. */
+const STALLED_MS = 5 * 60_000;
 const TICKET_COOKIE_OPTS = {
   httpOnly: true,
   sameSite: 'strict' as const,
@@ -41,6 +43,7 @@ export function registerBackupRoutes(app: FastifyInstance, deps: BackupRouteDeps
   const status = (): BackupStatus => ({
     daily: daily && { lastAt: daily.lastAt(), failedAt: daily.failedAt() },
     fullAt: full.lastAt(),
+    fullActive: full.active,
   });
 
   app.get('/api/backup', async (req) => ({
@@ -76,8 +79,10 @@ export function registerBackupRoutes(app: FastifyInstance, deps: BackupRouteDeps
   // Ohne HEAD: Das würde das Ticket verbrauchen, ohne etwas zu liefern.
   app.get(DOWNLOAD_PATH, { exposeHeadRoute: false }, async (req, reply) => {
     requireFirstGm(req);
-    const archive = full.open(req.cookies[GM_COOKIE]!, req.cookies[TICKET_COOKIE] ?? '');
-    if (!archive) return fail(403, 'backupExpired');
+    const download = full.open(req.cookies[GM_COOKIE]!, req.cookies[TICKET_COOKIE] ?? '');
+    if (!download) return fail(403, 'backupExpired');
+    reply.raw.once('close', () => download.end(reply.raw.writableFinished));
+    reply.raw.setTimeout(STALLED_MS, () => reply.raw.destroy());
     const stamp = new Date()
       .toISOString()
       .replace(/\.\d+Z$/, 'Z')
@@ -86,6 +91,6 @@ export function registerBackupRoutes(app: FastifyInstance, deps: BackupRouteDeps
     reply.header('Cache-Control', 'private, no-store');
     reply.header('Content-Type', 'application/gzip');
     reply.header('Content-Disposition', `attachment; filename="spieltisch-${stamp}.tar.gz"`);
-    return reply.send(archive);
+    return reply.send(download.archive);
   });
 }

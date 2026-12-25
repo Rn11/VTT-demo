@@ -103,6 +103,8 @@ export interface BackupStatus {
   daily: { lastAt: number | null; failedAt: number | null } | null;
   /** Letzte ganz geladene Vollsicherung. */
   fullAt: number | null;
+  /** Gerade wird eine Vollsicherung geladen (oder steht dafür bereit). */
+  fullActive: boolean;
 }
 
 export interface CleanupResult {

@@ -89,6 +89,8 @@ export const en: Dict = {
   backupPassword: 'Your password to confirm',
   backupStart: 'Download',
   backupStarted: 'Your browser is now downloading the file. With many images this takes a while.',
+  backupFinished: 'The full backup has been downloaded completely.',
+  backupAborted: 'The full backup was not downloaded completely. Please try again.',
   forgotPassword:
     'Forgot your password? On the server, “{command}” sets a new one (Docker: “{docker}”).',
   addGm: 'Create another game master account',

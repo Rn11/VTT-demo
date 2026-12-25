@@ -125,7 +125,14 @@ export function scheduleBackups(
   timer.unref();
   return {
     stop: () => clearInterval(timer),
-    lastAt: () => newestBackupAt(opts.dir),
+    lastAt: () => {
+      try {
+        return newestBackupAt(opts.dir);
+      } catch (err) {
+        log('Ordner der Sicherungen ist nicht lesbar', err);
+        return null;
+      }
+    },
     failedAt: () => failedAt,
   };
 }

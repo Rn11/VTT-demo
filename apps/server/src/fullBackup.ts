@@ -58,6 +58,12 @@ interface Prepared {
   timer: NodeJS.Timeout;
 }
 
+export interface Download {
+  archive: Readable;
+  /** Verbindung ist zu Ende: gibt den Platz frei und merkt sich den Zeitpunkt, wenn alles ankam. */
+  end: (complete: boolean) => void;
+}
+
 export type PrepareResult = { ticket: string } | 'busy';
 
 /** Höchstens eine Vollsicherung zugleich: Jede braucht auf der Platte so viel Platz wie die Datenbank. */
@@ -72,9 +78,13 @@ export class FullBackups {
     private readonly log: (msg: string, err: unknown) => void,
     private readonly ticketMs = TICKET_MS,
   ) {
-    // Reste eines Absturzes mitten im Laden.
-    if (!fs.existsSync(dir)) return;
-    for (const name of fs.readdirSync(dir)) if (COPY_RE.test(name)) this.remove(this.at(name));
+    // Reste eines Absturzes mitten im Laden. Ein unlesbarer Ordner darf den Start nicht verhindern.
+    try {
+      if (!fs.existsSync(dir)) return;
+      for (const name of fs.readdirSync(dir)) if (COPY_RE.test(name)) this.remove(this.at(name));
+    } catch (err) {
+      log('Ordner der Sicherungen ist nicht lesbar', err);
+    }
   }
 
   private at(name: string): string {
@@ -115,7 +125,7 @@ export class FullBackups {
   }
 
   /** Archiv als Datenstrom; null, wenn das Ticket nicht (mehr) gilt. */
-  open(session: string, ticket: string): Readable | null {
+  open(session: string, ticket: string): Download | null {
     const p = this.prepared;
     if (!p || p.session !== session || p.ticket !== ticket) return null;
     // Erst auflisten, dann das Ticket verbrauchen: Scheitert es hier, räumt der Timer auf.
@@ -123,17 +133,20 @@ export class FullBackups {
     clearTimeout(p.timer);
     this.prepared = null;
     this.running = true;
-    return pipeline(
+    const archive = pipeline(
       Readable.from(packTar(files), { objectMode: false }),
       createGzip({ level: GZIP_LEVEL }),
       (err) => {
-        this.running = false;
         this.remove(p.file);
-        if (!err) this.markDone();
-        else if ((err as NodeJS.ErrnoException).code !== 'ERR_STREAM_PREMATURE_CLOSE')
+        if (err && (err as NodeJS.ErrnoException).code !== 'ERR_STREAM_PREMATURE_CLOSE')
           this.log('Vollsicherung abgebrochen', err);
       },
     );
+    const end = (complete: boolean) => {
+      this.running = false;
+      if (complete) this.markDone();
+    };
+    return { archive, end };
   }
 
   private markDone(): void {
@@ -144,8 +157,17 @@ export class FullBackups {
     }
   }
 
+  get active(): boolean {
+    return this.running || this.prepared !== null;
+  }
+
   /** Wann zuletzt eine Vollsicherung ganz geladen wurde. */
   lastAt(): number | null {
-    return fs.statSync(this.at(MARKER), { throwIfNoEntry: false })?.mtimeMs ?? null;
+    try {
+      return fs.statSync(this.at(MARKER), { throwIfNoEntry: false })?.mtimeMs ?? null;
+    } catch {
+      // Unlesbarer Ordner: beim Start schon gemeldet.
+      return null;
+    }
   }
 }

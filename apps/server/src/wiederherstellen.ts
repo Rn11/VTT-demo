@@ -2,7 +2,6 @@
  * Vollsicherung zurückspielen: `npm run wiederherstellen -- <Datei>` auf dem Server, `-` liest von der
  * Standardeingabe (Docker). Der Spieltisch muss gestoppt sein; der bisherige Stand bleibt im Datenordner liegen.
  */
-import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -168,9 +167,11 @@ export async function runRestore(
   source: AsyncIterable<Buffer>,
   now = new Date(),
 ): Promise<RestoreResult> {
-  const staging = path.join(dataDir, `.wiederherstellung-${randomUUID()}`);
+  const staging = path.join(dataDir, '.wiederherstellung');
   try {
     if (inUse(dataDir)) throw new RestoreError(RUNNING);
+    // Rest eines mit Strg+C abgebrochenen Laufs.
+    fs.rmSync(staging, { recursive: true, force: true });
     fs.mkdirSync(staging, { recursive: true, mode: 0o700 });
     await unpack(source, staging);
     const { adventures } = checkDatabase(path.join(staging, DB_ENTRY));
