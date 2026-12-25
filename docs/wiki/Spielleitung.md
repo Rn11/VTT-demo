@@ -1117,7 +1117,7 @@ Probe zu zweit: Einladungslink in einem privaten Fenster öffnen und prüfen, da
 
 Auf der Übersicht stehen zwei selbst geschriebene Abende für je vier Spieler. **Einstiegsabenteuer laden** darunter legt das Abenteuer an:
 
-- **Das stille Mühlrad** (D&D 5e, Stufe 1): Gasthaus, Mühle und ein Schrein darunter, mit Truhen, einer Falle, Händler und drei Kämpfen.
+- **Das stille Mühlrad** (D&D 5e, Stufe 1): Gasthaus, Mühle und ein Schrein darunter, mit Truhen, einer Falle, Händler und drei Kämpfen. Die Auswahl **D&D-Regeln** daneben lädt es mit Helden, Gegnern und Waren von 2024.
 - **Die Glocke unter dem Watt** (Call of Cthulhu, November 1926): Gasthof, Kapelle am Deich und die Gruft darunter. Mehr Spurensuche als Kampf, mit Hinweisen als Handouts und einem Kalender mit echtem Datum und Mond.
 
 Text und Bögen kommen in der Sprache, die gerade in der Oberfläche eingestellt ist (Deutsch oder Englisch). Das Laden dauert ein paar Sekunden, weil der Server die Karten zeichnet. Beide enthalten Wände, Türen, Licht und Übergänge, Begegnungen, Notizen, eine Gerüchtetabelle, eine Fortschrittsuhr, einen Ablaufplan und vier fertige Charaktere mit Bogen und Figur.

@@ -335,6 +335,7 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
                     {t('newEdition')}
                     <select
                       value={starterEdition}
+                      aria-describedby={`starter-${key}`}
                       data-testid="starter-edition"
                       onChange={(e) => setStarterEdition(e.target.value as Edition)}
                     >

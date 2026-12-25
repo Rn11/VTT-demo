@@ -1160,9 +1160,14 @@ Herkunft, am Ende die Bereiche (Kürzel).
 237. **[+] Viele Gegner auf einmal:** Alle gleichen Monster einer Gruppe greifen mit einem Klick an, jedes mit eigenem Wurf, nur wer in Reichweite
      steht und seine Aktion noch hat; das Protokoll fasst zusammen („5 Goblins gegen Ada: 3 Treffer, 14 Schaden“) und klappt auf. Beim
      Setzen TP auf Wunsch aus den Trefferwürfeln statt Durchschnitt. Nach #227 und #232. (Foundry: Mob Attack Tool, HP-Würfeln) `KF` `AN`
-238. **[+] Erstellung und Aufstieg 2024, Rest:** Expertise und Kampfstil-Talente beim Aufstieg, Zirkelzauber des Landes, Magische Entdeckungen, Pakt des
+238. ✓ **[+] Erstellung und Aufstieg 2024, Rest:** Expertise und Kampfstil-Talente beim Aufstieg, Zirkelzauber des Landes, Magische Entdeckungen, Pakt des
      Buches, Zauber der Ordnungen Thaumaturg und Magier, Attribute auf Stufe 20; Hügelzwerg 2014 bekommt sein +1 TP je Stufe. „Das stille
      Mühlrad“ auch mit Helden von 2024. Jede Regel am SRD prüfen. Nach #233. (offen aus #223) `CH`
+     Umgesetzt: Der Aufstieg fragt alles ab, was die Stufe bringt (`shared/src/levelup-gains.ts`), auch neue Fertigkeiten, geübte Rettungswürfe und
+     die Ordnung einer zweiten Klasse; 2014 nach dessen Tabellen. Land und Buch der Schatten stehen im Bogen (`lent-spells.ts`), weil sie nach
+     einer Rast wechseln. Der Bonus von Thaumaturg und Magier steckt in den Fertigkeiten (`order-bonus.ts`).
+     Offen: Zauber des Hervorrufers im Zauberbuch, freier Zirkelzauber der Natürlichen Erholung und Resistenz nach Land, übrige Anrufungen,
+     Magische Geheimnisse 2014 aus allen Listen; vorhandene Hügelzwerge bekommen das +1 TP erst ab dem nächsten Aufstieg.
 239. **[+] Zauber 2024, Rest:** Beschworene Figuren mit Werten je Zaubergrad (Reittier finden, Rieseninsekt, Drachen herbeirufen, belebte
      Gegenstände), wandernde Fläche der Tiergeister, temporäre TP bei Verwandlung, KO-Rettungswurf beim Gegenzauber, Tempo je Gestalt. Jede
      Regel am SRD 5.2.1 prüfen. (offen aus #221 und #222) `KO` `RE`

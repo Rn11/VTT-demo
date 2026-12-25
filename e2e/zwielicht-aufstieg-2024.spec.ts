@@ -60,8 +60,9 @@ test('Expertise beim Aufstieg, Zirkelzauber des Landes, Buch der Schatten', asyn
 
   await openSheet('Druidin');
   const land = page.getByTestId('sheet-land');
-  await land.getByRole('combobox').selectOption({ label: 'Polar' });
+  await land.getByRole('combobox').selectOption({ label: 'Polares Land' });
   await expect(land).toContainText('Nebelwolke');
+  await land.getByRole('button', { name: 'Land wählen' }).click();
   // Bis zur nächsten langen Rast steht die Wahl fest.
   await expect(land.getByRole('combobox')).toBeDisabled();
   await land.scrollIntoViewIfNeeded();

@@ -720,6 +720,8 @@ export function planLevelUp(
   const circle = landItems(edition, { ...c, items: known }, formatClasses(parts), lang, book);
   const given = [...always.alwaysItems, ...circle];
   const raised = { ...bare, ...profValues, ...asi?.values };
+  // Ohne Regeln zur Klasse gibt es nichts zu wählen.
+  if (!cls && Object.keys(choice.gains ?? {}).length) throw new LevelUpError('levelUpChoice');
   const gain = cls
     ? applyGains(
         // Schon Gewähltes steht nicht noch einmal zur Wahl.

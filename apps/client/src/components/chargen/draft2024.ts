@@ -265,7 +265,7 @@ export function normalize2024(d: Draft2024, book: Rulebook = srdBook()): Draft20
   const clean = cleanClass(cleanOrigin(present(d, book), book), book);
   const withBackground = { ...clean, backgroundFeat: cleanFeat(clean, clean.backgroundFeat, book) };
   const done = { ...withBackground, speciesFeat: cleanSpeciesFeat(withBackground, book) };
-  const { expertise = 0 } = fromBook(book.classes, d.cls).create;
+  const { expertise = 0 } = fromBook(book.classes, done.cls).create;
   // Zuletzt: Expertise darf auch auf Fertigkeiten aus „Begabt“ liegen.
   const expert = expertSkills(done, book);
   return { ...done, expertise: keep(done.expertise, (s) => expert.includes(s), expertise) };

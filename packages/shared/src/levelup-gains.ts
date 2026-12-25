@@ -238,6 +238,15 @@ function offerOf(sheet: GainSheet, at: GainAt): GainOffer {
   };
 }
 
+/** Auch die gerade gewählten Fertigkeiten können Expertise bekommen (Barde des Wissens 2014). */
+export function withPickedSkills(offer: GainOffer, picked: readonly SkillKey[] = []): GainOffer {
+  const { expertise, skills } = offer;
+  const fresh = picked.filter((s) => skills?.options.includes(s));
+  if (!expertise || !fresh.length) return offer;
+  const options = SKILL_KEYS.filter((s) => expertise.options.includes(s) || fresh.includes(s));
+  return { ...offer, expertise: { ...expertise, options } };
+}
+
 function pickSkills(offer: SkillOffer | null, picked: readonly SkillKey[] = []): SkillKey[] {
   if (!picked.length) return [];
   need(
@@ -340,7 +349,7 @@ export function applyGains(
 ): GainResult {
   const auto = automatic(sheet.values, at, lang);
   const now = { ...sheet, values: { ...sheet.values, ...auto.values } };
-  const offer = offerOf(now, at);
+  const offer = withPickedSkills(offerOf(now, at), choice.skills);
   const skills = pickSkills(offer.skills, choice.skills);
   const expert = pickSkills(offer.expertise, choice.expertise);
   need(!choice.option || Boolean(offer.option?.keys.includes(choice.option)));

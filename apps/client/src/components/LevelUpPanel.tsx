@@ -25,6 +25,7 @@ import {
   type LevelUpPlan,
   spellKeyOf,
   isSwappable,
+  withPickedSkills,
   type SpellSwap,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
@@ -43,7 +44,7 @@ import {
   type FeatContext,
   type SubPick,
 } from './LevelUpChoices';
-import { GainFields, gainSpells, gainValue, type GainDraft } from './LevelUpGains';
+import { GainFields, gainOpen, gainSpells, gainValue, type GainDraft } from './LevelUpGains';
 import { SpellChecks } from './chargen/StepsChoices';
 import { toggle } from './chargen/draft';
 import { sortSpells } from '../lib/spellPicker';
@@ -242,7 +243,7 @@ function SpellSwapField({
         <select
           aria-label={t('levelUpSwapOut')}
           value={value.out}
-          onChange={(e) => onChange({ ...value, out: e.target.value })}
+          onChange={(e) => onChange(e.target.value ? { ...value, out: e.target.value } : NO_SWAP)}
         >
           <option value="">{t('levelUpSwapNone')}</option>
           {known.map((n) => (
@@ -340,13 +341,20 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   const asi = baseOk?.asiPick ? asiValue(asiMode) : undefined;
   const byFeat =
     asiMode.mode === 'list' ? [...(asiMode.pick.cantrips ?? []), asiMode.pick.spell ?? ''] : [];
-  // Was die Klassenmerkmale anbieten, hängt an der Unterklasse (Barde des Wissens).
-  const withSub = baseOk && sub ? tryPlan(c, { ...chosenBase, sub }, edition, book) : base;
-  const offer = typeof withSub === 'object' && withSub ? withSub.offer : null;
+  // Was die Klassenmerkmale anbieten, hängt an der Unterklasse (Barde des Wissens) und am Talent.
+  const withSub = { ...chosenBase, ...(sub ? { sub } : {}) };
+  const planned = [...(asi ? [{ ...withSub, asi }] : []), withSub]
+    .map((choice) => (baseOk ? tryPlan(c, choice, edition, book) : null))
+    .find((p) => typeof p === 'object' && p !== null);
+  const offer =
+    typeof planned === 'object' && planned
+      ? withPickedSkills(planned.offer, gainDraft.skills)
+      : null;
   const classSpells = [...picked, ...(swapPick.in ? [swapPick.in] : []), ...byFeat];
   const gains = offer ? gainValue(offer, gainDraft, classSpells) : undefined;
   // Angefangenes Talent nicht still verlieren.
   const featOpen = Boolean(baseOk?.asiPick) && asiMode.mode === 'list' && !asi;
+  const gainsOpen = offer !== null && gainOpen(offer, gainDraft, gains);
   // Gewählte Zauber, die nicht mehr angeboten werden (Bogen geändert), fallen still heraus.
   // Zauber des Talents stehen für die Klasse nicht noch einmal zur Wahl.
   const spellOptions = (baseOk?.spellOptions ?? []).filter(
@@ -505,13 +513,18 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
             )}
           </div>
           {featOpen && <p className="hint">{t('levelUpFeatOpen')}</p>}
+          {gainsOpen && <p className="hint">{t('levelUpGainOpen')}</p>}
           {typeof plan === 'string' ? (
             <p className="hint">{plan}</p>
           ) : (
             plan && <Preview plan={plan} hp={hp} fixed={fixed} />
           )}
           <div className="row">
-            <button type="button" disabled={typeof plan === 'string' || featOpen} onClick={confirm}>
+            <button
+              type="button"
+              disabled={typeof plan === 'string' || featOpen || gainsOpen}
+              onClick={confirm}
+            >
               {t('levelUpConfirm')}
             </button>
             <button type="button" className="secondary" onClick={() => setOpen(false)}>

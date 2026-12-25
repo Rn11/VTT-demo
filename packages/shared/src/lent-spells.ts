@@ -331,8 +331,10 @@ export function writeTome(
     ...chosen(pick.cantrips, options.cantrips, TOME_CANTRIPS),
     ...chosen(pick.rituals, options.rituals, rulesOf(edition).tome.rituals),
   ];
+  const items = lend(returnLent(c.items, 'tome'), spells, 'tome', lang);
   return {
-    items: lend(returnLent(c.items, 'tome'), spells, 'tome', lang),
+    // Stand ein Zirkelzauber bisher im Buch, kommt er jetzt vom Land.
+    items: growLand(edition, { ...c, items }, lang, book),
     values: { ...c.values, [TOME_KEY]: true, [TOME_OPEN_KEY]: false },
   };
 }

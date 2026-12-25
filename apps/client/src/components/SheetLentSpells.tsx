@@ -42,28 +42,48 @@ function LandChoice({
   edition,
   level,
 }: Props & { edition: Edition; level: number }) {
+  // Erst der Knopf legt fest: danach ist die Wahl bis zur langen Rast gesperrt.
+  const [draft, setDraft] = useState<string | null>(null);
   const now = landOf(edition, c.values);
   const open = landOpen(edition, c.values);
+  const changeable = editable && (open || isGm);
+  const shown = changeable ? (draft ?? now) : now;
+  const save = () => {
+    if (shown) send({ type: 'character.land', id: c.id, land: shown, lang });
+    setDraft(null);
+  };
   return (
     <fieldset className="sheet-prepare" data-testid="sheet-land">
       <legend>{t('landTitle')}</legend>
       <p className="muted small">
         {t('landHint')} {editable && status(open, rulesOf(edition).landPerRest, 'lentLongRest')}
       </p>
-      <select
-        aria-label={t('landTitle')}
-        value={now ?? ''}
-        disabled={!editable || !(open || isGm)}
-        onChange={(e) => send({ type: 'character.land', id: c.id, land: e.target.value, lang })}
-      >
-        {!now && <option value="">{t('chargenNone')}</option>}
-        {Object.entries(LANDS[edition]).map(([key, land]) => (
-          <option key={key} value={key}>
-            {tr(land.name)}
-          </option>
-        ))}
-      </select>
-      {now && <p className="muted small">{names(landSpells(edition, now, level))}</p>}
+      <div className="row">
+        <select
+          aria-label={t('landTitle')}
+          value={shown ?? ''}
+          disabled={!changeable}
+          onChange={(e) => setDraft(e.target.value || null)}
+        >
+          {!now && <option value="">{t('chargenNone')}</option>}
+          {Object.entries(LANDS[edition]).map(([key, land]) => (
+            <option key={key} value={key}>
+              {tr(land.name)}
+            </option>
+          ))}
+        </select>
+        {changeable && (
+          <button
+            type="button"
+            className="secondary small"
+            disabled={!shown || shown === now}
+            onClick={save}
+          >
+            {t('landSave')}
+          </button>
+        )}
+      </div>
+      {shown && <p className="muted small">{names(landSpells(edition, shown, level))}</p>}
     </fieldset>
   );
 }

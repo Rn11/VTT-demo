@@ -14,6 +14,7 @@ import {
   levelUpItems,
   orderValues,
   planLevelUp,
+  prepareSpells,
   restSheet,
   srdEntry,
   tomeOpen,
@@ -99,6 +100,22 @@ describe('Expertise und Fertigkeiten beim Aufstieg', () => {
     expect(plan(bard, {}, [], '2014').offer.expertise).toBeNull();
     const old = plan({ ...bard, class: 'Barde 2' }, {}, [], '2014').offer;
     expect(old.expertise?.count).toBe(2);
+  });
+
+  it('Barde des Wissens 2014: Expertise auch auf die gerade gelernte Fertigkeit', () => {
+    const p = plan(
+      { ...bard, class: 'Barde 2' },
+      { sub: 'Schule des Wissens', gains: { skills: ['arcana'], expertise: ['arcana'] } },
+      [],
+      '2014',
+    );
+    expect(p.values['arcana']).toBe(4);
+  });
+
+  it('Klasse ohne Regeln: keine Wahl', () => {
+    expect(fail({ class: 'Alchemist 2', wis: 16 }, { option: 'thaumaturge' })).toBe(
+      'levelUpChoice',
+    );
   });
 
   it('Urwissen und Barde des Wissens: neue Fertigkeiten', () => {
@@ -307,6 +324,17 @@ describe('Zirkelzauber des Landes', () => {
     expect(keepPrepared(items, sent)).toEqual(items);
     const forged = [spell('fly', { lent: { by: 'land' } })];
     expect(keepPrepared([], forged)[0]!.lent).toBeUndefined();
+    // Gleichnamiger Gegenstand erbt die Herkunft nicht, sonst ginge er beim Wechsel verloren.
+    const gear = { ...spell('light'), kind: 'item' as const, name: items[0]!.name, level: 0 };
+    expect(keepPrepared(items, [...items, gear]).at(-1)!.lent).toBeUndefined();
+  });
+
+  it('nach neuer Vorbereitung kommt ein Zauber unvorbereitet zurück', () => {
+    const c = druid(3, [spell('fog-cloud', { prepared: true })]);
+    const polar = { ...c, ...chooseLand('2024', c, 'polar', 'de') };
+    const ready = { ...polar, ...prepareSpells('2024', polar, []) };
+    const { items } = chooseLand('2024', ready, 'arid', 'de');
+    expect(items.find((it) => it.name === nameOf('fog-cloud'))!.prepared).toBe(false);
   });
 });
 
@@ -332,6 +360,16 @@ describe('Pakt des Buches', () => {
     );
     const next = writeTome('2024', again, { ...pick, rituals: ['alarm', 'identify'] }, 'de');
     expect(next.items.map((it) => it.name)).not.toContain(nameOf('detect-magic'));
+  });
+
+  it('Zirkelzauber, der im Buch stand, bleibt nach dem Umschreiben', () => {
+    const cls = 'Druide (Zirkel des Landes) 3, Hexenmeister 1';
+    const c = { ...warlock, values: { ...warlock.values, class: cls } };
+    const fire = { ...pick, cantrips: ['fire-bolt', 'light', 'mending'] };
+    const book = { ...c, ...writeTome('2024', c, fire, 'de') };
+    const both = { ...book, ...chooseLand('2024', book, 'arid', 'de') };
+    const { items } = writeTome('2024', both, pick, 'de');
+    expect(items.find((it) => it.name === nameOf('fire-bolt'))!.lent).toEqual({ by: 'land' });
   });
 
   it('prüft Pakt, Grad und Anzahl; jede Rast öffnet das Buch', () => {

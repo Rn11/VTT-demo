@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import {
   CLASS_OPTIONS,
   STYLE_CANTRIP_COUNT,
@@ -61,6 +62,10 @@ export function gainValue(
   };
   return Object.keys(out).length ? out : undefined;
 }
+
+/** Zaubertricks statt Kampfstil angefangen, aber nicht fertig: nicht still verlieren. */
+export const gainOpen = (offer: GainOffer, d: GainDraft, g: GainChoice | undefined): boolean =>
+  Boolean(d.warrior && offer.style?.cantrips.length && !g?.styleCantrips);
 
 /** Alle in den Klassenmerkmalen gewählten Zauber: stehen für die Klasse nicht noch einmal zur Wahl. */
 export const gainSpells = (g: GainChoice | undefined): string[] => [
@@ -143,11 +148,13 @@ function StyleField({ offer, value, onChange, taken }: Props) {
 
 function OptionField({ offer, value, onChange }: Props) {
   const { label, keys } = offer.option!;
+  const hint = useId();
   return (
     <label className="field">
       <span>{tr(label)}</span>
       <select
         aria-label={tr(label)}
+        aria-describedby={hint}
         value={value.option ?? ''}
         onChange={(e) => {
           const { option: _option, ...rest } = value;
@@ -162,7 +169,9 @@ function OptionField({ offer, value, onChange }: Props) {
           </option>
         ))}
       </select>
-      {value.option && <span className="muted small">{tr(CLASS_OPTIONS[value.option].text)}</span>}
+      <span id={hint} className="muted small">
+        {value.option && tr(CLASS_OPTIONS[value.option].text)}
+      </span>
     </label>
   );
 }
@@ -195,7 +204,10 @@ function DiscoveryFields({ offer, value, onChange, taken }: Props) {
               aria-label={t('levelUpDiscoveryOut')}
               value={swap.out}
               onChange={(e) =>
-                onChange({ ...value, discoverySwap: { ...swap, out: e.target.value } })
+                onChange({
+                  ...value,
+                  discoverySwap: e.target.value ? { ...swap, out: e.target.value } : NO_SWAP,
+                })
               }
             >
               <option value="">{t('levelUpSwapNone')}</option>

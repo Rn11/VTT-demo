@@ -87,7 +87,14 @@ export function prepareSpells(
   const wanted = new Set(names.filter((n) => !always.has(n)));
   if (wanted.size > limit) throw new PrepareError('prepareTooMany');
   const items = c.items.map((it) =>
-    isPreparable(it) ? { ...it, prepared: isAlwaysPrepared(it) || wanted.has(it.name) } : it,
+    isPreparable(it)
+      ? {
+          ...it,
+          prepared: isAlwaysPrepared(it) || wanted.has(it.name),
+          // Nach dem Zurückgeben zählt die neue Vorbereitung, nicht die alte.
+          ...(it.lent?.had ? { lent: { ...it.lent, had: false } } : {}),
+        }
+      : it,
   );
   const values = {
     ...Object.fromEntries(Object.entries(c.values).filter(([k]) => k !== PREP_OPEN_KEY)),
@@ -121,13 +128,15 @@ export function keepPrepared(old: readonly SheetItem[], next: readonly SheetItem
   const used = new Set<number>();
   return next.map((it) => {
     const { prepared: _sent, alwaysPrepared: _always, lent: _lent, ...plain } = it;
-    // Geliehene Zauber (Zirkel, Buch) kennzeichnet nur der Server.
-    const lent = old.find((o) => o.lent && o.name === it.name)?.lent;
-    const rest = lent ? { ...plain, lent } : plain;
-    const i = old.findIndex((o, k) => !used.has(k) && o.name === it.name && isPreparable(o));
-    if (i < 0) return rest;
+    const find = (fits: (o: SheetItem) => boolean) =>
+      old.findIndex((o, k) => !used.has(k) && o.name === it.name && fits(o));
+    const same = find((o) => o.kind === it.kind && o.level === it.level);
+    const i = same >= 0 ? same : find(isPreparable);
+    if (i < 0) return plain;
     used.add(i);
     const before = old[i]!;
+    // Geliehene Zauber (Zirkel, Buch) kennzeichnet nur der Server.
+    const rest = before.lent ? { ...plain, lent: before.lent } : plain;
     if (before.prepared === undefined && !isAlwaysPrepared(before)) return rest;
     const marks = isAlwaysPrepared(before)
       ? { prepared: true, alwaysPrepared: true }
