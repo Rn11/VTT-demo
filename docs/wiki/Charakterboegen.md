@@ -296,8 +296,13 @@ Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er ang
 
 Für jedes andere Regelwerk baut die Spielleitung selbst einen Bogen: **+ Neuer Charakter** → **Eigene Vorlagen …** → **Neue Vorlage**. Danach steht er allen in der Liste **Bogen-Vorlage** zur Wahl.
 
-- Ein Bogen besteht aus **Abschnitten** mit **Feldern**. Feldarten: Text, langer Text, Zahl, Balken (aktueller Wert und Maximum mit −/+) und Haken.
-- **Wurf** (nur Zahl): `@` steht für den Wert des Feldes, z. B. `W20+@` oder `@W6`. Leer heißt kein Würfel-Knopf.
+- Ein Bogen besteht aus **Abschnitten** mit **Feldern**. Feldarten: Text, langer Text, Zahl, Balken (aktueller Wert und Maximum mit −/+), Haken und Auswahl (ein Eintrag je Zeile).
+- **Wurf** (nur Zahl): `@` steht für den Wert des Feldes, z. B. `W20+@` oder `@W6`. Leer heißt kein Würfel-Knopf. Andere Felder kommen mit `@{Bezeichnung}` dazu: `W20 + @{Kampf} + @{Stärke}`.
+- **Berechnet aus** (Zahl, beim Balken das Maximum): Der Wert ergibt sich aus anderen Feldern, z. B. `@{Stärke}/2 + 3`. Es gibt `+ − * /`, Klammern, `min(a; b)`, `max(a; b)`, `aufrunden(…)`, `abrunden(…)` und `runden(…)`; Kommazahlen mit Punkt oder Komma (`0,5`). Das Ergebnis wird abgerundet. Im Bogen ist das Feld gesperrt und zeigt beim Darüberfahren seine Formel.
+  - **+ Feld** neben der Eingabe hängt einen Verweis an; Umbenennen ändert die Formeln mit. Das Maximum eines Balkens heißt `@{Leben Maximum}`.
+  - Ein Haken zählt 1 oder 0, eine Auswahl die Zahl am Ende des Eintrags (`Geübt = 2`), ein leeres Feld 0. Text rechnet nicht.
+  - Der Editor meldet unbekannte Felder und Formeln, die von sich selbst abhängen. Aktuelle und temporäre LP lassen sich nicht berechnen, das Maximum schon.
+  - Teilt eine Formel durch 0, bleibt das Feld leer.
 - **Wertung**: Ergebnis zählt, `@` als Modifikator (⌊(Wert − 10) / 2⌋) oder Erfolg bei höchstens dem Wert.
 - **Verknüpft mit**: Lebenspunkte, Maximum, temporäre LP und Rüstungsklasse gelten auch für Figur und Kampf, Initiative würfelt mit dem Feld. Jede Verknüpfung gibt es einmal; ein LP-Balken enthält das Maximum schon.
 - [Proben anfordern](Wuerfeln.md#proben-anfordern-spielleitung), Makroleiste, Suche und Druck kennen die Felder.

@@ -1,4 +1,4 @@
-import { magicValues, type Character, type SheetItem } from '@vtt/shared';
+import { magicValues, optionName, type Character, type SheetItem } from '@vtt/shared';
 import { fieldBonus, fieldKeys, getTemplate, signed, type SheetField } from '@vtt/shared/sheets';
 import { diceExpr, t } from '../i18n';
 
@@ -20,6 +20,7 @@ export interface PrintItem {
 function fieldText(field: SheetField, c: Character, values: Character['values']): string {
   const raw = c.values[field.key];
   if (field.type === 'check') return raw ? '✓' : '';
+  if (field.type === 'select') return raw === undefined ? '' : optionName(String(raw));
   if (field.type === 'bar') {
     const [now, max] = fieldKeys(field).map((k) => String(c.values[k] ?? '').trim());
     return now || max ? `${now || '–'} / ${max || '–'}` : '';

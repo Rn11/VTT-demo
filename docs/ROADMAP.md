@@ -1152,10 +1152,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Markdown sichern. Grenzen für Größe und Zahl, mit `security-reviewer`. Nach #230. (Foundry-Module für Obsidian) `LI`
      Umgesetzt: im Reiter Notizen oder auf den Tisch ziehen, Ziel je Ordner oder Datei wählbar. ZIP und Umwandeln laufen im Browser
      (`textFiles.ts`, `textConvert.ts`), der Server bekommt nur fertige Einträge. Offen: Bilder aus dem ZIP, Ordner für Personen und Orte.
-235. **[+] Berechnete Felder in eigenen Vorlagen:** Eine Zahl ergibt sich aus anderen Feldern (`@{Stärke}/2 + 3`, abrunden, kleinster und größter
+235. ✓ **[+] Berechnete Felder in eigenen Vorlagen:** Eine Zahl ergibt sich aus anderen Feldern (`@{Stärke}/2 + 3`, abrunden, kleinster und größter
      Wert), Würfe nehmen mehrere Felder (`W20 + @{Kampf} + @{Stärke}`), dazu Auswahlfelder. Eigener kleiner Rechner in
      `packages/shared`, kein `eval`; Kreisbezüge meldet der Editor. Bisher kennt ein Wurf nur sein eigenes Feld. (Roll20-Bögen,
      Wunschlisten: Bögen selbst bauen) `BO`
+     Umgesetzt: `shared/src/formula.ts` (Rechner), `computed.ts` (Reihenfolge, Kreise). Gerechnet wird beim Lesen des Bogens (`toCharacter`),
+     auch das Maximum von Balken; Formeln speichern Schlüssel, der Editor zeigt Bezeichnungen. Auswahl zählt die Zahl am Ende („Geübt = 2“).
+     Offen: Bedingungen (wenn … dann), Verweise auf Inventar.
 236. ✓ **[+] Echte Würfel, Rest:** Eintragen auch für Wiederwürfe mit Inspiration und Glücksmarke, Forcieren, Folgewürfe in Call of Cthulhu und Delta
      Green, Reaktionen, Trefferwürfel und TP beim Aufstieg. Keine Nachfrage verrät einen Ausgang. Mit `security-reviewer`.
      (offen aus #224) `WÜ` `AN`

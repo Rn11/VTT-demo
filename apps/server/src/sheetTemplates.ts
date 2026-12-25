@@ -125,25 +125,23 @@ function sheetsUsing({ db, advId }: TemplateCtx, templateId: string): Character[
   return rows.map(toCharacter);
 }
 
-/** Werte in Bögen und Bausteinen an die geänderte Vorlage anpassen; liefert geänderte Bögen. */
-function migrateSheets(ctx: TemplateCtx, before: SheetTemplate, draft: TemplateDraft): string[] {
+/** Werte in Bögen und Bausteinen an die geänderte Vorlage anpassen; liefert die Bögen davor. */
+function migrateSheets(ctx: TemplateCtx, before: SheetTemplate, draft: TemplateDraft): Character[] {
   const { db } = ctx;
-  const changed = sheetsUsing(ctx, before.id).flatMap((c) => {
-    const data = JSON.stringify(migrateValues(before, draft, c.values));
-    if (data === JSON.stringify(c.values)) return [];
-    db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(data, c.id);
-    return [c.id];
-  });
+  const sheets = sheetsUsing(ctx, before.id);
+  // Immer schreiben: Gespeichert ist bei berechneten Feldern oft ein älterer Stand. Ohne Formel bliebe der stehen.
+  const stmt = db.prepare('UPDATE characters SET data = ? WHERE id = ?');
+  for (const c of sheets) stmt.run(JSON.stringify(migrateValues(before, draft, c.values)), c.id);
   for (const { id, data } of prefabsUsing(ctx, before.id)) {
-    const sheets = data.sheets.map((c) =>
+    const next = data.sheets.map((c) =>
       c.templateId === before.id ? { ...c, values: migrateValues(before, draft, c.values) } : c,
     );
     db.prepare('UPDATE prefabs SET data = ? WHERE id = ?').run(
-      JSON.stringify({ ...data, sheets }),
+      JSON.stringify({ ...data, sheets: next }),
       id,
     );
   }
-  return changed;
+  return sheets;
 }
 
 function save(ctx: TemplateCtx, id: string | null, draft: TemplateDraft): void {
@@ -159,17 +157,19 @@ function save(ctx: TemplateCtx, id: string | null, draft: TemplateDraft): void {
   const before = list.find((t) => t.id === id);
   if (!before) throw new ActionError('notFound', { what: 'sheetTemplate' });
   const next = list.map((t) => (t.id === id ? { id, ...layout } : t));
-  let changed: string[] = [];
+  let sheets: Character[] = [];
   tx(db, () => {
     store(db, advId, next);
-    changed = migrateSheets(ctx, before, draft);
+    sheets = migrateSheets(ctx, before, draft);
   });
   publishTemplates(rooms, advId, next);
-  for (const sheetId of changed) {
-    const c = getOne(db, 'characters', toCharacter, sheetId, advId);
-    if (c) rooms.broadcastEntity(advId, 'character', c);
+  for (const old of sheets) {
+    // Erst jetzt gelten die neuen Formeln: Auch ohne umgezogene Werte kann sich etwas ändern.
+    const c = getOne(db, 'characters', toCharacter, old.id, advId);
+    if (!c || JSON.stringify(c.values) === JSON.stringify(old.values)) continue;
+    rooms.broadcastEntity(advId, 'character', c);
     // Neu verknüpfte Lebenspunkte gelten sofort auch für die Figur.
-    syncTokensFromSheet(ctx, sheetId);
+    syncTokensFromSheet(ctx, old.id);
   }
 }
 

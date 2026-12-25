@@ -293,3 +293,99 @@ describe('Mitnehmen', () => {
     expect((await load(evil)).status).toBe(400);
   });
 });
+
+describe('Berechnete Felder', () => {
+  const field = (key: string, formula?: string) => ({
+    key,
+    label: key,
+    type: 'number' as const,
+    ...(formula ? { formula } : {}),
+  });
+  const COMPUTED: TemplateDraft = {
+    name: 'Rechnen',
+    sections: [
+      {
+        title: 'Werte',
+        fields: [
+          field('x_kraft'),
+          { key: 'hp', label: 'LP', type: 'bar', formula: '@{x_kraft} * 2' },
+          field('ac', '10 + @{x_kraft}'),
+        ],
+      },
+    ],
+  };
+
+  it('Maximum folgt dem Bogen bis zur Figur; Eintragen von Hand zählt nicht', async () => {
+    const { g, save, create } = await setup();
+    const [tpl] = await save(COMPUTED);
+    const nova = await create(g, 'Nova', tpl!.id);
+    const update = (values: Character['values']) => ({
+      type: 'character.update' as const,
+      id: nova.id,
+      values,
+    });
+    await g.act(update({ hp: 6, x_kraft: 5 }), (m) => characterOf(m)?.values['hp'] === 6);
+    await g.act(
+      { type: 'scene.create', name: 'Dock' },
+      (m) => m.type === 'upsert' && m.kind === 'scene',
+    );
+    const token = tokenOf(
+      await g.act({ type: 'character.place', id: nova.id, x: 100, y: 100 }, (m) => !!tokenOf(m)),
+    )!;
+    expect(token).toMatchObject({ hp: 6, hpMax: 10 });
+
+    const moved = g.next((m) => tokenOf(m)?.hpMax === 14);
+    const sheet = characterOf(
+      await g.act(update({ x_kraft: 7, ac: 99 }), (m) => characterOf(m)?.values['x_kraft'] === 7),
+    )!;
+    expect(sheet.values).toMatchObject({ hpMax: 14, ac: 17 });
+    await moved;
+  });
+
+  it('eine geänderte Formel rechnet bestehende Bögen sofort neu', async () => {
+    const { g, save, create } = await setup();
+    const [tpl] = await save(COMPUTED);
+    const nova = await create(g, 'Nova', tpl!.id);
+    const [section] = COMPUTED.sections;
+    const next = {
+      ...COMPUTED,
+      sections: [{ ...section!, fields: [field('x_kraft'), field('ac', '12 + @{x_kraft}')] }],
+    };
+    const seen = g.next((m) => characterOf(m)?.id === nova.id);
+    await save(next, tpl!.id);
+    expect(characterOf(await seen)!.values).toMatchObject({ ac: 12 });
+  });
+
+  it('ohne Formel bleibt der zuletzt berechnete Wert stehen', async () => {
+    const { g, save, create } = await setup();
+    const fields = [field('x_kraft'), field('ac', '10 + @{x_kraft}')];
+    const sections = [{ title: 'W', fields }];
+    const [tpl] = await save({ name: 'R', sections });
+    const nova = await create(g, 'Nova', tpl!.id);
+    for (const n of [3, 5])
+      await g.act(
+        { type: 'character.update', id: nova.id, values: { x_kraft: n } },
+        (m) => characterOf(m)?.values['ac'] === 10 + n,
+      );
+    await save(
+      { name: 'R', sections: [{ title: 'W', fields: [fields[0]!, field('ac')] }] },
+      tpl!.id,
+    );
+    const sheet = characterOf(
+      await g.act(
+        { type: 'character.update', id: nova.id, values: { x_kraft: 9 } },
+        (m) => characterOf(m)?.values['x_kraft'] === 9,
+      ),
+    )!;
+    expect(sheet.values['ac']).toBe(15);
+  });
+
+  it('Kreisbezug lehnt der Server ab', async () => {
+    const { g, fails } = await setup();
+    const draft = {
+      name: 'Kreis',
+      sections: [{ title: 'W', fields: [field('x_eins', '@{x_eins} + 1')] }],
+    };
+    expect(await fails(g, { type: 'sheetTemplate.save', id: null, draft })).not.toBeNull();
+  });
+});

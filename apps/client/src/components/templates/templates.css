@@ -20,6 +20,21 @@
 .template-field label {
   font-size: 0.85rem;
 }
+.template-ref {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  grid-column: span 2;
+}
+.template-ref label {
+  flex: 1;
+  min-width: 0;
+}
+.template-ref select {
+  flex: none;
+  width: 6em;
+  font-size: 0.85rem;
+}
 .template-head {
   align-items: flex-end;
 }
