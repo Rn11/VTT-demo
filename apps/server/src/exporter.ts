@@ -100,7 +100,9 @@ import {
   knowledgePatch,
   cleanTags,
   TAGS_MAX,
+  AUTO_HP_MODES,
   EDITIONS,
+  normalizeAutoHp,
   normalizeEdition,
   type SheetOrigin,
   EFFECTS_PER_TOKEN,
@@ -182,6 +184,8 @@ export const exportSchema = z.object({
     foeKnowledge: knowledgePatch.optional(),
     /** Regelstand D&D 5e (ältere Exporte ohne = 2014). */
     edition: z.enum(EDITIONS).optional(),
+    /** Schaden von selbst buchen (ältere Exporte ohne = aus). */
+    autoHp: z.enum(AUTO_HP_MODES).optional(),
     /** Gruppenkasse/-inventar (ältere Exporte ohne; beim Import normalisiert). */
     party: z
       .object({
@@ -567,6 +571,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       rights: data.adventure.rights,
       foeKnowledge: data.adventure.foeKnowledge,
       edition: data.adventure.edition,
+      autoHp: data.adventure.autoHp.mode,
       soundboard: data.adventure.soundboard,
     },
     assets: [],
@@ -771,7 +776,7 @@ export function insertAdventure(
   const { templates, templateOf } = importTemplates(parsed.adventure.sheetTemplates ?? []);
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, shops, quests, boundaries, sheet_templates, schedule, player_rights, foe_knowledge, edition, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, shops, quests, boundaries, sheet_templates, schedule, player_rights, foe_knowledge, edition, auto_hp, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -790,6 +795,7 @@ export function insertAdventure(
       JSON.stringify(normalizeRights(parsed.adventure.rights ?? {})),
       importedKnowledge(parsed.adventure.foeKnowledge),
       normalizeEdition(parsed.adventure.edition),
+      JSON.stringify({ mode: normalizeAutoHp(parsed.adventure.autoHp), since: now }),
       JSON.stringify(remapSoundboard(parsed.adventure.soundboard ?? [], audioFile)),
       now,
     );

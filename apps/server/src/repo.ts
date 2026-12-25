@@ -1,6 +1,8 @@
 import {
   withComputed,
+  normalizeAutoHp,
   normalizeEdition,
+  type AutoHpMode,
   type Edition,
   EFFECT_TEMPLATES_MAX,
   normalizeEffects,
@@ -167,9 +169,21 @@ export interface AdventureRow {
   foeKnowledge: TokenKnowledge;
   paused: boolean;
   edition: Edition;
+  autoHp: AutoHp;
   tableView: TableView;
   boundaries: Boundary[];
   safetyCard: SafetyCard | null;
+}
+
+/** Schalter und seit wann er so steht: Ältere Würfe bleiben von Hand (booking.ts). */
+export interface AutoHp {
+  mode: AutoHpMode;
+  since: number;
+}
+
+function toAutoHp(raw: unknown): AutoHp {
+  const { mode, since } = parseJson<Partial<Record<keyof AutoHp, unknown>>>(raw, {});
+  return { mode: normalizeAutoHp(mode), since: Number(since) || 0 };
 }
 
 export function toAdventureRow(r: Row): AdventureRow {
@@ -201,6 +215,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     foeKnowledge: normalizeKnowledge(parseJson<unknown>(r.foe_knowledge, {})),
     paused: Boolean(r.paused),
     edition: normalizeEdition(r.edition),
+    autoHp: toAutoHp(r.auto_hp),
     tableView: normalizeTableView(parseJson<unknown>(r.table_view, {})),
     boundaries: normalizeBoundaries(parseJson<unknown>(r.boundaries, [])),
     safetyCard: normalizeSafetyCard(parseJson<unknown>(r.safety_card, null)),
@@ -217,6 +232,7 @@ export function toAdventure(a: AdventureRow): Adventure {
     foeKnowledge: a.foeKnowledge,
     paused: a.paused,
     edition: a.edition,
+    autoHp: a.autoHp.mode,
   };
 }
 

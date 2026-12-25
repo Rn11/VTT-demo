@@ -3,6 +3,7 @@ import {
   adjacent,
   attackD20,
   attackOutcome,
+  changesDamage,
   combatantOf,
   combineAdvantage,
   imposeDisadvantage,
@@ -39,6 +40,7 @@ import {
   sees,
   sheetOf,
   spendReaction,
+  store,
   storeAttack,
   withoutToken,
   type Applied,
@@ -49,7 +51,7 @@ import {
 import { applyFeature, featureOffers, redirect, type Strike } from './reactionFeatures';
 import { castRebuke, rebukeOffers } from './rebuke';
 import { editionOf, getOne, toScene, toToken } from './repo';
-import { appliedDamage } from './reroll';
+import { fixedDamage } from './appliedDamage';
 import { markSlotTurn } from './slotTurn';
 import { owns } from './standIn';
 import { sceneTokens } from './visibility';
@@ -204,6 +206,23 @@ export function castReaction(ctx: CastCtx, req: CastRequest, rng: Rng): void {
   }
 }
 
+/**
+ * Verzichten: Angebote dieser Figur fallen weg, die den Schaden noch ändern könnten. Eine Gruppe
+ * greift auf einmal an, da gilt es für alle ihre Angriffe.
+ */
+export function passReaction(ctx: CastCtx, messageId: string, tokenId: string): void {
+  const msg = loadMessage(ctx, messageId);
+  const passed = (o: ReactionOffer) => o.tokenId === tokenId && changesDamage(o.spell);
+  const mine = msg.reactions?.offers.find(passed) ?? expired();
+  if (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, mine.owner)) throw new ActionError('forbidden');
+  const { mob } = msg.attack ?? {};
+  for (const m of mob ? mobMessages(ctx, mob.id) : [msg]) {
+    if (!m.reactions?.offers.some(passed)) continue;
+    const offers = m.reactions.offers.filter((o) => !passed(o));
+    store(ctx, { ...m, reactions: { ...m.reactions, offers } });
+  }
+}
+
 function castProtection(ctx: CastCtx, a: Applied, rng: Rng): void {
   const next = protect(ctx, a.msg, a.tok, a.reactions, rng);
   // Zählt der Hinterhältige Angriff doch nicht, ist er in diesem Zug wieder frei.
@@ -253,7 +272,7 @@ function shieldLater(ctx: CastCtx, first: Message, tok: Token): void {
   for (const m of later) {
     const { attack } = m;
     const x = attack?.targets.find((t) => t.tokenId === tok.id);
-    if (!attack || !x || x.ac === null || x.shield || appliedDamage(ctx, m.id).length) continue;
+    if (!attack || !x || x.ac === null || x.shield || fixedDamage(ctx, m.id).length) continue;
     const miss = x.outcome === 'hit' && shieldTurnsMiss(m.roll?.total ?? 0, x.ac);
     const targets = attack.targets.map((t) =>
       t === x
@@ -341,7 +360,7 @@ function protect(
   if (!attack || !msg.roll || !hit || hit.outcome === 'miss' || alreadyWorse(attack))
     return expired();
   // Schon angewendeter Schaden: erst zurücknehmen, sonst passt er nicht mehr zum Treffer.
-  if (appliedDamage(ctx, msg.id).length) throw new ActionError('featureDamage');
+  if (fixedDamage(ctx, msg.id).length) throw new ActionError('featureDamage');
   const roll = imposeDisadvantage(msg.roll, rng) ?? expired();
   const next = afterProtection(attack, msg.roll, roll, rng);
   const missed = next.targets[0]!.outcome === 'miss';

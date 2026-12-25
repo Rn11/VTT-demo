@@ -3,6 +3,7 @@ import { DEFAULT_RIGHTS, PLAYER_RIGHTS, type Player, type PlayerRight } from '@v
 import { api, copyText, inviteUrl, isLocalHost } from '../lib/api';
 import { send, socket } from '../lib/socket';
 import { shownSceneId, useGame } from '../lib/store';
+import { AutoHpSection } from './AutoHp';
 import { FoeKnowledgeSection } from './TokenKnowledge';
 import { t, type TextKey } from '../i18n';
 import { Section } from './ui';
@@ -342,6 +343,7 @@ export function PlayersPanel() {
       {!coGm && <CoGmSection />}
       <BoundariesSection />
       <RightsSection />
+      <AutoHpSection />
       <FoeKnowledgeSection />
       <Section title={t('playersTitle')}>
         {players.length === 0 && <p className="empty">{t(coGm ? 'coGmNoPlayers' : 'noPlayers')}</p>}

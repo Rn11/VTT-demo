@@ -134,6 +134,7 @@ export * from './edition';
 export * from './maneuver';
 export * from './reactions';
 export * from './reaction-features';
+export * from './auto-hp';
 export * from './lighting';
 export * from './encounters';
 export * from './tableEncounter';

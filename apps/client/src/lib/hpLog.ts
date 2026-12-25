@@ -9,6 +9,12 @@ export const hpLogLine = (x: HpLogTarget): string =>
 export const hpLogText = (hp: HpLog): string =>
   hp.targets.map(hpLogLine).join(', ') + (hp.undone ? ` (${t('hpUndone')})` : '');
 
+/** Figuren, an denen der Server diesen Wurf von selbst gebucht hat (nur SL: Spieler kennen die Quelle nicht). */
+export const autoBooked = (messages: readonly Message[], messageId: string): string[] =>
+  messages.flatMap(({ hp }) =>
+    hp?.source === messageId && hp.auto && !hp.undone ? hp.targets.map((x) => x.tokenId) : [],
+  );
+
 /** Einträge je Figur über angewendeten Schaden dieses Zaubers: alle und noch gültige. */
 export function appliedFrom(
   messages: readonly Message[],

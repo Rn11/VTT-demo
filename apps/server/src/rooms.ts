@@ -886,7 +886,19 @@ export class Rooms {
     this.afterChange(adventureId, kind);
   }
 
+  /** Würfe mit Ziel, die neu sind oder sich geändert haben (booking.ts). */
+  private rolls = new Map<string, Set<string>>();
+
+  /** … seit dem letzten Aufruf. */
+  takeRolls(adventureId: string): string[] {
+    const ids = [...(this.rolls.get(adventureId) ?? [])];
+    this.rolls.delete(adventureId);
+    return ids;
+  }
+
   broadcastMessage(adventureId: string, message: Message): void {
+    if (message.attack || message.save || message.heal)
+      this.rolls.set(adventureId, (this.rolls.get(adventureId) ?? new Set()).add(message.id));
     const refs = this.refs(adventureId);
     for (const c of this.connections(adventureId)) {
       const v = visibleMessage(c.viewer, message, refs);
