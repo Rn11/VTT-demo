@@ -1,13 +1,13 @@
 import {
-  BACKGROUNDS,
-  CHARGEN_CLASSES,
   ChargenError,
   SKILL_KEYS,
   SKILL_NAMES,
   buildCharacter,
+  classSkillCount,
   classSkillOptions,
   classSpellOptions,
   finalScores,
+  fromBook,
   gearItems,
   localizeEntry,
   localizeError,
@@ -15,11 +15,13 @@ import {
   type BuiltCharacter,
   type CompendiumEntry,
   type Edition,
+  type Rulebook,
   type SkillKey,
 } from '@vtt/shared';
 import { useState } from 'react';
 import { lang, t } from '../../i18n';
 import { useGame } from '../../lib/store';
+import { useBook } from '../../lib/book';
 import { editionOf } from '../../lib/edition';
 import { SPELL_FILTER_MIN, visibleSpells } from '../../lib/spellPicker';
 import {
@@ -74,9 +76,11 @@ export function SkillChecks({
 }
 
 export function StepSkills({ d, set }: StepProps) {
-  const cls = CHARGEN_CLASSES[d.cls];
-  const fixed = fixedSkills(d);
-  const free = freeSkillCount(d);
+  const book = useBook();
+  const cls = fromBook(book.classes, d.cls).create;
+  const fixed = fixedSkills(d, book);
+  const free = freeSkillCount(d, book);
+  const count = classSkillCount(d.cls, [...fixed, ...d.freeSkills], book);
   const all = [...fixed, ...d.freeSkills, ...d.skills];
   return (
     <div className="stack">
@@ -87,12 +91,12 @@ export function StepSkills({ d, set }: StepProps) {
       )}
       <SkillChecks
         testId="chargen-class-skills"
-        legend={t('chargenPickSkills', { n: cls.skillCount, picked: d.skills.length })}
-        keys={classSkillOptions(d.cls)}
+        legend={t('chargenPickSkills', { n: count, picked: d.skills.length })}
+        keys={classSkillOptions(d.cls, book)}
         picked={d.skills}
         blocked={[...fixed, ...d.freeSkills]}
-        max={cls.skillCount}
-        onToggle={(s) => set({ skills: toggle(d.skills, s, cls.skillCount) })}
+        max={count}
+        onToggle={(s) => set({ skills: toggle(d.skills, s, count) })}
       />
       {free > 0 && (
         <SkillChecks
@@ -120,14 +124,19 @@ export function StepSkills({ d, set }: StepProps) {
   );
 }
 
-export const itemList = (rows: Parameters<typeof gearItems>[0], edition?: Edition) =>
-  gearItems(rows, lang, edition)
+export const itemList = (
+  rows: Parameters<typeof gearItems>[0],
+  { custom }: Rulebook,
+  edition?: Edition,
+) =>
+  gearItems(rows, lang, edition, custom)
     .map((it) => (it.qty > 1 ? `${it.qty}× ${it.name}` : it.name))
     .join(', ');
 
 export function StepEquipment({ d, set }: StepProps) {
-  const cls = CHARGEN_CLASSES[d.cls];
-  const bg = BACKGROUNDS[d.background];
+  const book = useBook();
+  const cls = fromBook(book.classes, d.cls).create;
+  const bg = fromBook(book.backgrounds, d.background);
   return (
     <div className="stack">
       <div className="chargen-cards" role="radiogroup" aria-label={t('chargenStepEquipment')}>
@@ -140,12 +149,12 @@ export function StepEquipment({ d, set }: StepProps) {
               onChange={() => set({ pack: i as 0 | 1 })}
             />
             <strong>{t('chargenPack', { n: i + 1 })}</strong>
-            <span className="small">{itemList(p.items)}</span>
+            <span className="small">{itemList(p.items, book)}</span>
           </label>
         ))}
       </div>
       <p className="muted small">
-        {t('chargenBgItems', { list: itemList(bg.items), gold: bg.gold })}
+        {t('chargenBgItems', { list: itemList(bg.items, book), gold: bg.gold })}
       </p>
     </div>
   );
@@ -208,16 +217,17 @@ export function SpellChecks({
 
 export function StepSpells({ d, set }: StepProps) {
   const edition = useGame(editionOf);
-  const sp = CHARGEN_CLASSES[d.cls].spells;
+  const book = useBook();
+  const sp = fromBook(book.classes, d.cls).create.spells;
   if (!sp) return <p className="muted">{t('chargenNoSpells')}</p>;
-  const n = spellCounts(edition, d.cls, finalScores({ ...d, scores: baseScores(d) }));
+  const n = spellCounts(edition, d.cls, finalScores({ ...d, scores: baseScores(d) }, book), book);
   const spellsKey = sp.prep === 'book' ? 'chargenSpellsBook' : 'chargenSpells';
   return (
     <div className="stack">
       <SpellChecks
         testId="chargen-cantrips"
         legend={t('chargenCantrips', { n: n.cantrips, picked: d.cantrips.length })}
-        options={classSpellOptions(edition, d.cls, 0).filter(
+        options={classSpellOptions(edition, d.cls, 0, book).filter(
           (e) => spellKey(e.id) !== d.speciesCantrip,
         )}
         picked={d.cantrips}
@@ -227,7 +237,7 @@ export function StepSpells({ d, set }: StepProps) {
       <SpellChecks
         testId="chargen-spells"
         legend={t(spellsKey, { n: n.spells, picked: d.spells.length })}
-        options={classSpellOptions(edition, d.cls, 1)}
+        options={classSpellOptions(edition, d.cls, 1, book)}
         picked={d.spells}
         max={n.spells}
         onToggle={(k) => set({ spells: toggle(d.spells, k, n.spells) })}
@@ -238,9 +248,9 @@ export function StepSpells({ d, set }: StepProps) {
 }
 
 /** Vorschau des fertigen Bogens oder übersetzte Fehlermeldung. */
-export function preview(d: Draft, edition: Edition): BuiltCharacter | string {
+export function preview(d: Draft, edition: Edition, book: Rulebook): BuiltCharacter | string {
   try {
-    return buildCharacter(toChoice(d), lang, edition);
+    return buildCharacter(toChoice(d, book), lang, edition, book);
   } catch (err) {
     if (err instanceof ChargenError) return localizeError({ code: err.code }, lang);
     throw err;

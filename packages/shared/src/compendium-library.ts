@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CLASS_NAME_MAX, isBuildKind } from './builds';
 import { COMPENDIUM_MAX, fold, type CompendiumEntry } from './compendium';
 
 /**
@@ -42,11 +43,19 @@ export const materialKey = (e: Named): string =>
 
 const NAME_MAX = 80;
 
-/** Freier Name neben den vorhandenen: „Moorkrabbe (2)“. */
+const LETTERS = 26;
+const FIRST_LETTER = 65;
+/** „ B“, „ C“ … „ Z“, „ AA“: Klammern und Zahlen trennen „Klasse & Stufe“. */
+const letterSuffix = (n: number): string =>
+  ` ${String.fromCharCode(FIRST_LETTER + ((n - 1) % LETTERS)).repeat(Math.ceil(n / LETTERS))}`;
+
+/** Freier Name neben den vorhandenen: „Moorkrabbe (2)“, bei Klassen, Völkern usw. „Runenwart B“. */
 export function freeName(e: Named, taken: ReadonlySet<string>): string {
+  const build = isBuildKind(e.kind);
+  const max = build ? CLASS_NAME_MAX : NAME_MAX;
   for (let n = 2; ; n++) {
-    const suffix = ` (${n})`;
-    const name = `${e.name.slice(0, NAME_MAX - suffix.length).trim()}${suffix}`;
+    const suffix = build ? letterSuffix(n) : ` (${n})`;
+    const name = `${e.name.slice(0, max - suffix.length).trim()}${suffix}`;
     if (!taken.has(materialKey({ ...e, name }))) return name;
   }
 }

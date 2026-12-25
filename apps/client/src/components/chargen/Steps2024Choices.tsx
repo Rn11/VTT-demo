@@ -1,18 +1,16 @@
 import {
-  BACKGROUNDS_2024,
   BACKGROUND_GOLD,
-  CHARGEN_CLASSES,
-  CHARGEN_CLASSES_2024,
   ChargenError,
   LANGUAGES_2024,
   LANGUAGE_2024_KEYS,
   ORIGIN_FEAT_KEYS,
   SKILL_KEYS,
   SKILL_NAMES,
-  SPECIES_2024,
   WEAPON_KINDS,
   buildCharacter2024,
+  classSkillCount,
   classSkills2024,
+  fromBook,
   grantedSkills2024,
   languageCount,
   localizeError,
@@ -21,9 +19,11 @@ import {
   spellCounts2024,
   spellOptions2024,
   type BuiltCharacter,
+  type Rulebook,
   type SkillKey,
   type WeaponKind,
 } from '@vtt/shared';
+import { useBook } from '../../lib/book';
 import { lang, t } from '../../i18n';
 import { FeatFields } from '../FeatFields';
 import { toggle } from './draft';
@@ -79,8 +79,9 @@ function NameChecks<K extends string>({
 
 /** Freie Fertigkeiten von Hintergrund und Spezies. */
 function OriginSkills({ d, set }: Step2024Props) {
-  const bg = BACKGROUNDS_2024[d.background];
-  const sp = SPECIES_2024[d.species];
+  const book = useBook();
+  const bg = fromBook(book.backgrounds2024, d.background);
+  const sp = fromBook(book.species2024, d.species);
   const free = d.backgroundSkills;
   return (
     <>
@@ -90,7 +91,7 @@ function OriginSkills({ d, set }: Step2024Props) {
           legend={t('chargenBackgroundSkills', { n: bg.freeSkills, picked: free.length })}
           keys={SKILL_KEYS}
           picked={free}
-          blocked={chosenSkills(d).filter((s) => !free.includes(s))}
+          blocked={chosenSkills(d, book).filter((s) => !free.includes(s))}
           max={bg.freeSkills}
           onToggle={(s) => set({ backgroundSkills: toggle(free, s, bg.freeSkills) })}
         />
@@ -105,7 +106,7 @@ function OriginSkills({ d, set }: Step2024Props) {
           >
             <option value="">{t('chargenNone')}</option>
             {(sp.skill ?? SKILL_KEYS)
-              .filter((s) => s === d.speciesSkill || !chosenSkills(d).includes(s))
+              .filter((s) => s === d.speciesSkill || !chosenSkills(d, book).includes(s))
               .map((s) => (
                 <option key={s} value={s}>
                   {tr(SKILL_NAMES[s])}
@@ -119,10 +120,13 @@ function OriginSkills({ d, set }: Step2024Props) {
 }
 
 export function Step2024Skills({ d, set }: Step2024Props) {
-  const { skillCount, expertise } = CHARGEN_CLASSES[d.cls];
-  const fixed = BACKGROUNDS_2024[d.background].skills;
-  const granted = grantedSkills2024({ ...d, speciesSkill: d.speciesSkill ?? undefined });
-  const languages = languageCount(d.cls);
+  const book = useBook();
+  const { expertise } = fromBook(book.classes, d.cls).create;
+  const fixed = fromBook(book.backgrounds2024, d.background).skills;
+  const fromSpecies = fromBook(book.species2024, d.species).skills ?? [];
+  const granted = grantedSkills2024({ ...d, speciesSkill: d.speciesSkill ?? undefined }, book);
+  const skillCount = classSkillCount(d.cls, granted, book);
+  const languages = languageCount(d.cls, book);
   return (
     <div className="stack">
       {fixed.length > 0 && (
@@ -130,11 +134,16 @@ export function Step2024Skills({ d, set }: Step2024Props) {
           {t('chargenFromBackground')}: {fixed.map((s) => tr(SKILL_NAMES[s])).join(', ')}
         </p>
       )}
+      {fromSpecies.length > 0 && (
+        <p className="muted small">
+          {t('chargenGranted')}: {fromSpecies.map((s) => tr(SKILL_NAMES[s])).join(', ')}
+        </p>
+      )}
       <OriginSkills d={d} set={set} />
       <SkillChecks
         testId="chargen-class-skills"
         legend={t('chargenPickSkills', { n: skillCount, picked: d.skills.length })}
-        keys={classSkills2024(d.cls)}
+        keys={classSkills2024(d.cls, book)}
         picked={d.skills}
         blocked={granted}
         max={skillCount}
@@ -144,7 +153,7 @@ export function Step2024Skills({ d, set }: Step2024Props) {
         <SkillChecks
           testId="chargen-expertise"
           legend={t('chargenExpertise', { n: expertise, picked: d.expertise.length })}
-          keys={chosenSkills(d)}
+          keys={chosenSkills(d, book)}
           picked={d.expertise}
           blocked={[]}
           max={expertise}
@@ -190,11 +199,14 @@ function PackCard({
 }
 
 export function Step2024Equipment({ d, set }: Step2024Props) {
-  const cls = CHARGEN_CLASSES_2024[d.cls];
-  const bg = BACKGROUNDS_2024[d.background];
+  const book = useBook();
+  const cls = fromBook(book.classes, d.cls).create2024;
+  const bg = fromBook(book.backgrounds2024, d.background);
   const count = masteryCount(d.cls);
   const packText = (items: typeof bg.items, gold: number) =>
-    [...(items.length ? [itemList(items, '2024')] : []), t('chargenGold', { n: gold })].join(' · ');
+    [...(items.length ? [itemList(items, book, '2024')] : []), t('chargenGold', { n: gold })].join(
+      ' · ',
+    );
   return (
     <div className="stack">
       <div className="chargen-cards" role="radiogroup" aria-label={t('chargenStepEquipment')}>
@@ -246,16 +258,17 @@ export function Step2024Equipment({ d, set }: Step2024Props) {
 }
 
 export function Step2024Spells({ d, set }: Step2024Props) {
+  const book = useBook();
   const part = spellPart(d);
-  const n = spellCounts2024(part);
-  const book = d.cls === 'wizard';
+  const n = spellCounts2024(part, book);
+  const inBook = fromBook(book.classes, d.cls).cast?.like === 'wizard';
   return (
     <div className="stack">
       {n.cantrips > 0 && (
         <SpellChecks
           testId="chargen-cantrips"
           legend={t('chargenCantrips', { n: n.cantrips, picked: d.cantrips.length })}
-          options={spellOptions2024(part, 0)}
+          options={spellOptions2024(part, 0, book)}
           picked={d.cantrips}
           max={n.cantrips}
           onToggle={(k) => set({ cantrips: toggle(d.cantrips, k, n.cantrips) })}
@@ -263,11 +276,11 @@ export function Step2024Spells({ d, set }: Step2024Props) {
       )}
       <SpellChecks
         testId="chargen-spells"
-        legend={t(book ? 'chargenSpellsBook' : 'chargenSpellsPrepared', {
+        legend={t(inBook ? 'chargenSpellsBook' : 'chargenSpellsPrepared', {
           n: n.spells,
           picked: d.spells.length,
         })}
-        options={spellOptions2024(part, 1)}
+        options={spellOptions2024(part, 1, book)}
         picked={d.spells}
         max={n.spells}
         onToggle={(k) => set({ spells: toggle(d.spells, k, n.spells) })}
@@ -277,12 +290,13 @@ export function Step2024Spells({ d, set }: Step2024Props) {
 }
 
 export function Step2024Feats({ d, set }: Step2024Props) {
-  const bg = BACKGROUNDS_2024[d.background];
-  const human = SPECIES_2024[d.species].originFeat;
+  const book = useBook();
+  const bg = fromBook(book.backgrounds2024, d.background);
+  const human = fromBook(book.species2024, d.species).originFeat;
   const skills = (own: Draft2024['speciesFeat']) => {
     const taken = [
-      ...chosenSkills(d),
-      ...featsOf(d)
+      ...chosenSkills(d, book),
+      ...featsOf(d, book)
         .filter((f) => f !== own)
         .flatMap((f) => f.skills ?? []),
     ];
@@ -297,19 +311,19 @@ export function Step2024Feats({ d, set }: Step2024Props) {
         onChange={(backgroundFeat) => set({ backgroundFeat })}
         keys={bg.feat ? [bg.feat] : ORIGIN_FEAT_KEYS}
         fixedList={bg.list}
-        spells={(f, level) => featSpells(d, f, level)}
+        spells={(f, level) => featSpells(d, f, level, book)}
         skills={skills(d.backgroundFeat)}
       />
       {human && (
         <>
-          <h4>{tr(SPECIES_2024[d.species].name)}</h4>
+          <h4>{tr(fromBook(book.species2024, d.species).name)}</h4>
           <FeatFields
             testId="chargen-species-feat"
             value={d.speciesFeat}
             onChange={(speciesFeat) => set({ speciesFeat })}
             keys={speciesFeats(d)}
             lists={speciesLists(d)}
-            spells={(f, level) => featSpells(d, f, level)}
+            spells={(f, level) => featSpells(d, f, level, book)}
             skills={skills(d.speciesFeat)}
           />
         </>
@@ -319,9 +333,9 @@ export function Step2024Feats({ d, set }: Step2024Props) {
 }
 
 /** Vorschau des fertigen Bogens oder übersetzte Fehlermeldung. */
-export function preview2024(d: Draft2024): BuiltCharacter | string {
+export function preview2024(d: Draft2024, book: Rulebook): BuiltCharacter | string {
   try {
-    return buildCharacter2024(toChoice2024(d), lang);
+    return buildCharacter2024(toChoice2024(d, book), lang, book);
   } catch (err) {
     if (err instanceof ChargenError) return localizeError({ code: err.code }, lang);
     throw err;

@@ -3,6 +3,7 @@ import { SRD_ATTRIBUTION, SRD_ATTRIBUTION_EN } from '@vtt/shared';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import { editionOf } from '../../lib/edition';
+import { useBook } from '../../lib/book';
 import { lang, t, type TextKey } from '../../i18n';
 import {
   initialDraft,
@@ -47,16 +48,20 @@ export function CharacterWizard({ onDone }: { onDone: () => void }) {
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
   const edition = useGame(editionOf);
-  const [d, setD] = useState<Draft>(initialDraft);
+  const book = useBook();
+  const [draft, setD] = useState<Draft>(initialDraft);
+  // Eigenes Material kann sich ändern, während der Assistent offen ist.
+  const d = useMemo(() => normalize(draft, edition, book), [draft, edition, book]);
   const [at, setAt] = useState(0);
   const [name, setName] = useState(me?.role === 'player' ? me.name : '');
   const [owner, setOwner] = useState('');
-  const steps = stepsFor(d.cls);
+  const steps = stepsFor(d.cls, book);
   const step = steps[Math.min(at, steps.length - 1)]!;
-  const set = (patch: Partial<Draft>) => setD((prev) => normalize({ ...prev, ...patch }, edition));
-  const summary = useMemo(() => preview(d, edition), [d, edition]);
+  const set = (patch: Partial<Draft>) =>
+    setD((prev) => normalize({ ...prev, ...patch }, edition, book));
+  const summary = useMemo(() => preview(d, edition, book), [d, edition, book]);
   const built = step === 'summary' ? summary : null;
-  const done = built ? typeof built !== 'string' : stepDone(step, d, edition);
+  const done = built ? typeof built !== 'string' : stepDone(step, d, edition, book);
   const View = VIEWS[step];
 
   const submit = (e: FormEvent) => {
@@ -70,7 +75,7 @@ export function CharacterWizard({ onDone }: { onDone: () => void }) {
       type: 'character.build',
       name: name.trim(),
       ownerPlayerId: owner || null,
-      choice: toChoice(d),
+      choice: toChoice(d, book),
       lang,
     });
     onDone();
@@ -84,7 +89,7 @@ export function CharacterWizard({ onDone }: { onDone: () => void }) {
             <button
               type="button"
               className="link"
-              disabled={i > at && !steps.slice(0, i).every((x) => stepDone(x, d, edition))}
+              disabled={i > at && !steps.slice(0, i).every((x) => stepDone(x, d, edition, book))}
               onClick={() => setAt(i)}
             >
               {t(TITLES[s])}

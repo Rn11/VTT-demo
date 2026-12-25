@@ -81,6 +81,16 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 - **Als eigene Kopie:** eingebauten Eintrag kopieren und anpassen (auch Kreaturen anderer Systeme).
 - Eigene Einträge haben ein ★, gehören zum Abenteuer und wandern mit [Export und Import](Export-und-Import.md).
 
+### Eigene Klassen, Unterklassen, Völker und Hintergründe (D&D 5e)
+
+- Oben **Klassen**, **Unterklassen**, **Völker** oder **Hintergründe** wählen, dann **+ Neuer Eintrag**.
+- **Kopie aus dem SRD** füllt alle Felder mit einem eingebauten Eintrag des Regelstands; danach nach Belieben ändern.
+- **Klasse**: Trefferwürfel, geübte Rettungswürfe, Fertigkeiten, Zauberart (zaubert wie …) und Zauberliste. **Unterklasse**: gehört zu einer eingebauten oder eigenen Klasse. **Volk**: Bewegung, Dunkelsicht, Resistenz, Attributsbonus. **Hintergrund**: Fertigkeiten und Ausrüstung.
+- **Merkmale** je Stufe mit Text, Wurf, Nutzungen (Zahl, Übungsbonus oder Attribut), Rast und Zaubern. Gleicher Name auf höherer Stufe ersetzt das frühere Merkmal.
+- Der Name muss eigen sein und je Art einmalig: „Barbar“ oder „Zwerg“ wäre auf dem Bogen der eingebaute Eintrag.
+- Spieler sehen die Einträge und wählen sie bei [Erstellung](Charakterboegen.md#geführt-erstellen-dd-5e) und [Aufstieg](Charakterboegen.md#stufenaufstieg). Der Bogen findet sie über den Namen: nach dem Umbenennen dort „Klasse & Stufe“ anpassen.
+- Kopierte Merkmale stehen mit Text und Nutzungen im Bogen, die Kampfautomatik der eingebauten Klasse kommt nicht mit.
+
 ### Gesetzte Monster auffrischen
 
 Schon gesetzte Monster behalten ihren Bogen, auch wenn sich das Kompendium ändert: durch eine neue Version oder weil ein eigener Eintrag

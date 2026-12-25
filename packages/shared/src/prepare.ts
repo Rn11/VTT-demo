@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Character, SheetItem } from './types';
-import { abilityModifier, fieldNumber } from './sheets';
-import { maxSlotLevel, parseClasses } from './levelup';
+import { castKey, castMod, maxSlotLevel, parseClasses } from './levelup';
+import { srdBook, type Rulebook } from './rulebook';
 import { PREPARED_2024, preparedCount } from './levelup-spells';
 import { rulesOf, type Edition } from './edition';
 import {
@@ -45,15 +45,16 @@ export class PrepareError extends Error {
 export function preparedLimit(
   edition: Edition,
   c: Pick<Character, 'templateId' | 'values'>,
+  book: Rulebook = srdBook(),
 ): number | null {
   if (c.templateId !== 'dnd5e') return null;
-  const mod = (a: string) => abilityModifier(fieldNumber(c.values[a]) ?? 10);
   // Paladin und Waldläufer zaubern 2014 erst ab Stufe 2.
-  const casters = parseClasses(String(c.values['class'] ?? '')).flatMap(({ key, level }) =>
-    key && maxSlotLevel(edition, key, level) > 0
-      ? [{ key, level, count: preparedCount(edition, key, level, mod) }]
-      : [],
-  );
+  const casters = parseClasses(String(c.values['class'] ?? ''), book).flatMap((p) => {
+    const key = castKey(p);
+    return key && maxSlotLevel(edition, key, p.level) > 0
+      ? [{ key, level: p.level, count: preparedCount(edition, key, p.level, castMod(p, c.values)) }]
+      : [];
+  });
   if (casters.every((x) => x.count === null)) return null;
   // Tabelle: Auch Barde und Co. haben „vorbereitete“ Zauber, die im Bogen mitzählen.
   const table = rulesOf(edition).prepared === 'table';
@@ -75,8 +76,9 @@ export function prepareSpells(
   edition: Edition,
   c: Sheet,
   names: readonly string[],
+  book: Rulebook = srdBook(),
 ): { items: SheetItem[]; values: Values } {
-  const limit = preparedLimit(edition, c);
+  const limit = preparedLimit(edition, c, book);
   if (limit === null) throw new PrepareError('prepareUnknown');
   const spells = c.items.filter(isPreparable);
   if (names.some((n) => !spells.some((it) => it.name === n)))
@@ -99,8 +101,9 @@ export function openPreparation(
   edition: Edition,
   c: Pick<Character, 'templateId' | 'values'>,
   values: Values,
+  book: Rulebook = srdBook(),
 ): Values {
-  return preparedLimit(edition, c) === null ? values : { ...values, [PREP_OPEN_KEY]: true };
+  return preparedLimit(edition, c, book) === null ? values : { ...values, [PREP_OPEN_KEY]: true };
 }
 
 /** Spieler dürfen die Vorbereitungs-Merker nicht selbst setzen. */

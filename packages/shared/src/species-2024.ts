@@ -60,6 +60,8 @@ export interface Species2024 {
   /** Überschrift der Abstammungswahl. */
   lineageLabel?: Name;
   lineages?: Readonly<Record<string, Lineage>>;
+  /** Feste Fertigkeiten (nur eigene Spezies). */
+  skills?: readonly SkillKey[];
   /** Fertigkeit zur Wahl; `null` = jede. */
   skill?: readonly SkillKey[] | null;
   /** Mensch: weiteres Herkunftstalent. */
@@ -411,7 +413,7 @@ export function speciesOf2024(
 }
 
 /** Odem: 1W10, ab 5/11/17 je einer mehr. */
-const breathDice = (level: number): string =>
+export const breathDice = (level: number): string =>
   `${level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1}d10`;
 const breathDc = (values: Values, prof: number): number =>
   8 + abilityModifier(fieldNumber(values['con']) ?? 10) + prof;
