@@ -3,6 +3,7 @@ import {
   REACTION_LEVEL,
   freeSlots,
   liveReactions,
+  ownSupply,
   reactionSpellItem,
   rulesOf,
   type Message,
@@ -71,8 +72,11 @@ const cast = (m: Message, o: ReactionOffer) => ({
 function RebukeOffer({ m, o }: { m: Message; o: ReactionOffer }) {
   const [wanted, setWanted] = useState<number | null>(null);
   const sheet = useGame((s) => sheetOf(s, o.tokenId));
-  const slots = sheet ? freeSlots(sheet.values, REACTION_LEVEL.rebuke) : [];
-  const own = (sheet && reactionSpellItem(sheet.items, 'rebuke')?.uses) ?? 0;
+  const supply = sheet && reactionSpellItem(sheet.items, 'rebuke');
+  // Monster mit eigenem Vorrat zahlen nie mit Plätzen: keine Wahl.
+  const fixed = !!sheet && !!supply && ownSupply(sheet, supply);
+  const slots = sheet && !fixed ? freeSlots(sheet.values, REACTION_LEVEL.rebuke) : [];
+  const own = supply?.uses ?? 0;
   const levels = [...(own > 0 ? [OWN_USE] : []), ...slots.map((x) => x.level)];
   const slot = wanted !== null && levels.includes(wanted) ? wanted : levels[0];
   return (
@@ -108,13 +112,16 @@ function RedirectOffer({ m, o }: { m: Message; o: ReactionOffer }) {
   const name = useGame((s) => (target ? targetNames(s, [target]) : ''));
   const saves = useGame((s) => rulesOf(editionOf(s)).reactions.redirect === 'save');
   return (
-    <OfferButton
-      o={o}
-      hint={saves ? 'reactionRedirectSaveHint' : 'reactionRedirectHint'}
-      disabled={!target}
-      suffix={name && ` → ${name}`}
-      onUse={() => target && send({ ...cast(m, o), targetId: target, lang })}
-    />
+    <>
+      <OfferButton
+        o={o}
+        hint={saves ? 'reactionRedirectSaveHint' : 'reactionRedirectHint'}
+        disabled={!target}
+        suffix={name && ` → ${name}`}
+        onUse={() => target && send({ ...cast(m, o), targetId: target, lang })}
+      />
+      {!target && <span className="muted small">{t('reactionRedirectPick')}</span>}
+    </>
   );
 }
 
@@ -125,7 +132,7 @@ function RedirectOffer({ m, o }: { m: Message; o: ReactionOffer }) {
 export function ReactionOffers({ m }: { m: Message }) {
   const combat = useGame((s) => s.combat);
   const offers = liveReactions(m, combat);
-  if (!offers.length) return null;
+  if (!offers.length || m.reactions?.saving) return null;
   return (
     <div className="reaction-offers" data-testid="reaction-offers">
       {offers.map((o) => {

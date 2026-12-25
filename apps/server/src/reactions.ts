@@ -6,6 +6,7 @@ import {
   combatantOf,
   combineAdvantage,
   imposeDisadvantage,
+  ownSupply,
   rulesOf,
   reactionSpellItem,
   shieldTurnsMiss,
@@ -29,7 +30,6 @@ import { handSources } from './handDice';
 import { mobMessages } from './mob';
 import {
   expired,
-  innate,
   loadMessage,
   notice,
   offer,
@@ -183,6 +183,7 @@ export function castReaction(ctx: CastCtx, req: CastRequest, rng: Rng): void {
   const o = r?.offers.find((x) => x.spell === req.spell && x.tokenId === req.tokenId);
   if (!r || !o) return expired();
   if (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, o.owner)) throw new ActionError('forbidden');
+  if (r.saving) throw new ActionError('counterPending');
   if (!ctx.combat.active || ctx.combat.round !== o.round) return expired();
   const tok = getOne(ctx.db, 'tokens', toToken, o.tokenId, ctx.advId) ?? expired();
   const sheet = reactor(ctx, tok, req.spell) ?? expired();
@@ -226,7 +227,7 @@ function castCounter(ctx: CastCtx, a: Applied, wanted: number | undefined, rng: 
   // Immer fragen, auch wenn der Platz reicht: Sonst verriete die Frage den Grad des Zaubers.
   // Regelstand 2024: Es würfelt der Unterbrochene, der Reagierende braucht keinen W20.
   const probes = rulesOf(editionOf(ctx)).counterspell === 'check';
-  if (probes && ctx.hand && !innate(sheet, reactionSpellItem(sheet.items, 'counterspell')!))
+  if (probes && ctx.hand && !ownSupply(sheet, reactionSpellItem(sheet.items, 'counterspell')!))
     markSlotTurn(ctx.uses, sheet, {});
   const probe = probes
     ? handSources(ctx.hand, [{ part: 'roll', expression: counterRoll(sheet) }], rng, sheet.name)

@@ -51,7 +51,7 @@ import {
 import { editionOf, getOne, toScene, toToken } from './repo';
 import { appliedDamage } from './reroll';
 import { isSpellAttack } from './traits';
-import { sceneTokens } from './visibility';
+import { sceneTokens, visibilityContext, visibleEntity } from './visibility';
 
 /**
  * Reaktionen aus Merkmalen am Treffer (D&D 5e): Unglaubliches Ausweichen, Parieren, Geschosse
@@ -296,9 +296,13 @@ function requireRedirectTarget(ctx: CastCtx, a: Applied, targetId: string): void
   const f = fieldOf(ctx, a.tok.id, null);
   const target = f?.tokens.find((t) => t.id === targetId);
   const ranged = a.msg.attack?.kind === 'ranged';
+  const vis = f && visibilityContext(f.scene.id, f.scene, () => f.tokens);
+  // Unsichtbare Ziele antworten wie zu weit entfernte, sonst ließe sich ihr Platz erfragen.
   const near =
     !!f &&
+    !!vis &&
     !!target &&
+    visibleEntity(ctx.viewer, 'token', target, vis) !== null &&
     (ranged
       ? metersBetween(f.scene)(a.tok, target) <= THROWN_BACK.long
       : adjacent(a.tok, target, f.scene.gridSize));

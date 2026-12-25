@@ -854,6 +854,7 @@ export const en: Dict = {
   reactionDeflectHint:
     'Uses the reaction: reduces the damage by 1d10 + Dex + monk level. At 0 the attack can be redirected.',
   reactionRedirect: 'Redirect ({name})',
+  reactionRedirectPick: 'Select the target on the map first.',
   reactionRedirectHint:
     '1 ki: throw the missile at the selected token (6/18 m). Select the target first.',
   reactionRedirectSaveHint:

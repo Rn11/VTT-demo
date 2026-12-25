@@ -469,6 +469,7 @@ export function loadStrike(
   const isGm = ctx.viewer.role === 'gm';
   if (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, f.owner)) throw new ActionError('forbidden');
   const hit = !!msg.attack.damage && damagedTargets(msg.attack).length > 0;
+  if (msg.reactions?.saving) throw new ActionError('counterPending');
   if (msg.reactions?.countered?.ok || hit === missed) gone();
   // Nur im Zug des Angriffs; die SL darf nachtragen.
   if (!isGm && f.turn !== turnKey(ctx.combat)) gone();

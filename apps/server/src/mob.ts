@@ -255,7 +255,7 @@ function applyMob(ctx: MobCtx, mobId: string, force: boolean): void {
     const x = attack?.targets.find((t) => t.outcome === 'hit' || t.outcome === 'crit');
     if (!attack?.damage || !x || attack.mob?.settled || fallen.has(x.tokenId)) continue;
     if (hpOf(ctx, x.tokenId) === null || appliedDamage(ctx, id).length) continue;
-    if (reacting.has(x.tokenId)) {
+    if (reacting.has(x.tokenId) || (!force && openReactions(row, ctx.combat).length)) {
       waiting = true;
       continue;
     }

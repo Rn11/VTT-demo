@@ -58,6 +58,10 @@ export function reactionSpellItem(
   return items.find((it) => it.kind === 'ability' && NAMES[spell].test(it.name));
 }
 
+/** Monster mit eigenem Vorrat dafür („3/Tag“, „beliebig oft“): Zauberplätze zählen dann nie. */
+export const ownSupply = (c: { ownerPlayerId: string | null }, it: SheetItem): boolean =>
+  c.ownerPlayerId === null && (it.atWill === true || it.uses !== null);
+
 /** Wer so daliegt, kann nicht reagieren. */
 export const NO_REACTION: readonly Condition[] = [
   'unconscious',

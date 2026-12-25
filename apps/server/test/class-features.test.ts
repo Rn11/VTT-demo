@@ -285,7 +285,7 @@ describe('Kampfstil Schutz', { timeout: 30_000 }, () => {
     const hit = await attack(g, orc, held, { as: orc.token });
     expect(hit.reactions?.offers).toMatchObject([{ spell: 'protection', tokenId: friend.token }]);
     await b.settle(0);
-    expect(latest(a).message(hit.id)!.reactions?.offers).toEqual([]);
+    expect(latest(a).message(hit.id)).toMatchObject({ reactions: null });
     const cast: ClientMessage = {
       type: 'reaction.cast',
       messageId: hit.id,

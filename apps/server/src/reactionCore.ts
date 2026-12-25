@@ -15,6 +15,7 @@ import {
   isRealSpell,
   metersPerCell,
   parryBonus,
+  ownSupply,
   raging,
   reactionSpellItem,
   slotKey,
@@ -35,7 +36,7 @@ import { ActionError, type NewMessage } from './actions';
 import type { CasterCtx } from './casterFeatures';
 import type { ConditionCtx } from './conditions';
 import type { Db } from './db';
-import { spendFor, type EconomyCtx } from './economy';
+import { speakerCombatant, spendFor, unsneaked, type EconomyCtx } from './economy';
 import type { Hand } from './handDice';
 import { turnedMiss, undoHitEffect } from './hitEffect';
 import { getAdventure, getOne, toCharacter, toMessage, toToken } from './repo';
@@ -76,14 +77,10 @@ function prepared(c: Character, spell: ReactionSpell): boolean {
   if (!it) return false;
   if (spell === 'rebuke' && !isReady(c, it)) return false;
   if (ownUse(spell, it)) return true;
-  return innate(c, it)
+  return ownSupply(c, it)
     ? it.uses === null || it.uses > 0
     : freeSlots(c.values, REACTION_LEVEL[spell]).length > 0;
 }
-
-/** Monster mit eigenem Vorrat dafür („3/Tag“, „beliebig oft“): Zauberplätze zählen dann nie. */
-export const innate = (c: Character, it: SheetItem): boolean =>
-  c.ownerPlayerId === null && (it.atWill === true || it.uses !== null);
 
 /** Höllischer Tadel aus dem Volk („1/Tag“): zahlt mit der eigenen Nutzung statt einem Platz. */
 export const ownUse = (spell: RealSpell, it: SheetItem): boolean =>
@@ -196,7 +193,7 @@ export function plannedSlot(
 
 /** Eigener Vorrat statt Zauberplatz? Wer einen Grad wählt, will den Platz ausgeben. */
 const usesOwn = (c: Character, spell: RealSpell, it: SheetItem, wanted?: number): boolean =>
-  innate(c, it) || (wanted === undefined && ownUse(spell, it));
+  ownSupply(c, it) || (wanted === undefined && ownUse(spell, it));
 
 /** Reaktionszauber bezahlen: Nutzung des Monsters („3/Tag“), sonst Zauberplatz. Gibt den Grad zurück. */
 export function payReaction(
@@ -253,10 +250,26 @@ export function store(ctx: CastCtx, msg: Message): void {
   ctx.broadcast(msg);
 }
 
+/** Verfehlt der Angriff doch, ist der Hinterhältige Angriff in diesem Zug wieder frei. */
+function freeSneak(ctx: CastCtx, { features, extras }: AttackResult): void {
+  if (!features || !extras?.some((x) => x.feature === 'sneak')) return;
+  const combat = getAdventure(ctx.db, ctx.advId)?.combat ?? ctx.combat;
+  const rogue = speakerCombatant({ ...ctx.econ, combat }, features.as);
+  if (!rogue?.sneaked) return;
+  const combatants = combat.combatants.map((x) => (x.id === rogue.id ? unsneaked(x) : x));
+  ctx.commitCombat({ ...combat, combatants });
+}
+
 /** Ergebnis eines Angriffs geändert: Streifen und Marken ziehen nach. */
 export function storeAttack(ctx: CastCtx, msg: Message, before: AttackResult): void {
-  const next = { ...msg, attack: msg.attack ? withGraze(msg.attack) : null };
+  const lost = msg.attack?.targets.every((x) => x.outcome === 'miss') ?? false;
+  const { extras, ...attack } = msg.attack ?? before;
+  const next = {
+    ...msg,
+    attack: msg.attack ? withGraze(lost || !extras ? attack : { ...attack, extras }) : null,
+  };
   store(ctx, next);
+  if (lost) freeSneak(ctx, before);
   const combat = settleMarks(ctx.cond, next, before);
   if (combat) ctx.commitCombat(combat);
   const missed = turnedMiss(before, next.attack);
@@ -296,17 +309,20 @@ export function postRoll(
   i18n: NewMessage['i18n'],
   roll: RollResult,
 ): void {
-  ctx.post({
+  // Eine verborgene Figur der SL bleibt namenlos: Ihren Wurf liest nur die SL.
+  const secret = a.tok.hidden && a.sheet.ownerPlayerId === null;
+  const entry: NewMessage = {
     kind: 'roll',
     text,
     i18n: i18n ?? null,
     roll,
-    hidden: a.msg.hidden,
+    hidden: a.msg.hidden || secret,
     about: a.tok.id,
     characterName: a.sheet.name,
     who: { speaker: a.tok.id },
     target: null,
-  });
+  };
+  ctx.post(entry, secret);
 }
 
 /** Reaktion im Kampfstand abbuchen (wirft, wenn sie verbraucht ist). */

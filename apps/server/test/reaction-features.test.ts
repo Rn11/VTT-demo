@@ -136,6 +136,38 @@ describe('Parieren', { timeout: 30_000 }, () => {
   });
 });
 
+describe('Nach einem parierten Angriff', { timeout: 30_000 }, () => {
+  it('ist der Hinterhältige Angriff in diesem Zug wieder frei', async () => {
+    const foe = { features: 'Reaktion: Parieren: +4 RK gegen einen Nahkampftreffer.', ac: 14 };
+    const rapier = item({ name: 'Rapier', roll: '1d8', weapon: 'finesse', equipped: true });
+    const x = await fight({ values: ROGUE, items: [rapier] }, { foe, friendCell: 4 });
+    const hit = await x.attack(
+      x.g,
+      x.held,
+      x.orc,
+      {
+        label: 'Rapier',
+        expression: 'd20+2',
+        attack: { targetIds: [x.orc.token], damage: '1d8', ...melee },
+      },
+      (m) => m.attack!.targets[0]!.outcome === 'hit' && m.roll!.total < 18,
+    );
+    expect(
+      await x.run(x.g, {
+        type: 'feature.strike',
+        messageId: hit.id,
+        feature: 'sneak',
+      } as ClientMessage),
+    ).toBeNull();
+    const sneaked = () =>
+      latest(x.g).combat.combatants.find((c) => c.characterId === x.held.id)!.sneaked;
+    expect(sneaked()).toBeTruthy();
+    expect(await x.run(x.g, react(hit, x.orc.token, 'parry'))).toBeNull();
+    expect(sneaked()).toBeFalsy();
+    expect(latest(x.g).message(hit.id)!.attack!.extras).toBeUndefined();
+  });
+});
+
 describe('Geschosse abwehren, Angriffe umleiten', { timeout: 30_000 }, () => {
   const bow = { range: { normal: 24, long: 96 }, damage: '1', damageType: 'piercing' as const };
 
@@ -181,6 +213,11 @@ describe('Geschosse abwehren, Angriffe umleiten', { timeout: 30_000 }, () => {
     expect(await x.run(x.a, react(hit, x.held.token, 'deflect'))).toBeNull();
     const far = react(hit, x.held.token, 'redirect', { targetId: x.friend.token });
     expect(await x.run(x.a, far)).toBe('redirectTarget');
+    // Ein verborgenes Ziel daneben antwortet genauso.
+    await x.run(x.g, { type: 'token.update', id: x.orc.token, hidden: true });
+    const near = react(hit, x.held.token, 'redirect', { targetId: x.orc.token });
+    expect(await x.run(x.a, near)).toBe('redirectTarget');
+    await x.run(x.g, { type: 'token.update', id: x.orc.token, hidden: false });
     const from = x.g.messages.length;
     expect(
       await x.run(x.a, react(hit, x.held.token, 'redirect', { targetId: x.orc.token })),
@@ -248,6 +285,41 @@ describe('Schneidende Worte', { timeout: 30_000 }, () => {
     expect(latest(x.g).message(hit.id)!.attack!.targets[0]).not.toHaveProperty('cut');
     expect(latest(x.b).char(x.friend.id).items[0]!.uses).toBe(2);
     expect(texts(x.b)).toContain('logCutNothing');
+  });
+
+  it('ein verborgener Barde der SL bleibt namenlos', async () => {
+    const x = await fight({}, { foe: LORE });
+    await x.run(x.g, { type: 'character.update', id: x.orc.id, items: [inspiration()] });
+    await x.run(x.g, { type: 'token.update', id: x.orc.token, hidden: true });
+    // Ein zweiter Gegner (NSC ohne Bogen) wird getroffen.
+    const { adventure } = x.g.state;
+    const dummy = await x.g.act(
+      {
+        type: 'token.create',
+        sceneId: adventure.activeSceneId!,
+        name: 'Puppe',
+        assetId: null,
+        color: '#aa3333',
+        x: 6200,
+        y: 6200,
+        size: 1,
+        hidden: false,
+        ownerPlayerId: null,
+      },
+      (m) => m.type === 'upsert' && m.kind === 'token' && m.item.name === 'Puppe',
+    );
+    const token = (dummy as { item: { id: string } }).item.id;
+    const hit = await x.attack(
+      x.g,
+      x.held,
+      { id: '', token },
+      { attack: { targetIds: [token], damage: '1d8' } },
+      (m) => m.attack!.targets[0]!.outcome !== 'miss',
+    );
+    expect(kinds(hit)).toContain('cutDamage');
+    const from = x.a.messages.length;
+    expect(await x.run(x.g, react(hit, x.orc.token, 'cutDamage'))).toBeNull();
+    expect(JSON.stringify(x.a.messages.slice(from))).not.toContain('Ork');
   });
 
   it('gegen ein verborgenes Ziel erfährt der Barde nichts', async () => {

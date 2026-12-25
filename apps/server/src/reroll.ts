@@ -1,4 +1,6 @@
 import {
+  partsTotal,
+  targetParts,
   addBardic,
   attackD20,
   bardicDie,
@@ -662,7 +664,10 @@ function rerollRoll(
   if (targets.length) ctx.rider({ ...message, attack: { ...attack, targets } }, note);
 }
 
-/** Angebote passend zum neuen Ergebnis; nur der Gegenzauber hängt nicht am Wurf. */
+/**
+ * Angebote passend zum neuen Ergebnis. Der Gegenzauber hängt nicht am Wurf, und wer den Angriff schon
+ * auf 0 abgewehrt hat, darf ihn weiter umlenken, solange er trifft.
+ */
 export function newReactions(
   ctx: Pick<LuckCtx, 'reactions'>,
   msg: Message,
@@ -672,7 +677,17 @@ export function newReactions(
 ): Message['reactions'] {
   const strike = { attack, roll, hidden: msg.hidden, label: msg.text };
   const fresh = attackOffers(ctx.reactions(), strike, as);
-  const others = (msg.reactions?.offers ?? []).filter((o) => o.spell === 'counterspell');
+  const others = (msg.reactions?.offers ?? []).filter(
+    (o) =>
+      o.spell === 'counterspell' ||
+      (o.spell === 'redirect' &&
+        attack.targets.some(
+          (x) =>
+            x.tokenId === o.tokenId &&
+            x.outcome !== 'miss' &&
+            partsTotal(targetParts(attack, x)) === 0,
+        )),
+  );
   const offers = [...others, ...fresh];
   if (!offers.length && !msg.reactions) return null;
   return { ...(as && offers.length ? { caster: as } : {}), ...msg.reactions, offers };

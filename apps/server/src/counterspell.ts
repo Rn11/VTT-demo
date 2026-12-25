@@ -38,6 +38,7 @@ import {
   reactorName,
   sheetOf,
   store,
+  withoutToken,
   type Applied,
   type CastCtx,
   type ReactionCtx,
@@ -242,7 +243,7 @@ function settleCounter(
     attack: stopped || (attack ?? null),
     reactions: {
       ...reactions,
-      offers: [],
+      offers: ok ? [] : withoutToken(reactions, by.token).filter((o) => o.spell !== 'counterspell'),
       countered: { by: by.name, ok, ...(by.unknown ? { unknown: true } : {}) },
     },
   });
@@ -286,7 +287,7 @@ export function applyCounter(
   const { name: who, ...rest } = by;
   store(ctx, {
     ...msg,
-    reactions: { ...reactions, offers: [], saving: { dc, owner, by: who, ...rest } },
+    reactions: { ...reactions, saving: { dc, owner, by: who, ...rest } },
   });
   const spell = msg.hidden ? '?' : msg.text || '?';
   const text = `${who} wirkt Gegenzauber gegen „${spell}“: Der KO-Rettungswurf steht aus.`;

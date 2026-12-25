@@ -873,6 +873,7 @@ export const de = {
   reactionDeflectHint:
     'Kostet die Reaktion: senkt den Schaden um 1W10 + GES + Mönchsstufe. Bei 0 lässt sich der Angriff umlenken.',
   reactionRedirect: 'Umlenken ({name})',
+  reactionRedirectPick: 'Zuerst das Ziel auf der Karte auswählen.',
   reactionRedirectHint:
     '1 Ki: das Geschoss auf die ausgewählte Figur werfen (6/18 m). Zuerst das Ziel auswählen.',
   reactionRedirectSaveHint:

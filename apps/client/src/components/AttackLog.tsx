@@ -182,7 +182,8 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
   // SL wendet Schaden auf die getroffenen, noch vorhandenen Figuren mit LP an.
   const applyIds = useGame(
     useShallow((s) =>
-      s.me?.role === 'gm'
+      // Gegenzauber noch offen: Der Schaden ruht.
+      s.me?.role === 'gm' && !s.messages.some((m) => m.id === messageId && m.reactions?.saving)
         ? hitIds.filter((id) => {
             const tok = s.tokens[id];
             return !!tok && (tok.hp !== null || tok.hpMax !== null);
@@ -299,27 +300,24 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
         <GrazeLine messageId={messageId} graze={attack.graze} targets={attack.targets} />
       )}
       <StrikeButtons messageId={messageId} attack={attack} />
-      {groups.map(({ ids, parts: [first, ...rest] }) => (
-        <div key={ids.join()} className="msg-hp">
-          {groups.length > 1 && (
-            <span className="muted small">
-              {attack.targets
-                .filter((x) => ids.includes(x.tokenId))
-                .map((x) => x.name)
-                .join(', ')}
-              :
-            </span>
-          )}
-          <HpButtons
-            ids={ids}
-            amount={first!.amount}
-            compact
-            damageType={first!.damageType}
-            source={messageId}
-            extra={rest}
-          />
-        </div>
-      ))}
+      {groups.map(({ ids, parts: [first, ...rest] }) => {
+        const names = attack.targets.filter((x) => ids.includes(x.tokenId)).map((x) => x.name);
+        const label = groups.length > 1 ? names.join(', ') : undefined;
+        return (
+          <div key={ids.join()} className="msg-hp">
+            {label && <span className="muted small">{label}:</span>}
+            <HpButtons
+              ids={ids}
+              amount={first!.amount}
+              compact
+              damageType={first!.damageType}
+              source={messageId}
+              extra={rest}
+              label={label}
+            />
+          </div>
+        );
+      })}
       {attack.duel && (
         <DuelDamageNotes messageId={messageId} attack={attack} targetIds={applyIds} />
       )}

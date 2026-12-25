@@ -68,6 +68,7 @@ export function HpButtons({
   damageType,
   source,
   extra = [],
+  label: who,
 }: {
   ids: string[];
   amount: number | null;
@@ -78,11 +79,17 @@ export function HpButtons({
   source?: string;
   /** Weiterer Schaden anderer Art; der Knopf zeigt die Summe. */
   extra?: readonly DamagePart[];
+  /** Für wen, wenn mehrere Reihen untereinander stehen. */
+  label?: string | undefined;
 }) {
   const ok = ids.length > 0 && amount !== null && amount > 0;
   const shown = extra.reduce((sum, x) => sum + x.amount, amount ?? 0);
   return (
-    <span className="hp-buttons" role="group" aria-label={t('hpApply')}>
+    <span
+      className="hp-buttons"
+      role="group"
+      aria-label={[t('hpApply'), who].filter(Boolean).join(': ')}
+    >
       {CHANGES.map(({ change, label, hint, sign }) => (
         <button
           key={change}

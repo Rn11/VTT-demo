@@ -143,14 +143,15 @@ export function castRebuke(ctx: CastCtx, a: Applied, wanted: number | undefined,
     save,
     hidden,
     characterName: a.sheet.name,
-    who: { speaker: a.sheet.id },
+    who: { speaker: a.tok.id },
     sceneId: a.tok.sceneId,
     about: [found.foe.id],
     target: null,
     reactions: spellReactions(
       { ...ctx, combat: a.spent },
       {
-        as: a.sheet.id,
+        // Die Figur, nicht der Bogen: Mehrere Monster können sich einen teilen.
+        as: a.tok.id,
         level,
         hidden,
         paid: plan.paid,

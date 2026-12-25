@@ -139,7 +139,7 @@ export function MobItem({
       </div>
       <div className="row wrap">
         {left.length > 0 && (
-          <ApplyButton id={id} hits={left} reacting={attacks.some((m) => isReacting(m, combat))} />
+          <ApplyButton id={id} hits={left} reacting={left.some((m) => isReacting(m, combat))} />
         )}
         <button
           type="button"
