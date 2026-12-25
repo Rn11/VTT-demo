@@ -10,7 +10,7 @@ import {
   type CompendiumEntry,
   type FormMode,
 } from '@vtt/shared';
-import { editionOf } from '../lib/edition';
+import { editionOf, editionText } from '../lib/edition';
 import { useGame } from '../lib/store';
 import { send } from '../lib/socket';
 import { entryName, filterEntries } from '../lib/compendium';
@@ -22,6 +22,7 @@ const NO_ENTRIES: readonly CompendiumEntry[] = [];
 function ActiveForm({ c, editable }: { c: Character; editable: boolean }) {
   const form = c.form!;
   const isGm = useGame((s) => s.me?.role === 'gm');
+  const endHint = form.ownHp ? editionText('shapeEndHint', '2024') : 'shapeEndHint';
   return (
     <fieldset className="sheet-form" data-testid="shape">
       <legend>{t('shapeTitle')}</legend>
@@ -49,7 +50,7 @@ function ActiveForm({ c, editable }: { c: Character; editable: boolean }) {
           </button>
         )}
       </div>
-      <p className="muted small">{t('shapeEndHint')}</p>
+      <p className="muted small">{t(endHint)}</p>
     </fieldset>
   );
 }
@@ -70,7 +71,7 @@ export function SheetForm({ c, editable }: { c: Character; editable: boolean }) 
   if (!editable || !mode || c.templateId !== FORM_TEMPLATE) return null;
   const options = filterEntries(isGm ? Object.values(custom) : NO_ENTRIES, 'monster', '', {
     edition,
-  }).filter((e) => e.monster && (isGm || mayTakeForm(c, e, mode)));
+  }).filter((e) => e.monster && (isGm || mayTakeForm(edition, c, e, mode)));
   const chosen = options.find((e) => e.id === form) ?? options[0];
   // Wirker der Verwandlung: Spieler immer selbst, die SL wählt (leer = ohne Dauer).
   const casters = Object.values(sheets).filter((x) => x.templateId === FORM_TEMPLATE);
@@ -146,7 +147,7 @@ export function SheetForm({ c, editable }: { c: Character; editable: boolean }) 
           <span className="muted small">{t('shapeNone')}</span>
         )}
       </div>
-      <p className="muted small">{t(`shapeHint_${mode}`)}</p>
+      <p className="muted small">{t(editionText(`shapeHint_${mode}`, edition))}</p>
     </fieldset>
   );
 }

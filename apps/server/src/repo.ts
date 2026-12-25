@@ -1,4 +1,5 @@
 import {
+  withComputed,
   normalizeEdition,
   type Edition,
   EFFECT_TEMPLATES_MAX,
@@ -388,7 +389,7 @@ export const toCharacter = (r: Row): Character => ({
   id: str(r.id),
   name: str(r.name),
   templateId: str(r.template_id),
-  values: parseJson<Character['values']>(r.data, {}),
+  values: withComputed(str(r.template_id), parseJson<Character['values']>(r.data, {})),
   custom: parseJson<CustomField[]>(r.custom, []),
   quickRolls: parseJson<QuickRoll[]>(r.quick_rolls, []),
   items: parseJson<SheetItem[]>(r.items, []),
@@ -412,6 +413,7 @@ function formField(raw: unknown, sheetId: string): { form?: CharacterForm } {
   >(raw, null);
   if (!f) return {};
   const { hp, hpMax } = f.saved.values;
+  const ownHp = !Object.hasOwn(f.saved.values, 'hp');
   return {
     form: {
       mode: f.mode,
@@ -419,6 +421,7 @@ function formField(raw: unknown, sheetId: string): { form?: CharacterForm } {
       name: f.name,
       hp: fieldNumber(hp),
       hpMax: fieldNumber(hpMax),
+      ...(ownHp ? { ownHp } : {}),
       ...(f.left === undefined ? {} : { left: f.left }),
       ...(f.caster && f.caster !== sheetId ? { foreign: true } : {}),
     },

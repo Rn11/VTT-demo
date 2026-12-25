@@ -1,4 +1,4 @@
-import { SLOT_TURN_KEY, rulesOf, type Character } from '@vtt/shared';
+import { SLOT_TURN_KEY, fieldNumber, rulesOf, slotKey, type Character } from '@vtt/shared';
 import { ActionError } from './actions';
 import type { Db } from './db';
 import { editionOf, turnIdOf } from './repo';
@@ -19,4 +19,17 @@ export function markSlotTurn(
   if (c.values[SLOT_TURN_KEY] === turnId && ctx.viewer.role !== 'gm')
     throw new ActionError('slotThisTurn', { name: c.name });
   return { ...spent, [SLOT_TURN_KEY]: turnId };
+}
+
+/** Der Zauber kam nicht zustande: Platz zurück, und der Zug hat wieder einen frei. */
+export function withSlotBack(
+  ctx: { db: Db; advId: string },
+  values: Character['values'],
+  level: number,
+): Character['values'] {
+  const key = slotKey(level);
+  const { [SLOT_TURN_KEY]: turn, ...rest } = values;
+  const kept: Character['values'] =
+    turn === undefined || turn === turnIdOf(ctx) ? {} : { [SLOT_TURN_KEY]: turn };
+  return { ...rest, ...kept, [key]: (fieldNumber(values[key]) ?? 0) + 1 };
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { characterLanguages, LANGUAGE_FIELD } from './languages';
 import { crValue, monsterQuickRolls, monsterSheetValues, monsterSize } from './compendium';
 import type { CompendiumEntry, MonsterStats } from './compendium';
-import type { Edition } from './edition';
+import { rulesOf, type Edition } from './edition';
 import { exhaustionHpClamp } from './exhaustion';
 import { HOUR } from './gametime';
 import { parseClasses } from './levelup';
@@ -19,6 +19,8 @@ import { characterLevel } from './upcast';
  *
  * - `wild` (Tiergestalt): geistige Attribute, Übungen und Klassenmerkmale bleiben.
  * - `polymorph` (Verwandlung): alles kommt vom Monster.
+ *
+ * Regelstand 2024: Die eigenen TP bleiben, dazu kommen temporäre.
  */
 export const FORM_MODES = ['wild', 'polymorph'] as const;
 export type FormMode = (typeof FORM_MODES)[number];
@@ -34,6 +36,8 @@ export interface CharacterForm {
   /** Eigene Trefferpunkte, die unter der Gestalt warten; null = Bogen ohne TP. */
   hp: number | null;
   hpMax: number | null;
+  /** Die eigenen TP gelten auch in der Gestalt (Regelstand 2024). */
+  ownHp?: true;
   /** Restdauer in Sekunden Spielzeit; fehlt = ohne Ablauf (von der SL ohne Wirker gesetzt). */
   left?: number;
   /** Ein anderer Wirker hält die Verwandlung: Der Besitzer kann sie nicht selbst beenden. */
@@ -81,6 +85,10 @@ export const wildShapeItem = (items: readonly SheetItem[]): SheetItem | undefine
 export const polymorphSpell = (items: readonly SheetItem[]): string | undefined =>
   items.find((it) => it.kind === 'ability' && POLYMORPH.test(it.name.trim()))?.name;
 
+/** Nur der Zauber „Verwandlung“ selbst endet mit den temporären TP (Regelstand 2024). */
+export const endsWithTempHp = (spell: string): boolean =>
+  /^(verwandlung|polymorph)\b/i.test(spell.trim());
+
 /** Ist das ein Verwandlungszauber (Name laut Bogen oder Protokoll)? */
 export const isPolymorph = (spell: string): boolean => POLYMORPH.test(spell.trim());
 
@@ -119,6 +127,7 @@ const isBeast = (m: MonsterStats): boolean => /\btier\b|\bbeast\b/i.test(m.type)
 
 /** Darf ein Spieler mit diesem Bogen diese Gestalt annehmen? (Die SL darf jedes Monster.) */
 export function mayTakeForm(
+  edition: Edition,
   c: Pick<Character, 'templateId' | 'values' | 'items'>,
   entry: Pick<CompendiumEntry, 'monster' | 'source'>,
   mode: FormMode,
@@ -130,7 +139,7 @@ export function mayTakeForm(
   if (mode === 'polymorph') return cr <= characterLevel(c.values);
   const level = druidOf(c.values)?.level ?? 0;
   if (level < 8 && flyMeters(m.speedNote) > 0) return false;
-  if (level < 4 && /schwimm|swim/i.test(m.speedNote)) return false;
+  if (level < rulesOf(edition).forms.swimLevel && /schwimm|swim/i.test(m.speedNote)) return false;
   return cr <= wildShapeCr(c.values);
 }
 
@@ -172,6 +181,19 @@ function wildBonus(own: unknown, oldMod: number, newMod: number, monster: unknow
   return typed === null && best === newMod ? '' : best;
 }
 
+/** Felder mit den TP der Gestalt; im Regelstand 2024 bleiben die eigenen. */
+const HP_FIELDS: ReadonlySet<string> = new Set(['hp', 'hpMax']);
+
+/** Behielt der Bogen beim Verwandeln seine eigenen TP? */
+export const keepsOwnHp = (saved: SavedSheet): boolean => !Object.hasOwn(saved.values, 'hp');
+
+/** Temporäre TP der Gestalt: Druidenstufe bzw. TP des Tiers; vorhandene addieren sich nie. */
+const formTempHp = (values: Values, monster: MonsterStats, mode: FormMode): number =>
+  Math.max(
+    fieldNumber(values['hpTemp']) ?? 0,
+    mode === 'wild' ? (druidOf(values)?.level ?? 0) : monster.hp,
+  );
+
 const modOf = (values: Values, ability: string): number => {
   const n = fieldNumber(values[ability]);
   return n === null ? 0 : abilityModifier(n);
@@ -198,7 +220,9 @@ export function takeForm(
   const abilities = mode === 'wild' ? PHYSICAL : [...PHYSICAL, ...MENTAL];
   const taken: Values = { acAuto: false };
   for (const key of abilities) taken[key] = from[key]!;
-  for (const key of FORM_FIELDS) taken[key] = from[key] ?? (EMPTY_NUMBERS.has(key) ? 0 : '');
+  const { ownHp } = rulesOf(edition).forms;
+  const fields = FORM_FIELDS.filter((key) => !ownHp || !HP_FIELDS.has(key));
+  for (const key of fields) taken[key] = from[key] ?? (EMPTY_NUMBERS.has(key) ? 0 : '');
   if (mode === 'wild' && c.values['features'])
     taken['features'] = [from['features'], c.values['features']].filter(Boolean).join('\n\n');
   // Verstehen bleibt: Ältere Bögen führen die Sprachen in einem Feld, das die Gestalt ersetzt.
@@ -210,7 +234,11 @@ export function takeForm(
       mode === 'wild'
         ? wildBonus(c.values[key], modOf(c.values, base), modOf(shaped, base), from[key])
         : (from[key] ?? '');
-  const values = { ...c.values, ...taken };
+  const values = {
+    ...c.values,
+    ...taken,
+    ...(ownHp ? { hpTemp: formTempHp(c.values, monster, mode) } : {}),
+  };
   return {
     // Erschöpfung ab Stufe 4 halbiert auch das TP-Maximum der Gestalt.
     values: { ...values, ...exhaustionHpClamp(edition, values) },
@@ -250,6 +278,8 @@ export function endForm(
     (e): e is [string, string | number | boolean] => e[1] !== null,
   );
   const values: Values = Object.fromEntries([...kept, ...own]);
+  // Temporäre TP einer Verwandlung vergehen mit ihr, die der Tiergestalt bleiben.
+  if (keepsOwnHp(saved) && mode === 'polymorph') values['hpTemp'] = 0;
   const hp = fieldNumber(values['hp']);
   if (hp !== null && excess > 0) values['hp'] = Math.min(hp, Math.max(0, hp - excess));
   return {

@@ -1035,17 +1035,15 @@ auch amtlich auf Deutsch), eigene Nennung neben der des SRD 5.1.
      deutsch und englisch, dazu die Klassenlisten. Suche, Verweise, Schriftrollen und Stäbe nehmen den Stand des Abenteuers; der andere bleibt
      über einen Filter erreichbar. Nach #217 und #219. (SRD 5.2.1) `KO`
      Umgesetzt: 124 geänderte und 22 neue Zauber, 88 geänderte und 19 neue Gegenstände mit eigener ID (`srd24-…`), alle fehlenden Waffen auch
-     für 2014. Flächen und Beschwörungen folgen dem Stand (`areaForSpell`, `summonDef`). Offen: Figuren mit eigenen Werten je Grad (Reittier
-     finden, Rieseninsekt, Drachen herbeirufen, belebte Gegenstände), temporäre TP bei Verwandlung, KO-Rettungswurf beim Gegenzauber, helleres
-     Licht von Flamme erzeugen, wandernde Fläche der Tiergeister; Waffenbeherrschung magischer Waffen mit eigenem Namen (Sonnenklinge,
+     für 2014. Flächen und Beschwörungen folgen dem Stand (`areaForSpell`, `summonDef`). Offen: helleres Licht von Flamme
+     erzeugen; Waffenbeherrschung magischer Waffen mit eigenem Namen (Sonnenklinge,
      Schwurbogen).
 222. ✓ **[+] Kompendium 2024, Monster:** Monster des SRD 5.2.1 mit Initiativebonus, Angriffen, Zusatzwirkungen und Zaubern, umbenannte über den
      alten Namen auffindbar; Begegnungen rechnen die Schwierigkeit mit dem EP-Budget von 2024. Mindestens die 303 vorhandenen,
      soweit im SRD 5.2.1 enthalten. Nach #221. (SRD 5.2.1) `KO`
      Umgesetzt: alle 330 Monster deutsch und englisch (`shared/src/srd-monsters-2024/`, ID `srd24-m-…`), die 303 von 2014 bleiben.
      Kompendium, Begegnungen, Zufallsverlies, Gestalten, Vertraute und Begleiter folgen dem Stand; EP-Budget über `rulesOf(edition).encounter`.
-     Zustände durch Treffer ohne Rettungswurf und Knöpfe für reine Rettungswurf-Aktionen kamen mit #226.
-     Offen: Tempo je Gestalt.
+     Zustände durch Treffer ohne Rettungswurf und Knöpfe für reine Rettungswurf-Aktionen kamen mit #226, Tempo je Gestalt mit #239.
 223. ✓ **[+] Geführte Erstellung und Aufstieg 2024:** Hintergrund mit Attributen und Herkunftstalent, Spezies, zwölf Klassen mit je einer
      Unterklasse des SRD, Waffenbeherrschung, vorbereitete Zauber; Stufenaufstieg mit Talenten. Bögen von 2014 rechnet niemand um, sie
      bekommen einen Hinweis. Nach #220 und #221. (D&D Beyond, SRD 5.2.1) `CH`
@@ -1154,10 +1152,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Markdown sichern. Grenzen für Größe und Zahl, mit `security-reviewer`. Nach #230. (Foundry-Module für Obsidian) `LI`
      Umgesetzt: im Reiter Notizen oder auf den Tisch ziehen, Ziel je Ordner oder Datei wählbar. ZIP und Umwandeln laufen im Browser
      (`textFiles.ts`, `textConvert.ts`), der Server bekommt nur fertige Einträge. Offen: Bilder aus dem ZIP, Ordner für Personen und Orte.
-235. **[+] Berechnete Felder in eigenen Vorlagen:** Eine Zahl ergibt sich aus anderen Feldern (`@{Stärke}/2 + 3`, abrunden, kleinster und größter
+235. ✓ **[+] Berechnete Felder in eigenen Vorlagen:** Eine Zahl ergibt sich aus anderen Feldern (`@{Stärke}/2 + 3`, abrunden, kleinster und größter
      Wert), Würfe nehmen mehrere Felder (`W20 + @{Kampf} + @{Stärke}`), dazu Auswahlfelder. Eigener kleiner Rechner in
      `packages/shared`, kein `eval`; Kreisbezüge meldet der Editor. Bisher kennt ein Wurf nur sein eigenes Feld. (Roll20-Bögen,
      Wunschlisten: Bögen selbst bauen) `BO`
+     Umgesetzt: `shared/src/formula.ts` (Rechner), `computed.ts` (Reihenfolge, Kreise). Gerechnet wird beim Lesen des Bogens (`toCharacter`),
+     auch das Maximum von Balken; Formeln speichern Schlüssel, der Editor zeigt Bezeichnungen. Auswahl zählt die Zahl am Ende („Geübt = 2“).
+     Offen: Bedingungen (wenn … dann), Verweise auf Inventar.
 236. ✓ **[+] Echte Würfel, Rest:** Eintragen auch für Wiederwürfe mit Inspiration und Glücksmarke, Forcieren, Folgewürfe in Call of Cthulhu und Delta
      Green, Reaktionen, Trefferwürfel und TP beim Aufstieg. Keine Nachfrage verrät einen Ausgang. Mit `security-reviewer`.
      (offen aus #224) `WÜ` `AN`
@@ -1176,9 +1177,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
      einer Rast wechseln. Der Bonus von Thaumaturg und Magier steckt in den Fertigkeiten (`order-bonus.ts`).
      Offen: Zauber des Hervorrufers im Zauberbuch, freier Zirkelzauber der Natürlichen Erholung und Resistenz nach Land, übrige Anrufungen,
      Magische Geheimnisse 2014 aus allen Listen; vorhandene Hügelzwerge bekommen das +1 TP erst ab dem nächsten Aufstieg.
-239. **[+] Zauber 2024, Rest:** Beschworene Figuren mit Werten je Zaubergrad (Reittier finden, Rieseninsekt, Drachen herbeirufen, belebte
+239. ✓ **[+] Zauber 2024, Rest:** Beschworene Figuren mit Werten je Zaubergrad (Reittier finden, Rieseninsekt, Drachen herbeirufen, belebte
      Gegenstände), wandernde Fläche der Tiergeister, temporäre TP bei Verwandlung, KO-Rettungswurf beim Gegenzauber, Tempo je Gestalt. Jede
      Regel am SRD 5.2.1 prüfen. (offen aus #221 und #222) `KO` `RE`
+     Umgesetzt: `shared/src/spirits.ts` baut die Wesen aus bezahltem Platz und Bogen, `shape-speeds.ts` liest das Tempo aus dem Bogentext;
+     Unterschiede in `edition.ts` (`forms`, `counterspell`, `areaMoveHits`). Offen: gemischte Größen je Wirken bei belebten Gegenständen,
+     Lebensbindung, Heilende Berührung und Feenschritt des Reittiers, Bewegung 0 durch den Netzbolzen, wandernde Wolken und Auren treffen erst
+     am Zug, Gegenzauber-Rettungswurf mit echten Würfeln.
 240. **[+] Kampfmerkmale, Rest:** Taktischer Meister, weitere Brutale Hiebe, Irritieren, Zielsuchzauber und Verwandelter Zauber, Göttliche Macht und
      Untote vertreiben 2024, waffenloser Schlag für alle, Wilder Angreifer, Initiativetausch; „Jünger des Lebens“ rechnet in beiden Ständen
      mit, Lahmlegen endet bei Schaden, die Lanze hat ihren Nachteil direkt daneben. Nach #227 und #237. (offen aus #220, #223, #225, #226)

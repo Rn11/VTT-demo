@@ -458,6 +458,10 @@ const TEXTS = {
     'Zu weit: Die Fläche lässt sich höchstens {max} Felder versetzen.',
     'Too far: the area can be moved at most {max} cells.',
   ],
+  areaMovedAlready: [
+    'In diesem Zug ist die Fläche schon mitgezogen.',
+    'The area has already moved along this turn.',
+  ],
   areaNotYourTurn: [
     'Die Fläche lässt sich nur im eigenen Zug versetzen.',
     'You can only move the area on your own turn.',
