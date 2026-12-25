@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 2026-12-25, Version 1.5 (Phasen 1–14 umgesetzt). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
+Stand: 2026-12-25, Version 1.5 (Phasen 1–14 umgesetzt, Phase 15 geplant). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
 und weitere Features nach Ermessen. three.js erlaubt für Effekte/Animationen, aber sparsam. Reihenfolge = Umsetzung, je Block ein PR.
 
 Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
@@ -1223,5 +1223,87 @@ Geprüft und nicht aufgenommen: weitere Aura-Formen (Quadrat, Sechseck), Malwerk
 (externer Dienst), weitere Regelwerke mit eigener Automatik (#235 deckt den Bedarf besser ab).
 
 Weiter zurückgestellt und bewusst nicht: wie in Phase 10, 12 und 13.
+
+## Phase 15: Weniger Handarbeit im Kampf, Abende ohne Karte (Recherche 2026-12-25)
+
+Abgeglichen mit D&D Beyond (Änderungen September bis Dezember 2026, Fahrplan), Roll20 (Änderungen Oktober bis Dezember 2026), Owlbear Rodeo
+(Blog bis Dezember 2026, Liste der Erweiterungen), der Foundry-Abstimmung zu v15 und dem Foundry-Modul Midi-QOL, dazu die offenen Reste bis Phase 14
+und eine Suche in Wiki und Code, ob es die Funktion schon gibt. Neue Kartenfunktionen der anderen kann der Tisch bereits. Drei Lücken bleiben:
+Merkmale wie Magieresistenz oder Rudeltaktik stehen nur als Text im Bogen und jeden Treffer bucht die SL von Hand; ohne Karte lässt sich kein
+Angriff auf ein Ziel würfeln; und bei der Vorbereitung bleiben Wege von Hand (Zufallsbegegnung setzen, höher einsteigen, Bilder in Texten). Reihenfolge =
+Bau-Wellen, darin nach Nutzen. Funktion vor Leistung, Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw.
+Herkunft, am Ende die Bereiche (Kürzel).
+
+242. **[+] Merkmale, die von selbst zählen (D&D 5e):** Magieresistenz, Rudeltaktik, Gefahrengespür, Entrinnen, Vorteil der Völker gegen
+     Bezauberung und Gift, Gnomische Gerissenheit, Halblingsglück, Durchhaltevermögen, Untote Zähigkeit, Regeneration (mit der Schadensart, die sie
+     aussetzt) und Empfindlichkeit gegen Sonnenlicht wirken auf Rettung, Angriff und TP. Erkannt am Bogentext wie Mehrfachangriff, also auch
+     bei eigenen Monstern; der Wurf nennt den Grund, bei Gegnern nur der SL. Beide Regelstände, jede Regel am SRD prüfen.
+     (Midi-QOL, Durchsicht Code) `AN`
+243. **[+] Szene ohne Karte:** Neue Art Szene: Hintergrundbild und Figuren als Karten in Gruppen, Abstand als Stufe (direkt daneben, nah,
+     fern) statt Feldern. Die SL schiebt Figuren zwischen Gruppen, Spieler die eigene. Ziele, Angriffe, Reichweite, Zustände und Initiative laufen
+     weiter wie auf der Karte, in allen Systemen; was ein Raster braucht (Flächen, Deckung, Bewegung in Metern), wählt man aus der Liste der
+     Figuren oder entfällt. Gut lesbar am Handy. Verborgenes bleibt auf dem Server. Mit `security-reviewer`.
+     (D&D Beyond: „Non-VTT DM Tools“, Foundry v15 Vignette) `SZ` `KA`
+244. **[+] Höher einsteigen:** Geführte Erstellung beginnt auf Wunsch auf einer höheren Stufe (D&D 5e 2014 und 2024, Shadowdark): Stufe wählen,
+     danach alle Entscheidungen der Aufstiege am Stück, TP nach Durchschnitt oder gewürfelt, Startgeld und Ausrüstung, wo das SRD sie nennt.
+     Vorschlag ist die Stufe der Gruppe. Bisher heißt ein Ersatzcharakter auf Stufe 7 sechs Aufstiege nacheinander.
+     (D&D Beyond Quickbuilder) `CH`
+245. **[+] Bilder in Texten:** Bilder aus der eigenen Bibliothek in Notizen, Handouts, Tagebuch und „Personen und Orte“ einfügen; beim Einlesen
+     von Markdown kommen die Bilder aus dem ZIP mit. Keine fremden Adressen. Ein Spieler lädt ein Bild nur, wenn er den Text sehen darf, in dem es
+     steht; Export und Kopie nehmen sie mit, die Speicherübersicht zählt sie als benutzt. Hebt den Ausschluss aus #114 für eigene Bilder auf.
+     Mit `security-reviewer`. (D&D Beyond Journals Dezember 2026, offen aus #234) `LI` `BI`
+246. **[+] Sicherung im Browser:** Auf der Übersicht steht, wann zuletzt gesichert wurde und ob es geklappt hat; „Vollsicherung laden“ liefert Datenbank
+     samt Bildern und Ton als eine Datei. Nur für das zuerst angelegte Konto und nur mit erneuter Eingabe des Passworts, denn die Datei enthält
+     alle Abenteuer und Zugänge. Zurückspielen über einen Befehl auf dem Server, nicht über das Netz, auch in Docker und unter Windows.
+     Bisher geht beides nur von Hand oder per Linux-Skript. Mit `security-reviewer`. (Durchsicht Wiki) `OB`
+247. **[+] Mehr Reaktionen (D&D 5e):** Wie „Schild“ direkt am Treffer angeboten: Unglaubliches Ausweichen, Parieren (auch für Monster), Geschosse abwehren
+     bzw. Angriffe umleiten, Schneidende Worte, Höllischer Tadel. Kostet die Reaktion und was das Merkmal verlangt, geht auch mit echten
+     Würfeln; dazu der Rettungswurf beim Gegenzauber 2024 von Hand. Angebote verraten nichts über verborgene Gegner. Nach #242.
+     (Midi-QOL, offen aus #217, #239) `AN` `KF`
+248. **[+] Vom Würfelergebnis zur Begegnung:** Zeilen wie „2W6 Goblins und 1 Hobgoblin“ in Tabellen erkennt der Tisch über das Kompendium. Knopf
+     „Als Begegnung setzen“ am Ergebnis, auch aus Erkundungsrunde und Reise: Figuren verdeckt in der Nähe der Gruppe, auf Wunsch gleich in den Kampf; auf
+     der Überlandkarte wählt die SL vorher die Szene. Unbekanntes bleibt sichtbarer Text. (Owlbear Phases, eigener Vorschlag) `TA` `ZT`
+249. **[+] Verlauf des Bogens:** Wer hat wann was geändert (Feld, alt, neu; Gegenstände, Rast, Aufstieg)? Einzelne Schritte zurücknehmen, auch einen
+     falschen Aufstieg. Besitzer und SL sehen ihn, Unerkanntes steht für Spieler nur mit Decknamen darin. Begrenzte Länge, nicht im Export. Bisher
+     lassen sich nur LP zurücknehmen. Mit `security-reviewer`. (Wunschliste D&D Beyond: Charakterprotokoll) `BO`
+250. **[+] Nachschlagen und Aufdecken, Rest:** Eigene Einträge der SL in der Regelhilfe (Hausregeln, für alle oder nur auf dem SL-Schirm), auch
+     in Strg+K und als Verweisziel. „Personen und Orte“ für einzelne Spieler aufdecken, in Ordner legen, als Schritt im Ablaufplan. Hinweis bei
+     der SL, wenn ein Spieler eine Notiz neu teilt. Nach #245. Mit `security-reviewer`. (offen aus #144, #216, #230) `LI`
+251. **[+] Baukasten: Inhalt von Hand und Höhlen:** Fallen, Truhen und Begegnungen in jede selbst gebaute Karte setzen; bisher
+     lässt sich nur ändern, was das Zufallsverlies mitbringt. Das Zufallsverlies gibt es auch als Höhle mit Gängen und Kammern. (offen aus #155) `KB`
+252. **[+] Schaden von selbst buchen:** Schalter der SL je Abenteuer, Vorgabe aus: Steht der Treffer fest und ist keine Reaktion mehr offen,
+     zieht der Server den Schaden ab, bei Rettungswürfen nach jedem Wurf (halb, Resistenzen, temporäre TP wie bisher); Heilung mit Ziel ebenso.
+     Wahlweise nur gegen Gegner, dann entscheidet die SL bei Spielerfiguren weiter selbst. Alles bleibt im Protokoll zurücknehmbar, nichts zählt doppelt.
+     Gilt in allen Systemen mit Angriff auf ein Ziel. Nach #247. (Midi-QOL) `AN` `PR`
+253. **[+] Eigene Klassen, Rest:** Kopierte Merkmale bringen die Kampfautomatik der eingebauten mit (Kampfrausch, Hinterhältiger Angriff,
+     Niederstrecken …), dazu Kampfstil und Waffenbeherrschung; eigene Zauber stehen in den Auswahllisten ihrer Klassen; Umbenennen zieht Bögen und
+     Unterklassen nach. Nach #244, #247 und #249. (offen aus #233) `CH` `BO`
+254. **[+] Zauber und Zustände enden von selbst (D&D 5e):** Schlaf, Hypnotisches Muster und ähnliche enden bei Schaden oder durch Wachrütteln
+     (Aktion direkt daneben); Schwache und Vollständige Genesung, Heilung und Massen-Heilung nehmen weg, was ihr Text nennt; Verstärkter Zauber auch mit
+     echten Würfeln, Göttliches Gespür 2024. Jede Regel am SRD prüfen. Nach #252. (offen aus #211, #240) `AN` `KO`
+255. **[+] Version 1.6:** Probeabend am echten Server: ein Abend ohne Karte in Call of Cthulhu; in D&D 5e ein Ersatzcharakter auf Stufe 5, eine
+     Zufallsbegegnung direkt aus der Reise und ein Kampf mit Reaktionen, bei dem Schaden von selbst gebucht wird; Vollsicherung laden und auf einem
+     zweiten Server zurückspielen, Update von 1.5. Funde beheben, Änderungsliste, Wiki, Vorschau neu veröffentlichen. Als Letztes. `OB`
+
+### Parallel bauen (Phase 15)
+
+Kürzel wie in Phase 7 und 8. In Wellen (höchstens fünf Threads, kein Kürzel doppelt):
+
+1. #242, #243, #244, #245, #246
+2. #247, #248, #249, #250, #251
+3. #252, #253
+4. #254
+5. #255
+
+Geprüft und schon vorhanden: Zustände an der Figur, angeschlagen/besiegt für Spieler sichtbar, Dateien hineinziehen, Bewegung anhalten,
+Vorbereitung je Szene, Lichtfarben, Bilder in Tabellen.
+
+Geprüft und zurückgestellt, bis es am Tisch jemand vermisst: Bedingungen in berechneten Feldern (#235), Gruppenangriff für Prozentsysteme und
+Mörk Borg (#237), umbenannte Monster aus der Zeit vor 1.5 zuordnen (betrifft nur Altbestand, neu setzen hilft), Traglast, Krankheiten und
+Herstellen in D&D 5e.
+
+Geprüft und nicht aufgenommen: Pinsel, Effektflächen und Schrittgeräusche aus der Foundry-Abstimmung (Effekte bleiben dezent).
+
+Weiter zurückgestellt und bewusst nicht: wie in Phase 10, 12, 13 und 14.
 
 ## Später / offen
