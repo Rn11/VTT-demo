@@ -36,6 +36,7 @@ export interface SituationSource {
     | 'sapped'
     | 'vexed'
     | 'shaken'
+    | 'lance'
     | 'effect';
   effect: 'advantage' | 'disadvantage';
   /** Aus einem verdeckten Effekt: nur die SL sieht den Grund. */

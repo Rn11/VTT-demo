@@ -2,7 +2,8 @@ import { useState } from 'react';
 import {
   CURE_COST,
   RECKLESS_LEVEL,
-  brutalStrike,
+  armedBrutals,
+  brutalEffects,
   isOnTurn,
   rulesOf,
   RECOVERY_POOLS,
@@ -17,7 +18,9 @@ import {
   raging,
   styleFeats,
   styleSlots,
+  type BrutalEffect,
   type Character,
+  type Edition,
   type FightingStyle,
   type TurnFeature,
 } from '@vtt/shared';
@@ -129,9 +132,9 @@ function LayOnHands({ c, onUse }: { c: Character; onUse: Use }) {
 }
 
 /** Hat der Bogen Klassenmerkmale mit eigenem Knopf? */
-export const hasClassFeatures = (c: Character): boolean =>
+export const hasClassFeatures = (edition: Edition, c: Character): boolean =>
   raging(c) ||
-  hasCasterFeatures(c) ||
+  hasCasterFeatures(edition, c) ||
   (!c.form && (['barbarian', 'fighter', 'paladin'] as const).some((key) => classLevel(c, key) > 0));
 
 /**
@@ -148,7 +151,7 @@ export function ClassFeatures({ c }: { c: Character }) {
   );
   const edition = useGame(editionOf);
   const { hold } = rulesOf(edition).rage;
-  if (!hasClassFeatures(c)) return null;
+  if (!hasClassFeatures(edition, c)) return null;
   const onUse: Use = (feature, extra) => send({ type: 'feature.use', as: c.id, feature, ...extra });
   const fighter = c.form ? 0 : classLevel(c, 'fighter');
   return (
@@ -219,6 +222,13 @@ export function ClassFeatures({ c }: { c: Character }) {
   );
 }
 
+const BRUTAL_FEATURE: Readonly<Record<BrutalEffect, TurnFeature>> = {
+  forceful: 'brutalForceful',
+  hamstring: 'brutalHamstring',
+  staggering: 'brutalStaggering',
+  sundering: 'brutalSundering',
+};
+
 /** Brutaler Hieb (2024) ansagen: Vorteil des nächsten Angriffs gegen Schaden und eine Wirkung. */
 function BrutalButtons({ c, onUse }: { c: Character; onUse: Use }) {
   const edition = useGame(editionOf);
@@ -226,17 +236,18 @@ function BrutalButtons({ c, onUse }: { c: Character; onUse: Use }) {
     s.combat.active ? s.combat.combatants.find((x) => x.characterId === c.id) : undefined,
   );
   const turn = useGame((s) => !!self && isOnTurn(s.combat, self));
-  if (!self?.reckless || !turn || !brutalStrike(edition, c)) return null;
-  return (['forceful', 'hamstring'] as const).map((effect) => (
+  if (!self?.reckless || !turn) return null;
+  const armed = armedBrutals(self);
+  return brutalEffects(edition, c).map((effect) => (
     <button
       key={effect}
       type="button"
-      className={`small ${self.brutal === effect ? 'armed' : 'secondary'}`}
-      aria-pressed={self.brutal === effect}
+      className={`small ${armed.includes(effect) ? 'armed' : 'secondary'}`}
+      aria-pressed={armed.includes(effect)}
       data-testid={`brutal-${effect}`}
       title={t(`brutalHint_${effect}`)}
       disabled={self.brutal === 'used'}
-      onClick={() => onUse(effect === 'forceful' ? 'brutalForceful' : 'brutalHamstring')}
+      onClick={() => onUse(BRUTAL_FEATURE[effect])}
     >
       {t(`brutal_${effect}`)}
     </button>
@@ -284,7 +295,7 @@ function StyleSelect(props: {
 export function SheetClassFeatures({ c, editable }: { c: Character; editable: boolean }) {
   const edition = useGame(editionOf);
   const slots = styleSlots(c);
-  const buttons = editable && hasClassFeatures(c);
+  const buttons = editable && hasClassFeatures(edition, c);
   const recoveries = editable ? RECOVERY_POOLS.filter((pool) => canRecoverNow(c, pool)) : [];
   const chosen = metaSlots(edition, c) > 0 || masterySlots(edition, c) > 0;
   if (!buttons && !slots.length && !recoveries.length && !chosen) return null;

@@ -2,6 +2,7 @@ import {
   armorDisadvantageFields,
   type AttackAdvantage,
   type AttackExtra,
+  type AttackRider,
   type AttackFeatures,
   type AttackKind,
   type AttackRange,
@@ -76,6 +77,17 @@ import {
   weaponByLabel,
   STUN_LEVEL,
   isUnarmed,
+  fistOf,
+  isSavage,
+  isSunderedFor,
+  SUNDER_BONUS,
+  OFFHAND_SUFFIX,
+  armedBrutals,
+  tacticalSwaps,
+  weaponKindOf,
+  type Edition,
+  type Mastery,
+  type SeekNote,
   knownMetamagic,
   monkLevel,
   spellByLabel,
@@ -106,7 +118,7 @@ export interface AttackRequest {
   targetIds: string[];
   damage?: string;
   damageType?: DamageType;
-  onHit?: { damage?: string };
+  onHit?: AttackRider;
   range?: AttackRange;
   cover?: CoverChoice;
   /** Name des Wurfs: führt zur Waffe im Bogen (Klassenmerkmale). */
@@ -180,20 +192,30 @@ export function resolveAttack(
   const edition = editionOf(ctx);
   const fx = effectsOf(ctx, as);
   const weapon = weaponByLabel(sheet?.items ?? [], req.label);
-  const situation = attackSituation(ctx, scene, as, tokens, req, seen, (ranged) =>
-    Boolean(
-      sheet &&
-      strengthAttack(edition, sheet, weapon, ranged) &&
-      recklessNow(ctx, ctx.combat, sheet.id),
-    ),
+  // Kampfrausch und Tollkühn gelten auch für den waffenlosen Schlag.
+  const swung = weapon ?? fistOf(sheet, req.label);
+  const situation = attackSituation(
+    ctx,
+    scene,
+    as,
+    tokens,
+    req,
+    seen,
+    (ranged) =>
+      Boolean(
+        sheet &&
+        strengthAttack(edition, sheet, swung, ranged) &&
+        recklessNow(ctx, ctx.combat, sheet.id),
+      ),
+    weaponKindOf(weapon) === 'lance',
   );
   const given = expressionAdvantage(expression);
-  const brutal =
+  const brutal: readonly BrutalEffect[] =
     sheet && tokens.length === 1 && combineAdvantage(given, situation.sources) !== 'disadvantage'
-      ? armedBrutal(ctx, sheet, weapon, situation.kind === 'ranged')
-      : null;
+      ? armedBrutal(ctx, sheet, swung, situation.kind === 'ranged')
+      : [];
   // Brutaler Hieb: Der Barbar verzichtet auf jeden Vorteil dieses Wurfs.
-  const advantage = brutal
+  const advantage = brutal.length
     ? { mode: 'normal' as const, sources: [] }
     : situation.sources.length
       ? {
@@ -207,12 +229,13 @@ export function resolveAttack(
     situation.tired +
     buffRollTerm(buffsOf(ctx, as)) +
     sacredTerm(sheet, weapon) +
+    sunderTerm(ctx, as, tokens) +
     effectTerm(fx, 'attack');
   const attackExpr = advantage ? withAdvantage(buffed, advantage.mode) : buffed;
   const base =
     req.damage &&
     req.damage +
-      rageTerm(edition, sheet, weapon, situation.kind === 'ranged') +
+      rageTerm(edition, sheet, swung, situation.kind === 'ranged') +
       effectTerm(fx, 'damage');
   const dice = handSources(
     hand,
@@ -265,14 +288,26 @@ export function resolveAttack(
       ? attackFeatures(
           ctx,
           sheet,
-          { weapon, label: req.label, damage: base, free: !!req.free, brutal, target: tokens[0]! },
+          {
+            weapon,
+            label: req.label,
+            damage: base,
+            free: !!req.free,
+            brutal,
+            target: tokens[0]!,
+            seekNote: {
+              damage: base,
+              ...(situation.autoCrit ? { autoCrit: true } : {}),
+              ...(req.onHit ? { onHit: req.onHit } : {}),
+            },
+          },
           situation.kind,
           mode,
           () => isFlanked(ctx, scene, as, tokens[0]!, seen),
         )
       : null;
   // Ohne echten W20 greift kein Vorteil/Nachteil.
-  const shown = die === null || brutal ? undefined : advantage;
+  const shown = die === null || brutal.length ? undefined : advantage;
   const damageType = req.damage ? req.damageType : undefined;
   const settled: AttackResult = {
     targets,
@@ -285,7 +320,7 @@ export function resolveAttack(
   };
   return {
     roll,
-    used: { ...situation.used, brutal: !!brutal },
+    used: { ...situation.used, brutal: brutal.length > 0 },
     autoCrit: situation.autoCrit,
     ...(base ? { damage: base } : {}),
     attack: withGraze(damage ? withAutoExtras(ctx, settled, rng) : settled),
@@ -307,15 +342,17 @@ function attackFeatures(
     label,
     damage,
     free,
-    brutal: effect,
+    brutal: effects,
     target,
+    seekNote,
   }: {
     weapon: SheetItem | null;
     label: string | undefined;
     damage: string;
     free: boolean;
-    brutal: BrutalEffect | null;
+    brutal: readonly BrutalEffect[];
     target: Token;
+    seekNote: SeekNote;
   },
   kind: AttackKind | null,
   mode: Advantage,
@@ -333,18 +370,20 @@ function attackFeatures(
     (melee || (unarmed && rulesOf(edition).smite.unarmed)) &&
     classLevel(sheet, 'paladin') >= SMITE_LEVEL;
   const stun = (melee || unarmed) && monkLevel(sheet) >= STUN_LEVEL;
-  const empower =
-    !!spellByLabel(sheet, label) && knownMetamagic(edition, sheet).includes('empowered');
+  const metas = spellByLabel(sheet, label) ? knownMetamagic(edition, sheet) : [];
+  const empower = metas.includes('empowered');
+  const seek = metas.includes('seeking');
+  const savage = !!weapon && isSavage(sheet);
   const brutal = melee ? brutalTerm(edition, sheet, damage) : null;
   const radiant = melee && classLevel(sheet, 'paladin') >= IMPROVED_SMITE_LEVEL;
   const cunning = sneak ? cunningOptions(edition, sheet, sneak - 1) : [];
-  const mastered = masteryFeatures(ctx, sheet, weapon, { melee, free, target });
-  const hieb = effect && brutalStrike(edition, sheet);
-  if (!sneak && !smite && !stun && !empower && !brutal && !radiant && !mastered && !hieb)
-    return null;
-  const effects: HitEffect[] = [
+  const mastered = masteryFeatures(ctx, sheet, weapon, { melee, free, target, label });
+  const hieb = effects.length ? brutalStrike(edition, sheet) : null;
+  const boosts = [sneak, smite, stun, empower, seek, savage, brutal, radiant, mastered, hieb];
+  if (!boosts.some(Boolean)) return null;
+  const buttons: HitEffect[] = [
     ...(mastered?.effects ?? []),
-    ...(effect === 'forceful' ? (['forceful'] as const) : []),
+    ...(effects.includes('forceful') ? (['forceful'] as const) : []),
   ];
   return {
     as: sheet.id,
@@ -356,11 +395,15 @@ function attackFeatures(
     ...(cunning.length ? { cunning } : {}),
     ...mastered,
     ...(hieb ? { brutalStrike: hieb } : {}),
-    ...(effect === 'hamstring' ? { hamstring: true } : {}),
-    ...(effects.length ? { effects } : {}),
+    ...(effects.includes('hamstring') ? { hamstring: true } : {}),
+    ...(effects.includes('staggering') ? { staggering: true } : {}),
+    ...(effects.includes('sundering') ? { sundering: true } : {}),
+    ...(buttons.length ? { effects: buttons } : {}),
     ...(radiant ? { radiant } : {}),
     ...(stun ? { stun } : {}),
     ...(empower ? { empower } : {}),
+    ...(seek ? { seek, seekNote } : {}),
+    ...(savage ? { savage } : {}),
     ...(combat?.active ? { round: combat.round, turn: combatTurnKey(combat) } : {}),
     ...(combat && onTurn(ctx, combat, sheet.id) ? { ownTurn: true } : {}),
   };
@@ -371,11 +414,34 @@ function masteryFeatures(
   ctx: AttackCtx,
   sheet: Character,
   weapon: SheetItem | null,
-  { melee, free, target }: { melee: boolean; free: boolean; target: Token },
+  {
+    melee,
+    free,
+    target,
+    label,
+  }: { melee: boolean; free: boolean; target: Token; label: string | undefined },
 ): Pick<AttackFeatures, 'mastery' | 'effects' | 'dc' | 'graze' | 'weapon'> | null {
   const edition = editionOf(ctx);
   const mastery = masteryOf(edition, sheet, weapon);
-  if (!weapon || !mastery || mastery === 'nick') return null;
+  if (!weapon || !mastery) return null;
+  const own = ownMastery(edition, sheet, weapon, mastery, { melee, free, target });
+  // „Einkerben“ steckt schon im Angriff mit der Zweitwaffe und lässt sich dort nicht mehr tauschen.
+  const swaps =
+    mastery === 'nick' && label?.endsWith(OFFHAND_SUFFIX)
+      ? []
+      : tacticalSwaps(edition, sheet, mastery).filter((k) => k !== 'swapPush' || isMovable(target));
+  if (!swaps.length) return own;
+  return { mastery, ...own, effects: [...(own?.effects ?? []), ...swaps] };
+}
+
+function ownMastery(
+  edition: Edition,
+  sheet: Character,
+  weapon: SheetItem,
+  mastery: Mastery,
+  { melee, free, target }: { melee: boolean; free: boolean; target: Token },
+): Pick<AttackFeatures, 'mastery' | 'effects' | 'dc' | 'graze' | 'weapon'> | null {
+  if (mastery === 'nick') return null;
   const mod = weaponModifier(edition, sheet, weapon);
   switch (mastery) {
     case 'topple':
@@ -395,18 +461,31 @@ function masteryFeatures(
   }
 }
 
-/** Angesagter Brutaler Hieb, falls dieser Angriff im eigenen Zug mit Stärke geführt wird. */
+/** Angesagte Wirkungen des Brutalen Hiebs, falls dieser Angriff im eigenen Zug mit Stärke geführt wird. */
 function armedBrutal(
   ctx: AttackCtx,
   sheet: Character,
   weapon: SheetItem | null,
   ranged: boolean,
-): BrutalEffect | null {
+): BrutalEffect[] {
   const { combat } = ctx;
-  if (!combat?.active || !strengthAttack(editionOf(ctx), sheet, weapon, ranged)) return null;
+  if (!combat?.active || !strengthAttack(editionOf(ctx), sheet, weapon, ranged)) return [];
   const self = speakerCombatant({ db: ctx.db, advId: ctx.advId, combat, isGm: false }, sheet.id);
-  if (!self?.brutal || self.brutal === 'used' || !isOnTurn(combat, self)) return null;
-  return self.brutal;
+  return self && isOnTurn(combat, self) ? armedBrutals(self) : [];
+}
+
+/** Trümmerhieb eines anderen: +5 auf den ersten Angriff gegen das Ziel. */
+function sunderTerm(
+  ctx: AttackCtx,
+  as: string | null | undefined,
+  tokens: readonly Token[],
+): string {
+  const { combat } = ctx;
+  if (!combat?.active || tokens.length !== 1) return '';
+  const self = as
+    ? speakerCombatant({ db: ctx.db, advId: ctx.advId, combat, isGm: false }, as)
+    : undefined;
+  return isSunderedFor(combatantFor(combat, tokens[0]!), self?.id) ? `+${SUNDER_BONUS}` : '';
 }
 
 /**
@@ -739,6 +818,7 @@ function attackSituation(
   seen: (t: Token) => boolean,
   /** Tollkühner Angriff mit dieser Waffe (im Fernkampf nie). */
   reckless: (ranged: boolean) => boolean,
+  lance: boolean,
 ): {
   sources: AttackAdvantage['sources'];
   autoCrit: boolean;
@@ -782,6 +862,9 @@ function attackSituation(
     ...(long ? [{ reason: 'longRange', effect: 'disadvantage' } as const] : []),
     ...(kind === 'ranged' && scene && enemyClose(ctx, scene, self, seen)
       ? [{ reason: 'enemyClose', effect: 'disadvantage' } as const]
+      : []),
+    ...(lance && close && kind !== 'ranged' && rulesOf(edition).lanceClose
+      ? [{ reason: 'lance', effect: 'disadvantage' } as const]
       : []),
   ];
   const combat = ctx.combat;

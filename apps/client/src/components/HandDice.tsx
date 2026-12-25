@@ -43,6 +43,8 @@ const WHAT: Partial<Record<DiceAsk['msg']['type'], TextKey>> = {
   'trap.disarm': 'handDisarm',
   'feature.mastery': 'handCleave',
   'feature.use': 'secondWindRoll',
+  'caster.use': 'handChannel',
+  'caster.boost': 'handAgain',
   'luck.spend': 'handAgain',
   'mb.omen': 'handAgain',
   'percent.push': 'handPush',
@@ -62,7 +64,9 @@ function askTitle({ msg, name }: DiceAsk, actor: string | undefined): string {
         : 'handSmite'
       : msg.type === 'luck.spend' && msg.bardic
         ? 'bardic'
-        : WHAT[msg.type];
+        : msg.type === 'caster.use' && msg.action === 'flurry'
+          ? 'caster_flurry'
+          : WHAT[msg.type];
   const label = what
     ? t(what)
     : 'label' in msg && msg.label

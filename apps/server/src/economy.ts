@@ -1,8 +1,10 @@
 import {
   SPENT_ERROR,
   attacksPerAction,
+  isDazed,
   isOnTurn,
   setSlot,
+  slotSpent,
   spend,
   type ActionCost,
   type Character,
@@ -61,7 +63,13 @@ export function speakerCombatant(ctx: EconomyCtx, speakerId: string): Combatant 
 export const unsneaked = ({ sneaked: _s, ...c }: Combatant): Combatant => c;
 
 /** Hinterhältiger Angriff, Spalten und Betäubender Schlag gehen in jedem Zug wieder, auch in fremden. */
-export const newTurn = ({ sneaked: _s, cleaved: _c, stunned: _t, ...c }: Combatant): Combatant => c;
+export const newTurn = ({
+  sneaked: _s,
+  cleaved: _c,
+  stunned: _t,
+  savaged: _v,
+  ...c
+}: Combatant): Combatant => c;
 
 const replace = (combat: Combat, next: Combatant): Combat => ({
   ...combat,
@@ -83,6 +91,8 @@ export function spendFor(
   const buffs = economyOf(ctx, c.tokenId ?? c.characterId);
   const res = spend(c, cost, attacksPerAction(sheet.values), onTurn, buffs);
   if (!res) return undefined;
+  if (res.over && !ctx.isGm && isDazed(c) && !slotSpent(c, res.over, 1))
+    throw new ActionError('dazedTurn', { name: c.name });
   if (res.over && !ctx.isGm) throw new ActionError(SPENT_ERROR[res.over], { name: c.name });
   return replace(ctx.combat, res.combatant);
 }

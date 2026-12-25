@@ -22,6 +22,8 @@ import {
   placeFollowers,
   turnBegun,
   ageMarks,
+  combatantOfToken,
+  consumeStagger,
   grapplerOf,
   baseName,
   isOnTurn,
@@ -53,6 +55,7 @@ import { expireInitiative, lapseOffers, offerReroll } from './reroll';
 import { combatantSheet, setEconomy, spendFor, newTurn } from './economy';
 import { standardAction } from './standard';
 import { standUp } from './standUp';
+import { swapInitiative } from './swapInitiative';
 import { maneuver, releaseAll, type Push } from './maneuver';
 import { sweepClouds } from './wind';
 import { ageAreas, driftAreas, endCombatAreas } from './areas';
@@ -467,7 +470,8 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
       initiativeExpression({ db: ctx.db, advId: ctx.adv.id }, first!),
     );
     const roll = throwDice(ctx.hand, expression, rng, first!.name);
-    for (const c of unit) next = patch(next, c.id, (x) => ({ ...x, initiative: roll.total }));
+    for (const c of unit)
+      next = patch(next, c.id, ({ swapped: _s, ...x }) => ({ ...x, initiative: roll.total }));
     const sent = ctx.post({
       kind: 'roll',
       text: INITIATIVE_LABEL,
@@ -696,6 +700,12 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
     case 'combat.roll':
       save(ctx, rollInitiative(ctx, combat, msg.ids));
       return;
+    case 'combat.swap':
+      save(
+        ctx,
+        swapInitiative(ctx, combat, msg, (c) => ownedBy(ctx, c, v)),
+      );
+      return;
     case 'combat.next': {
       if (!combat.active) throw new ActionError('noCombat');
       if (v.role === 'player') {
@@ -798,10 +808,15 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
         });
       if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v))) deny();
       const pushes: Push[] = [];
-      save(
-        ctx,
-        maneuver(ctx, combat, cur, msg, (p) => pushes.push(p)),
-      );
+      const done = maneuver(ctx, combat, cur, msg, (p) => pushes.push(p));
+      const target = msg.targetId
+        ? getOne(ctx.db, 'tokens', toToken, msg.targetId, ctx.adv.id)
+        : undefined;
+      const saved =
+        (msg.maneuver === 'grapple' || msg.maneuver.startsWith('shove')) &&
+        rulesOf(ctx.adv.edition).maneuver === 'save';
+      const resisting = saved && target ? combatantOfToken(done, target)?.id : undefined;
+      save(ctx, resisting ? consumeStagger(done, new Set([resisting])) : done);
       pushes.forEach(ctx.pushed);
       return;
     }

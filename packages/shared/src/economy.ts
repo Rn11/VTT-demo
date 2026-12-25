@@ -2,6 +2,7 @@ import type { BuffEconomy } from './buffs';
 import { z } from 'zod';
 import type { Combatant } from './combat';
 import { percentTurn } from './percentManeuver';
+import { isDazed } from './combat-marks';
 import type { StandardAction } from './standard';
 
 /**
@@ -110,15 +111,19 @@ export function spend(
       over: c.reaction || buffs.slowed ? 'reaction' : null,
     };
   if (!onTurn) return null;
+  // Irritiert: bewegen, Aktion oder Bonusaktion, nur eines davon.
+  const dazed = isDazed(c);
+  const either = buffs.slowed || dazed;
+  const still = !dazed || !c.moved;
   if (cost === 'bonus')
     return {
       combatant: { ...c, bonus: true },
-      over: c.bonus || (buffs.slowed && c.action) ? 'bonus' : null,
+      over: c.bonus || !still || (either && c.action) ? 'bonus' : null,
     };
   if (cost === 'attack' && c.action === 'attack' && (c.attacks ?? 1) < perAction)
     return { combatant: { ...c, attacks: (c.attacks ?? 1) + 1 }, over: null };
   // Tatendrang: noch eine volle Aktion in diesem Zug.
-  if (c.action && c.surge === 'ready' && !(buffs.slowed && c.bonus))
+  if (c.action && c.surge === 'ready' && !dazed && !(buffs.slowed && c.bonus))
     return {
       combatant: {
         ...c,
@@ -129,9 +134,9 @@ export function spend(
       over: null,
     };
   // Hast: eine Zusatzaktion je Zug, wenn die Aktion schon verbraucht ist.
-  if (c.action && buffs.extraAction && !c.hasteAction)
+  if (c.action && buffs.extraAction && !dazed && !c.hasteAction)
     return { combatant: { ...c, hasteAction: true }, over: null };
-  const over = c.action || (buffs.slowed && c.bonus) ? 'action' : null;
+  const over = c.action || !still || (either && c.bonus) ? 'action' : null;
   const use: ActionUse = cost === 'attack' ? 'attack' : 'other';
   return {
     combatant: {

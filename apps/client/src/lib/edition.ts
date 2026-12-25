@@ -30,6 +30,7 @@ const TEXT_2024: Partial<Record<TextKey, TextKey>> = {
   caster_stepDashHint: 'caster_stepDashHint2024',
   casterConvertHint: 'casterConvertHint2024',
   caster_stepDash: 'caster_stepDash2024',
+  caster_turnUndeadHint: 'caster_turnUndeadHint2024',
   metaHint_careful: 'metaHint_careful2024',
   metaHint_quickened: 'metaHint_quickened2024',
   metaHint_twinned: 'metaHint_twinned2024',

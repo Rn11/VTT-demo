@@ -23,6 +23,7 @@ export const LUCK_NAME: Record<LuckUse, TextKey> = {
   omens: 'omens',
   bardic: 'bardic',
   gift: 'mbGift',
+  seeking: 'boostSeek',
 };
 const LUCK_HINT: Record<LuckUse, TextKey> = {
   inspiration: 'inspirationHint',
@@ -30,6 +31,7 @@ const LUCK_HINT: Record<LuckUse, TextKey> = {
   omens: 'luckHint',
   bardic: 'bardicHint',
   gift: 'mbGiftHint',
+  seeking: 'boostSeekHint',
 };
 
 const ICON: Record<LuckUse, string> = {
@@ -38,6 +40,7 @@ const ICON: Record<LuckUse, string> = {
   omens: '✨',
   bardic: '🎵',
   gift: '🎁',
+  seeking: '🎯',
 };
 
 /** Hinweis am Wurf: Augen echter Würfel, vom Spieler eingetragen. */

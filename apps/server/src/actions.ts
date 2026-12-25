@@ -119,9 +119,14 @@ import {
   withoutPrepKeys,
   ragedExpression,
   rageTerm,
+  consumeStagger,
+  discipleBonus,
+  fistOf,
+  isStaggered,
   sacredTerm,
   strengthAttack,
   addMark,
+  isOnTurn,
   isSapped,
   MAGE_ARMOR_KEY,
   combineAdvantage,
@@ -387,6 +392,7 @@ import {
   setSheetCondition,
   setTokenCondition,
   type ConditionCtx,
+  endFragile,
 } from './conditions';
 import {
   concentrationDamage,
@@ -621,7 +627,7 @@ function tokenConcentration(
   if (msg.conditions) syncConcentration(cc, before.characterId ?? before.id);
   if (typeof msg.hp !== 'number' || before.hp === null || msg.hp >= before.hp) return;
   concentrationDamage(cc, before.id, before.hp - msg.hp, own ?? msg.hp, serverRng);
-  endTurning(ctx, before.id);
+  endByDamage(ctx, before.id, own ?? msg.hp);
   endGrips(ctx, before.id, own ?? msg.hp);
 }
 
@@ -640,7 +646,7 @@ function sheetConcentration(
   const now = sheetNumber(hp);
   if (old === null || now === null || now >= old) return;
   concentrationDamage(cc, before.id, old - now, own ?? now, serverRng);
-  endTurning(ctx, before.id);
+  endByDamage(ctx, before.id, own ?? now);
   endGrips(ctx, before.id, own ?? now);
 }
 
@@ -759,11 +765,16 @@ function destroyFailed(ctx: Ctx, source: string, save: SaveResult, failed: strin
   return doomed.map((t) => t.id);
 }
 
-/** Verletzt: Wer vertrieben war, flieht nicht länger. */
-function endTurning(ctx: Ctx, id: string): void {
+/**
+ * Verletzt: Wer vertrieben war, flieht nicht länger; Lahmgelegte und Eingeschüchterte kommen zu
+ * sich. `source`: Nachricht des Schadens (das Vertreiben bzw. der Treffer selbst zählt nicht).
+ */
+function endByDamage(ctx: Ctx, id: string, hp: number | null, source?: string): void {
   const combat = getAdventure(ctx.db, ctx.adv.id)?.combat ?? ctx.adv.combat;
-  const next = breakTurning(conditionCtxOf(ctx), combat, id);
-  if (!next) return;
+  const cc = conditionCtxOf(ctx);
+  const calmed = breakTurning(cc, combat, id, source) ?? combat;
+  const next = endFragile(cc, calmed, id, { hp, source }) ?? calmed;
+  if (next === combat) return;
   saveCombat(ctx.db, ctx.rooms, ctx.adv.id, next);
   ctx.adv = { ...ctx.adv, combat: next };
 }
@@ -796,6 +807,40 @@ function shakeSteadfast(ctx: Ctx, { message, rolled }: RolledSaves): void {
   ctx.adv = { ...ctx.adv, combat };
 }
 
+/** Kampfeinträge zu Figuren, im laufenden Kampf. */
+const fightersOf = ({ db, adv }: Ctx, ids: readonly string[]): Combatant[] =>
+  adv.combat.active
+    ? ids.flatMap((id) => {
+        const t = getOne(db, 'tokens', toToken, id, adv.id);
+        return (t && combatantFor(adv.combat, t)) || [];
+      })
+    : [];
+
+/** Taumelhieb: Der eine Rettungswurf mit Nachteil ist gewürfelt. */
+function steadySaved(ctx: Ctx, rolled: RolledSaves['rolled']): void {
+  const ids = fightersOf(
+    ctx,
+    rolled.map((x) => x.tokenId),
+  ).map((c) => c.id);
+  const combat = consumeStagger(ctx.adv.combat, new Set(ids));
+  if (combat === ctx.adv.combat) return;
+  saveCombat(ctx.db, ctx.rooms, ctx.adv.id, combat);
+  ctx.adv = { ...ctx.adv, combat };
+}
+
+/** Irritieren: Im nächsten eigenen Zug nur bewegen, Aktion oder Bonusaktion. */
+function dazeFailed(ctx: Ctx, failed: readonly string[]): void {
+  const hit = fightersOf(ctx, failed);
+  if (!hit.length) return;
+  const combat = hit.reduce(
+    (state, c) =>
+      addMark(state, c.id, { kind: 'dazed', ...(isOnTurn(state, c) ? { fresh: true } : {}) }),
+    ctx.adv.combat,
+  );
+  saveCombat(ctx.db, ctx.rooms, ctx.adv.id, combat);
+  ctx.adv = { ...ctx.adv, combat };
+}
+
 function settleSaves(ctx: Ctx, updated: RolledSaves): void {
   const { db, rooms, adv } = ctx;
   rooms.broadcastMessage(adv.id, updated.message);
@@ -805,7 +850,9 @@ function settleSaves(ctx: Ctx, updated: RolledSaves): void {
     saveCombat(db, rooms, adv.id, combat);
     ctx.adv = { ...ctx.adv, combat };
   }
+  steadySaved(ctx, updated.rolled);
   const result = updated.message.save;
+  if (result?.daze && !result.condition) dazeFailed(ctx, updated.failed);
   if (result?.buff && updated.failed.length) {
     // Verderben/Verlangsamen: Wirkung an misslungene Ziele, Wirker = Konzentration des Zaubers.
     const cc = conditionCtxOf(ctx);
@@ -1552,10 +1599,15 @@ function runAction(
     ...featureCtx(),
     send: (m) => addMessage(ctx, m),
     finishSaves: (u) => finishSaves(ctx, u),
-    tryAttack: (m) => tryAttack(m, hand?.probe()),
+    tryAttack: (m, probe = hand?.probe()) => tryAttack(m, probe),
     pushed,
-    attack: (m) =>
-      runAction(db, rooms, conn, m, groupScene, { free: true, ...(hand ? { hand } : {}) }),
+    attack: (m, own = hand) =>
+      runAction(db, rooms, conn, m, groupScene, { free: true, ...(own ? { hand: own } : {}) }),
+    reactions: reactionCtx,
+    rider: (message, rider) => {
+      ctx.adv = getAdventure(db, advId) ?? ctx.adv;
+      applyRider(ctx, message, rider, serverRng);
+    },
   });
   /** Metamagie: Zauber angepasst wirken, danach Zauberpunkte abziehen. */
   const castMeta = (m: MetaMessage & { meta: NonNullable<MetaMessage['meta']> }) => {
@@ -2631,7 +2683,7 @@ function runAction(
           if (t.hp === null || taken <= 0 || seen.has(key)) continue;
           seen.add(key);
           concentrationDamage(conditionCtxOf(ctx), t.id, taken, token(t.id).hp, serverRng);
-          endTurning(ctx, t.id);
+          endByDamage(ctx, t.id, token(t.id).hp, source);
           endGrips(ctx, t.id, token(t.id).hp);
         }
         dropFallenSummons(conditionCtxOf(ctx));
@@ -3323,19 +3375,33 @@ function runAction(
           armorDis,
         );
         const sheet = sheetOfSpeaker(m.as);
-        const raged = ragedExpression(tired, sheet?.values, m.field);
+        const steady =
+          m.rollKind === 'save' && staggeredSpeaker(m.as)
+            ? withAdvantage(
+                tired,
+                combineAdvantage(expressionAdvantage(tired), [
+                  { reason: 'effect', effect: 'disadvantage' },
+                ]),
+              )
+            : tired;
+        const raged = ragedExpression(steady, sheet?.values, m.field);
         const buffed =
           (m.rollKind === 'attack' ? looseAttack(raged, sheet, m.label) : raged) +
           (m.rollKind === 'check' ? '' : buffRollTerm(buffsOf({ db, advId }, m.as))) +
           (m.rollKind === 'save' ? auraSaveTerm({ db, advId }, m.as) : '');
         return withEffects({ db, advId }, m.as, m.rollKind, buffed);
       };
+      /** Vom Taumelhieb getroffen: Nachteil auf den nächsten Rettungswurf. */
+      const staggeredSpeaker = (as: string): Combatant | undefined => {
+        const c = ctx.adv.combat.active ? speakerCombatant(econ, as) : undefined;
+        return isStaggered(c) ? c : undefined;
+      };
       /** Angriff ohne Ziel: Tollkühner Angriff und Geheiligte Waffe zählen auch hier. */
       const looseAttack = (expression: string, sheet: Character | null, label?: string) => {
         const weapon = weaponByLabel(sheet?.items ?? [], label);
         const reckless =
           !!sheet &&
-          strengthAttack(adv.edition, sheet, weapon, false) &&
+          strengthAttack(adv.edition, sheet, weapon ?? fistOf(sheet, label), false) &&
           recklessNow({ db, advId }, ctx.adv.combat, sheet.id);
         const sources = [
           ...(reckless ? [{ reason: 'reckless', effect: 'advantage' } as const] : []),
@@ -3351,7 +3417,8 @@ function runAction(
       };
       const looseRage = (as: string, label = ''): string => {
         const sheet = label.endsWith(' ⚔') ? sheetOfSpeaker(as) : null;
-        return rageTerm(adv.edition, sheet, weaponByLabel(sheet?.items ?? [], label), false);
+        const weapon = weaponByLabel(sheet?.items ?? [], label) ?? fistOf(sheet, label);
+        return rageTerm(adv.edition, sheet, weapon, false);
       };
       /** Ohne Wurfart: Schaden bekommt Kampfrausch und Effekte, Proben in Mörk Borg nur die Effekte. */
       const looseTerm = (as: string, { label = '', field }: typeof msg): string => {
@@ -3379,6 +3446,11 @@ function runAction(
           msg.heal && msg.as && !msg.attack
             ? planHeal(attackCtx, msg.as, msg.label ?? '', msg.heal, extras)
             : null;
+        // Jünger des Lebens: 2 + Grad zusätzlich, für jedes Ziel des Zaubers.
+        const bonus = heal
+          ? discipleBonus(adv.edition, sheetOfSpeaker(msg.as), msg.label, msg.use?.slot)
+          : 0;
+        const blessed = bonus ? `+${bonus}` : '';
         const offhand = extras.free
           ? null
           : planOffhand(
@@ -3407,7 +3479,7 @@ function runAction(
           : {
               roll: percent
                 ? { ...throwDice(hand, percent.expression, rng), percent: percent.mark }
-                : throwDice(hand, plainExpression(msg), rng),
+                : throwDice(hand, plainExpression(msg) + blessed, rng),
               attack: null,
               used: null,
               autoCrit: false,
@@ -3426,6 +3498,8 @@ function runAction(
           const next = spendMarks({ db, advId }, combat, msg.as, ids, !!used?.brutal);
           if (next !== combat) commitCombat(next);
         }
+        const steadied = msg.rollKind === 'save' && msg.as ? staggeredSpeaker(msg.as) : undefined;
+        if (steadied) commitCombat(consumeStagger(ctx.adv.combat, new Set([steadied.id])));
         rechargeUsed(msg.as, msg.label);
         if (used?.helpers.length) commitCombat(consumeHelp(ctx.adv.combat, used.helpers));
         // Angriff verrät den Versteckten.

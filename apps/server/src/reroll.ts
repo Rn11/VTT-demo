@@ -653,8 +653,8 @@ function rerollRoll(
 }
 
 /** Schild-Angebote passend zum neuen Ergebnis. */
-function newReactions(
-  ctx: LuckCtx,
+export function newReactions(
+  ctx: Pick<LuckCtx, 'reactions'>,
   msg: Message,
   attack: NonNullable<Message['attack']>,
   roll: RollResult,

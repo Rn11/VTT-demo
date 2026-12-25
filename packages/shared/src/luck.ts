@@ -21,8 +21,8 @@ import type { Character } from './types';
 
 /** Art der Marke, zugleich Schlüssel des Bogenfelds. */
 export type LuckKind = 'inspiration' | 'luck' | 'omens';
-/** Womit ein Wurf nachträglich geändert wurde: Marke, Würfel eines Barden (bardic.ts) oder Gabe (mb-gifts.ts). */
-export type LuckUse = LuckKind | 'bardic' | 'gift';
+/** Womit ein Wurf nachträglich geändert wurde: Marke, Würfel eines Barden (bardic.ts), Gabe (mb-gifts.ts) oder Zielsuchzauber. */
+export type LuckUse = LuckKind | 'bardic' | 'gift' | 'seeking';
 
 const LUCK_BY_TEMPLATE: Readonly<Record<string, LuckKind>> = {
   dnd5e: 'inspiration',
@@ -132,4 +132,10 @@ export function imposeDisadvantage(roll: RollResult, rng: Rng): RollResult | nul
   const { hand, ...rest } = roll;
   const own = hand && chosen.i < old.rolls.length ? { hand } : {};
   return { ...rest, ...own, terms, total: sumTerms(terms) };
+}
+
+/** Zielsuchzauber (Metamagie 2024): einen W20 neu, bei Vorteil oder Nachteil den niedrigeren. */
+export function seekRoll(roll: RollResult, rng: Rng, own = false): RollResult | null {
+  if (attackD20(roll) === null || !d20Term(roll)) return null;
+  return { ...replaceLowest(roll, rng, own), luck: 'seeking' };
 }

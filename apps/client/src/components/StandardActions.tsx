@@ -168,6 +168,10 @@ const MARK_ICON: Readonly<Record<MarkKind, string>> = {
   slow: '🐌',
   hamstring: '🦵',
   shaken: '💫',
+  staggered: '🥴',
+  offGuard: '🫥',
+  sundered: '🔨',
+  dazed: '😵',
 };
 
 const BADGES: {

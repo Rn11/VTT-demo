@@ -1,7 +1,7 @@
 import { classLevel } from './class-features';
 import { CUNNING_STRIKES, type CunningStrike } from './cunning-keys';
 import { rulesOf, type Edition } from './edition';
-import type { SaveAbility, SaveEffect } from './save';
+import type { SaveAbility, SaveEffect, SaveResult } from './save';
 import { abilityModifier, fieldNumber } from './sheets';
 import type { Character } from './types';
 
@@ -16,7 +16,7 @@ export interface CunningRule {
   /** Kosten in Würfeln (W6). */
   cost: number;
   level: number;
-  save?: { ability: SaveAbility } & SaveEffect;
+  save?: { ability: SaveAbility } & SaveEffect & Pick<SaveResult, 'daze' | 'fragile'>;
 }
 
 /** Zustand zählt zu Beginn der Züge des Ziels herunter: 2 deckt seinen nächsten Zug ab. */
@@ -31,10 +31,17 @@ export const CUNNING_RULES: Readonly<Record<CunningStrike, CunningRule>> = {
   },
   trip: { cost: 1, level: 5, save: { ability: 'dex', condition: 'prone' } },
   withdraw: { cost: 1, level: 5 },
+  daze: { cost: 2, level: 14, save: { ability: 'con', daze: true } },
   knockOut: {
     cost: 6,
     level: 14,
-    save: { ability: 'con', condition: 'unconscious', rounds: MINUTE, repeat: true },
+    save: {
+      ability: 'con',
+      condition: 'unconscious',
+      rounds: MINUTE,
+      repeat: true,
+      fragile: true,
+    },
   },
   obscure: {
     cost: 3,

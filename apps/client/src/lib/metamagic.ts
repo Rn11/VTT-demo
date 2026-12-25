@@ -7,6 +7,7 @@ import {
   type Character,
   type ClientMessage,
   type Edition,
+  type TransmuteType,
 } from '@vtt/shared';
 import { create } from 'zustand';
 import { editionOf } from './edition';
@@ -22,7 +23,14 @@ interface Armed {
   left: number;
 }
 
-const useArmed = create<{ armed: Armed | null }>(() => ({ armed: null }));
+const useArmed = create<{ armed: Armed | null; into: TransmuteType }>(() => ({
+  armed: null,
+  into: 'fire',
+}));
+
+/** Verwandelter Zauber: gewählte Schadensart. */
+export const useTransmute = (): TransmuteType => useArmed((s) => s.into);
+export const pickTransmute = (into: TransmuteType): void => useArmed.setState({ into });
 
 /** Metamagie, die der Bogen beim Wirken wählen kann. */
 export const castMetamagics = (edition: Edition, c: Character): CastMetamagic[] => {
@@ -69,10 +77,14 @@ const sheetOf = (s: GameState, as: string): Character | undefined =>
   s.characters[as] ?? s.characters[s.tokens[as]?.characterId ?? ''];
 
 /** Gewählte Metamagie anhängen, wenn dieser Bogen gerade einen Zauber wirkt. */
-export function withMeta<T extends Castable>(msg: T): T & { meta?: CastMetamagic } {
+export function withMeta<T extends Castable>(
+  msg: T,
+): T & { meta?: CastMetamagic; metaType?: TransmuteType } {
   const c = msg.as ? sheetOf(useGame.getState(), msg.as) : undefined;
   // „⚔“ ist nur der Schaden zu einem schon gewirkten Zauber.
   if (!c || msg.readied || msg.label?.endsWith(' ⚔') || !spellByLabel(c, msg.label)) return msg;
-  const meta = armedFor(c, useArmed.getState().armed);
-  return meta ? { ...msg, meta } : msg;
+  const { armed, into } = useArmed.getState();
+  const meta = armedFor(c, armed);
+  if (!meta) return msg;
+  return { ...msg, meta, ...(meta === 'transmuted' ? { metaType: into } : {}) };
 }

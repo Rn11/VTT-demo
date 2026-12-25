@@ -27,6 +27,7 @@ import {
 } from './CombatGroup';
 import { TurnTimer } from './TurnTimer';
 import { DelayButton } from './DelayTurn';
+import { SwapInitiative } from './SwapInitiative';
 import { Reinforcements } from './Reinforcements';
 import { CrawlPanel } from './CrawlPanel';
 import { EncountersPanel } from './EncountersPanel';
@@ -142,6 +143,7 @@ function CombatantRow({ c, current, grouped = false }: RowProps) {
           <SurpriseBadge c={c} />
           <ActionPips c={c} />
           <StandardBadges c={c} />
+          <SwapInitiative c={c} />
           {current && !c.lair && <MoveBudget c={c} />}
           {current && !c.lair && <StandardActions c={c} />}
         </div>

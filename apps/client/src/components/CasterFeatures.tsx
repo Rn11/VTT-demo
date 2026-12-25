@@ -5,7 +5,11 @@ import {
   kiActions,
   kiStepOf,
   maySlot,
-  METAMAGICS,
+  metamagicsOf,
+  abjureTargets,
+  sparkDice,
+  SPARK_MODES,
+  TRANSMUTE_TYPES,
   METAMAGIC_KEYS,
   SLOT_COST,
   metaCost,
@@ -26,25 +30,34 @@ import {
   SACRED_BLADE_KEY,
   type Character,
   type RecoveryPool,
+  type SparkMode,
   type Turning,
 } from '@vtt/shared';
 import { attackTargets } from '../lib/attack';
 import { healTargets } from '../lib/heal';
 import { editionOf, editionText } from '../lib/edition';
-import { castMetamagics, toggleMeta, useArmedMeta } from '../lib/metamagic';
+import {
+  castMetamagics,
+  pickTransmute,
+  toggleMeta,
+  useArmedMeta,
+  useTransmute,
+} from '../lib/metamagic';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
-import { lang, t } from '../i18n';
+import { diceExpr, lang, t } from '../i18n';
+import { damageTypeName } from './DamageType';
 
 /** Merkmale der Zauberwirkenden (D&D 5e): Ki, Göttliche Macht, Zauberpunkte, Metamagie. */
 
 const TURNINGS = ['turnUndead', 'turnUnholy'] as const satisfies readonly Turning[];
-const turningsOf = (c: Character) => TURNINGS.filter((x) => turnedKinds(c, x).length > 0);
+const turningsOf = (edition: Edition, c: Character) =>
+  TURNINGS.filter((x) => turnedKinds(edition, c, x).length > 0);
 
 const activate = (
   c: Character,
   action: CasterAction,
-  extra: { slots?: number[]; weapon?: string } = {},
+  extra: { slots?: number[]; weapon?: string; spark?: SparkMode } = {},
 ) =>
   send({
     type: 'caster.use',
@@ -60,14 +73,25 @@ const activate = (
           ),
         }
       : {}),
+    ...(action === 'abjureFoes' ? { targetIds: attackTargets(useGame.getState(), c.id) } : {}),
+    ...(action === 'divineSpark'
+      ? {
+          targetIds:
+            extra.spark === 'heal'
+              ? healTargets(useGame.getState())
+              : attackTargets(useGame.getState(), c.id),
+        }
+      : {}),
     ...(action === 'preserveLife' ? { targetIds: healTargets(useGame.getState()) } : {}),
   });
 
-export const hasCasterFeatures = (c: Character): boolean =>
+export const hasCasterFeatures = (edition: Edition, c: Character): boolean =>
   !c.form &&
   (poolMax(c, 'ki') > 0 ||
     poolMax(c, 'sorcery') > 0 ||
-    turningsOf(c).length > 0 ||
+    turningsOf(edition, c).length > 0 ||
+    !!sparkDice(edition, c) ||
+    abjureTargets(edition, c) > 0 ||
     canSanctify(c) ||
     preservePoints(c) > 0);
 
@@ -99,14 +123,15 @@ function KiButtons({ c }: { c: Character }) {
 }
 
 function TurnButtons({ c }: { c: Character }) {
+  const edition = useGame(editionOf);
   const left = poolLeft(c, 'channel');
-  return turningsOf(c).map((turning) => (
+  return turningsOf(edition, c).map((turning) => (
     <button
       key={turning}
       type="button"
       className="small"
       data-testid={`caster-${turning}`}
-      title={t(`caster_${turning}Hint`)}
+      title={t(editionText(`caster_${turning}Hint`, edition))}
       disabled={left < 1}
       onClick={() => activate(c, turning)}
     >
@@ -114,6 +139,76 @@ function TurnButtons({ c }: { c: Character }) {
       <span className="muted"> ({left})</span>
     </button>
   ));
+}
+
+/** Göttlicher Funke (2024): heilen oder schaden, auf die eine ausgewählte Figur. */
+function DivineSpark({ c, dice }: { c: Character; dice: string }) {
+  const [mode, setMode] = useState<SparkMode>('heal');
+  const left = poolLeft(c, 'channel');
+  return (
+    <span className="caster-row">
+      <button
+        type="button"
+        className="small"
+        data-testid="caster-divineSpark"
+        title={t('caster_divineSparkHint', { dice: diceExpr(dice) })}
+        disabled={left < 1}
+        onClick={() => activate(c, 'divineSpark', { spark: mode })}
+      >
+        ✨ {t('caster_divineSpark')}
+        <span className="muted"> ({left})</span>
+      </button>
+      <select
+        value={mode}
+        aria-label={t('sparkMode')}
+        data-testid="spark-mode"
+        onChange={(e) => setMode(SPARK_MODES.find((m) => m === e.target.value) ?? 'heal')}
+      >
+        {SPARK_MODES.map((m) => (
+          <option key={m} value={m}>
+            {t(`spark_${m}`)}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+}
+
+/** Feinde einschüchtern (2024): ausgewählte Ziele. */
+function AbjureFoes({ c, max }: { c: Character; max: number }) {
+  const left = poolLeft(c, 'channel');
+  return (
+    <button
+      type="button"
+      className="small"
+      data-testid="caster-abjureFoes"
+      title={t('caster_abjureFoesHint', { n: max })}
+      disabled={left < 1}
+      onClick={() => activate(c, 'abjureFoes')}
+    >
+      😱 {t('caster_abjureFoes')}
+      <span className="muted"> ({left})</span>
+    </button>
+  );
+}
+
+/** Verwandelter Zauber: in welche Schadensart. */
+function TransmutePick() {
+  const into = useTransmute();
+  return (
+    <select
+      value={into}
+      aria-label={t('transmuteInto')}
+      data-testid="meta-type"
+      onChange={(e) => pickTransmute(TRANSMUTE_TYPES.find((x) => x === e.target.value) ?? into)}
+    >
+      {TRANSMUTE_TYPES.map((x) => (
+        <option key={x} value={x}>
+          {damageTypeName(x)}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 /** Leben bewahren: verteilt wird danach am Protokolleintrag. */
@@ -277,6 +372,7 @@ function Sorcery({ c }: { c: Character }) {
           </button>
         );
       })}
+      {armed === 'transmuted' && <TransmutePick />}
       {armed && (
         <span className="muted small" role="status">
           {t(editionText(`metaHint_${armed}`, edition))} {t('metaArmHint')}
@@ -289,10 +385,15 @@ function Sorcery({ c }: { c: Character }) {
 
 /** Knöpfe im Zug und im Bogen. */
 export function CasterFeatures({ c }: { c: Character }) {
-  if (!hasCasterFeatures(c)) return null;
+  const edition = useGame(editionOf);
+  if (!hasCasterFeatures(edition, c)) return null;
+  const spark = sparkDice(edition, c);
+  const foes = abjureTargets(edition, c);
   return (
     <>
       <TurnButtons c={c} />
+      {spark && <DivineSpark c={c} dice={spark} />}
+      {foes > 0 && <AbjureFoes c={c} max={foes} />}
       {preservePoints(c) > 0 && <PreserveLife c={c} />}
       {canSanctify(c) && <SacredWeapon c={c} />}
       {poolMax(c, 'ki') > 0 && <KiButtons c={c} />}
@@ -363,7 +464,7 @@ export function SlotRecovery({ c, pool }: { c: Character; pool: RecoveryPool }) 
 export function MetamagicSelects({ c, editable }: { c: Character; editable: boolean }) {
   const edition = useGame(editionOf);
   return METAMAGIC_KEYS.slice(0, metaSlots(edition, c)).map((key, i) => {
-    const free = METAMAGICS.filter(
+    const free = metamagicsOf(edition).filter(
       (m) => !METAMAGIC_KEYS.some((k) => k !== key && c.values[k] === m),
     );
     const value = free.find((m) => m === c.values[key]) ?? '';

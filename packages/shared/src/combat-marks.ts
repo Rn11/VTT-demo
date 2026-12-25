@@ -2,11 +2,23 @@ import type { Combat, Combatant } from './combat';
 
 /**
  * Kurze Folgen von Treffern an einem Kampfteilnehmer (D&D 5e, SRD 5.2.1): Auslaugen, Plagen,
- * Verlangsamen, Schenkelhieb, erschüttert (Betäubender Schlag widerstanden). Sie enden mit dem Zug
- * dessen, der sie gesetzt hat; Spieler sehen nur die Art, nicht den Urheber.
+ * Verlangsamen, Schenkelhieb, erschüttert (Betäubender Schlag widerstanden), Taumelhieb (Nachteil auf
+ * den nächsten Rettungswurf; keine Gelegenheitsangriffe), Trümmerhieb (+5 für den nächsten Angriff
+ * eines anderen), irritiert. Sie enden mit dem Zug dessen, der sie gesetzt hat, „irritiert“ mit dem
+ * nächsten Zug des Betroffenen; Spieler sehen nur die Art, nicht den Urheber.
  */
 
-export const MARK_KINDS = ['sap', 'vex', 'slow', 'hamstring', 'shaken'] as const;
+export const MARK_KINDS = [
+  'sap',
+  'vex',
+  'slow',
+  'hamstring',
+  'shaken',
+  'staggered',
+  'offGuard',
+  'sundered',
+  'dazed',
+] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 
 export interface CombatMark {
@@ -15,12 +27,14 @@ export interface CombatMark {
   by?: string;
   /** Nachricht des Angriffs; fällt der Treffer nachträglich weg, geht die Marke mit. */
   src?: string;
-  /** Plagen im eigenen Zug gesetzt: überdauert dessen Ende. */
+  /** Plagen bzw. Irritieren im laufenden Zug gesetzt: überdauert dessen Ende. */
   fresh?: boolean;
 }
 
 const SLOW_M = 3;
 const HAMSTRING_M = 4.5;
+/** Trümmerhieb: Bonus auf den nächsten Angriff eines anderen gegen das Ziel. */
+export const SUNDER_BONUS = 5;
 
 const has = (marks: readonly CombatMark[] | undefined, kind: MarkKind): boolean =>
   !!marks?.some((m) => m.kind === kind);
@@ -65,23 +79,53 @@ export function addMark(combat: Combat, targetId: string, mark: CombatMark): Com
   };
 }
 
-/** Marken eines Angriffs zurücknehmen. */
-export const dropMarksOf = (combat: Combat, src: string): Combat =>
-  keepMarks(combat, (m) => m.src !== src);
+/** Marken eines Angriffs zurücknehmen, auf Wunsch nur eine Art. */
+export const dropMarksOf = (combat: Combat, src: string, kind?: MarkKind): Combat =>
+  keepMarks(combat, (m) => m.src !== src || (kind !== undefined && m.kind !== kind));
 
-/** Angriff verbraucht: Auslaugen am Angreifer, Plagen und erschüttert am Ziel. */
+/** Angriff verbraucht: Auslaugen am Angreifer, Plagen, erschüttert und ein Trümmerhieb am Ziel. */
 export function consumeMarks(
   combat: Combat,
   attackerId: string | undefined,
   targetId: string | undefined,
 ): Combat {
+  // Ein Angriff bekommt höchstens einen Bonus: Der zweite Trümmerhieb bleibt stehen.
+  const sundered = sunderOn(
+    combat.combatants.find((c) => c.id === targetId),
+    attackerId,
+  );
   return keepMarks(combat, (m, c) => {
     if (c.id === attackerId && m.kind === 'sap') return false;
     if (c.id !== targetId) return true;
+    if (m === sundered) return false;
     return !(m.kind === 'shaken' || (m.kind === 'vex' && m.by === attackerId));
   });
 }
 
+/** Trümmerhieb, der einem Angriff gegen den Teilnehmer hilft: nie dem, der ihn gesetzt hat. */
+const sunderOn = (
+  target: Combatant | undefined,
+  attackerId: string | undefined,
+): CombatMark | undefined =>
+  target?.marks?.find((m) => m.kind === 'sundered' && m.by !== attackerId);
+export const isSunderedFor = (
+  target: Combatant | undefined,
+  attackerId: string | undefined,
+): boolean => !!sunderOn(target, attackerId);
+
+/** Rettungswurf gewürfelt: „taumelnd“ ist verbraucht. */
+export const consumeStagger = (combat: Combat, ids: ReadonlySet<string>): Combat =>
+  keepMarks(combat, (m, c) => m.kind !== 'staggered' || !ids.has(c.id));
+
+export const isStaggered = (c: Combatant | undefined): boolean => has(c?.marks, 'staggered');
+/** Keine Gelegenheitsangriffe bis zum nächsten Zug dessen, der den Taumelhieb setzte. */
+export const isOffGuard = (c: Combatant | undefined): boolean => has(c?.marks, 'offGuard');
+/** Im Zug nur eines: Bewegung, Aktion oder Bonusaktion. */
+export const isDazed = (c: Combatant | undefined): boolean =>
+  has(c?.marks, 'dazed') || !!c?.effects.some((e) => e.daze);
+/** Irritiert und schon gehandelt: keine Bewegung mehr in diesem Zug. */
+export const dazedStill = (c: Combatant | undefined): boolean =>
+  isDazed(c) && !!(c?.action || c?.bonus);
 export const isSapped = (c: Combatant | undefined): boolean => has(c?.marks, 'sap');
 export const isShaken = (c: Combatant | undefined): boolean => has(c?.marks, 'shaken');
 export const isVexedBy = (c: Combatant | undefined, attackerId: string | undefined): boolean =>
@@ -105,6 +149,11 @@ export function ageMarks(
         ? withMarks(
             c,
             c.marks.flatMap((m): CombatMark[] => {
+              if (m.kind === 'dazed') {
+                if (!leaving.has(c.id)) return [m];
+                const { fresh, ...rest } = m;
+                return fresh ? [rest] : [];
+              }
               if (!m.by || !present.has(m.by)) return [];
               if (m.kind !== 'vex') return acting.has(m.by) ? [] : [m];
               if (!leaving.has(m.by)) return [m];

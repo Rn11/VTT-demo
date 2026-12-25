@@ -83,7 +83,11 @@ describe('Mönch', () => {
     expect(rolls.map((r) => r.cost)).toEqual(['attack', undefined, 'bonus', undefined]);
     expect(isUnarmed(monk, rolls[2]!.label)).toBe(true);
     expect(isUnarmed(monk, 'Kampfstab')).toBe(false);
-    expect(unarmedRolls('2014', sheet({ class: 'Kämpfer 5' }))).toEqual([]);
+    const fists = unarmedRolls('2014', sheet({ class: 'Kämpfer 5', str: 16, prof: 3 }));
+    expect(fists.map((r) => [r.expression, r.cost])).toEqual([
+      ['d20+6', 'attack'],
+      ['4', undefined],
+    ]);
   });
 });
 
@@ -174,10 +178,10 @@ describe('Arkane Erholung', () => {
 
 describe('Göttliche Macht', () => {
   it('Arten je Klasse, Zerstören ab Stufe 5', () => {
-    expect(turnedKinds(sheet({ class: 'Kleriker 2' }), 'turnUndead')).toEqual(['undead']);
-    expect(turnedKinds(sheet({ class: 'Kleriker 1' }), 'turnUndead')).toEqual([]);
-    expect(turnedKinds(sheet({ class: 'Kleriker 9' }), 'turnUnholy')).toEqual([]);
-    expect([4, 5, 8, 17].map((n) => destroyCr(sheet({ class: `Kleriker ${n}` })))).toEqual([
+    expect(turnedKinds('2014', sheet({ class: 'Kleriker 2' }), 'turnUndead')).toEqual(['undead']);
+    expect(turnedKinds('2014', sheet({ class: 'Kleriker 1' }), 'turnUndead')).toEqual([]);
+    expect(turnedKinds('2014', sheet({ class: 'Kleriker 9' }), 'turnUnholy')).toEqual([]);
+    expect([4, 5, 8, 17].map((n) => destroyCr('2014', sheet({ class: `Kleriker ${n}` })))).toEqual([
       null,
       0.5,
       1,

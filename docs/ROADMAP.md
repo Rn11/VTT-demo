@@ -1162,7 +1162,7 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Umgesetzt: Ein Wiederwurf fragt den Schaden gleich mit, wenn er erst jetzt fällig werden könnte. Der Gegenzauber fragt immer nach dem W20,
      auch wenn der Platz reicht, sonst verriete die Frage den Grad. Stabilität fragt ab 5 Punkten Verlust die Intelligenzprobe mit.
      Konstitution (schwere Wunde, Sterben) steht als offene Probe im Protokoll; am nächsten Zugende wirft sie sonst der Server. Dazu
-     Realitätsprüfung und Zwischenzeit. Offen: Schlaghagel (#240), Abwälzen auf Bindungen, Gaben in Mörk Borg, der zweite W20 durch „Schutz“.
+     Realitätsprüfung und Zwischenzeit. Offen: Abwälzen auf Bindungen, Gaben in Mörk Borg, der zweite W20 durch „Schutz“.
 237. ✓ **[+] Viele Gegner auf einmal:** Alle gleichen Monster einer Gruppe greifen mit einem Klick an, jedes mit eigenem Wurf, nur wer in Reichweite
      steht und seine Aktion noch hat; das Protokoll fasst zusammen („5 Goblins gegen Ada: 3 Treffer, 14 Schaden“) und klappt auf. Beim
      Setzen TP auf Wunsch aus den Trefferwürfeln statt Durchschnitt. Nach #227 und #232. (Foundry: Mob Attack Tool, HP-Würfeln) `KF` `AN`
@@ -1186,10 +1186,15 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Unterschiede in `edition.ts` (`forms`, `counterspell`, `areaMoveHits`). Offen: gemischte Größen je Wirken bei belebten Gegenständen,
      Lebensbindung, Heilende Berührung und Feenschritt des Reittiers, Bewegung 0 durch den Netzbolzen, wandernde Wolken und Auren treffen erst
      am Zug, Gegenzauber-Rettungswurf mit echten Würfeln.
-240. **[+] Kampfmerkmale, Rest:** Taktischer Meister, weitere Brutale Hiebe, Irritieren, Zielsuchzauber und Verwandelter Zauber, Göttliche Macht und
+240. ✓ **[+] Kampfmerkmale, Rest:** Taktischer Meister, weitere Brutale Hiebe, Irritieren, Zielsuchzauber und Verwandelter Zauber, Göttliche Macht und
      Untote vertreiben 2024, waffenloser Schlag für alle, Wilder Angreifer, Initiativetausch; „Jünger des Lebens“ rechnet in beiden Ständen
      mit, Lahmlegen endet bei Schaden, die Lanze hat ihren Nachteil direkt daneben. Nach #227 und #237. (offen aus #220, #223, #225, #226)
      `AN` `BO`
+     Umgesetzt: Was am Treffer hängt, ist ein Knopf am Angriff (Taktischer Meister, Wilder Angreifer, Zielsuchzauber). Neue Marken in
+     `combat-marks.ts` (Taumel-, Trümmerhieb, irritiert), Göttlicher Funke und Feinde einschüchtern in `server/src/divinity.ts`, Unterschiede
+     in `edition.ts`. Schlaghagel fragt mit echten Würfeln alle Schläge auf einmal. Initiative tauscht man nur vor Kampfbeginn.
+     Offen: Göttliches Gespür des Paladins 2024, Schlaf und ähnliche Zauber enden bei Schaden nicht von selbst, Verstärkter Zauber
+     würfelt immer der Server.
 241. **[+] Version 1.5:** Probeabend am echten Server mit eigenem Material: Notizen aus Markdown, eigene Unterklasse, Hausregel-Effekt, Monster aus
      einem zweiten Abenteuer, ein Rudel Gegner; dazu eine Runde mit eigener Bogen-Vorlage samt berechneten Feldern, ein altes Abenteuer
      mit aufgefrischten Monstern und das Zurücksetzen des Passworts nach Anleitung. Funde beheben, Änderungsliste, Wiki, Vorschau neu

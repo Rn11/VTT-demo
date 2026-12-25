@@ -1,7 +1,8 @@
 import { classLevel, rageDamage, raging } from './class-features';
+import type { Combatant } from './combat';
 import type { DamageType } from './damage';
 import { formatTerm, parseDice } from './dice';
-import { usesMartialArts } from './monk';
+import { isUnarmed, monkLevel, usesMartialArts } from './monk';
 import { rulesOf, type Edition } from './edition';
 import { fieldNumber } from './sheets';
 import type { Character, SheetItem } from './types';
@@ -32,6 +33,24 @@ export function strengthAttack(
   return score('dex') <= score('str');
 }
 
+/**
+ * Waffenloser Schlag wie eine Waffe: Kampfrausch, Tollkühn und Brutaler Hieb zählen auch hier. Der
+ * Mönch nimmt das bessere Attribut; null = der Wurf ist kein Schlag.
+ */
+export const fistOf = (c: Character | null, label: string | undefined): SheetItem | null =>
+  c && isUnarmed(c, label)
+    ? {
+        kind: 'item',
+        name: label ?? '',
+        qty: 1,
+        note: '',
+        roll: '',
+        uses: null,
+        usesMax: null,
+        weapon: monkLevel(c) > 0 ? 'finesse' : 'str',
+      }
+    : null;
+
 /** Zusatzschaden des Kampfrauschs für einen Angriff mit Stärke („+2“), sonst leer. */
 export function rageTerm(
   edition: Edition,
@@ -58,8 +77,16 @@ export function brutalTerm(edition: Edition, c: Character, damage: string): stri
 }
 
 /** Brutaler Hieb (2024, ab Stufe 9): Wirkung, die der Barbar vor dem Angriff ansagt. */
-export const BRUTAL_EFFECTS = ['forceful', 'hamstring'] as const;
+export const BRUTAL_EFFECTS = ['forceful', 'hamstring', 'staggering', 'sundering'] as const;
 export type BrutalEffect = (typeof BRUTAL_EFFECTS)[number];
+
+/** Ab Stufe 13 auch Taumelhieb und Trümmerhieb. */
+const BRUTAL_LEVEL: Readonly<Record<BrutalEffect, number>> = {
+  forceful: 9,
+  hamstring: 9,
+  staggering: 13,
+  sundering: 13,
+};
 
 export const BRUTAL_STRIKE_LEVEL = 9;
 const BRUTAL_TWO_DICE_LEVEL = 17;
@@ -72,4 +99,23 @@ export function brutalStrike(
   const level = classLevel(c, 'barbarian');
   if (rulesOf(edition).brutal !== 'strike' || level < BRUTAL_STRIKE_LEVEL) return null;
   return level >= BRUTAL_TWO_DICE_LEVEL ? '2d10' : '1d10';
+}
+
+/** Wirkungen, die der Barbar ansagen kann. */
+export const brutalEffects = (
+  edition: Edition,
+  c: Pick<Character, 'templateId' | 'values'>,
+): BrutalEffect[] =>
+  brutalStrike(edition, c)
+    ? BRUTAL_EFFECTS.filter((k) => classLevel(c, 'barbarian') >= BRUTAL_LEVEL[k])
+    : [];
+
+/** Wirkungen je Hieb: ab Stufe 17 zwei verschiedene. */
+export const brutalMax = (c: Pick<Character, 'templateId' | 'values'>): number =>
+  classLevel(c, 'barbarian') >= BRUTAL_TWO_DICE_LEVEL ? 2 : 1;
+
+/** Angesagte Wirkungen; ein einzelner Name stammt aus einem Kampf vor Version 1.5. */
+export function armedBrutals(c: Pick<Combatant, 'brutal'> | undefined): BrutalEffect[] {
+  const armed: unknown = c?.brutal;
+  return BRUTAL_EFFECTS.filter((k) => (Array.isArray(armed) ? armed.includes(k) : armed === k));
 }

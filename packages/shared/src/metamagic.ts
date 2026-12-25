@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { BUFFS, type BuffKey } from './buffs';
 import { classLevel } from './class-features';
+import type { DamageType } from './damage';
 import { rulesOf, type Edition } from './edition';
 import { sumTerms, type RolledDiceTerm, type RollResult, type Rng } from './dice';
 import { castingCost } from './economy';
@@ -21,12 +22,33 @@ export const CAST_METAMAGICS = [
   'heightened',
   'quickened',
   'subtle',
+  'transmuted',
   'twinned',
 ] as const;
 export type CastMetamagic = (typeof CAST_METAMAGICS)[number];
 
-export const METAMAGICS = [...CAST_METAMAGICS, 'empowered'] as const;
+export const METAMAGICS = [...CAST_METAMAGICS, 'empowered', 'seeking'] as const;
 export type Metamagic = (typeof METAMAGICS)[number];
+
+/** Erst seit dem Regelstand 2024. */
+const LATE: readonly Metamagic[] = ['seeking', 'transmuted'];
+/** Arten, die der Regelstand kennt. */
+export const metamagicsOf = (edition: Edition): Metamagic[] =>
+  METAMAGICS.filter((m) => rulesOf(edition).metamagic.more || !LATE.includes(m));
+
+/** Verwandelter Zauber: diese Schadensarten lassen sich gegeneinander tauschen. */
+export const TRANSMUTE_TYPES = [
+  'acid',
+  'cold',
+  'fire',
+  'lightning',
+  'poison',
+  'thunder',
+] as const satisfies readonly DamageType[];
+export type TransmuteType = (typeof TRANSMUTE_TYPES)[number];
+export const canTransmute = (type: DamageType | undefined): type is TransmuteType =>
+  (TRANSMUTE_TYPES as readonly unknown[]).includes(type);
+export const metaTypeSchema = z.enum(TRANSMUTE_TYPES);
 
 export const METAMAGIC_KEYS = [
   'metamagic1',
@@ -47,7 +69,9 @@ const FIXED_COST: Readonly<Record<Exclude<Metamagic, 'twinned' | 'heightened'>, 
   empowered: 1,
   extended: 1,
   quickened: 2,
+  seeking: 1,
   subtle: 1,
+  transmuted: 1,
 };
 
 /** Kosten in Zauberpunkten; Zwilling 2014: Grad des Zaubers, Zaubertrick 1. */
@@ -67,7 +91,7 @@ export function metaSlots(edition: Edition, c: Sheet): number {
 /** Gewählte Metamagie, die zur Stufe passt. */
 export function knownMetamagic(edition: Edition, c: Sheet): Metamagic[] {
   const chosen = METAMAGIC_KEYS.slice(0, metaSlots(edition, c)).flatMap((k) =>
-    METAMAGICS.filter((m) => m === c.values[k]),
+    metamagicsOf(edition).filter((m) => m === c.values[k]),
   );
   return [...new Set(chosen)];
 }
@@ -104,7 +128,7 @@ const SEVERAL =
 
 /** Warum die Metamagie hier nicht geht. */
 export type MetaProblem =
-  'metaAction' | 'metaTwin' | 'metaTwinUpcast' | 'metaDuration' | 'metaSave';
+  'metaAction' | 'metaTwin' | 'metaTwinUpcast' | 'metaDuration' | 'metaSave' | 'metaTransmute';
 
 export interface MetaCast {
   /** Zahl der Ziele. */
@@ -114,6 +138,9 @@ export interface MetaCast {
   /** Dauer in Runden; fehlt = keine. */
   rounds?: number;
   buff?: BuffKey;
+  damageType?: DamageType;
+  /** Verwandelter Zauber: gewünschte Art. */
+  into?: TransmuteType;
 }
 
 /** Passt die Metamagie zum Zauber? null = ja. */
@@ -130,6 +157,10 @@ export function metaProblem(
     case 'heightened':
     case 'careful':
       return cast.save && cast.targets > 0 ? null : 'metaSave';
+    case 'transmuted':
+      return canTransmute(cast.damageType) && cast.into && cast.into !== cast.damageType
+        ? null
+        : 'metaTransmute';
     case 'extended':
       return (cast.rounds ?? 0) >= ROUNDS_PER_MINUTE ? null : 'metaDuration';
     case 'twinned': {

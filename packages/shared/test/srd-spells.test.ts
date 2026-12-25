@@ -99,7 +99,8 @@ describe('SRD-Zauber Grad 0–9', () => {
       items: [item('ray-of-enfeeblement'), item('acid-arrow')],
       quickRolls: [],
     });
-    expect(rolls.map((q) => q.label)).toEqual(['Schwächestrahl', 'Säurepfeil', 'Säurepfeil ⚔']);
+    const spells = rolls.filter((q) => !q.label.startsWith('Waffenloser Schlag'));
+    expect(spells.map((q) => q.label)).toEqual(['Schwächestrahl', 'Säurepfeil', 'Säurepfeil ⚔']);
     expect(rolls[0]).toMatchObject({ expression: 'd20+0', range: { normal: 18 } });
   });
 

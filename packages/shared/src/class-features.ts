@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { handShape } from './hand-schema';
 import { expressionAdvantage, withAdvantage } from './advantage';
+import type { AttackRider } from './attack';
 import type { DamageType, Defense } from './damage';
 import type { RollResult } from './dice';
 import { creatureKind } from './creature-kind';
@@ -27,6 +28,8 @@ export const TURN_FEATURES = [
   'reckless',
   'brutalForceful',
   'brutalHamstring',
+  'brutalStaggering',
+  'brutalSundering',
   'secondWind',
   'actionSurge',
   'layOnHands',
@@ -163,6 +166,13 @@ const kindOf = (c: Pick<Character, 'values'> | null | undefined) =>
 export const isUnholy = (c: Pick<Character, 'values'> | null | undefined): boolean =>
   ['undead', 'fiend'].includes(kindOf(c) ?? '');
 
+/** Schaden und Folgen eines Zauberangriffs, der erst mit dem neuen Wurf trifft. */
+export interface SeekNote {
+  damage?: string;
+  autoCrit?: boolean;
+  onHit?: AttackRider;
+}
+
 /** Was der Angreifer an diesem Angriff noch einsetzen kann (nur für ihn und die SL). */
 export interface AttackFeatures {
   /** Bogen des Angreifers. */
@@ -181,6 +191,9 @@ export interface AttackFeatures {
   mastery?: Mastery;
   /** Schenkelhieb: wirkt von selbst. */
   hamstring?: boolean;
+  /** Taumelhieb, Trümmerhieb: wirken von selbst. */
+  staggering?: boolean;
+  sundering?: boolean;
   /** Folgen, die der Angreifer noch auslösen kann. */
   effects?: HitEffect[];
   /** SG der Rettungswürfe gegen Umstoßen. */
@@ -197,6 +210,12 @@ export interface AttackFeatures {
   stun?: boolean;
   /** Verstärkter Zauber (Metamagie) noch möglich. */
   empower?: boolean;
+  /** Zielsuchzauber (Metamagie 2024) am Fehlschlag noch möglich. */
+  seek?: boolean;
+  /** Womit der neue Wurf bewertet wird (nur Server). */
+  seekNote?: SeekNote;
+  /** Wilder Angreifer (Talent) noch möglich. */
+  savage?: boolean;
   /** Kampfrunde und Zug des Angriffs (Zug nur für die SL); fehlt = außerhalb des Kampfs. */
   round?: number;
   turn?: string;

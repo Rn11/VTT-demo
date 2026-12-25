@@ -23,6 +23,12 @@ export interface CombatEffect {
   save?: { ability: SaveAbility; dc: number };
   /** Endet schon, wenn der Zug dieses Teilnehmers beginnt (nur Server und SL). */
   until?: string;
+  /** Endet, sobald die Figur Schaden nimmt (Lahmlegen, Feinde einschüchtern). */
+  fragile?: true;
+  /** Nachricht, deren Schaden den Effekt nicht beendet (nur Server und SL). */
+  cause?: string;
+  /** Im Zug nur eines: Bewegung, Aktion oder Bonusaktion. */
+  daze?: true;
 }
 
 export interface Combatant {
@@ -78,12 +84,16 @@ export interface Combatant {
   sneaked?: boolean;
   /** Tollkühner Angriff (Barbar) bis zum nächsten eigenen Zug. */
   reckless?: boolean;
-  /** Brutaler Hieb (2024): angesagte Wirkung bzw. in diesem Zug verbraucht. */
-  brutal?: BrutalEffect | 'used';
+  /** Brutaler Hieb (2024): angesagte Wirkungen bzw. in diesem Zug verbraucht. */
+  brutal?: BrutalEffect[] | 'used';
   /** Zusätzlicher Angriff mit Spalten in diesem Zug (egal wessen) schon genutzt. */
   cleaved?: boolean;
   /** Betäubender Schlag in diesem Zug (egal wessen) schon eingesetzt (2024). */
   stunned?: boolean;
+  /** Wilder Angreifer in diesem Zug (egal wessen) schon eingesetzt. */
+  savaged?: boolean;
+  /** Initiative schon getauscht (Talent „Wachsam“); ein neuer Wurf erlaubt es wieder. */
+  swapped?: boolean;
   /** Angriff mit der leichten Zweitwaffe in diesem Zug schon ausgeführt (2024). */
   offhand?: boolean;
   /** Raffinierter Schlag „Zurückziehen“: halbe Bewegungsrate zusätzlich in diesem Zug. */
@@ -195,6 +205,8 @@ export const combatMessages = [
     ids: z.array(id).min(1).max(MAX_COMBATANTS),
     ...handShape,
   }),
+  /** Talent „Wachsam“: Initiative vor Kampfbeginn mit einem Verbündeten tauschen. */
+  z.object({ type: z.literal('combat.swap'), id, withId: id }),
   /** Zug weitergeben; Spieler nur, wenn ihr eigener Eintrag dran ist. */
   z.object({ type: z.literal('combat.next') }),
   z.object({ type: z.literal('combat.prev') }),

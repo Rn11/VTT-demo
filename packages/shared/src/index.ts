@@ -98,6 +98,7 @@ export * from './caster-features';
 export * from './metamagic';
 export * from './monk';
 export * from './melee';
+export * from './savage';
 export * from './sacred-weapon';
 export * from './rage';
 export * from './weapon-mastery';

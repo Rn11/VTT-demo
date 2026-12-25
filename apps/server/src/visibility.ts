@@ -645,7 +645,7 @@ function visibleFeatures(
 ): Pick<AttackResult, 'features' | 'extras'> {
   const mine = owns(viewer, features?.owner);
   // Der Zug verriete, welche verdeckte Figur gerade handelt.
-  const { turn: _t, ...open } = features ?? { as: '', owner: null };
+  const { turn: _t, seekNote: _n, ...open } = features ?? { as: '', owner: null };
   return {
     ...(mine ? { features: open } : {}),
     ...(extras ? { extras: extras.map(({ defense: _d, ...x }) => x) } : {}),
@@ -756,7 +756,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     const targets = m.save.targets
       .filter((x) => mine || !x.secret)
       .map(({ defense: _d, mode: _m, ...x }) => (x.byGm ? { ...x, roll: null } : x));
-    const { empower, until: _until, ...save } = m.save;
+    const { empower, until: _until, cause: _cause, ...save } = m.save;
     // Angebot nur für den Wirker; der Zug verriete, welche verdeckte Figur gerade handelt.
     const { turn: _t, ...offer } = empower ?? { as: '', owner: null };
     const own = owns(viewer, offer.owner);
@@ -798,8 +798,8 @@ export function visibleCombat(
     // Wer eine Marke gesetzt hat, könnte verdeckt sein: Spieler sehen nur die Art.
     .map((c) => (c.marks ? { ...c, marks: c.marks.map(({ kind }) => ({ kind })) } : c))
     .map((c) =>
-      c.effects.some((e) => e.until)
-        ? { ...c, effects: c.effects.map(({ until: _u, ...e }) => e) }
+      c.effects.some((e) => e.until || e.cause)
+        ? { ...c, effects: c.effects.map(({ until: _u, cause: _c, ...e }) => e) }
         : c,
     )
     // Wem ein Eintrag folgt, verrät NSC-IDs: Reihenfolge reicht.

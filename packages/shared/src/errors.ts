@@ -158,6 +158,34 @@ const TEXTS = {
     'Diese Wirkungen passen nicht zu den Würfeln des Hinterhältigen Angriffs.',
     'These effects do not fit the Sneak Attack dice.',
   ],
+  dazedTurn: [
+    '{name} ist irritiert: im Zug nur bewegen, Aktion oder Bonusaktion.',
+    '{name} is dazed: only move, take an action or a Bonus Action this turn.',
+  ],
+  savageUsed: [
+    'Wilder Angreifer geht nur einmal je Zug.',
+    'Savage Attacker works only once per turn.',
+  ],
+  metaTransmute: [
+    'Verwandelter Zauber: nur für Säure, Kälte, Feuer, Blitz, Gift oder Schall, und nur in eine andere davon.',
+    'Transmuted Spell: only acid, cold, fire, lightning, poison or thunder, and only into another of them.',
+  ],
+  sparkTarget: [
+    'Göttlicher Funke: eine andere Figur in höchstens {n} m Entfernung auswählen.',
+    'Divine Spark: select one other creature within {n} m.',
+  ],
+  abjureTarget: [
+    'Feinde einschüchtern: höchstens {max} andere Figuren in {n} m Umkreis auswählen.',
+    'Abjure Foes: select at most {max} other creatures within {n} m.',
+  ],
+  swapLate: [
+    'Initiative tauschen geht nur vor Kampfbeginn, direkt nach dem eigenen Wurf und einmal je Wurf.',
+    'Initiative can only be swapped before combat starts, right after your own roll and once per roll.',
+  ],
+  swapTarget: [
+    'Tauschen geht nur mit einem handlungsfähigen Verbündeten, der schon gewürfelt hat.',
+    'You can only swap with an ally who is able to act and has already rolled.',
+  ],
   stunUsed: [
     'Betäubender Schlag geht nur einmal je Zug.',
     'Stunning Strike works only once per turn.',

@@ -24,7 +24,7 @@ import {
   isLightMelee,
   twoHanded,
 } from './fighting-styles';
-import { OFFHAND_SUFFIX, isSecondWind } from './class-features';
+import { OFFHAND_SUFFIX, classLevel, isSecondWind } from './class-features';
 import { martialDice, unarmedRolls, usesMartialArts } from './monk';
 import { isReady } from './prep-flags';
 import { magicValues, spellMagic, weaponMagicBonus } from './magic';
@@ -438,15 +438,18 @@ export function characterQuickRolls(
     }),
   }));
   const quick = withMbAttacks(c, withPercentAttacks(c.templateId, own));
+  // Der Schlag ist die Waffe des Mönchs; bei allen anderen steht er ganz hinten.
+  const fists = unarmedRolls(edition, c);
+  const monk = classLevel(c, 'monk') > 0;
   const derived = [
     ...weaponQuickRolls(c, edition),
-    ...unarmedRolls(edition, c),
+    ...(monk ? fists : []),
     ...percentWeaponRolls(c),
     ...mbWeaponRolls(c, (it) => useOf(c, it)),
     ...itemQuickRolls(c),
     ...itemSpellQuickRolls(edition, c),
   ];
-  if (!derived.length) return quick;
   const taken = new Set(quick.map((q) => q.label));
-  return [...derived.filter((q) => !taken.has(q.label.replace(/ ⚔$/, ''))), ...quick];
+  const fresh = (q: QuickRoll) => !taken.has(q.label.replace(/ ⚔$/, ''));
+  return [...derived.filter(fresh), ...quick, ...(monk ? [] : fists.filter(fresh))];
 }

@@ -12,6 +12,8 @@ import {
   difficultExtra,
   loseAim,
   markedSpeed,
+  dazedStill,
+  isOffGuard,
   movementLeft,
   speedFromValues,
   threatReaches,
@@ -113,7 +115,7 @@ function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant, ride = false): number |
 
 /** Erlaubte Bewegung für diesen Zug; null = unbekannt. */
 export function moveLimit(ctx: MoveCtx, t: Token, c: Combatant, ride = false): number | null {
-  if (c.surprised) return 0;
+  if (c.surprised || dazedStill(c)) return 0;
   const base = baseSpeed(ctx, t, c, ride);
   if (base === null) return null;
   // Wer jemanden gepackt hält, bewegt sich halb so schnell (außer bei viel kleineren Zielen).
@@ -260,8 +262,9 @@ function combatantOf(combat: Combat, t: Token): Combatant | undefined {
   );
 }
 
-/** Reaktion verbraucht oder überrascht? */
-const cannotReact = (c: Combatant | undefined): boolean => !!c?.reaction || !!c?.surprised;
+/** Reaktion verbraucht, überrascht oder vom Taumelhieb getroffen? */
+const cannotReact = (c: Combatant | undefined): boolean =>
+  !!c?.reaction || !!c?.surprised || isOffGuard(c);
 
 /** Schon gemeldete Paare (Angreifer→Ziel, je Reichweite) im laufenden Zug, je Abenteuer. */
 const warned = new Map<string, { turn: string; pairs: Set<string> }>();

@@ -152,7 +152,7 @@ describe('Klassenmerkmale 2024', () => {
     expect(cunningOptions('2014', rogue(14), 7)).toEqual([]);
     expect(cunningOptions('2024', rogue(4), 2)).toEqual([]);
     expect(cunningOptions('2024', rogue(5), 2)).toEqual(['poison', 'trip', 'withdraw']);
-    expect(cunningOptions('2024', rogue(14), 6)).toHaveLength(5);
+    expect(cunningOptions('2024', rogue(14), 6)).toHaveLength(6);
     expect(cunningCost(['trip', 'obscure'])).toBe(4);
   });
 

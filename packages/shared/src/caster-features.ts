@@ -5,7 +5,10 @@ import { rulesOf, sheetEdition, stepValue, type Edition } from './edition';
 import { KI_ACTIONS, KI_LEVEL, monkLevel } from './monk';
 import { creatureKind, type CreatureKind } from './creature-kind';
 import { parseClasses, subclassOf } from './levelup';
-import { HEAL_MAX_TARGETS } from './heal';
+import { handShape } from './hand-schema';
+import { HEAL_MAX_TARGETS, isHealPool } from './heal';
+import { spellByLabel } from './metamagic';
+import { abilityModifier, fieldNumber, signed } from './sheets';
 import type { DndClassKey } from './levelup-data';
 import type { Character, SheetItem } from './types';
 import { SPELL_LEVEL_MAX, spellSlots } from './uses';
@@ -196,22 +199,75 @@ export function canRecover(
 
 // ---- Göttliche Macht: vertreiben ----
 
+/** Untote zerstören (2014) bzw. versengen (2024). */
+const SEAR_LEVEL = 5;
+
 export const TURN_RANGE_M = 9;
 export const TURN_ROUNDS = 10;
 
 export type Turning = 'turnUndead' | 'turnUnholy';
 
+const mod = (c: Sheet, key: string): number => abilityModifier(fieldNumber(c.values[key]) ?? 10);
+
 /** Welche Arten das Merkmal vertreibt; leer = der Bogen hat es nicht. */
-export function turnedKinds(c: Sheet, turning: Turning): readonly CreatureKind[] {
+export function turnedKinds(edition: Edition, c: Sheet, turning: Turning): readonly CreatureKind[] {
   if (turning === 'turnUndead') return classLevel(c, 'cleric') >= CHANNEL_CLERIC ? ['undead'] : [];
-  return isDevoted(c) ? ['undead', 'fiend'] : [];
+  return rulesOf(edition).divinity.paladin === 'turnUnholy' && isDevoted(c)
+    ? ['undead', 'fiend']
+    : [];
 }
 
 /** Untote zerstören: höchster HG, der bei misslungener Rettung vergeht; null = noch nicht. */
-export function destroyCr(c: Sheet): number | null {
+export function destroyCr(edition: Edition, c: Sheet): number | null {
   const level = classLevel(c, 'cleric');
-  if (level < 5) return null;
+  if (level < SEAR_LEVEL || rulesOf(edition).divinity.undead !== 'destroy') return null;
   return level >= 17 ? 4 : level >= 14 ? 3 : level >= 11 ? 2 : level >= 8 ? 1 : 0.5;
+}
+
+/** Untote versengen (2024): Schaden an jedem, der dem Vertreiben nicht widersteht; null = noch nicht. */
+export const searDice = (edition: Edition, c: Sheet): string | null =>
+  rulesOf(edition).divinity.undead === 'sear' && classLevel(c, 'cleric') >= SEAR_LEVEL
+    ? `${Math.max(1, mod(c, 'wis'))}d8`
+    : null;
+
+// ---- Göttliche Macht 2024: Göttlicher Funke, Feinde einschüchtern ----
+
+/** Göttlicher Funke: heilen oder Schaden dieser Art. */
+export const SPARK_MODES = ['heal', 'radiant', 'necrotic'] as const;
+export type SparkMode = (typeof SPARK_MODES)[number];
+
+/** Würfel des Göttlichen Funkens samt Weisheit; null = der Bogen hat ihn nicht. */
+export function sparkDice(edition: Edition, c: Sheet): string | null {
+  const level = classLevel(c, 'cleric');
+  if (!rulesOf(edition).divinity.spark || level < CHANNEL_CLERIC) return null;
+  const dice = level >= 18 ? 4 : level >= 13 ? 3 : level >= 7 ? 2 : 1;
+  const wis = mod(c, 'wis');
+  return `${dice}d8${wis ? signed(wis) : ''}`;
+}
+
+const ABJURE_LEVEL = 9;
+export const ABJURE_RANGE_M = 18;
+
+/** Feinde einschüchtern (Paladin ab 9): Höchstzahl der Ziele; 0 = der Bogen hat es nicht. */
+export const abjureTargets = (edition: Edition, c: Sheet): number =>
+  rulesOf(edition).divinity.paladin === 'abjureFoes' && classLevel(c, 'paladin') >= ABJURE_LEVEL
+    ? Math.max(1, mod(c, 'cha'))
+    : 0;
+
+// ---- Domäne des Lebens: Jünger des Lebens ----
+
+/** Zusätzliche TP je Ziel, wenn dieser Zauber heilt (2 + Grad); 0 = keine. */
+export function discipleBonus(
+  edition: Edition,
+  c: Counted | null,
+  label: string | undefined,
+  slot: number | undefined,
+): number {
+  const { level, slotOnly } = rulesOf(edition).disciple;
+  const spell = c && hasSubclass(c, 'cleric', level) ? spellByLabel(c, label) : null;
+  if (!spell || isHealPool(spell.note)) return 0;
+  const grade = slot ?? (slotOnly ? 0 : (spell.level ?? 0));
+  return grade > 0 ? 2 + grade : 0;
 }
 
 export const kindOfSheet = (c: Pick<Character, 'values'> | null | undefined) =>
@@ -251,11 +307,16 @@ export const CASTER_ACTIONS = [
   'natural',
   'sacredWeapon',
   'preserveLife',
+  'divineSpark',
+  'abjureFoes',
 ] as const;
 export type CasterAction = (typeof CASTER_ACTIONS)[number];
 
-/** Merkmale an einer Nachricht: Betäubender Schlag am Treffer, Verstärkter Zauber am Schaden. */
-export const CASTER_BOOSTS = ['stun', 'empower'] as const;
+/**
+ * Merkmale an einer Nachricht: Betäubender Schlag und Wilder Angreifer am Treffer, Verstärkter
+ * Zauber am Schaden, Zielsuchzauber am Fehlschlag.
+ */
+export const CASTER_BOOSTS = ['stun', 'empower', 'seek', 'savage'] as const;
 export type CasterBoost = (typeof CASTER_BOOSTS)[number];
 
 export const casterMessages = [
@@ -264,13 +325,22 @@ export const casterMessages = [
     type: z.literal('caster.use'),
     as: id,
     action: z.enum(CASTER_ACTIONS),
-    /** Schlaghagel: ein oder zwei Ziele; Leben bewahren: weitere Figuren neben den Verbündeten. */
+    /** Schlaghagel, Göttlicher Funke, Feinde einschüchtern: Ziele; Leben bewahren: weitere Figuren neben den Verbündeten. */
     targetIds: z.array(id).max(HEAL_MAX_TARGETS).optional(),
     /** Geheiligte Waffe: Name im Inventar (fehlt = die geführte). */
     weapon: z.string().trim().min(1).max(80).optional(),
     /** Umwandeln: ein Grad; Arkane oder Natürliche Erholung: alle Grade, die zurückkommen. */
     slots: z.array(z.number().int().min(1).max(SPELL_LEVEL_MAX)).max(10).optional(),
+    /** Göttlicher Funke: heilen oder Schaden (fehlt = heilen). */
+    spark: z.enum(SPARK_MODES).optional(),
     lang,
+    ...handShape,
   }),
-  z.object({ type: z.literal('caster.boost'), messageId: id, boost: z.enum(CASTER_BOOSTS), lang }),
+  z.object({
+    type: z.literal('caster.boost'),
+    messageId: id,
+    boost: z.enum(CASTER_BOOSTS),
+    lang,
+    ...handShape,
+  }),
 ] as const;

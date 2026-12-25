@@ -43,6 +43,8 @@ export const HAND_TYPES = [
   'trap.disarm',
   'feature.strike',
   'feature.mastery',
+  'caster.use',
+  'caster.boost',
   'luck.spend',
   'mb.omen',
   'percent.push',

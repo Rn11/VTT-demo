@@ -18,6 +18,7 @@ import {
   type Combat,
   type MobTag,
   type EmpowerOffer,
+  type DamageType,
   type Rng,
   type RollResult,
   type Token,
@@ -79,6 +80,7 @@ const NAMES = {
   heightened: 'Gesteigerter Zauber',
   quickened: 'Beschleunigter Zauber',
   subtle: 'Subtiler Zauber',
+  transmuted: 'Verwandelter Zauber',
   twinned: 'Zwillingszauber',
 } as const;
 
@@ -150,6 +152,28 @@ function extended(msg: MetaMessage): MetaMessage {
     : msg;
 }
 
+/** Schadensart des Zaubers, falls die Aktion eine nennt. */
+function damageOf(msg: MetaMessage): { damageType?: DamageType } {
+  const type =
+    msg.type === 'dice.roll'
+      ? msg.attack?.damageType
+      : msg.type === 'area.cast'
+        ? msg.effect?.damageType
+        : msg.type === 'spell.buff'
+          ? undefined
+          : msg.damageType;
+  return type ? { damageType: type } : {};
+}
+
+/** Verwandelter Zauber: dieselbe Aktion mit anderer Schadensart. */
+function transmuted(msg: MetaMessage, damageType: DamageType): MetaMessage {
+  if (msg.type === 'dice.roll')
+    return msg.attack ? { ...msg, attack: { ...msg.attack, damageType } } : msg;
+  if (msg.type === 'area.cast')
+    return msg.effect ? { ...msg, effect: { ...msg.effect, damageType } } : msg;
+  return msg.type === 'spell.buff' ? msg : { ...msg, damageType };
+}
+
 /** Zwilling mit Angriffswurf: je Ziel ein eigener Wurf, bezahlt wird nur der erste. */
 function twins(msg: MetaMessage, ids: readonly string[]): MetaPlan['casts'] {
   if (msg.type !== 'dice.roll' || !msg.attack) return [{ msg, extras: { twinned: true } }];
@@ -163,7 +187,7 @@ function twins(msg: MetaMessage, ids: readonly string[]): MetaPlan['casts'] {
 
 export function planMeta(
   ctx: ConditionCtx & { viewer: Viewer; activeSceneId: string | null },
-  { meta, ...plain }: MetaMessage & { meta: NonNullable<MetaMessage['meta']> },
+  { meta, metaType, ...plain }: MetaMessage & { meta: NonNullable<MetaMessage['meta']> },
 ): MetaPlan {
   const msg = plain as MetaMessage;
   if (!msg.as) throw new ActionError('metaSpell');
@@ -184,6 +208,8 @@ export function planMeta(
     save: msg.type === 'spell.cast',
     ...(rounds ? { rounds } : {}),
     ...('buff' in msg && msg.buff ? { buff: msg.buff } : {}),
+    ...damageOf(msg),
+    ...(metaType ? { into: metaType } : {}),
   });
   if (problem) throw new ActionError(problem);
   // Der Grad steht im Bogen; ein höherer Platz zählt mit seinem Grad.
@@ -211,6 +237,9 @@ export function planMeta(
         });
       case 'extended':
         return one(extended(msg), { durationFactor: 2 });
+      case 'transmuted':
+        // Beides hat `metaProblem` schon geprüft.
+        return one(metaType ? transmuted(msg, metaType) : msg);
       case 'twinned':
         // 2024 wirkt der Zauber einmal, einen Grad höher und damit auf ein Ziel mehr.
         return rules.twin === 'upcast' ? one(msg, { twinned: true }) : twins(msg, ids);
