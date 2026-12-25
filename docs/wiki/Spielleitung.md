@@ -1116,7 +1116,7 @@ Nicht enthalten: Spieler und Protokoll. Zuordnungen zu Spielern entfallen.
 
 Spieler-Charaktere werden beim Import zu NSC. Handouts, die nur für „Ausgewählte Spieler“ sichtbar waren, sind danach „Niemand (noch verdeckt)“.
 
-Für die Sicherung der ganzen Datenbank siehe README.
+Alle Abenteuer auf einmal sichert **Vollsicherung laden** auf der Übersicht, siehe [Sicherheit und Backups](Sicherheit-und-Backups.md#vollsicherung-im-browser).
 
 ## Beispielabenteuer
 

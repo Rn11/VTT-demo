@@ -127,7 +127,7 @@ Im Produktivbetrieb legt der Server **jeden Tag automatisch** eine Sicherung der
 gewünschte Datei als `vtt.sqlite` zurückkopieren. Braucht eine neue Version einen Umbau der Datenbank, sichert der
 Server den alten Stand vorher von selbst (`vtt-vor-umbau-….sqlite`). Hochgeladene Dateien (`uploads/`) sind darin nicht enthalten.
 
-Zum vollständigen Sichern den Ordner kopieren, während der Server gestoppt ist. Einzelne Abenteuer lassen sich auch über „Exportieren“ als ZIP-Datei sichern. Spieler und Protokoll werden dabei nicht exportiert, und Spieler-Charaktere werden beim Import zu Nichtspielercharakteren.
+Alles in einer Datei, samt Bildern und Ton: auf der Übersicht **Vollsicherung laden** (nur das zuerst angelegte Konto, mit Passwort). Zurück geht es bei gestopptem Server mit `npm run wiederherstellen -- <Datei>`, auch in Docker und unter Windows ([Anleitung](docs/wiki/Sicherheit-und-Backups.md#vollsicherung-zurückspielen)). Einzelne Abenteuer lassen sich auch über „Exportieren“ als ZIP-Datei sichern. Spieler und Protokoll werden dabei nicht exportiert, und Spieler-Charaktere werden beim Import zu Nichtspielercharakteren.
 
 Bilder werden beim Hochladen in WebP umgewandelt und auf höchstens 8192 Pixel Kantenlänge verkleinert. Erlaubt sind Bilder bis 30 MB, Audio bis 60 MB und Videos (WebM, MP4) als animierte Karten und Figuren bis 60 MB, dazu PDF als Handout bis 60 MB.
 

@@ -840,6 +840,23 @@ const TEXTS = {
   setupDone: ['Die Einrichtung ist bereits abgeschlossen.', 'Setup has already been completed.'],
   wrongLogin: ['Name oder Passwort stimmt nicht.', 'Name or password is incorrect.'],
   wrongPassword: ['Das bisherige Passwort stimmt nicht.', 'The current password is incorrect.'],
+  passwordIncorrect: ['Das Passwort stimmt nicht.', 'The password is incorrect.'],
+  backupFirstGmOnly: [
+    'Die Vollsicherung gibt es nur für das zuerst angelegte Konto.',
+    'Only the first account created can download the full backup.',
+  ],
+  backupRunning: [
+    'Es wird schon eine Vollsicherung geladen. Bitte warten, bis sie fertig ist.',
+    'A full backup is already being downloaded. Please wait until it has finished.',
+  ],
+  backupFailed: [
+    'Die Sicherung hat nicht geklappt. Oft ist die Platte voll; der Grund steht im Server-Log.',
+    'The backup failed. The disk is often full; the reason is in the server log.',
+  ],
+  backupExpired: [
+    'Diese Vollsicherung ist abgelaufen. Bitte auf der Übersicht neu anfordern.',
+    'This full backup has expired. Please request it again from the overview.',
+  ],
   nameTaken: ['Diesen Namen gibt es schon.', 'This name is already taken.'],
   inviteInvalid: [
     'Dieser Einladungslink ist ungültig oder wurde erneuert.',

@@ -8,3 +8,4 @@ playwright-report
 .git
 deploy/.env
 deploy/sicherungen
+**/spieltisch-*.tar*
