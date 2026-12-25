@@ -186,7 +186,7 @@ Sprichst du als dein Charakter, steht der Text kurz als Blase über deiner Figur
 
 Obenan stehen die **Aufgaben**, die euch die SL freigegeben hat: offene zuerst, darunter erledigte und gescheiterte.
 
-Darunter stehen **Personen und Orte**, die ihr schon kennt, mit Bild und einem Satz; Neues ist markiert. Tippe einen Eintrag an und schreibe unter **Anmerkungen**, was ihr herausgefunden habt: Alle lesen mit, ändern kannst du nur deine eigenen.
+Darunter stehen **Personen und Orte**, die ihr schon kennt, mit Bild und einem Satz; Neues ist markiert. Tippe einen Eintrag an und schreibe unter **Anmerkungen**, was ihr herausgefunden habt: Alle lesen mit, ändern kannst du nur deine eigenen. „Nicht allen bekannt“ heißt: Die Spielleitung hat den Eintrag nur dir oder einigen von euch gezeigt.
 
 Im Reiter **Tagebuch** schreibt ihr gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen und ändern. Gespeichert wird automatisch beim Tippen. **Bearbeiten** öffnet einen Eintrag, die Knöpfe über dem Text machen Überschriften, Listen, Tabellen und Fettes, siehe [Texte formatieren](Spielleitung.md#texte-formatieren). `[[Name]]` verweist auf Handouts, Bögen, Einträge, Aufgaben, Kartennotizen, Zauber, Gegenstände und die Regelhilfe, `[[2W6+3]]` wird zum Würfelknopf. Beides geht auch im Chat; wer das Ziel nicht sehen darf, liest dort nur den Text.
 
@@ -213,6 +213,8 @@ umstellen (merkt sich das Gerät).
 
 Zustand unklar? **Antippen erklärt ihn**: im Bogen unter „Was bewirkt das?“, im Reiter Gruppe, bei Effekten im Kampf oder auf
 der Karte per langem Druck bzw. Rechtsklick auf die Figur → **Zustände erklären**.
+
+Hat die Spielleitung **Hausregeln** aufgeschrieben, stehen sie ganz oben.
 
 ## Handouts
 

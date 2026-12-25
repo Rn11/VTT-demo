@@ -29,6 +29,7 @@ export type HitKind =
   | 'lore'
   | 'playerNote'
   | 'table'
+  | 'houseRule'
   | 'rule'
   | 'compendium';
 
@@ -65,6 +66,7 @@ const KIND_ORDER: HitKind[] = [
   'lore',
   'playerNote',
   'table',
+  'houseRule',
   'rule',
   'compendium',
 ];
@@ -78,6 +80,7 @@ const FORMATTED: ReadonlySet<HitKind> = new Set([
   'journal',
   'lore',
   'playerNote',
+  'houseRule',
   'rule',
 ]);
 
@@ -125,6 +128,7 @@ export const SEARCH_SLICES = [
   'quests',
   'journal',
   'lore',
+  'houseRules',
   'playerNotes',
   'rollTables',
   'compendium',
@@ -221,7 +225,7 @@ function ownDocs(s: SearchState): Doc[] {
       title: e.name,
       label: LORE_LABEL[e.kind],
       icon: LORE_ICON[e.kind],
-      extra: (e.placeId && s.lore[e.placeId]?.name) || '',
+      extra: [e.placeId && s.lore[e.placeId]?.name, e.folder].filter(Boolean).join(' · '),
       body: [e.line, ...e.remarks.map((r) => r.text), e.gmText].filter(Boolean).join('\n'),
     })),
     ...Object.values(s.playerNotes).map((n): Doc => ({
@@ -241,6 +245,15 @@ function ownDocs(s: SearchState): Doc[] {
       icon: 'dice',
       extra: '',
       body: r.rows.join(' · '),
+    })),
+    ...Object.values(s.houseRules).map((r): Doc => ({
+      kind: 'houseRule',
+      id: r.id,
+      title: r.title,
+      label: 'houseRule',
+      icon: 'book',
+      extra: isGm && !r.shown ? t('rulesGmOnly') : '',
+      body: r.body,
     })),
     ...rulesFor(rulesSystem(s), isGm, editionOf(s)).map((r): Doc => ({
       kind: 'rule',
@@ -311,6 +324,7 @@ const LINK_ORDER: HitKind[] = [
   'pin',
   'playerNote',
   'lore',
+  'houseRule',
   'compendium',
 ];
 

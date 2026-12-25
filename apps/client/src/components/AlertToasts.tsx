@@ -11,6 +11,7 @@ const ICON = {
   safety: '✕',
   scene: '🚪',
   return: '👋',
+  note: '📝',
 } as const;
 const SHOW_MS = {
   turn: 6000,
@@ -19,6 +20,7 @@ const SHOW_MS = {
   safety: 15_000,
   scene: 15_000,
   return: 15_000,
+  note: 15_000,
 } as const;
 
 const onVisibility = (cb: () => void) => {
@@ -29,7 +31,7 @@ const onVisibility = (cb: () => void) => {
 function AlertToast({ alert }: { alert: Alert }) {
   const dismiss = useAlertToasts((s) => s.dismiss);
   const setTab = useGame((s) => s.setSidebarTab);
-  const { key, kind, text, messageId, sceneId } = alert;
+  const { key, kind, text, messageId, sceneId, noteId } = alert;
   // Im Hintergrund läuft die Zeit nicht: Wer über die Meldung zurückkommt, findet den Hinweis noch.
   const hidden = useSyncExternalStore(onVisibility, () => document.hidden);
   useEffect(() => {
@@ -40,6 +42,7 @@ function AlertToast({ alert }: { alert: Alert }) {
   const open = () => {
     dismiss(key);
     if (sceneId) return useGame.getState().setViewScene(sceneId);
+    if (noteId) return useGame.getState().revealItem({ tab: 'notes', id: noteId });
     if (kind === 'offer') {
       setTab('party');
       requestAnimationFrame(() =>

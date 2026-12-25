@@ -47,7 +47,8 @@ Reiter **Kompendium** → **Eigenes Material**: aus den anderen eigenen Abenteue
   - Spielfiguren (inkl. verdeckter)
   - Bausteine
   - Handouts (Titel, Text, Bild, Sichtbarkeit, Ordner)
-  - Personen und Orte samt SL-Teil und Anmerkungen (vom Verfasser bleibt nur der Name)
+  - Personen und Orte samt SL-Teil und Anmerkungen (vom Verfasser bleibt nur der Name; nur einzelnen Spielern Gezeigtes ist im neuen Abenteuer verdeckt)
+  - Hausregeln
   - Zufallstabellen
   - Notizen
   - Charaktere (Werte, eigene Felder, Schnellwürfe, Ordner, Reihenfolge)

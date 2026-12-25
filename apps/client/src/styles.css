@@ -6224,7 +6224,7 @@ label.check.safety-pause,
   columns: 320px;
   column-gap: 14px;
 }
-.rules-all section > h3 {
+.rules-all section > .row > h3 {
   margin: 14px 0 8px;
 }
 .rule-card {

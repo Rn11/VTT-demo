@@ -4,7 +4,7 @@ import { de } from '../src/i18n/de';
 import { en } from '../src/i18n/en';
 import { RULE_BOOKS, ruleBook } from '../src/i18n/rules';
 import { parseMarkdown } from '../src/lib/markdown';
-import { chooseSystem, conditionKey, rulesFor, rulesSystem } from '../src/lib/rules';
+import { chooseSystem, conditionKey, houseRulesOf, rulesFor, rulesSystem } from '../src/lib/rules';
 
 const sheet = (templateId: string) => ({ templateId, ownerPlayerId: 'p1' }) as Character;
 
@@ -34,6 +34,17 @@ describe('Regelhilfe', () => {
       expect(en).not.toMatch(/\d[Ww]\d|\bSG\b/);
       expect(de).not.toMatch(/\dd\d|\bDC\b/);
     }
+  });
+
+  it('Hausregeln stehen nach Titel, die vom SL-Schirm markiert', () => {
+    const rules = houseRulesOf({
+      b: { id: 'b', title: 'Zeitdruck', body: 'Sanduhr', shown: false },
+      a: { id: 'a', title: 'Kritische Treffer', body: '**Maximal**', shown: true },
+    });
+    expect(rules).toEqual([
+      { key: 'a', group: 'house', title: 'Kritische Treffer', text: '**Maximal**', gm: false },
+      { key: 'b', group: 'house', title: 'Zeitdruck', text: 'Sanduhr', gm: true },
+    ]);
   });
 
   it('D&D 2024: nur die geänderten Texte weichen ab, Zusätze nur dort', () => {

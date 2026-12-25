@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { folderName } from './folders';
 import { MAX_GAME_DAY } from './gametime';
 
 /**
@@ -40,8 +41,12 @@ export interface LoreEntry {
   day: number | null;
   /** Nur für die SL; bei Spielern leer. */
   gmText: string;
-  /** Für die Spieler aufgedeckt. */
+  /** Für alle Spieler aufgedeckt. */
   shown: boolean;
+  /** Solange nicht für alle: nur diese Spieler kennen ihn. Bei Spielern immer leer. */
+  playerIds: string[];
+  /** Ordner der SL; bei Spielern leer. */
+  folder: string;
   remarks: LoreRemark[];
 }
 
@@ -55,6 +60,8 @@ export const loreFields = {
   day: z.number().int().min(1).max(MAX_GAME_DAY).nullable(),
   gmText: z.string().max(LORE_GM_TEXT_MAX),
   shown: z.boolean(),
+  playerIds: z.array(id).max(50).optional(),
+  folder: folderName.optional(),
 };
 export const loreRemarkText = z.string().trim().min(1).max(LORE_REMARK_MAX);
 

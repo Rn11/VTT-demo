@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
-import { isPdfAsset, type Handout, type HandoutVisibility } from '@vtt/shared';
+import { isPdfAsset, type Handout } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { plainText } from '../lib/markdown';
@@ -14,6 +14,7 @@ import { ImagePicker, Modal, Section, confirmDelete } from './ui';
 import { AssetImage } from './MovingImage';
 import { StageDialog } from './StageDialog';
 import { LoreFromHandout } from './Lore';
+import { VisibilityControl } from './VisibilityControl';
 import { PopoutButton } from './PopoutButton';
 
 /** Betrachter samt pdf.js erst laden, wenn jemand eine PDF öffnet. */
@@ -97,44 +98,6 @@ function HandoutEditor({ h, onDone }: { h: Handout | null; onDone: () => void })
         <button type="submit">{h ? t('save') : t('create')}</button>
       </div>
     </form>
-  );
-}
-
-function VisibilityControl({ h }: { h: Handout }) {
-  const players = Object.values(useGame((s) => s.players));
-  const setVis = (visibility: HandoutVisibility) =>
-    send({ type: 'handout.update', id: h.id, visibility });
-  const toggle = (pid: string, on: boolean) => {
-    const ids = on ? [...h.playerIds, pid] : h.playerIds.filter((x) => x !== pid);
-    send({ type: 'handout.update', id: h.id, visibility: 'some', playerIds: ids });
-  };
-  return (
-    <div className="visibility">
-      <select
-        aria-label={t('visibility')}
-        value={h.visibility}
-        onChange={(e) => setVis(e.target.value as HandoutVisibility)}
-      >
-        <option value="none">{t('visNone')}</option>
-        <option value="all">{t('visAll')}</option>
-        <option value="some">{t('visSome')}</option>
-      </select>
-      {h.visibility === 'some' && (
-        <div className="player-checks">
-          {players.length === 0 && <em>{t('noPlayersYet')}</em>}
-          {players.map((p) => (
-            <label key={p.id} className="check">
-              <input
-                type="checkbox"
-                checked={h.playerIds.includes(p.id)}
-                onChange={(e) => toggle(p.id, e.target.checked)}
-              />
-              <span style={{ color: p.color }}>{p.name}</span>
-            </label>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -224,14 +187,21 @@ export function HandoutsPanel() {
                 <strong className="clickable" onClick={() => setViewing(h)}>
                   {h.title}
                 </strong>
-                <VisibilityControl h={h} />
+                <VisibilityControl
+                  visibility={h.visibility}
+                  playerIds={h.playerIds}
+                  onChange={(next) => send({ type: 'handout.update', id: h.id, ...next })}
+                />
                 <div className="row">
                   <button type="button" className="link" onClick={() => setStaging(h)}>
                     {t('stageShow')}
                   </button>
                   <LoreFromHandout
                     source={{ name: h.title, assetId: h.assetId }}
-                    open={h.visibility === 'all'}
+                    share={{
+                      shown: h.visibility === 'all',
+                      playerIds: h.visibility === 'some' ? h.playerIds : [],
+                    }}
                   />
                   <button type="button" className="link" onClick={() => setEditing(h)}>
                     {t('edit')}

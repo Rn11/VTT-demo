@@ -25,6 +25,7 @@ const state = (me: Me, patch: object = {}): SearchState =>
     journal: {},
     playerNotes: {},
     lore: {},
+    houseRules: {},
     rollTables: { t1: { id: 't1', name: 'Gerüchte', rows: [] } },
     compendium: {},
     ...patch,
@@ -89,6 +90,17 @@ describe('Verweise auflösen', () => {
     const seen = (name: string) => playersSee(s, findRef(s, name)!);
     expect([seen('Offen'), seen('Falle'), seen('Woanders')]).toEqual([true, false, false]);
     expect(findRef(s, 'Kartennotiz')).toBeNull();
+  });
+
+  it('Hausregeln sind Ziele und gehen eingebauten Regeln vor, für alle nur freigegebene', () => {
+    const rule = (id: string, title: string, shown: boolean) => ({ id, title, shown, body: '' });
+    const s = state(gm, {
+      houseRules: { r1: rule('r1', 'Deckung', true), r2: rule('r2', 'Zeitdruck', false) },
+    });
+    expect(findRef(s, 'Deckung')).toMatchObject({ kind: 'houseRule', id: 'r1' });
+    expect(playersSee(s, findRef(s, 'Deckung')!)).toBe(true);
+    expect(playersSee(s, findRef(s, 'Zeitdruck')!)).toBe(false);
+    expect(suggestRefs(s, 'zeitd', true)).toEqual([]);
   });
 
   it('folgt Änderungen am Zustand', () => {

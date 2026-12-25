@@ -44,14 +44,19 @@ test('Personen und Orte: vorbereiten, aufdecken, gemeinsam anmerken', async ({ b
   await player.getByRole('tab', { name: 'Protokoll' }).click();
 
   await gm.getByRole('button', { name: 'Graf Orlok' }).click();
-  await gm.getByRole('checkbox', { name: 'Für die Spieler aufgedeckt' }).click();
-  await expect(gm.getByRole('checkbox', { name: 'Für die Spieler aufgedeckt' })).toBeChecked();
+  const sharing = gm.getByRole('dialog').getByRole('combobox', { name: 'Sichtbar für' });
+  await sharing.selectOption({ label: 'Ausgewählte Spieler' });
+  // Das Häkchen folgt erst der Antwort des Servers: `check()` prüfte zu früh.
+  const alex = gm.getByRole('dialog').getByRole('checkbox', { name: 'Alex' });
+  await alex.click();
+  await expect(alex).toBeChecked();
 
   // Neues steht am Reiter und am Eintrag; der verdeckte Ort bleibt ungenannt.
   const tab = player.getByRole('tab', { name: 'Tagebuch' });
   await expect(tab.locator('.badge')).toHaveText('1');
   await tab.click();
   await expect(player.getByTestId('lore')).toContainText('neu');
+  await expect(player.getByTestId('lore')).toContainText('nicht allen bekannt');
   await player.getByRole('button', { name: 'Graf Orlok' }).click();
   const view = player.getByTestId('lore-view');
   await expect(view).toContainText('Blass und höflich.');
@@ -65,7 +70,7 @@ test('Personen und Orte: vorbereiten, aufdecken, gemeinsam anmerken', async ({ b
   await gm.screenshot({ path: test.info().outputPath('personen-sl.png') });
 
   // Wieder verdeckt: Das offene Fenster schließt sich beim Spieler.
-  await gm.getByRole('checkbox', { name: 'Für die Spieler aufgedeckt' }).click();
+  await sharing.selectOption({ label: 'Niemand (noch verdeckt)' });
   await expect(player.getByTestId('lore-view')).toHaveCount(0);
   await expect(player.getByTestId('lore')).toHaveCount(0);
   await gmCtx.close();
@@ -91,13 +96,15 @@ test('Personen und Orte: aus dem Handout übernehmen', async ({ browser }) => {
   const form = gm.getByRole('dialog');
   await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Schloss Orlok');
   // Das Handout ist noch verdeckt, also beginnt auch der Eintrag so.
-  const reveal = form.getByRole('checkbox', { name: 'Für die Spieler aufgedeckt' });
-  await expect(reveal).not.toBeChecked();
-  await reveal.check();
+  const reveal = form.getByRole('combobox', { name: 'Sichtbar für' });
+  await expect(reveal).toHaveValue('none');
+  await reveal.selectOption('all');
   await form.getByLabel('Art').selectOption({ label: 'Ort' });
   await form.getByRole('button', { name: 'Anlegen' }).click();
   await gm.getByRole('button', { name: 'Im Verzeichnis' }).click();
   await expect(gm.getByTestId('lore-view')).toContainText('Ort');
-  await expect(gm.getByRole('checkbox', { name: 'Für die Spieler aufgedeckt' })).toBeChecked();
+  await expect(gm.getByRole('dialog').getByRole('combobox', { name: 'Sichtbar für' })).toHaveValue(
+    'all',
+  );
   await gmCtx.close();
 });

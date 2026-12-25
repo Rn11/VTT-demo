@@ -15,6 +15,7 @@ import { plainText } from '../lib/markdown';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { FolderList } from './Folders';
 import { Icon } from './Icon';
 import { LoreDialog } from './LoreDialog';
 import { NewLoreDialog } from './LoreEditor';
@@ -50,9 +51,15 @@ export function IntroduceButton({ source }: { source: LoreSource }) {
 
 /**
  * Handout ins Verzeichnis (nur SL): vorbelegtes Fenster, denn es kann Person oder Ort zeigen.
- * Aufgedeckt vorbelegt nur, wenn alle das Handout (`open`) schon kennen.
+ * Aufgedeckt vorbelegt nur für die, die das Handout schon kennen (`share`).
  */
-export function LoreFromHandout({ source, open }: { source: LoreSource; open: boolean }) {
+export function LoreFromHandout({
+  source,
+  share,
+}: {
+  source: LoreSource;
+  share: Pick<LoreEntry, 'shown' | 'playerIds'>;
+}) {
   const known = useGame((s) => findLore(s.lore, source.name)?.id);
   const [draft, setDraft] = useState<LoreDraft | null>(null);
   return (
@@ -60,7 +67,7 @@ export function LoreFromHandout({ source, open }: { source: LoreSource; open: bo
       <button
         type="button"
         className="link"
-        onClick={() => (known ? openLore(known) : setDraft(loreDraft('person', source, open)))}
+        onClick={() => (known ? openLore(known) : setDraft(loreDraft('person', source, share)))}
       >
         {t(known ? 'loreKnown' : 'loreFromHandout')}
       </button>
@@ -69,6 +76,15 @@ export function LoreFromHandout({ source, open }: { source: LoreSource; open: bo
         createPortal(<NewLoreDialog draft={draft} onClose={() => setDraft(null)} />, document.body)}
     </>
   );
+}
+
+/** Wem der Eintrag bekannt ist, wenn nicht allen; ein Spieler erfährt nur, dass es nicht alle sind. */
+function useSharedWith(entry: LoreEntry): string | null {
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const names = useGame((s) => entry.playerIds.map((id) => s.players[id]?.name ?? '?').join(', '));
+  if (entry.shown) return null;
+  if (!isGm) return t('loreNotAll');
+  return names ? t('loreOnly', { names }) : t('loreHidden');
 }
 
 function LoreCard({
@@ -80,10 +96,13 @@ function LoreCard({
   fresh: boolean;
   onOpen: () => void;
 }) {
+  const sharedWith = useSharedWith(entry);
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const covered = isGm && !entry.shown && entry.playerIds.length === 0;
   const place = useGame((s) => (entry.placeId ? s.lore[entry.placeId]?.name : undefined));
   return (
     <li
-      className={entry.shown ? 'card clickable' : 'card clickable covered'}
+      className={covered ? 'card clickable covered' : 'card clickable'}
       data-testid="lore"
       onClick={onOpen}
     >
@@ -99,7 +118,7 @@ function LoreCard({
           {entry.name}
         </button>{' '}
         {fresh && <span className="badge">{t('newBadge')}</span>}
-        {!entry.shown && <small className="muted">{t('loreHidden')}</small>}
+        {sharedWith && <small className="muted">{sharedWith}</small>}
         {place && <small className="muted"> {place}</small>}
         {entry.line && <p className="muted clamp">{plainText(entry.line)}</p>}
       </div>
@@ -108,7 +127,7 @@ function LoreCard({
 }
 
 const matches = (e: LoreEntry, lore: Record<string, LoreEntry>, words: string[]): boolean => {
-  const hay = fold(`${e.name} ${e.line} ${(e.placeId && lore[e.placeId]?.name) || ''}`);
+  const hay = fold(`${e.name} ${e.line} ${e.folder} ${(e.placeId && lore[e.placeId]?.name) || ''}`);
   return words.every((w) => hay.includes(w));
 };
 
@@ -171,19 +190,20 @@ export function Lore({
       {LORE_KINDS.map((kind) => {
         const list = shown.filter((e) => e.kind === kind);
         if (list.length === 0) return null;
+        const card = (e: LoreEntry) => (
+          <LoreCard key={e.id} entry={e} fresh={fresh.has(e.id)} onOpen={() => setOpen(e.id)} />
+        );
         return (
           <div key={kind}>
             <h3>{t(kind === 'person' ? 'lorePersons' : 'lorePlaces')}</h3>
-            <ul className="cards">
-              {list.map((e) => (
-                <LoreCard
-                  key={e.id}
-                  entry={e}
-                  fresh={fresh.has(e.id)}
-                  onOpen={() => setOpen(e.id)}
-                />
-              ))}
-            </ul>
+            {/* Gefiltert ohne Ordner: Ein zugeklappter versteckte sonst die Treffer. */}
+            {words.length > 0 ? (
+              <ul className="cards">{list.map(card)}</ul>
+            ) : (
+              <FolderList kind="lore" items={list}>
+                {card}
+              </FolderList>
+            )}
           </div>
         );
       })}

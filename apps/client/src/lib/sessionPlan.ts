@@ -4,13 +4,17 @@ import type { IconName } from '../components/Icon';
 import type { GameState } from './store';
 
 /** Was der Ablaufplan verlinken kann, aus dem Wissen der SL. */
-type PlanSources = Pick<GameState, 'scenes' | 'encounters' | 'handouts' | 'rollTables' | 'notes'>;
+type PlanSources = Pick<
+  GameState,
+  'scenes' | 'encounters' | 'handouts' | 'rollTables' | 'notes' | 'lore'
+>;
 
 export const PLAN_KIND: Record<PlanTarget, { label: TextKey; start: TextKey; icon: IconName }> = {
   scene: { label: 'tabScene', start: 'planStartScene', icon: 'map' },
   encounter: { label: 'planEncounter', start: 'planStartEncounter', icon: 'swords' },
   handout: { label: 'searchHandout', start: 'planStartHandout', icon: 'envelope' },
   table: { label: 'searchTable', start: 'planStartTable', icon: 'dice' },
+  lore: { label: 'planLore', start: 'planStartLore', icon: 'people' },
   note: { label: 'searchNote', start: 'planStartNote', icon: 'quill' },
 };
 
@@ -31,6 +35,7 @@ export function planOptions(s: PlanSources, kind: PlanTarget): PlanOption[] {
       Object.values(s.encounters).map((e) => ({ id: e.id, name: encounterName(s, e) })),
     handout: () => Object.values(s.handouts).map(({ id, title }) => ({ id, name: title })),
     table: () => Object.values(s.rollTables).map(({ id, name }) => ({ id, name })),
+    lore: () => Object.values(s.lore).map(({ id, name }) => ({ id, name })),
     note: () => Object.values(s.notes).map(({ id, title }) => ({ id, name: title })),
   };
   return options[kind]().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
@@ -51,6 +56,8 @@ export function planTargetName(s: PlanSources, { target }: PlanStep): string | n
       return s.handouts[id]?.title ?? null;
     case 'table':
       return s.rollTables[id]?.name ?? null;
+    case 'lore':
+      return s.lore[id]?.name ?? null;
     case 'note':
       return s.notes[id]?.title ?? null;
   }

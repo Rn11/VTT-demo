@@ -1,4 +1,5 @@
 import type { Picks } from './mapThings';
+import { forgetShared, markSharedSeen, newlyShared } from './sharedNotes';
 import { create } from 'zustand';
 import { NO_SPEECH, useSpeechShown, withSpeech, type SpeechState } from './speech';
 import type {
@@ -16,6 +17,7 @@ import type {
   CalendarData,
   GameTime,
   EntityKind,
+  HouseRule,
   LoreEntry,
   PlayerNote,
   Handout,
@@ -210,6 +212,7 @@ export interface GameState {
   /** Eigene Notizen (SL: von Spielern geteilte). */
   playerNotes: Rec<PlayerNote>;
   lore: Rec<LoreEntry>;
+  houseRules: Rec<HouseRule>;
   compendium: Rec<CompendiumEntry>;
   encounters: Rec<Encounter>;
   /** Bausteine (nur SL). */
@@ -274,6 +277,8 @@ export interface GameState {
   unseenHandouts: string[];
   /** Personen und Orte, die seit dem letzten Öffnen des Tagebuchs aufgedeckt wurden. */
   unseenLore: string[];
+  /** SL: von Spielern neu geteilte Notizen, die sie noch nicht gesehen hat. */
+  unseenNotes: string[];
   /** SL: offener Vorschlag aus einer Zufallstabelle (noch nicht übernommen). */
   tableResult: TableProposal | null;
   /** Letzter Beutewurf fürs Beutefenster (getrennt: Ein offener Vorschlag bleibt stehen). */
@@ -376,6 +381,7 @@ export interface GameState {
   pushError(text: string): void;
   markHandoutsSeen(): void;
   markLoreSeen(): void;
+  markNotesSeen(): void;
   /** Bühne nur bei mir schließen. */
   /** Gesprächsbild schließen (nur dieses, nicht ein inzwischen neues). */
   endTalk(messageId: string): void;
@@ -445,6 +451,7 @@ const keyOf: Record<Exclude<EntityKind, 'adventure'>, keyof GameState> = {
   journal: 'journal',
   playerNote: 'playerNotes',
   lore: 'lore',
+  houseRule: 'houseRules',
   compendium: 'compendium',
   encounter: 'encounters',
   prefab: 'prefabs',
@@ -471,6 +478,7 @@ const empty = {
   journal: {},
   playerNotes: {},
   lore: {},
+  houseRules: {},
   compendium: {},
   encounters: {},
   prefabs: {},
@@ -507,6 +515,7 @@ const empty = {
   handAsks: [],
   unseenHandouts: [],
   unseenLore: [],
+  unseenNotes: [],
   tableResult: null,
   lootRoll: null,
   gmPlace: null as GameState['gmPlace'],
@@ -579,6 +588,7 @@ const FORGET_ON_SWITCH = {
   lootRoll: null,
   unseenHandouts: [],
   unseenLore: [],
+  unseenNotes: [],
   ping: null,
   tokenPaths: {},
   moveCounts: {},
@@ -637,6 +647,7 @@ export const useGame = create<GameState>((set, get) => ({
           journal: byId(s.journal),
           playerNotes: byId(s.playerNotes ?? []),
           lore: byId(s.lore ?? []),
+          houseRules: byId(s.houseRules ?? []),
           compendium: byId(s.compendium),
           encounters: byId(s.encounters),
           prefabs: byId(s.prefabs ?? []),
@@ -672,6 +683,13 @@ export const useGame = create<GameState>((set, get) => ({
           speech: NO_SPEECH,
           unseenHandouts: [...new Set([...prev.unseenHandouts, ...unseen])],
           unseenLore: [...new Set([...prev.unseenLore, ...unseenLore])],
+          unseenNotes:
+            s.me.role === 'gm'
+              ? newlyShared(
+                  s.adventure.id,
+                  (s.playerNotes ?? []).map((n) => n.id),
+                )
+              : [],
           ...keptSelection(prev, s.tokens),
         });
         return;
@@ -699,6 +717,8 @@ export const useGame = create<GameState>((set, get) => ({
         }
         if (msg.kind === 'lore' && get().me?.role === 'player' && !current[msg.item.id])
           patch.unseenLore = [...get().unseenLore, msg.item.id];
+        if (msg.kind === 'playerNote' && get().me?.role === 'gm' && !current[msg.item.id])
+          patch.unseenNotes = [...get().unseenNotes, msg.item.id];
         // Figur hat das gezeigte Stockwerk verlassen: nicht unsichtbar ausgewählt lassen, sonst
         // träfen Schaden und Zauber sie weiter mit.
         if (msg.kind === 'token' && get().selectedTokenIds.includes(msg.item.id)) {
@@ -737,6 +757,10 @@ export const useGame = create<GameState>((set, get) => ({
         if (msg.kind === 'handout')
           patch.unseenHandouts = get().unseenHandouts.filter((h) => h !== msg.id);
         if (msg.kind === 'lore') patch.unseenLore = get().unseenLore.filter((id) => id !== msg.id);
+        if (msg.kind === 'playerNote' && get().me?.role === 'gm') {
+          patch.unseenNotes = get().unseenNotes.filter((id) => id !== msg.id);
+          forgetShared(get().adventure?.id ?? '', msg.id);
+        }
         set(patch);
         return;
       }
@@ -925,6 +949,10 @@ export const useGame = create<GameState>((set, get) => ({
   pushError: (text) => set({ errors: [...get().errors.slice(-4), { id: ++errorSeq, text }] }),
   markHandoutsSeen: () => set({ unseenHandouts: [] }),
   markLoreSeen: () => set({ unseenLore: [] }),
+  markNotesSeen: () => {
+    markSharedSeen(get().adventure?.id ?? '', get().unseenNotes);
+    set({ unseenNotes: [] });
+  },
   endTalk: (messageId) =>
     set((s) =>
       s.speech.talk?.messageId === messageId ? { speech: { ...s.speech, talk: null } } : s,

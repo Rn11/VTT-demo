@@ -25,6 +25,7 @@ export * from './daylight';
 export * from './torches';
 export * from './decks';
 export * from './journal';
+export * from './houseRules';
 export * from './lore';
 export * from './textImport';
 export * from './playerNotes';

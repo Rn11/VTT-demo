@@ -27,7 +27,9 @@ import {
   LORE_GM_AUTHOR,
   LORE_REMARKS_MAX,
   MAX_LORE,
+  houseRuleFields,
   loreFields,
+  MAX_HOUSE_RULES,
   loreRemarkText,
   MAX_DECK_CARDS,
   DECK_CARD_MAX_LENGTH,
@@ -386,6 +388,11 @@ export const exportSchema = z.object({
     )
     .max(MAX_LORE)
     .default([]),
+  /** Hausregeln (ältere Exporte ohne). */
+  houseRules: z
+    .array(z.object({ id: idS, ...houseRuleFields }))
+    .max(MAX_HOUSE_RULES)
+    .default([]),
   compendium: z
     .array(compendiumDataSchema.extend({ id: idS }))
     .max(COMPENDIUM_MAX)
@@ -595,7 +602,8 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
     clocks: data.clocks.map(({ createdAt: _c, ...c }) => c),
     journal: data.journal.map(({ updatedAt: _u, ...j }) => j),
     // Wer am neuen Tisch sitzt, ist offen: Anmerkungen der Spieler behalten nur ihren Namen.
-    lore: data.lore.map((e) => ({
+    // Nur einzelnen Spielern Bekanntes beginnt dort verdeckt.
+    lore: data.lore.map(({ playerIds: _p, ...e }) => ({
       ...e,
       remarks: e.remarks.map(({ authorId, author, text }) => ({
         authorId: authorId === LORE_GM_AUTHOR ? LORE_GM_AUTHOR : '',
@@ -603,6 +611,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
         text,
       })),
     })),
+    houseRules: data.houseRules,
     compendium: data.compendium.map(({ source: _s, ...e }) => e),
     prefabs: exportPrefabs(db, adventureId),
     encounters: data.encounters.map(({ id, sceneId, name, groups }) => ({
@@ -976,13 +985,13 @@ export function insertAdventure(
       ).run(fresh(j.id), advId, j.title, j.body, j.editedBy, now);
     }
     // Erst alle Kennungen: Ein Eintrag kann auf einen Ort weiter unten zeigen.
-    const loreIds = new Map(parsed.lore.map((e) => [e.id, newId()]));
+    const loreIds = new Map(parsed.lore.map((e) => [e.id, fresh(e.id)]));
     const placeIds = new Set(parsed.lore.filter((e) => e.kind === 'place').map((e) => e.id));
     const placeOf = (old: string | null, self: string) =>
       old && old !== self && placeIds.has(old) ? loreIds.get(old)! : null;
     for (const e of parsed.lore)
       db.prepare(
-        'INSERT INTO lore (id, adventure_id, kind, name, line, asset_id, place_id, day, gm_text, shown, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO lore (id, adventure_id, kind, name, line, asset_id, place_id, day, gm_text, shown, folder, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         loreIds.get(e.id)!,
         advId,
@@ -994,8 +1003,13 @@ export function insertAdventure(
         e.day,
         e.gmText,
         e.shown ? 1 : 0,
+        e.folder ?? '',
         JSON.stringify(e.remarks.map((r) => ({ id: newId(), ...r }))),
       );
+    for (const r of parsed.houseRules)
+      db.prepare(
+        'INSERT INTO house_rules (id, adventure_id, title, body, shown) VALUES (?, ?, ?, ?, ?)',
+      ).run(fresh(r.id), advId, r.title, r.body, r.shown ? 1 : 0);
     for (const { id, ...e } of parsed.compendium) {
       const entry = { ...e, assetId: remap(e.assetId) };
       db.prepare(

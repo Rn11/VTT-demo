@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { PlayerNote } from '@vtt/shared';
 import { PLAYER_NOTE_BODY_MAX } from '@vtt/shared';
 import { useReveal, scrollToItem } from '../lib/reveal';
@@ -70,11 +70,13 @@ function NoteEditor({ note }: { note: PlayerNote }) {
   );
 }
 
-function NoteView({ note, author }: { note: PlayerNote; author?: string }) {
+function NoteView({ note, author, fresh }: { note: PlayerNote; author?: string; fresh?: boolean }) {
   return (
     <li className="card note" data-testid="player-note" data-item-id={note.id}>
       <div className="grow stack">
-        <strong>{note.title}</strong>
+        <div>
+          <strong>{note.title}</strong> {fresh && <span className="badge">{t('newBadge')}</span>}
+        </div>
         {author && <small className="muted">{author}</small>}
         <FormattedText text={note.body} />
       </div>
@@ -118,12 +120,31 @@ export function PlayerNotesPanel() {
 export function SharedPlayerNotes() {
   const notes = useNotes();
   const players = useGame((s) => s.players);
+  const unseen = useGame((s) => s.unseenNotes);
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set(unseen));
+  useEffect(() => {
+    if (unseen.length === 0) return;
+    // Im Hintergrund hat sie niemand gesehen: Die Meldung des Browsers soll dann stehen bleiben.
+    const mark = () => {
+      if (document.hidden) return;
+      setFresh((old) => new Set([...old, ...unseen]));
+      useGame.getState().markNotesSeen();
+    };
+    mark();
+    document.addEventListener('visibilitychange', mark);
+    return () => document.removeEventListener('visibilitychange', mark);
+  }, [unseen]);
   if (notes.length === 0) return null;
   return (
     <Section title={t('playerNotesShared')}>
       <ul className="cards">
         {notes.map((n) => (
-          <NoteView key={n.id} note={n} author={players[n.playerId]?.name ?? ''} />
+          <NoteView
+            key={n.id}
+            note={n}
+            author={players[n.playerId]?.name ?? ''}
+            fresh={fresh.has(n.id)}
+          />
         ))}
       </ul>
     </Section>

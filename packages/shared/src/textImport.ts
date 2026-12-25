@@ -24,7 +24,6 @@ export const textImportSchema = z.object({
       z.object({
         target: z.enum(TEXT_TARGETS),
         title: z.string().trim().min(1).max(TEXT_TITLE_MAX),
-        /** Nur Notizen und Handouts; Personen und Orte haben keine Ordner. */
         folder: folderName,
         body: z.string().max(TEXT_BODY_MAX),
       }),

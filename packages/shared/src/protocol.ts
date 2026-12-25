@@ -63,6 +63,7 @@ import { invChargenMessages } from './chargen-inv';
 import { mbChargenMessages } from './chargen-mb';
 import { folderMessages, folderName } from './folders';
 import { journalMessages } from './journal';
+import { houseRuleMessages } from './houseRules';
 import { loreMessages } from './lore';
 import { playerNoteMessages } from './playerNotes';
 import { wallMessages } from './walls';
@@ -849,6 +850,8 @@ export const clientMessage = z.discriminatedUnion('type', [
 
   // Personen und Orte (siehe lore.ts)
   ...loreMessages,
+  // Hausregeln in der Regelhilfe (nur Spielleitung, siehe houseRules.ts)
+  ...houseRuleMessages,
   // Wände für Licht (nur Spielleitung, siehe walls.ts)
   ...wallMessages,
   // Regionen mit Wirkung (Spieler nur Entschärfen, siehe regions.ts)

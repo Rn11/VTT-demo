@@ -19,6 +19,7 @@ const STORE_KEYS = {
   note: 'notes',
   scene: 'scenes',
   character: 'characters',
+  lore: 'lore',
 } as const satisfies Record<FolderKind, string>;
 
 const sortedKind = (kind: FolderKind): SortedKind | null =>

@@ -167,12 +167,13 @@ function AddStep() {
   const [chosen, setChosen] = useState('');
   const [text, setText] = useState('');
   const sources = useGame(
-    useShallow(({ scenes, encounters, handouts, rollTables, notes }) => ({
+    useShallow(({ scenes, encounters, handouts, rollTables, notes, lore }) => ({
       scenes,
       encounters,
       handouts,
       rollTables,
       notes,
+      lore,
     })),
   );
   const options = kind === MEMO ? [] : planOptions(sources, kind);

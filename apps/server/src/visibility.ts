@@ -69,6 +69,7 @@ import {
   type Crawl,
   type CrawlState,
   LORE_GM_AUTHOR,
+  type HouseRule,
   type LoreEntry,
   type RollResult,
   type PlayerNote,
@@ -155,8 +156,8 @@ export interface VisibilityContext {
 }
 
 interface LoreLinks {
-  /** Ist dieser Ort aufgedeckt? */
-  placeShown: (id: string) => boolean;
+  /** Kennt dieser Spieler den Ort? */
+  placeShown: (viewer: PlayerViewer, id: string) => boolean;
   /** Sehen Spieler die Spielzeit? */
   daysShown: () => boolean;
 }
@@ -274,6 +275,10 @@ export const seesHandout = (
   h.visibility === 'all' ||
   (h.visibility === 'some' && h.playerIds.includes(viewer.playerId));
 
+/** Kennt dieser Betrachter den Eintrag unter „Personen und Orte“? */
+export const seesLore = (viewer: Viewer, e: Pick<LoreEntry, 'shown' | 'playerIds'>): boolean =>
+  viewer.role === 'gm' || e.shown || e.playerIds.includes(viewer.playerId);
+
 /** Sieht dieser Spieler die Figur (Nebel, Dunkelheit, verborgen)? Eigene bleiben sichtbar. */
 function seesToken(viewer: PlayerViewer, t: Token, ctx: VisibilityContext): boolean {
   const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
@@ -331,16 +336,26 @@ function withoutSecret(adv: AttackAdvantage | undefined): AttackAdvantage | unde
 const seesPlayerNote = (viewer: Viewer, n: PlayerNote): boolean =>
   viewer.role === 'gm' ? n.shared : n.playerId === viewer.playerId && !viewer.preview;
 
+/** Hausregel für alle, Verweise nach Sicht; die vom SL-Schirm fehlen ganz. */
+const publicHouseRule = (
+  viewer: PlayerViewer,
+  r: HouseRule,
+  ctx: VisibilityContext,
+): HouseRule | null => (r.shown ? { ...r, body: ctx.refs(viewer, r.body) } : null);
+
 /**
- * Aufgedeckter Eintrag ohne den Teil der SL. Ort und Tag nur, soweit Spieler sie kennen dürfen.
+ * Aufgedeckter Eintrag ohne den Teil der SL (`shown: false` = nicht allen bekannt; wem noch, bleibt
+ * offen). Ort und Tag nur, soweit Spieler sie kennen dürfen.
  * Anmerkungen der Spieler bleiben wörtlich (alle lesen, was getippt wurde), die der SL gefiltert.
  */
 function publicLore(viewer: PlayerViewer, e: LoreEntry, ctx: VisibilityContext): LoreEntry | null {
-  if (!e.shown) return null;
+  if (!seesLore(viewer, e)) return null;
   return {
     ...e,
+    playerIds: [],
+    folder: '',
     line: ctx.refs(viewer, e.line),
-    placeId: e.placeId && ctx.lore.placeShown(e.placeId) ? e.placeId : null,
+    placeId: e.placeId && ctx.lore.placeShown(viewer, e.placeId) ? e.placeId : null,
     day: ctx.lore.daysShown() ? e.day : null,
     gmText: '',
     remarks: e.remarks.map((r) =>
@@ -522,6 +537,8 @@ export function visibleEntity<K extends EntityKind>(
       return (item as EntityMap['deck']).visible ? item : null;
     case 'lore':
       return publicLore(viewer, item as LoreEntry, ctx) as EntityMap[K] | null;
+    case 'houseRule':
+      return publicHouseRule(viewer, item as HouseRule, ctx) as EntityMap[K] | null;
     case 'journal':
       // Gemeinsames Tagebuch: alle am Tisch lesen mit (enthält keine SL-Geheimnisse).
       return item;
@@ -1006,7 +1023,7 @@ export function buildSnapshot(
     ),
     () => data.adventure.edition,
     {
-      placeShown: (id) => data.lore.some((e) => e.id === id && e.shown),
+      placeShown: (v, id) => data.lore.some((e) => e.id === id && seesLore(v, e)),
       daysShown: () => data.adventure.time.shown,
     },
   );
@@ -1028,6 +1045,7 @@ export function buildSnapshot(
     journal: filterList(viewer, 'journal', data.journal, ctx),
     playerNotes: filterList(viewer, 'playerNote', data.playerNotes, ctx),
     lore: filterList(viewer, 'lore', data.lore, ctx),
+    houseRules: filterList(viewer, 'houseRule', data.houseRules, ctx),
     compendium: filterList(viewer, 'compendium', data.compendium, ctx),
     encounters: filterList(viewer, 'encounter', data.encounters, ctx),
     prefabs: filterList(viewer, 'prefab', data.prefabs, ctx),

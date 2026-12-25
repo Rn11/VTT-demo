@@ -13,7 +13,7 @@ export const QUEST_TITLE_MAX = 120;
 export const QUEST_TEXT_MAX = 2000;
 
 /** Was ein Schritt startet. */
-export const PLAN_TARGETS = ['scene', 'encounter', 'handout', 'table', 'note'] as const;
+export const PLAN_TARGETS = ['scene', 'encounter', 'handout', 'table', 'note', 'lore'] as const;
 export type PlanTarget = (typeof PLAN_TARGETS)[number];
 
 const id = z.string().min(1).max(64);
@@ -64,8 +64,8 @@ export const planMessages = [
   /** Alle erledigten Schritte entfernen. */
   z.object({ type: z.literal('plan.clearDone') }),
   /**
-   * Schritt starten und abhaken: Szene zeigen, Begegnung beginnen, Handout für alle freigeben, auf
-   * der Tabelle würfeln. `again` = bewusst noch einmal; sonst startet ein Doppelklick nur einmal.
+   * Schritt starten und abhaken: Szene zeigen, Begegnung beginnen, Handout für alle freigeben,
+   * Person oder Ort aufdecken, auf der Tabelle würfeln. `again` = bewusst noch einmal; sonst startet ein Doppelklick nur einmal.
    */
   z.object({
     type: z.literal('plan.run'),

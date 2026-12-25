@@ -76,6 +76,28 @@ describe('Ablaufplan', () => {
     expect(JSON.stringify([a.messages, again.messages])).not.toContain('Mörder');
   });
 
+  it('deckt Person oder Ort für alle auf', async () => {
+    const { a, make, plan, step } = await setup();
+    const entry = await make(
+      {
+        type: 'lore.create',
+        kind: 'person',
+        name: 'Graf Orlok',
+        line: '',
+        assetId: null,
+        placeId: null,
+        day: null,
+        gmText: '',
+        shown: false,
+      },
+      'lore',
+    );
+    const { id } = await step({ kind: 'lore', id: entry.id });
+    const told = a.next((m) => m.type === 'upsert' && m.kind === 'lore');
+    expect(await plan({ type: 'plan.run', id })).toMatchObject([{ id, done: true }]);
+    expect(await told).toMatchObject({ item: { id: entry.id, shown: true } });
+  });
+
   it('startet Szene, Handout, Tabelle und Notiz und hakt ab', async () => {
     const { g, a, make, plan, step } = await setup();
     const scene = await make({ type: 'scene.create', name: 'Krypta' }, 'scene');
