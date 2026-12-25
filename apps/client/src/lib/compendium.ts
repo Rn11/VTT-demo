@@ -27,6 +27,7 @@ import { send } from './socket';
 import { actorId } from './rights';
 import { shownSceneId, useGame, type GameState } from './store';
 import { freeTokenSpot } from './tokenPlacement';
+import { rollHpOption } from './rollHp';
 import type { IconName } from '../components/Icon';
 import { lang, t, type TextKey } from '../i18n';
 import { rollHpOption } from './rollHp';
