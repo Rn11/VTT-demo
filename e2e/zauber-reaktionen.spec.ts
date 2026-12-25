@@ -170,7 +170,7 @@ test('Unglaubliches Ausweichen halbiert, danach trifft der Höllische Tadel', as
         as: ork,
         label,
         expression: 'd20+50',
-        cost: 'free',
+        cost: 'reaction',
         attack: { targetIds: [adaTok], damage: '9', damageType: 'slashing' },
       },
       (m) => m.type === 'message',
