@@ -1160,9 +1160,14 @@ Herkunft, am Ende die Bereiche (Kürzel).
      auch wenn der Platz reicht, sonst verriete die Frage den Grad. Stabilität fragt ab 5 Punkten Verlust die Intelligenzprobe mit.
      Konstitution (schwere Wunde, Sterben) steht als offene Probe im Protokoll; am nächsten Zugende wirft sie sonst der Server. Dazu
      Realitätsprüfung und Zwischenzeit. Offen: Schlaghagel (#240), Abwälzen auf Bindungen, Gaben in Mörk Borg, der zweite W20 durch „Schutz“.
-237. **[+] Viele Gegner auf einmal:** Alle gleichen Monster einer Gruppe greifen mit einem Klick an, jedes mit eigenem Wurf, nur wer in Reichweite
+237. ✓ **[+] Viele Gegner auf einmal:** Alle gleichen Monster einer Gruppe greifen mit einem Klick an, jedes mit eigenem Wurf, nur wer in Reichweite
      steht und seine Aktion noch hat; das Protokoll fasst zusammen („5 Goblins gegen Ada: 3 Treffer, 14 Schaden“) und klappt auf. Beim
      Setzen TP auf Wunsch aus den Trefferwürfeln statt Durchschnitt. Nach #227 und #232. (Foundry: Mob Attack Tool, HP-Würfeln) `KF` `AN`
+     Umgesetzt: Knöpfe „Alle N“ in der Monster-Zug-Box für die Gruppe am Zug (Gruppeninitiative), auch als Mehrfachangriff. Jeder Angriff
+     bleibt ein eigener Eintrag (Schild, Trefferfolgen, Rückgängig gelten weiter), die Marke `attack.mob` fasst sie zusammen
+     (`packages/shared/src/mob.ts`, `apps/server/src/mob.ts`). „Offene Treffer anwenden“ bucht alle und hält an, sobald ein Ziel fällt.
+     Wer nicht angriff und warum, sieht nur die SL. „TP würfeln“ ist ein Haken je Gerät, auch für Begegnungen und Verstärkung.
+     Offen: Zauber mit Zauberplatz oder Rettungswurf, Angriffe in Prozentsystemen und Mörk Borg für die ganze Gruppe.
 238. **[+] Erstellung und Aufstieg 2024, Rest:** Expertise und Kampfstil-Talente beim Aufstieg, Zirkelzauber des Landes, Magische Entdeckungen, Pakt des
      Buches, Zauber der Ordnungen Thaumaturg und Magier, Attribute auf Stufe 20; Hügelzwerg 2014 bekommt sein +1 TP je Stufe. „Das stille
      Mühlrad“ auch mit Helden von 2024. Jede Regel am SRD prüfen. Nach #233. (offen aus #223) `CH`

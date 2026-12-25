@@ -1570,6 +1570,7 @@ function runAction(
         tryAttack(m);
         planUse(usesCtx, m.as, m.use);
       },
+      broadcast: (m) => rooms.broadcastMessage(advId, m),
       // Jeder Schritt liest den gespeicherten Stand frisch.
       run: (m, mob) => runAction(db, rooms, conn, m, undefined, mob ? { mob } : {}),
     };

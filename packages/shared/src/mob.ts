@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { ATTACK_MAX_TARGETS, hasD20, pairedDamage, pairedDamageType } from './attack';
+import type { Combat } from './combat';
 import type { ClientMessage } from './protocol';
 import { coverChoiceSchema, type CoverChoice } from './cover';
 import { DiceError, rollDice, type Rng } from './dice';
-import type { QuickRoll } from './types';
+import type { Message, QuickRoll } from './types';
 
 /**
  * Viele Gegner auf einmal: Alle Mitglieder einer Gruppe greifen mit einem Klick an. Jeder Angriff
@@ -13,6 +14,8 @@ import type { QuickRoll } from './types';
 const id = z.string().min(1).max(64);
 /** So viele Angriffe je Figur (Mehrfachangriff). */
 const MOB_LABELS_MAX = 8;
+/** So viele Angriffe je Klick, über alle Figuren. */
+export const MOB_ATTACKS_MAX = 150;
 
 export const mobMessages = [
   z.object({
@@ -21,12 +24,17 @@ export const mobMessages = [
     labels: z.array(z.string().min(1).max(120)).min(1).max(MOB_LABELS_MAX),
     /** Bei mehreren Zielen greift jeder das nächste an. */
     targetIds: z.array(id).min(1).max(ATTACK_MAX_TARGETS),
-    /** Fehlt = verdeckt würfelt, wer im Kampf verdeckt ist. */
+    /** Alle verdeckt würfeln; im Kampf Verdeckte würfeln immer verdeckt. */
     hidden: z.boolean().optional(),
     cover: coverChoiceSchema.optional(),
   }),
   /** Schaden aller Treffer anwenden, die noch offen sind; hält an, wenn ein Ziel fällt. */
-  z.object({ type: z.literal('mob.apply'), mobId: id }),
+  z.object({
+    type: z.literal('mob.apply'),
+    mobId: id,
+    /** Nicht auf Reaktionen warten, die noch möglich sind (Schild). */
+    force: z.boolean().optional(),
+  }),
 ] as const;
 
 /** Wer nicht angegriffen hat und warum (Anzahl Figuren). */
@@ -36,8 +44,10 @@ export interface MobSkips {
   spent: number;
   /** Gefallen, handlungsunfähig, überrascht oder ohne diesen Angriff. */
   unable: number;
+  /** Angriffe, die ein früherer der Gruppe unmöglich machte (Ziel weggestoßen, Munition leer). */
+  dropped: number;
 }
-export const NO_SKIPS: MobSkips = { reach: 0, spent: 0, unable: 0 };
+export const NO_SKIPS: MobSkips = { reach: 0, spent: 0, unable: 0, dropped: 0 };
 
 /** Marke an jedem Angriff einer Gruppe. */
 export interface MobTag {
@@ -46,6 +56,20 @@ export interface MobTag {
   by: string;
   /** Nur am ersten Angriff und nur für die SL. */
   skipped?: MobSkips;
+  /** Treffer ohne Wirkung (immun, schon gefallen): nichts mehr anzuwenden. Nur für die SL. */
+  settled?: boolean;
+}
+
+/** Figuren, die auf diesen Angriff gerade noch reagieren können. */
+export function openReactions(m: Message, combat: Combat): string[] {
+  if (!combat.active) return [];
+  return (m.reactions?.offers ?? [])
+    .filter(
+      (o) =>
+        o.round === combat.round &&
+        !combat.combatants.some((c) => c.tokenId === o.tokenId && c.reaction),
+    )
+    .map((o) => o.tokenId);
 }
 
 type RollMessage = Extract<ClientMessage, { type: 'dice.roll' }>;

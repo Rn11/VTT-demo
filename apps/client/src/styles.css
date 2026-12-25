@@ -2837,6 +2837,11 @@ input.init-badge:focus {
   gap: 2px;
   margin-bottom: 4px;
 }
+/* Auf dem hellen Eintrag ist das gewöhnliche Grau zu blass. */
+.mob-lines .muted {
+  color: inherit;
+  opacity: 0.8;
+}
 .mob-entries {
   list-style: none;
   margin: 6px 0 0;

@@ -10,7 +10,7 @@ interface Props {
   rolls: readonly QuickRoll[];
   /** Folge des Mehrfachangriffs (Namen der Würfe). */
   plan: readonly string[];
-  /** null = verdeckt würfelt, wer im Kampf verdeckt ist. */
+  /** Alle verdeckt; im Kampf Verdeckte würfeln immer verdeckt. */
   hidden: boolean | null;
 }
 

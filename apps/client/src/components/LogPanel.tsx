@@ -511,7 +511,10 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
 
   const last = messages.at(-1);
   const author = useGame((s) => (s.me?.role === 'gm' ? 'gm' : s.me?.playerId));
-  useStickToEnd(list, messages, last?.authorId === author);
+  const rows = useMemo(() => logRows(messages), [messages]);
+  // Nach Zeilen, nicht Nachrichten: Schaden einer Gruppe steht oben in ihrer Zeile, nicht am Ende.
+  const lines = useMemo(() => rows.map((r) => ({ id: r.kind === 'mob' ? r.id : r.m.id })), [rows]);
+  useStickToEnd(list, lines, last?.authorId === author);
 
   const roll = (
     expression: string,
@@ -549,7 +552,6 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
     if (sendChatInput(chat, speaker, whisper, false, language, big)) setChat('');
   };
 
-  const rows = useMemo(() => logRows(messages), [messages]);
   const entry = (m: Message) =>
     m.kind === 'event' ? (
       <EventItem key={m.id} m={m} />

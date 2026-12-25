@@ -38,6 +38,13 @@ describe('Gruppenangriff im Protokoll', () => {
     ]);
   });
 
+  it('nennt Angreifer auch ohne sichtbares Ziel', () => {
+    const unseen = { ...one, attack: { ...one.attack!, targets: [], damage: null } };
+    expect(mobLines([unseen], baseName, () => 0)).toMatchObject([
+      { target: null, attackers: [['Goblin', 1]] },
+    ]);
+  });
+
   it('kennt offene Treffer; Zurückgenommenes ist wieder offen', () => {
     const open = (hp: Message[]) => openHits([one, two, three], hp).map((m) => m.id);
     expect(open([])).toEqual(['1', '2']);

@@ -609,13 +609,18 @@ export const de = {
   mobCount: '{n} × {name}',
   mobLine: '{who} gegen {target}: {hits} Treffer, {damage} Schaden',
   mobLineNone: '{who} gegen {target}: kein Treffer',
+  mobLineUnseen: '{who} greifen an',
   mobCrits: 'davon {n} kritisch',
   mobUnknown: '{n} ohne RK',
   mobSkipReach: 'außer Reichweite: {n}',
   mobSkipSpent: 'Aktion verbraucht: {n}',
   mobSkipUnable: 'handlungsunfähig oder ohne diesen Angriff: {n}',
+  mobSkipDropped: 'entfallen (Ziel weg oder Munition leer): {n}',
   mobDetails: 'Einzelne Angriffe ({n})',
   mobApply: 'Offene Treffer anwenden: −{n}',
+  mobApplyForce: 'Ohne Reaktion anwenden: −{n}',
+  mobApplyForceHint:
+    'Ein Ziel kann noch reagieren (z. B. Schild). Abwarten oder den Schaden trotzdem anwenden.',
   mobApplyHint:
     'Jeder Treffer zählt für sich. Fällt ein Ziel, bleiben die übrigen Treffer darauf offen; ein weiterer Klick wendet sie an.',
   rollHp: 'TP würfeln',

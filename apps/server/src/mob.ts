@@ -1,5 +1,6 @@
 import {
   DiceError,
+  MOB_ATTACKS_MAX,
   NO_REACTION,
   NO_SKIPS,
   attacksPerAction,
@@ -7,7 +8,9 @@ import {
   characterQuickRolls,
   damageParts,
   isMobRoll,
+  openReactions,
   quickAttack,
+  rechargeMin,
   rechargeSpent,
   spend,
   turnMembers,
@@ -46,6 +49,7 @@ export interface MobCtx {
   /** Wirft, wenn dieser Angriff nicht geht (Reichweite, Deckung, Munition). */
   check: (m: RollMessage) => void;
   run: (m: ClientMessage, mob?: MobTag) => void;
+  broadcast: (m: Message) => void;
 }
 
 type DbCtx = Pick<MobCtx, 'db' | 'advId'>;
@@ -67,7 +71,7 @@ export const mobMessages = ({ db, advId }: DbCtx, mobId: string): Message[] =>
 
 export function handleMob(ctx: MobCtx, msg: MobMessage): void {
   if (ctx.viewer.role !== 'gm') throw new ActionError('forbidden');
-  if (msg.type === 'mob.apply') applyMob(ctx, msg.mobId);
+  if (msg.type === 'mob.apply') applyMob(ctx, msg.mobId, msg.force === true);
   else attackAsMob(ctx, msg);
 }
 
@@ -89,17 +93,21 @@ function memberOf(ctx: MobCtx, c: Combatant): Member | null {
 
 const canAct = ({ c, tok, sheet }: Member): boolean =>
   !c.surprised &&
-  tok?.hp !== 0 &&
+  // Figur von der Karte gelöscht: Der Eintrag im Kampf bleibt, greift aber nicht mehr an.
+  !(c.tokenId && !tok) &&
+  (tok ? tok.hp : sheet.values.hp) !== 0 &&
   ![...(tok?.conditions ?? []), ...sheet.conditions].some((x) => NO_REACTION.includes(x));
 
-/** Ziele auf der Szene der Figur, nächstes zuerst; ohne Figur in der gewählten Reihenfolge. */
+/** Ziele auf der Szene der Figur, nächstes zuerst, Gefallene zuletzt; ohne Figur in der gewählten Reihenfolge. */
 function nearest(ctx: MobCtx, tok: Token | null, targets: readonly Token[]): Token[] {
   const scene = tok && getOne(ctx.db, 'scenes', toScene, tok.sceneId, ctx.advId);
   if (!tok || !scene) return [...targets];
   return targets
     .filter((t) => t.sceneId === tok.sceneId && t.id !== tok.id)
     .toSorted(
-      (a, b) => cellsBetween(tok, a, scene.gridSize) - cellsBetween(tok, b, scene.gridSize),
+      (a, b) =>
+        Number(a.hp === 0) - Number(b.hp === 0) ||
+        cellsBetween(tok, a, scene.gridSize) - cellsBetween(tok, b, scene.gridSize),
     );
 }
 
@@ -113,10 +121,12 @@ function planMember(ctx: MobCtx, m: Member, msg: AttackMessage, targets: readonl
   const found: RollMessage[] = [];
   let state = m.c;
   let skip: keyof MobSkips = 'unable';
-  for (const label of msg.labels) {
+  for (const [n, label] of msg.labels.entries()) {
     const i = rolls.findIndex((q) => q.label === label);
     const q = rolls[i];
     if (!q || !isMobRoll(rolls, i) || q.usable === false || rechargeSpent(m.c, label)) continue;
+    // Aufladung: einmal je Klick, auch wenn der Name mehrfach gewünscht ist.
+    if (rechargeMin(label) !== null && msg.labels.indexOf(label) < n) continue;
     const cost = q.cost ?? 'attack';
     const paid = tracked ? spend(state, cost, attacksPerAction(m.sheet.values), true, buffs) : null;
     if (paid?.over) {
@@ -145,7 +155,7 @@ const rollOf = (
     expression: q.expression,
     label: q.label,
     as: m.as,
-    hidden: msg.hidden ?? m.c.hidden,
+    hidden: m.c.hidden || msg.hidden === true,
     attack: quickAttack(rolls, i, [targetId], msg.cover),
     ...(q.use ? { use: q.use } : {}),
   };
@@ -182,6 +192,8 @@ function attackAsMob(ctx: MobCtx, msg: AttackMessage): void {
     return t;
   });
   const members = turnMembers(combat).flatMap((c) => memberOf(ctx, c) ?? []);
+  if (members.length * msg.labels.length > MOB_ATTACKS_MAX)
+    throw new ActionError('mobTooMany', { max: MOB_ATTACKS_MAX });
   const plans = members.map((m) => planMember(ctx, m, msg, targets));
   const skipped = plans.reduce<MobSkips>(
     (sum, p) => ('skip' in p ? { ...sum, [p.skip]: sum[p.skip] + 1 } : sum),
@@ -191,6 +203,7 @@ function attackAsMob(ctx: MobCtx, msg: AttackMessage): void {
   if (!ready.length) throw new ActionError('mobNobody', { ...skipped });
   const id = newId();
   let first = true;
+  let dropped = 0;
   for (const rolls of ready) {
     const by = newId();
     for (const roll of rolls) {
@@ -201,9 +214,25 @@ function attackAsMob(ctx: MobCtx, msg: AttackMessage): void {
         // Eben noch möglich: Ein früherer Angriff hat das Ziel weggestoßen oder die letzte Munition
         // aus dem gemeinsamen Bogen verbraucht. Dieser entfällt, die übrigen laufen weiter.
         if (!(err instanceof ActionError)) throw err;
+        dropped++;
       }
     }
   }
+  if (!dropped) return;
+  const [head] = mobMessages(ctx, id);
+  if (!head) throw new ActionError('mobNobody', { ...skipped });
+  retag(ctx, head, { skipped: { ...skipped, dropped } });
+}
+
+/** Marke am gespeicherten Angriff ergänzen und verteilen. */
+function retag(ctx: MobCtx, msg: Message, add: Partial<MobTag>): void {
+  const { attack } = msg;
+  if (!attack?.mob) return;
+  const next = { ...msg, attack: { ...attack, mob: { ...attack.mob, ...add } } };
+  ctx.db
+    .prepare('UPDATE messages SET attack = ? WHERE id = ? AND adventure_id = ?')
+    .run(JSON.stringify(next.attack), msg.id, ctx.advId);
+  ctx.broadcast(next);
 }
 
 const hpOf = (ctx: DbCtx, tokenId: string): number | null =>
@@ -212,17 +241,24 @@ const hpOf = (ctx: DbCtx, tokenId: string): number | null =>
 /**
  * Offene Treffer der Reihe nach anwenden, jeder für sich (Resistenz, Konzentration, Todesrettung).
  * Fällt ein Ziel dabei, bleiben die übrigen Treffer darauf offen: Ob weiter auf den Gefallenen
- * eingeschlagen wird, entscheidet die Spielleitung mit dem nächsten Klick.
+ * eingeschlagen wird, entscheidet die Spielleitung mit dem nächsten Klick, je Klick ein Treffer.
+ * Kann ein Ziel noch reagieren (Schild), wartet sein Schaden, außer mit `force`.
  */
-function applyMob(ctx: MobCtx, mobId: string): void {
+function applyMob(ctx: MobCtx, mobId: string, force: boolean): void {
   const rows = mobMessages(ctx, mobId);
   if (!rows.length) throw new ActionError('notFound', { what: 'message' });
+  const reacting = new Set(force ? [] : rows.flatMap((m) => openReactions(m, ctx.combat)));
   const fallen = new Set<string>();
-  for (const { id, attack } of rows) {
+  let waiting = false;
+  for (const row of rows) {
+    const { id, attack } = row;
     const x = attack?.targets.find((t) => t.outcome === 'hit' || t.outcome === 'crit');
-    if (!attack?.damage || !x || fallen.has(x.tokenId) || appliedDamage(ctx, id).length) continue;
-    const before = hpOf(ctx, x.tokenId);
-    if (before === null) continue;
+    if (!attack?.damage || !x || attack.mob?.settled || fallen.has(x.tokenId)) continue;
+    if (hpOf(ctx, x.tokenId) === null || appliedDamage(ctx, id).length) continue;
+    if (reacting.has(x.tokenId)) {
+      waiting = true;
+      continue;
+    }
     const { damageType } = attack;
     const [main, ...extra] = damageParts(
       { amount: attack.damage.total, ...(damageType ? { damageType } : {}) },
@@ -237,6 +273,9 @@ function applyMob(ctx: MobCtx, mobId: string): void {
       ...(extra.length ? { extra } : {}),
       source: id,
     });
-    if (before > 0 && hpOf(ctx, x.tokenId) === 0) fallen.add(x.tokenId);
+    // Nichts gebucht (immun, gefallener NSC): erledigt, sonst bliebe der Treffer ewig offen.
+    if (!appliedDamage(ctx, id).length) retag(ctx, row, { settled: true });
+    else if (hpOf(ctx, x.tokenId) === 0) fallen.add(x.tokenId);
   }
+  if (waiting) throw new ActionError('mobReaction');
 }

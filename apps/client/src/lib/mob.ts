@@ -1,4 +1,4 @@
-import type { Message, MobSkips } from '@vtt/shared';
+import { openReactions, type Message, type MobSkips } from '@vtt/shared';
 import type { GameState } from './store';
 
 /** Gruppenangriff im Protokoll: einzelne Angriffe unter einer Zeile zusammenfassen. */
@@ -38,11 +38,12 @@ export function followsInMob(messages: readonly Message[], m: Message): boolean 
 
 /** Was auch zugeklappt zu sehen sein muss: Reaktionen, die gerade noch möglich sind. */
 export const isPending = (m: Message, combat: GameState['combat']): boolean =>
-  combat.active && !!m.reactions?.offers.some((o) => o.round === combat.round);
+  openReactions(m, combat).length > 0;
 
 export interface MobLine {
   tokenId: string;
-  target: string;
+  /** null = nicht sichtbar (verdecktes Ziel, für Spieler). */
+  target: string | null;
   /** Angreifer nach Namen (ohne Nummer), je mit Anzahl. */
   attackers: [name: string, n: number][];
   hits: number;
@@ -58,13 +59,15 @@ export function mobLines(
   baseName: (name: string) => string,
   damageOf: (m: Message) => number,
 ): MobLine[] {
-  const targets = new Map<string, string>();
+  const targets = new Map<string, string | null>();
   for (const m of attacks)
     for (const x of m.attack!.targets) if (!targets.has(x.tokenId)) targets.set(x.tokenId, x.name);
+  if (attacks.some((m) => !m.attack!.targets.length)) targets.set('', null);
   return [...targets].map(([tokenId, target]) => {
     const own = attacks.flatMap((m) => {
       const x = m.attack!.targets.find((y) => y.tokenId === tokenId);
-      return x ? [{ m, outcome: x.outcome }] : [];
+      const unseen = target === null && !m.attack!.targets.length;
+      return x || unseen ? [{ m, outcome: x?.outcome }] : [];
     });
     const names = new Map(
       own.map(({ m }) => [m.attack!.mob!.by, baseName(m.characterName ?? '?')]),
@@ -90,6 +93,7 @@ export function openHits(attacks: readonly Message[], hp: readonly Message[]): M
   return attacks.filter(
     (m) =>
       m.attack!.damage &&
+      !m.attack!.mob?.settled &&
       !applied.has(m.id) &&
       m.attack!.targets.some((x) => x.outcome === 'hit' || x.outcome === 'crit'),
   );

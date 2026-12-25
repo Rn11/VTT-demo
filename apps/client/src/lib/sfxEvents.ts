@@ -7,7 +7,6 @@ import {
   type Message,
   type Token,
 } from '@vtt/shared';
-import { followsInMob } from './mob';
 
 /** Alle Geräusche des Spieltischs. Erzeugt in `sfx.ts`, keine Audiodateien nötig. */
 export type SfxKind =
@@ -51,7 +50,7 @@ export function newMessage(prev: SfxView, next: SfxView): Message | null {
 /** Neu angehängter Würfelwurf, sonst null. */
 export function newRoll(prev: SfxView, next: SfxView): Message | null {
   const m = newMessage(prev, next);
-  return m?.kind === 'roll' && !followsInMob(next.messages, m) ? m : null;
+  return m?.kind === 'roll' ? m : null;
 }
 
 function hpSounds(prev: SfxView, next: SfxView): SfxKind[] {

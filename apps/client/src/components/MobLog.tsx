@@ -20,6 +20,7 @@ const SKIP: Record<keyof MobSkips, TextKey> = {
   reach: 'mobSkipReach',
   spent: 'mobSkipSpent',
   unable: 'mobSkipUnable',
+  dropped: 'mobSkipDropped',
 };
 /** Doppelklick wendete sonst auch die Treffer auf ein eben gefallenes Ziel an. */
 const APPLY_COOLDOWN_MS = 1000;
@@ -32,6 +33,7 @@ function lineText(x: MobLine): string {
   const who = x.attackers
     .map(([name, n]) => (n > 1 ? t('mobCount', { n, name }) : name))
     .join(', ');
+  if (x.target === null) return t('mobLineUnseen', { who });
   const main = x.hits
     ? t('mobLine', { who, target: x.target, hits: x.hits, damage: x.damage })
     : t('mobLineNone', { who, target: x.target });
@@ -59,7 +61,16 @@ function appliedTotals(hp: readonly Message[]): HpLogTarget[] {
   return [...sums.values()];
 }
 
-function ApplyButton({ id, hits }: { id: string; hits: readonly Message[] }) {
+function ApplyButton({
+  id,
+  hits,
+  reacting,
+}: {
+  id: string;
+  hits: readonly Message[];
+  /** Ein Ziel kann noch reagieren (Schild): erst abwarten oder ausdrücklich übergehen. */
+  reacting: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!busy) return;
@@ -71,15 +82,15 @@ function ApplyButton({ id, hits }: { id: string; hits: readonly Message[] }) {
     <button
       type="button"
       className="small danger"
-      title={t('mobApplyHint')}
+      title={t(reacting ? 'mobApplyForceHint' : 'mobApplyHint')}
       disabled={busy}
       data-testid="mob-apply"
       onClick={() => {
         setBusy(true);
-        send({ type: 'mob.apply', mobId: id });
+        send({ type: 'mob.apply', mobId: id, ...(reacting ? { force: true } : {}) });
       }}
     >
-      {t('mobApply', { n })}
+      {t(reacting ? 'mobApplyForce' : 'mobApply', { n })}
     </button>
   );
 }
@@ -126,7 +137,9 @@ export function MobItem({
         )}
       </div>
       <div className="row wrap">
-        {left.length > 0 && <ApplyButton id={id} hits={left} />}
+        {left.length > 0 && (
+          <ApplyButton id={id} hits={left} reacting={attacks.some((m) => isPending(m, combat))} />
+        )}
         <button
           type="button"
           className="small secondary"

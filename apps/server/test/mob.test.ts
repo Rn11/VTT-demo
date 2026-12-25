@@ -136,6 +136,13 @@ async function table(
 }
 
 describe('Gruppenangriff', { timeout: 30_000 }, () => {
+  const bow: QuickRoll[] = [
+    { label: 'Säbel', expression: 'd20+50', range: { melee: 1.5, normal: 60, long: 60 } },
+    { label: 'Säbel ⚔', expression: '1d2+4', damageType: 'slashing' },
+  ];
+  const hitsOf = (list: Message[]) =>
+    list.filter((m) => m.attack!.targets[0]!.outcome !== 'miss' && m.attack!.damage);
+
   it('greift mit allen in Reichweite an, jeder mit eigenem Wurf, und bucht die Aktion', async () => {
     const x = await table();
     // Goblin steht zwei Felder entfernt, Goblin 2 daneben, Goblin 3 weit weg.
@@ -173,6 +180,36 @@ describe('Gruppenangriff', { timeout: 30_000 }, () => {
     expect(shown[0]!.attack!.mob).toEqual({ id: expect.any(String), by: expect.any(String) });
   });
 
+  it('verdeckte Mitglieder würfeln auch dann verdeckt, wenn die SL offen würfelt', async () => {
+    const x = await table();
+    expect(await x.swing([x.ada.token, x.bo.token], { hidden: false })).toBeNull();
+    expect(x.attacks(x.g).map((m) => m.hidden)).toEqual([false, true]);
+    expect(x.attacks(x.a)).toHaveLength(1);
+  });
+
+  it('Gelöschte Figuren greifen nicht mehr an', async () => {
+    const x = await table();
+    await x.run(x.g, { type: 'token.delete', id: x.gob[1]!.token });
+    const err = await x.swing([x.ada.token]);
+    expect(err).toMatchObject({ code: 'mobNobody', params: { reach: 2 } });
+  });
+
+  it('Treffer auf Immune sind nach dem Anwenden erledigt', async () => {
+    const x = await table({ rolls: bow });
+    await x.run(x.g, {
+      type: 'character.update',
+      id: x.bo.id,
+      values: { hp: 30, hpMax: 30, ac: 10, dmgImmune: 'Hieb' },
+    });
+    await x.swing([x.bo.token]);
+    const [first] = hitsOf(x.attacks(x.g));
+    const mobId = first!.attack!.mob!.id;
+    expect(await x.run(x.g, { type: 'mob.apply', mobId })).toBeNull();
+    expect(x.hp(x.bo)).toBe(30);
+    expect(hitsOf(x.attacks(x.g)).every((m) => m.attack!.mob!.settled)).toBe(true);
+    expect(x.attacks(x.a).some((m) => 'settled' in m.attack!.mob!)).toBe(false);
+  });
+
   it('lässt Gefallene und Handlungsunfähige aus', async () => {
     const x = await table();
     await x.run(x.g, { type: 'character.update', id: x.gob[1]!.id, conditions: ['stunned'] });
@@ -205,13 +242,6 @@ describe('Gruppenangriff', { timeout: 30_000 }, () => {
     await x.run(x.g, { type: 'combat.end' });
     expect(await x.swing([x.ada.token])).toMatchObject({ code: 'noCombat' });
   });
-
-  const bow: QuickRoll[] = [
-    { label: 'Säbel', expression: 'd20+50', range: { melee: 1.5, normal: 60, long: 60 } },
-    { label: 'Säbel ⚔', expression: '1d2+4', damageType: 'slashing' },
-  ];
-  const hitsOf = (list: Message[]) =>
-    list.filter((m) => m.attack!.targets[0]!.outcome !== 'miss' && m.attack!.damage);
 
   it('wendet jeden offenen Treffer einmal an; zurückgenommene sind wieder offen', async () => {
     const x = await table({ rolls: bow });
@@ -256,6 +286,12 @@ describe('Gruppenangriff', { timeout: 30_000 }, () => {
       const round = x.attacks(x.g).slice(before);
       const at = round.findIndex((m) => m.reactions?.offers.some((o) => o.spell === 'shield'));
       if (at >= 0 && at < 2) {
+        // Solange Schild möglich ist, wartet der Schaden auf die Reaktion.
+        const mobId = round[at]!.attack!.mob!.id;
+        expect(await x.run(x.g, { type: 'mob.apply', mobId })).toMatchObject({
+          code: 'mobReaction',
+        });
+        expect(x.hp(x.ada)).toBe(30);
         const cast: ClientMessage = {
           type: 'reaction.cast',
           messageId: round[at]!.id,
