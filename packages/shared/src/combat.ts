@@ -25,6 +25,10 @@ export interface CombatEffect {
   until?: string;
   /** Endet, sobald die Figur Schaden nimmt (Lahmlegen, Feinde einschüchtern). */
   fragile?: true;
+  /** Wer daneben steht, beendet ihn mit einer Aktion (Wachrütteln). */
+  shake?: true;
+  /** Vorstufe: Misslingt `save` am Zugende, beginnt dieser Zustand (Schlaf 2024). */
+  deepen?: Condition;
   /** Nachricht, deren Schaden den Effekt nicht beendet (nur Server und SL). */
   cause?: string;
   /** Im Zug nur eines: Bewegung, Aktion oder Bonusaktion. */

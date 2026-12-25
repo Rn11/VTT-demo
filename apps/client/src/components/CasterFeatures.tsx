@@ -7,10 +7,12 @@ import {
   maySlot,
   metamagicsOf,
   abjureTargets,
+  hasDivineSense,
   sparkDice,
   SPARK_MODES,
   TRANSMUTE_TYPES,
   METAMAGIC_KEYS,
+  SENSE_RANGE_M,
   SLOT_COST,
   metaCost,
   metaSlots,
@@ -93,6 +95,7 @@ export const hasCasterFeatures = (edition: Edition, c: Character): boolean =>
     !!sparkDice(edition, c) ||
     abjureTargets(edition, c) > 0 ||
     canSanctify(c) ||
+    hasDivineSense(edition, c) ||
     preservePoints(c) > 0);
 
 function KiButtons({ c }: { c: Character }) {
@@ -187,6 +190,24 @@ function AbjureFoes({ c, max }: { c: Character; max: number }) {
       onClick={() => activate(c, 'abjureFoes')}
     >
       😱 {t('caster_abjureFoes')}
+      <span className="muted"> ({left})</span>
+    </button>
+  );
+}
+
+/** Göttliches Gespür (2024): Himmlische, Unholde und Untote in der Nähe. */
+function DivineSense({ c }: { c: Character }) {
+  const left = poolLeft(c, 'channel');
+  return (
+    <button
+      type="button"
+      className="small"
+      data-testid="caster-divineSense"
+      title={t('caster_divineSenseHint', { m: SENSE_RANGE_M })}
+      disabled={left < 1}
+      onClick={() => activate(c, 'divineSense')}
+    >
+      👁 {t('caster_divineSense')}
       <span className="muted"> ({left})</span>
     </button>
   );
@@ -394,6 +415,7 @@ export function CasterFeatures({ c }: { c: Character }) {
       <TurnButtons c={c} />
       {spark && <DivineSpark c={c} dice={spark} />}
       {foes > 0 && <AbjureFoes c={c} max={foes} />}
+      {hasDivineSense(edition, c) && <DivineSense c={c} />}
       {preservePoints(c) > 0 && <PreserveLife c={c} />}
       {canSanctify(c) && <SacredWeapon c={c} />}
       {poolMax(c, 'ki') > 0 && <KiButtons c={c} />}

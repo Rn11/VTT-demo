@@ -365,6 +365,7 @@ const LIVE_COLUMNS: readonly string[] = [
   'hp_temp',
   'conditions',
   'buffs',
+  'breaks',
   'effects',
   'areas',
   'summon',

@@ -20,6 +20,7 @@ import type {
   CharacterForm,
   Combat,
   Condition,
+  TokenBreak,
   TokenBuff,
   TokenSummon,
   CustomField,
@@ -323,6 +324,7 @@ export const toToken = (r: Row): Token => ({
   tremorsense: Number(r.tremorsense ?? 0),
   truesight: Number(r.truesight ?? 0),
   ...buffsField(r.buffs),
+  ...breaksField(r.breaks),
   ...effectsField(r.effects),
   ...areasField(r.areas),
   ...summonField(r.summon),
@@ -409,6 +411,12 @@ function summonField(raw: unknown): { summon?: TokenSummon } {
 function buffsField(raw: unknown): { buffs?: TokenBuff[] } {
   const buffs = parseJson<TokenBuff[]>(raw, []);
   return Array.isArray(buffs) && buffs.length ? { buffs } : {};
+}
+
+/** Zustände, die Schaden oder Wachrütteln beendet, nur mitschicken, wenn vorhanden. */
+function breaksField(raw: unknown): { breaks?: TokenBreak[] } {
+  const breaks = parseJson<TokenBreak[]>(raw, []);
+  return Array.isArray(breaks) && breaks.length ? { breaks } : {};
 }
 
 /** Eigene Effekte nur mitschicken, wenn vorhanden. */

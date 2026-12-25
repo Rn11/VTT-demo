@@ -16,6 +16,7 @@ import {
   rollDice,
   saveEffectOf,
   saveExpression,
+  sleepless,
   type BuffKey,
   buffSaveAdvantage,
   buffSaveTerm,
@@ -123,10 +124,12 @@ export function castSpell(
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId) ?? notFound('token');
     if (!visibleEntity(ctx.viewer, 'token', t, vis)) notFound('token');
     const secret = !visibleEntity(ANY_PLAYER, 'token', t, vis);
+    // Magischer Schlaf: Wer nicht schläft, besteht ohne Wurf.
+    const awake = !!req.deepen && !!req.magic && neverSleeps(ctx, t);
     return {
       tokenId: t.id,
       name: t.name,
-      outcome: req.spared?.includes(t.id) ? 'success' : 'pending',
+      outcome: awake || req.spared?.includes(t.id) ? 'success' : 'pending',
       roll: null,
       ...(req.spared?.includes(t.id)
         ? {
@@ -153,6 +156,10 @@ export function castSpell(
   };
   return { roll, save };
 }
+
+const neverSleeps = (ctx: SaveCtx, t: Token): boolean =>
+  !!t.characterId &&
+  sleepless(editionOf(ctx), getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId));
 
 /** Ziele einer Dauerwirkung prüfen (Spieler: nur sichtbare Figuren). */
 export function buffTargets(ctx: SaveCtx, ids: readonly string[]): string[] {

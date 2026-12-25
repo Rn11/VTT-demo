@@ -3,6 +3,7 @@ import { handShape } from './hand-schema';
 import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, STANCES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
 import { SPELL_LEVEL_MAX } from './uses';
+import { curePickSchema } from './cures';
 import { HEAL_MAX_TARGETS, healSchema } from './heal';
 import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
 import { CHECK_MAX_DC, CHECK_MAX_TARGETS } from './check';
@@ -551,6 +552,8 @@ export const clientMessage = z.discriminatedUnion('type', [
       .optional(),
     /** Heilender Wurf (mit `as`): wen er heilt; leer = sich selbst. */
     heal: healSchema.optional(),
+    /** Schlaf nach TP (2014): Figuren im Umkreis, die Schwächsten schlafen zuerst ein. */
+    sleep: z.object({ targetIds: z.array(id).max(SAVE_MAX_TARGETS) }).optional(),
     /** Verbraucht Munition, Ladung, Anzahl oder Zauberplatz im Bogen des Sprechers. */
     use: itemUseSchema.optional(),
     /** Konzentrationszauber: Sprecher konzentriert sich (alter Zauber endet). */
@@ -629,6 +632,20 @@ export const clientMessage = z.discriminatedUnion('type', [
     /** Aktionsökonomie; fehlt = Aktion. */
     cost: actionCostSchema.optional(),
   }),
+  /** Schwache, Vollständige Genesung: einen Zustand oder eine Stufe Erschöpfung beenden. */
+  z.object({
+    type: z.literal('spell.cure'),
+    label: z.string().trim().min(1).max(120),
+    as: id,
+    targetId: id,
+    pick: curePickSchema,
+    hidden: z.boolean().optional(),
+    use: itemUseSchema.optional(),
+    /** Aktionsökonomie; fehlt = Aktion. */
+    cost: actionCostSchema.optional(),
+  }),
+  /** Wachrütteln: `as` steht neben der Figur und beendet Schlaf oder Hypnose mit einer Aktion. */
+  z.object({ type: z.literal('condition.shake'), as: id, targetId: id }),
   /** Bleibende Zauberfläche setzen bzw. Aura um die Figur des Wirkers legen. */
   z.object({
     ...areaCastShape,
@@ -944,6 +961,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'spell.cast',
   'spell.buff',
   'spell.light',
+  'spell.cure',
+  'condition.shake',
   'spell.use',
   'spell.check',
   'scroll.read',

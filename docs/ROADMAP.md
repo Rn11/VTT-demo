@@ -1317,9 +1317,14 @@ Herkunft, am Ende die Bereiche (Kürzel).
 253. **[+] Eigene Klassen, Rest:** Kopierte Merkmale bringen die Kampfautomatik der eingebauten mit (Kampfrausch, Hinterhältiger Angriff,
      Niederstrecken …), dazu Kampfstil und Waffenbeherrschung; eigene Zauber stehen in den Auswahllisten ihrer Klassen; Umbenennen zieht Bögen und
      Unterklassen nach. Nach #244, #247 und #249. (offen aus #233) `CH` `BO`
-254. **[+] Zauber und Zustände enden von selbst (D&D 5e):** Schlaf, Hypnotisches Muster und ähnliche enden bei Schaden oder durch Wachrütteln
+254. ✓ **[+] Zauber und Zustände enden von selbst (D&D 5e):** Schlaf, Hypnotisches Muster und ähnliche enden bei Schaden oder durch Wachrütteln
      (Aktion direkt daneben); Schwache und Vollständige Genesung, Heilung und Massen-Heilung nehmen weg, was ihr Text nennt; Verstärkter Zauber auch mit
      echten Würfeln, Göttliches Gespür 2024. Jede Regel am SRD prüfen. Nach #252. (offen aus #211, #240) `AN` `KO`
+     Umgesetzt: Rettungswürfe kennen „endet bei Schaden“, „Wachrütteln“ und den zweiten Misserfolg (Schlaf 2024), erkannt am Regeltext, auch in
+     alten Bögen (`shared/endings.ts`, `save.ts`). Im Kampf hängt das am Effekt, sonst an der Figur (`tokens.breaks`). `condition.shake`,
+     `spell.cure`, Schlaf 2014 als Vorrat nach TP, Gegenzauber weckt wieder. Göttliches Gespür flüstert dem Spieler, Verborgenes erfährt nur die SL.
+     Offen: taub, versteinert, Krankheiten, Flüche; Wort der Macht: Heilung; neuer Rettungswurf bei Schaden (Beherrschen, Fürchterliches Gelächter);
+     Person bezaubern endet bei Angriff; Göttliches Gespür 2014 und als Dauerwirkung; Ablauf nach Spielzeit außerhalb des Kampfs.
 255. **[+] Version 1.6:** Probeabend am echten Server: ein Abend ohne Karte in Call of Cthulhu; in D&D 5e ein Ersatzcharakter auf Stufe 5, eine
      Zufallsbegegnung direkt aus der Reise und ein Kampf mit Reaktionen, bei dem Schaden von selbst gebucht wird; Vollsicherung laden und auf einem
      zweiten Server zurückspielen, Update von 1.5. Funde beheben, Änderungsliste, Wiki, Vorschau neu veröffentlichen. Als Letztes. `OB`

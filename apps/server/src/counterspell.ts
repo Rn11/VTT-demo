@@ -250,6 +250,7 @@ function settleCounter(
   if (ok) {
     endConcentrationFor(ctx.cond, msg.id);
     dropAreas(ctx.cond, msg.id);
+    ctx.uncast(msg.id);
   }
   const { name } = by;
   const spell = msg.hidden ? '?' : msg.text || '?';

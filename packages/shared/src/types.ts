@@ -1,4 +1,5 @@
 import type { SceneZone } from './zones';
+import type { TokenBreak } from './endings';
 import type { Refresh } from './rest-kinds';
 import type { TokenLooks } from './looks';
 import type { HealResult } from './heal';
@@ -238,6 +239,8 @@ export interface Token {
   locked: boolean;
   /** Dauerwirkungen von Zaubern (Segnen, Hast …); fehlt = keine. */
   buffs?: TokenBuff[];
+  /** Zustände, die Schaden oder Wachrütteln beendet, ohne Eintrag im Kampf; fehlt = keine. */
+  breaks?: TokenBreak[];
   /** Eigene Effekte der SL, die mitrechnen; fehlt = keine. */
   effects?: TokenEffect[];
   /** Auren, die mit der Figur wandern (siehe areas.ts); fehlt = keine. */
@@ -492,6 +495,8 @@ export interface QuickRoll {
   heal?: true;
   /** Heilung wird danach frei verteilt (Massen-Heilung). */
   healPool?: true;
+  /** Schlaf nach TP (2014): Der Wurf ist ein Vorrat und braucht Ziele (endings.ts). */
+  sleep?: true;
   /** Zauber mit Konzentration. */
   concentration?: boolean;
   /** Schadensart (am Schadenswurf bzw. Zauber). */

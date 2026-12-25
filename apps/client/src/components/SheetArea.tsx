@@ -34,6 +34,7 @@ import {
   type ItemUse,
   type SheetItem,
   type SpellArea,
+  withEndings,
 } from '@vtt/shared';
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -142,7 +143,7 @@ function effectOf(
   slot?: number,
 ): AreaEffect | null {
   if (preset?.onceOnly) return null;
-  const save = it.save ?? preset?.save;
+  const save = it.save ? withEndings(it.save, it.note) : preset?.save;
   if (!save) return null;
   const damage = hasDice(it.roll)
     ? spellRoll(c, it, slot)

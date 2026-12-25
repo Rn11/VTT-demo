@@ -365,21 +365,22 @@ Knöpfe stehen wie bei den Klassenmerkmalen im Bogen und im eigenen Zug. Den Vor
 - **Mönch:** „Waffenloser Schlag“ mit Kampfkunstwürfel steht bei den Schnellwürfen, dazu „… (BA)“ als Bonusaktion. Einfache Nahkampfwaffen (nicht zweihändig) und das Kurzschwert führt er ohne Rüstung und Schild mit Geschick, falls das besser ist, und mit dem Kampfkunstwürfel, falls der größer ist. Für 1 Ki und die Bonusaktion: **Schlaghagel** (nach einem Angriff; zwei Schläge auf ein oder zwei ausgewählte Ziele), **Geduldige Verteidigung** (ausweichen), **Schritt des Windes** (Spurt oder Lösen). Ab Stufe 5 steht **✊ Betäubender Schlag** am eigenen Nahkampftreffer: 1 Ki, Rettungswurf auf Konstitution oder für den ganzen nächsten Zug des Ziels betäubt.
 - **☀ Untote vertreiben** (Kleriker ab 2) und **Unheilige vertreiben** (Paladin ab 3 mit Eid der Hingabe): Aktion. Alle sichtbaren Untoten (Paladin: auch Unholde) in 9 m würfeln auf Weisheit; wer scheitert, ist 1 Minute **vertrieben**, bis er Schaden nimmt. Ab Klerikerstufe 5 vergehen schwache Untote sofort (Herausforderungsgrad aus dem Monsterbogen). Vorteil gegen Vertreiben im Bogen des Untoten zählt mit.
 - **💚 Leben bewahren** (Kleriker ab 2 mit Domäne des Lebens): Aktion, Göttliche Macht. 5 LP je Klerikerstufe im Protokoll auf Verbündete in 9 m verteilen, jede Figur höchstens bis zur **Hälfte** ihres Maximums; Verteilung wie bei der [Massen-Heilung](#heilung-mit-ziel).
+- **👁 Göttliches Gespür** (Paladin ab 3, nur 2024): Bonusaktion, Göttliche Macht. Du liest im Protokoll, welche sichtbaren Himmlischen, Unholde und Untoten in 18 m stehen. Verborgene nennt der Server nur der SL; geweihte und entweihte Orte sagt sie an.
 - **Jünger des Lebens** (Domäne des Lebens, 2014 ab 1, 2024 ab 3 und nur mit Zauberplatz): heilende Zauber rechnen 2 + Grad je Ziel dazu.
 - **⚔ Geheiligte Waffe** (Paladin ab 3 mit Eid der Hingabe): Aktion, Göttliche Macht. Bei mehreren Waffen vorher eine auswählen. 1 Minute lang zählt der Charisma-Modifikator (mindestens +1) zu Angriffen mit ihr, und die Figur leuchtet 4 Felder weit, wenn sie nicht schon Licht trägt. Endet nach 10 Runden, bei 0 TP, mit dem Kampf oder der nächsten Rast.
 - **Zauberpunkte** (Zauberer ab 2): **Umwandeln** macht aus einem Zauberplatz Punkte oder aus Punkten einen verbrauchten Platz (Grad 1–5 für 2, 3, 5, 6, 7 Punkte), Bonusaktion.
 - **Metamagie** (ab 3): die Arten im Bogen wählen. Vor dem Zauber antippen, dann wirken; bezahlt wird erst, wenn der Zauber gewirkt ist.
 
-| Metamagie    | Punkte   | Wirkung                                                                                 |
-| ------------ | -------- | --------------------------------------------------------------------------------------- |
-| Behutsam     | 1        | Verbündete unter den Zielen bestehen den Rettungswurf (so viele wie der CH-Modifikator) |
-| Weitreichend | 1        | doppelte Reichweite, Berührung 9 m                                                      |
-| Verlängert   | 1        | doppelte Dauer ab 1 Minute                                                              |
-| Gesteigert   | 3        | das zuerst gewählte Ziel würfelt mit Nachteil                                           |
-| Beschleunigt | 2        | Bonusaktion statt Aktion                                                                |
-| Subtil       | 1        | kein Gegenzauber möglich                                                                |
-| Zwilling     | Grad (1) | zwei Ziele auswählen, der Zauber trifft beide                                           |
-| Verstärkt    | 1        | Knopf am Schaden im Protokoll: niedrige Würfel neu, solange er nicht angewendet ist     |
+| Metamagie    | Punkte   | Wirkung                                                                                         |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------- |
+| Behutsam     | 1        | Verbündete unter den Zielen bestehen den Rettungswurf (so viele wie der CH-Modifikator)         |
+| Weitreichend | 1        | doppelte Reichweite, Berührung 9 m                                                              |
+| Verlängert   | 1        | doppelte Dauer ab 1 Minute                                                                      |
+| Gesteigert   | 3        | das zuerst gewählte Ziel würfelt mit Nachteil                                                   |
+| Beschleunigt | 2        | Bonusaktion statt Aktion                                                                        |
+| Subtil       | 1        | kein Gegenzauber möglich                                                                        |
+| Zwilling     | Grad (1) | zwei Ziele auswählen, der Zauber trifft beide                                                   |
+| Verstärkt    | 1        | Knopf am Schaden im Protokoll: niedrige Würfel neu, auch echte, solange er nicht angewendet ist |
 
 - **Arkane Erholung** (Magier) und **Natürliche Erholung** (Druide ab 2 mit Zirkel des Landes): im Bogen außerhalb des Kampfs verbrauchte Plätze antippen und **Zurückholen**, zusammen höchstens halb so viele Grade wie die Magier- bzw. Druidenstufe (aufgerundet).
 
@@ -489,6 +490,18 @@ Spieler sehen den SG und ihre eigenen Würfe; Würfe der SL nur als Ergebnis. Ve
 - **Am Ende ihres Zugs** würfelt der Server für betroffene Figuren die Rettung neu (Meldung im Protokoll). Erfolg beendet Effekt und Zustand.
 - **Ablauf** der Dauer, **✕** am Effekt (SL), Entfernen aus der Leiste oder **Kampfende** nimmt den Zustand wieder ab. Ohne Dauer (z. B. liegend) oder außerhalb eines Kampfs bleibt der Zustand, bis die SL ihn entfernt.
 - Im **D&D-Bogen** lässt sich je Zauber einstellen: Zustand bei Misserfolg, Runden, Wiederholung am Zugende. Aus dem Kompendium kommt das schon mit; eigene Einträge erkennen „… oder 1 Minute gelähmt; Wiederholung am Zugende“ bzw. „… or paralyzed for 1 minute; repeats the save at the end of each turn“.
+
+### Schlaf, Wachrütteln und Genesung
+
+- **Ende bei Schaden:** Schlaf, Hypnotisches Muster, Schlafodem und alles, was der Regeltext „bis es Schaden erleidet“ nennt, endet beim ersten Schaden, im Kampf wie außerhalb. Der Schaden desselben Zaubers zählt nicht. Wer dabei auf 0 LP fällt, bleibt bewusstlos.
+- **👋 Wachrütteln:** Aktion einer Figur **direkt daneben**. Ziel auswählen, dann der Knopf bei den Standardaktionen, oder Rechtsklick bzw. langes Drücken auf die Figur. Die SL darf auch ohne Abstand.
+- Im **D&D-Bogen** stehen dafür je Zauber zwei Haken neben der Wiederholung. Ältere Einträge lernen beides aus ihrer Kurzinfo.
+- **Schlaf 2014** hat keinen Rettungswurf: Figuren im Umkreis auswählen, **Schlaf** würfeln. Der Wurf ist ein Vorrat und schläfert die Schwächsten zuerst ein. Untote, gegen Bezauberung Immune und Elfen bleiben wach, ebenso Figuren ohne eingetragene LP. Gelingt danach ein Gegenzauber, wachen alle wieder auf.
+- **Schlaf 2024:** Der erste Misserfolg macht kampfunfähig (nur als Effekt in der Leiste), der zweite am Ende des nächsten Zugs bewusstlos. Ohne laufenden Kampf fallen beide Würfe gleich nacheinander. Wer nicht schläft (Elfen, gegen Erschöpfung Immune), besteht von selbst.
+- Wer einschläft, verliert die **eigene Konzentration**.
+- **🩹 Schwache und Vollständige Genesung:** Figur auswählen (ohne Auswahl die eigene); im Bogen erscheint je Zustand, den der Zauber beendet, ein Knopf: blind, gelähmt, vergiftet bzw. bezaubert oder eine Stufe Erschöpfung.
+- **Heilung** und **Massen-Heilung** nehmen beim Anwenden „blind“ mit, 2024 auch „vergiftet“. **↶ Zurücknehmen** bringt beides zurück.
+- Von Hand bleiben: taub, versteinert, Krankheiten und Flüche, außerdem Zauber, die bei Schaden nur einen **neuen Rettungswurf** erlauben (Person beherrschen).
 
 ### Konzentration
 

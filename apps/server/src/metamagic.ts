@@ -2,6 +2,7 @@ import {
   BUFFS,
   changePool,
   combatTurnKey,
+  empowerDice,
   empowerRoll,
   knownMetamagic,
   metaCost,
@@ -16,6 +17,7 @@ import {
   type Character,
   type ClientMessage,
   type Combat,
+  type Condition,
   type MobTag,
   type EmpowerOffer,
   type DamageType,
@@ -23,7 +25,7 @@ import {
   type RollResult,
   type Token,
 } from '@vtt/shared';
-import type { Hand } from './handDice';
+import { partRng, type Hand } from './handDice';
 import { ActionError } from './actions';
 import { onTurn, playerSide } from './attack';
 import { writeSheet } from './bardic';
@@ -62,6 +64,8 @@ export interface CastExtras {
   distant?: boolean;
   /** Heilung eines Wurfs, schon geprüft (heal.ts): Punkte je Figur, auch für verbündete. */
   healing?: ReadonlyMap<string, number>;
+  /** Zustände, die diese Heilung nebenbei beendet (cure.ts). */
+  ends?: readonly Condition[];
   /** Von selbst gebucht (booking.ts). */
   auto?: true;
   /** Augen vom Tisch für den ersten Wurf der Aktion (handDice.ts). */
@@ -301,7 +305,7 @@ export function empowerOffer(
 
 /** Niedrige Schadenswürfel neu werfen und bezahlen. */
 export function empower(
-  ctx: ConditionCtx & { rng: Rng },
+  ctx: ConditionCtx & { rng: Rng; hand?: Hand | undefined },
   c: Character,
   roll: RollResult,
   hidden: boolean,
@@ -310,7 +314,12 @@ export function empower(
   if (!knownMetamagic(edition, c).includes('empowered')) throw new ActionError('metaUnknown');
   const cost = metaCost(edition, 'empowered', 0);
   requirePool(c, 'sorcery', cost, 'Zauberpunkte');
-  const next = empowerRoll(roll, metaCount(c), ctx.rng);
+  const count = metaCount(c);
+  const dice = empowerDice(roll, count);
+  if (!dice) throw new ActionError('metaDamage');
+  // Echte Würfel: gefragt wird vor dem Bezahlen und nur nach den Würfeln, die neu fallen.
+  const own = ctx.hand?.take([{ part: 'roll', expression: dice }], c.name) ?? null;
+  const next = empowerRoll(roll, count, partRng(own, 0, ctx.rng), !!own);
   if (!next) throw new ActionError('metaDamage');
   writeSheet(ctx, c, { items: changePool(c, 'sorcery', -cost) });
   const params = { name: c.name, n: next.dice, before: roll.total, after: next.roll.total };

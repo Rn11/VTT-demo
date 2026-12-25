@@ -24,9 +24,16 @@ import { buffsOf, clearBuffs } from './buffs';
 import { clearConcentrationSummons } from './summons';
 import { clearForms, holdsForm } from './forms';
 import { auraSaveTerm, dropAreas } from './areas';
-import { setSheetCondition, setTokenCondition, takeStagger, type ConditionCtx } from './conditions';
+import {
+  liftCondition,
+  setSheetCondition,
+  setTokenCondition,
+  takeStagger,
+  type ConditionCtx,
+} from './conditions';
 import { ActionError } from './actions';
 import { traitEdge } from './traits';
+import { pruneBreaks } from './breaks';
 import { changesSince, hpSnapshot } from './hpUndo';
 import { lapseOffers, luckHolder, offerReroll } from './reroll';
 
@@ -192,6 +199,32 @@ export function noteConcentrationEffects(
   store(ctx, { ...s, [key]: { ...rec, effects: [...rec.effects, ...added] } });
 }
 
+/** Zustand geheilt: Er gehört nicht mehr zum Zauber. */
+export function forgetConcentrationEffect(
+  ctx: ConditionCtx,
+  tokenIds: readonly string[],
+  condition: Condition,
+): void {
+  const gone = (e: Concentration['effects'][number]) =>
+    e.condition === condition && tokenIds.includes(e.tokenId);
+  const s = load(ctx);
+  if (!Object.values(s).some((r) => r.effects.some(gone))) return;
+  store(
+    ctx,
+    Object.fromEntries(
+      Object.entries(s).map(([k, r]) => [k, { ...r, effects: r.effects.filter((e) => !gone(e)) }]),
+    ),
+  );
+}
+
+/** Kampfunfähig: Wer selbst einen Zauber hielt, verliert ihn. */
+export function dropFocus(ctx: ConditionCtx, tokenIds: readonly string[]): void {
+  for (const id of tokenIds) {
+    const key = concentrationKeyOf(ctx, id);
+    if (key) endConcentration(ctx, key, 'failed', id);
+  }
+}
+
 function loadCombat(ctx: ConditionCtx): Combat {
   const row = ctx.db.prepare('SELECT combat FROM adventures WHERE id = ?').get(ctx.advId) as
     { combat: string } | undefined;
@@ -210,9 +243,10 @@ function dropCombatEffects(ctx: ConditionCtx, rec: Concentration): Set<string> {
     );
     if (mine.length === 0) return c;
     const conds = new Set(mine.map((e) => e.condition));
-    const effects = c.effects.filter(
-      (e) => !(e.name === rec.effectName && e.condition && conds.has(e.condition)),
-    );
+    const effects = c.effects.filter((e) => {
+      const condition = e.condition ?? e.deepen;
+      return !(e.name === rec.effectName && condition && conds.has(condition));
+    });
     if (effects.length !== c.effects.length) changed = true;
     // Hält ein anderer Effekt denselben Zustand, bleibt er an der Figur.
     for (const e of mine)
@@ -275,8 +309,7 @@ export function endConcentration(
     clearForms(ctx, key);
     const kept = dropCombatEffects(ctx, rec);
     for (const e of rec.effects)
-      if (!kept.has(`${e.tokenId}:${e.condition}`))
-        setTokenCondition(ctx, e.tokenId, e.condition, false);
+      if (!kept.has(`${e.tokenId}:${e.condition}`)) liftCondition(ctx, e.tokenId, e.condition);
   }
   if (!caster) return;
   if (why === 'manual') return;
@@ -468,8 +501,9 @@ export function endReadied(
   if (caster && load(ctx)[caster.key]?.held) endConcentration(ctx, caster.key, why);
 }
 
-/** Nach manueller Zustandsänderung: fehlt „konzentriert“, endet der gemerkte Zauber still. */
+/** Nach manueller Zustandsänderung: Vorgemerkte Enden abgleichen; fehlt „konzentriert“, endet der gemerkte Zauber still. */
 export function syncConcentration(ctx: ConditionCtx, id: string): void {
+  pruneBreaks(ctx, id);
   const caster = casterOf(ctx, id);
   if (!caster || caster.conditions.includes('concentrating')) return;
   if (load(ctx)[caster.key]) endConcentration(ctx, caster.key, 'manual');

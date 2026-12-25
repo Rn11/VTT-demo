@@ -1,7 +1,8 @@
 import { isHealing, isHealPool, withFixedHeal } from './heal';
 import { parseDice } from './dice';
+import { isSleepPool } from './endings';
 import { abilityModifier, signed } from './sheets';
-import { SAVE_TEMPLATES, itemSaveDc, spellDc } from './save';
+import { SAVE_TEMPLATES, itemSaveDc, spellDc, withEndings } from './save';
 import type { Character, ItemSpell, QuickRoll, SheetItem, WeaponAbility } from './types';
 import {
   canCastItemSpell,
@@ -238,7 +239,7 @@ export function itemQuickRolls(
         {
           label: it.name,
           expression: dice ? expression : '',
-          save: { ...it.save, dc: itemSaveDc(c, it) },
+          save: { ...withEndings(it.save, it.note), dc: itemSaveDc(c, it) },
           ...costOf(it),
           ...useOf(c, it),
           ...upcastOf(it),
@@ -256,6 +257,7 @@ export function itemQuickRolls(
             ...upcastOf(dosed),
             ...concOf(it),
             ...healOf(it),
+            ...sleepOf(it),
             ...typeOf(it),
           },
         ]
@@ -366,7 +368,9 @@ export function itemSpellRolls(
         ...cast,
       },
     ];
-  return dice ? [{ label: entry.name, ...damage, ...cast, ...healOf(entry) }] : [];
+  return dice
+    ? [{ label: entry.name, ...damage, ...cast, ...healOf(entry), ...sleepOf(entry) }]
+    : [];
 }
 
 /** Schnellwürfe aller Zauber in vorhandenen, eingestimmten Gegenständen (D&D 5e). */
@@ -412,6 +416,10 @@ const healOf = (it: Parameters<typeof isHealing>[0]): Pick<QuickRoll, 'heal' | '
   if (!isHealing(it)) return {};
   return { heal: true, ...(isHealPool(it.note) ? { healPool: true } : {}) };
 };
+
+/** Schlaf nach TP: Der Wurf braucht Ziele. */
+const sleepOf = (it: Parameters<typeof isSleepPool>[0]): Pick<QuickRoll, 'sleep'> =>
+  isSleepPool(it) ? { sleep: true } : {};
 
 /** Konzentrationszauber (nur Fähigkeiten). */
 const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>

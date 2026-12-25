@@ -112,6 +112,9 @@ import {
   attunedCount,
   itemRollList,
   BUFFS,
+  canAct,
+  canShake,
+  incapacitates,
   buffMaxTargets,
   buffRollTerm,
   REST_SECONDS,
@@ -390,6 +393,9 @@ import {
 } from './classFeatures';
 import { dimSacred, sacredAfterHp } from './sacredWeapon';
 import { boost, breakTurning, destroyedTargets, useCaster, type CasterCtx } from './casterFeatures';
+import { cureWithHeal, planCure } from './cure';
+import { planSleep, putToSleep, wakeCountered } from './sleep';
+import { shakeAwake } from './wake';
 import { empowerOffer, planMeta, type CastExtras, type MetaMessage } from './metamagic';
 import { catchFall, mayCatch } from './featherfall';
 import { dropFallers, heightIsBorne, heldAloft, stepOff, type Fallen } from './airfall';
@@ -411,6 +417,7 @@ import {
   holdsReadied,
   noteConcentrationEffects,
   concentrationKeyFor,
+  dropFocus,
   endConcentrationFor,
   startConcentration,
   syncConcentration,
@@ -642,7 +649,7 @@ function tokenConcentration(
   if (msg.conditions) syncConcentration(cc, before.characterId ?? before.id);
   if (typeof msg.hp !== 'number' || before.hp === null || msg.hp >= before.hp) return;
   concentrationDamage(cc, before.id, before.hp - msg.hp, own ?? msg.hp, serverRng);
-  endByDamage(ctx, before.id, own ?? msg.hp);
+  endByDamage(ctx, before.id);
   endGrips(ctx, before.id, own ?? msg.hp);
 }
 
@@ -661,7 +668,7 @@ function sheetConcentration(
   const now = sheetNumber(hp);
   if (old === null || now === null || now >= old) return;
   concentrationDamage(cc, before.id, old - now, own ?? now, serverRng);
-  endByDamage(ctx, before.id, own ?? now);
+  endByDamage(ctx, before.id);
   endGrips(ctx, before.id, own ?? now);
 }
 
@@ -792,11 +799,11 @@ function destroyFailed(ctx: Ctx, source: string, save: SaveResult, failed: strin
  * Verletzt: Wer vertrieben war, flieht nicht länger; Lahmgelegte und Eingeschüchterte kommen zu
  * sich. `source`: Nachricht des Schadens (das Vertreiben bzw. der Treffer selbst zählt nicht).
  */
-function endByDamage(ctx: Ctx, id: string, hp: number | null, source?: string): void {
+function endByDamage(ctx: Ctx, id: string, source?: string): void {
   const combat = getAdventure(ctx.db, ctx.adv.id)?.combat ?? ctx.adv.combat;
   const cc = conditionCtxOf(ctx);
   const calmed = breakTurning(cc, combat, id, source) ?? combat;
-  const next = endFragile(cc, calmed, id, { hp, source }) ?? calmed;
+  const next = endFragile(cc, calmed, id, source) ?? calmed;
   if (next === combat) return;
   saveCombat(ctx.db, ctx.rooms, ctx.adv.id, next);
   ctx.adv = { ...ctx.adv, combat: next };
@@ -894,13 +901,28 @@ function settleSaves(ctx: Ctx, saved: RolledSaves): void {
   // Zauberflächen bringen ihren Namen schon passend mit (muss zur Konzentration passen).
   const label = updated.message.hidden && !result.source ? '?' : updated.message.text;
   const before = ctx.adv.combat;
-  const combat = applyFailedSaves(condCtx, before, result, label, failed);
+  // Der Schaden desselben Zaubers weckt nicht.
+  const effect = result.fragile ? { cause: updated.message.id, ...result } : result;
+  const combat = applyFailedSaves(condCtx, before, effect, label, failed);
   const castId = result.source ?? updated.message.id;
   noteConcentrationEffects(condCtx, castId, result.condition, failed);
-  if (combat === before) return;
-  ctx.adv = { ...ctx.adv, combat };
-  db.prepare('UPDATE adventures SET combat = ? WHERE id = ?').run(JSON.stringify(combat), adv.id);
-  rooms.broadcastCombat(adv.id, combat);
+  if (combat !== before) {
+    saveCombat(db, rooms, adv.id, combat);
+    ctx.adv = { ...ctx.adv, combat };
+  }
+  if (incapacitates(result)) loseFocus(ctx, failed);
+}
+
+/** Kampfunfähig: Die eigene Konzentration endet, wenn der Zustand wirklich eintrat. */
+function loseFocus(ctx: Ctx, ids: readonly string[]): void {
+  const struck = ids.filter((id) => {
+    const t = getOne(ctx.db, 'tokens', toToken, id, ctx.adv.id);
+    const effects = (t && combatantFor(ctx.adv.combat, t)?.effects) ?? [];
+    return !!t && (!canAct(t.conditions) || canShake(t, effects));
+  });
+  dropFocus(conditionCtxOf(ctx), struck);
+  const fresh = getAdventure(ctx.db, ctx.adv.id);
+  if (fresh) ctx.adv = { ...ctx.adv, combat: fresh.combat };
 }
 
 /**
@@ -1678,7 +1700,7 @@ function runAction(
   };
   const casterCtx = (): CasterCtx => ({
     ...featureCtx(),
-    send: (m) => addMessage(ctx, m),
+    send: (m, asGm) => addMessage(ctx, m, asGm),
     finishSaves: (u) => finishSaves(ctx, u),
     tryAttack: (m, probe = hand?.probe()) => tryAttack(m, probe),
     pushed,
@@ -1700,6 +1722,7 @@ function runAction(
     post: (m, asGm) => addMessage(ctx, m, asGm),
     broadcast: (m) => rooms.broadcastMessage(advId, m),
     hand,
+    uncast: (id) => wakeCountered(undoCtx(), id),
     strikes: casterCtx,
   });
   /** Metamagie: Zauber angepasst wirken, danach Zauberpunkte abziehen. */
@@ -2703,6 +2726,7 @@ function runAction(
       const log = (t: Token, delta: number) =>
         logged.push(hpLogTarget(conditionCtxOf(ctx), t, delta));
       const sheetsDone = new Set<string>();
+      const keyOf = (t: Token) => t.characterId ?? t.id;
       /** Eigene TP unter gerade gefallenen Gestalten. */
       const formHp = new Map<string, number>();
       for (const t of targets) {
@@ -2715,6 +2739,12 @@ function runAction(
         if (hp === null) continue;
         const shown = msg.delta < 0 ? deltaOf(t) : hp - (t.hp ?? t.hpMax ?? 0);
         if (hp === t.hp && hpTemp === t.hpTemp) {
+          // Voll geheilt, aber etwa blind: Der Eintrag nimmt auch das zurück.
+          if (extras.ends?.some((x) => t.conditions.includes(x)) && !sheetsDone.has(keyOf(t))) {
+            sheetsDone.add(keyOf(t));
+            log(t, 0);
+            continue;
+          }
           // Schaden bei 0 TP ändert nur die Todesrettung bzw. tötet (Mörk Borg); wer bei 1 TP
           // standhielt, hat dafür bezahlt.
           const sheet = t.characterId ? character(t.characterId) : null;
@@ -2810,10 +2840,15 @@ function runAction(
           if (t.hp === null || taken <= 0 || seen.has(key)) continue;
           seen.add(key);
           concentrationDamage(conditionCtxOf(ctx), t.id, taken, token(t.id).hp, serverRng);
-          endByDamage(ctx, t.id, token(t.id).hp, source);
+          endByDamage(ctx, t.id, source);
           endGrips(ctx, t.id, token(t.id).hp);
         }
         dropFallenSummons(conditionCtxOf(ctx));
+      }
+      if (extras.ends) {
+        const { combat } = ctx.adv;
+        const next = cureWithHeal(asGmCtx(ctx), combat, targets, extras.ends);
+        if (next !== combat) commitCombat(next);
       }
       if (entry) rememberHpUndo(db, advId, entry.id, stand);
       if (!extras.auto) mbNoteApplied({ db, rooms, advId }, source);
@@ -2835,12 +2870,13 @@ function runAction(
         viewer: conn.viewer,
         activeSceneId: adv.activeSceneId,
       };
-      const give: GiveHeal = (healing, source) => {
+      const give: GiveHeal = (healing, source, ends) => {
         const ids = [...healing.keys()];
         const delta = Math.max(...healing.values());
         const change = { type: 'token.hpDelta', ids, delta, source } as const;
         runAction(db, rooms, conn, change, groupScene, {
           healing,
+          ...(ends ? { ends } : {}),
           ...(extras.auto ? { auto: true as const } : {}),
         });
       };
@@ -3606,6 +3642,8 @@ function runAction(
           msg.heal && msg.as && !msg.attack
             ? planHeal(attackCtx, msg.as, msg.label ?? '', msg.heal, extras)
             : null;
+        const sleep =
+          msg.sleep && planSleep(attackCtx, sheetOfSpeaker(msg.as), msg, msg.sleep.targetIds);
         // Jünger des Lebens: 2 + Grad zusätzlich, für jedes Ziel des Zaubers.
         const bonus =
           msg.heal && msg.as && !msg.attack
@@ -3681,7 +3719,9 @@ function runAction(
             ? { sceneId: adv.activeSceneId, about: msg.attack.targetIds }
             : heal
               ? { sceneId: adv.activeSceneId, about: heal.targets.map((x) => x.tokenId) }
-              : { about: msg.as }),
+              : sleep
+                ? { sceneId: adv.activeSceneId, about: sleep }
+                : { about: msg.as }),
           reactions: reactionsFor(
             reactionCtx(),
             { attack, roll, hidden, paid, label: msg.label },
@@ -3689,6 +3729,13 @@ function runAction(
             open(slot),
           ),
         });
+        if (sleep?.length) {
+          const before = hpSnapshot(db, advId);
+          const slumber = putToSleep(asGmCtx(ctx), ctx.adv.combat, sent, sleep);
+          if (slumber.combat !== ctx.adv.combat) commitCombat(slumber.combat);
+          loseFocus(ctx, slumber.asleep);
+          rememberHpUndo(db, advId, sent.id, before);
+        }
         const marked = settleMarks({ db, rooms, advId }, sent);
         if (marked) ctx.adv = { ...ctx.adv, combat: marked };
         // Spieler: Folge nur aus dem eigenen Bogen (Gestalt, Begleiter), nie aus der Nachricht.
@@ -3916,6 +3963,45 @@ function runAction(
         sceneId: adv.activeSceneId,
       });
       shine();
+      return;
+    }
+    case 'spell.cure': {
+      const characterName = speakerName(ctx, msg.as);
+      const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+      const [targetId] = buffTargets(saveCtx, [msg.targetId]);
+      const cureCtx = { ...asGmCtx(ctx), viewer: conn.viewer };
+      const cure = planCure(cureCtx, sheetOfSpeaker(msg.as), msg, targetId!);
+      const spent = planSpend(econ, msg.as, potionCost(msg) ?? msg.cost ?? 'action');
+      spendForRoll(usesCtx, msg.as, msg.use);
+      if (spent) commitCombat(spent);
+      addMessage(ctx, {
+        kind: 'chat',
+        text: msg.label,
+        roll: null,
+        hidden: Boolean(msg.hidden),
+        characterName,
+        who: { speaker: msg.as },
+        target: null,
+        sceneId: adv.activeSceneId,
+      });
+      const { combat } = ctx.adv;
+      const next = cure(combat);
+      if (next !== combat) commitCombat(next);
+      const sheetId = token(targetId!).characterId;
+      if (msg.pick === 'exhaustion' && sheetId) syncTokensFromSheet(sheetId);
+      return;
+    }
+    case 'condition.shake': {
+      const shakeCtx = {
+        ...conditionCtxOf(ctx),
+        viewer: conn.viewer,
+        activeSceneId: adv.activeSceneId,
+        speaker: (as: string) => speakerName(ctx, as),
+        spend: (as: string) => planSpend(econ, as, 'action') ?? adv.combat,
+        postAsGm: (m: NewMessage) => addMessage(ctx, m, true),
+      };
+      const next = shakeAwake(shakeCtx, msg);
+      if (next !== ctx.adv.combat) commitCombat(next);
       return;
     }
     case 'area.cast': {

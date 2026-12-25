@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { t, type TextKey } from '../../i18n';
 import { useMapMenu, type MapMenu as Menu, type MapMenuAction } from '../../lib/mapMenu';
 import { sendMount } from '../../lib/carry';
+import { shakerFor } from '../../lib/endings';
 import { conditionKey } from '../../lib/rules';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
@@ -52,6 +53,7 @@ const ENTRIES: Record<MapMenuAction, { label: TextKey; icon: IconName }> = {
   remove: { label: 'mapMenuRemove', icon: 'select' },
   introduce: { label: 'loreIntroduce', icon: 'people' },
   conditions: { label: 'mapMenuConditions', icon: 'book' },
+  shake: { label: 'shakeAwake', icon: 'bell' },
   ping: { label: 'mapMenuPing', icon: 'bell' },
   wind: { label: 'mapMenuWind', icon: 'wind' },
 };
@@ -143,6 +145,9 @@ function run(action: MapMenuAction, menu: Menu, map: MapMenuHandlers): void {
     const keys = (tokens[menu.tokenId ?? '']?.conditions ?? []).map(conditionKey);
     // Erst schließt das Menü und gibt den Fokus zurück, dann merkt ihn sich die Regelhilfe.
     requestAnimationFrame(() => openRules(keys));
+  } else if (action === 'shake') {
+    const as = shakerFor(tokens[menu.tokenId ?? '']);
+    if (as) send({ type: 'condition.shake', as, targetId: menu.tokenId! });
   } else if (action === 'ping') map.ping(menu);
 }
 

@@ -478,7 +478,7 @@ export function visibleEntity<K extends EntityKind>(
       const shown = {
         ...publicCarrier(
           viewer,
-          shownEffects(publicBurn(publicAuras(publicSummon(publicBuffs(t))))),
+          shownEffects(publicBreaks(publicBurn(publicAuras(publicSummon(publicBuffs(t)))))),
           ctx,
         ),
         characterId: sheetId,
@@ -1147,6 +1147,11 @@ export function publicBuffs(t: Token): Token {
     .filter((b) => !b.hidden)
     .map((b) => ({ key: b.key, rounds: b.rounds, caster: null }));
   return open.length ? { ...rest, buffs: open } : rest;
+}
+
+/** Wovon der Zustand kommt, wissen nur Server und SL genau: Die Nachricht könnte verdeckt sein. */
+function publicBreaks(t: Token): Token {
+  return t.breaks ? { ...t, breaks: t.breaks.map(({ cause: _c, ...b }) => b) } : t;
 }
 
 /** Eigene Effekte für Spieler: verdeckte fallen weg, an NSC auch die Zahlen. */

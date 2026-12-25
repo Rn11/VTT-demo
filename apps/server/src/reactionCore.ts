@@ -148,6 +148,8 @@ export interface CastCtx extends ReactionCtx {
   /** `asGm`: Der Auslöser liest Verdecktes nicht mit. */
   post: (m: NewMessage, asGm?: boolean) => Message;
   broadcast: (m: Message) => void;
+  /** Unterbrochener Zauber hat schon gewirkt (Schlaf): zurücknehmen. */
+  uncast: (messageId: string) => void;
   /** Angriffe und Rettungswürfe, die eine Reaktion auslöst. */
   strikes: () => CasterCtx;
 }

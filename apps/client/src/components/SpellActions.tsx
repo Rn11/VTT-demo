@@ -19,6 +19,7 @@ import { t } from '../i18n';
 import { QuickRollButtons } from './QuickRollButtons';
 import { SheetArea } from './SheetArea';
 import { SheetBuff } from './SheetBuff';
+import { SheetCure } from './SheetCure';
 import { SheetLight } from './SheetLight';
 import { SheetSpell } from './SheetSpell';
 import { SheetSummon } from './SheetSummon';
@@ -130,6 +131,7 @@ export function SpellActions({
       </div>
       {it.save && <SheetSpell {...parts} />}
       <SheetBuff {...parts} />
+      <SheetCure {...parts} />
       <SheetLight {...parts} />
       {areaForSpell(edition, it.name) && <SheetArea {...parts} folded={folded} />}
       <SheetSummon {...parts} />

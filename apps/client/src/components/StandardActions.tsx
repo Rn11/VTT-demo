@@ -14,6 +14,7 @@ import { send } from '../lib/socket';
 import { editionOf, editionText } from '../lib/edition';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
+import { shakeable } from '../lib/endings';
 import { isOwn } from '../lib/ownTurn';
 import { GrappleBadge, ManeuverButtons } from './Maneuvers';
 import {
@@ -73,6 +74,7 @@ function cunning(s: GameState, c: Combatant): boolean {
 export function StandardActions({ c }: Props) {
   const allowed = useGame((s) => s.me?.role === 'gm' || isOwn(s, c));
   const target = useGame((s) => helpTarget(s, c));
+  const canWake = useGame((s) => !!target && shakeable(s, s.tokens[target]));
   const edition = useGame(editionOf);
   const asBonus = useGame((s) => cunning(s, c));
   const sheet = useGame((s) => combatantSheet(s, c));
@@ -124,6 +126,24 @@ export function StandardActions({ c }: Props) {
           </button>
         );
       })}
+      {target && canWake && (
+        <button
+          type="button"
+          className="icon std shake"
+          data-testid="std-shake"
+          aria-label={t('shakeAwake')}
+          title={`${t('shakeAwake')}: ${t('shakeHint')}`}
+          onClick={() =>
+            send({
+              type: 'condition.shake',
+              as: c.characterId ?? c.tokenId ?? '',
+              targetId: target,
+            })
+          }
+        >
+          👋
+        </button>
+      )}
       <ManeuverButtons c={c} target={target} percent={percent} />
       {readying && (
         <form className="std-ready" onSubmit={submit}>

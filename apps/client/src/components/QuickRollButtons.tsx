@@ -16,7 +16,10 @@ import { useGame } from '../lib/store';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { rollPercentAttack } from '../lib/percentAttack';
 import { mbAttackHint, rollMbAttack } from '../lib/mbAttack';
+import { sleepHint, sleepTargets } from '../lib/endings';
 import { healHint, rollHeal } from '../lib/heal';
+import { withMeta } from '../lib/metamagic';
+import { send } from '../lib/socket';
 import { castSpellCheck, readScroll } from '../lib/spellCheck';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
 import { chargeText, slotLabel } from '../lib/uses';
@@ -83,6 +86,9 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
     useShallow((s) => (rolls.some((q) => quickSave(q)) ? saveTargets(s, speaker) : NONE)),
   );
   const mbHint = useGame((s) => (speaker ? mbAttackHint(s, speaker) : 'mbAttackPlain'));
+  const sleepText = useGame((s) =>
+    speaker && rolls.some((q) => q.sleep) ? sleepHint(s, speaker) : '',
+  );
   const healText = useGame((s) => (speaker && rolls.some((q) => q.heal) ? healHint(s) : ''));
   const isSheet = useGame((s) => speaker !== null && speaker in s.characters);
   const spellNames = useGame((s) => targetNames(s, spellIds));
@@ -270,6 +276,35 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
           >
             <Icon name="dice" /> {q.label} 💚{q.concentration && ' ◎'}
             {recharging && ' ⏳'}
+          </button>
+        </SlotRow>
+      );
+    if (q.sleep && speaker)
+      return (
+        <SlotRow key={key} select={select}>
+          <button
+            type="button"
+            className="small secondary"
+            data-testid="quick-sleep"
+            {...drag}
+            disabled={empty}
+            title={empty ? emptyHint : sleepText}
+            onClick={() =>
+              send(
+                withMeta({
+                  type: 'dice.roll' as const,
+                  expression,
+                  label,
+                  as: speaker,
+                  hidden,
+                  use,
+                  cost: q.cost,
+                  ...sleepTargets(useGame.getState(), speaker),
+                }),
+              )
+            }
+          >
+            <Icon name="dice" /> {q.label} 💤{recharging && ' ⏳'}
           </button>
         </SlotRow>
       );
