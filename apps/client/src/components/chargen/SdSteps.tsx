@@ -14,7 +14,9 @@ import {
   sdArmorClass,
   sdHpExpression,
   sdScoresFromValues,
-  sdSpellCount,
+  SD_LEVEL_MAX,
+  sdSpellCounts,
+  sdSpellKey,
   sdSpellOptions,
   sdTalentRolls,
   signed,
@@ -23,11 +25,13 @@ import {
   type SdBackgroundKey,
   type SdClassKey,
   type Scores,
+  type StartHpMode,
 } from '@vtt/shared';
 import { diceExpr, t } from '../../i18n';
 import { toggle } from './draft';
 import { useAllowed } from '../../lib/rights';
 import { useAbilityRoll } from './StepAbilities';
+import { LevelPick, StartHpPick } from './StartLevel';
 import { Cards, spellName, tr } from './StepsBasics';
 
 export interface SdDraft {
@@ -39,6 +43,8 @@ export interface SdDraft {
   backgroundName: string;
   deity: string;
   spells: string[];
+  level: number;
+  levelHp: StartHpMode;
 }
 
 export interface SdStepProps {
@@ -55,6 +61,8 @@ export const initialSdDraft: SdDraft = {
   backgroundName: '',
   deity: '',
   spells: [],
+  level: 1,
+  levelHp: 'average',
 };
 
 const ROLL_TALENT_BANDS = ['2', '3–6', '7–9', '10–11', '12'] as const;
@@ -115,6 +123,13 @@ export function SdStepClass({ d, set }: SdStepProps) {
   const cls = SD_CLASSES[d.cls];
   return (
     <div className="stack">
+      <LevelPick
+        value={d.level}
+        onChange={(level) => set({ level, spells: [] })}
+        max={SD_LEVEL_MAX}
+        templateId="shadowdark"
+      />
+      {d.level > 1 && <StartHpPick value={d.levelHp} onChange={(levelHp) => set({ levelHp })} />}
       <Cards
         name="sd-class"
         label={t('chargenStepClass')}
@@ -198,23 +213,39 @@ export function SdStepDetails({ d, set }: SdStepProps) {
 }
 
 export function SdStepSpells({ d, set }: SdStepProps) {
-  const n = sdSpellCount(d.cls);
-  const key = (id: string) => id.replace(/^sd-s-/, '');
   return (
-    <fieldset className="chargen-checks" data-testid="sd-spells">
-      <legend>{t('chargenSdSpells', { picked: d.spells.length, n })}</legend>
-      {sdSpellOptions(d.cls).map((e) => (
-        <label key={e.id} className="check" title={e.text}>
-          <input
-            type="checkbox"
-            checked={d.spells.includes(key(e.id))}
-            disabled={!d.spells.includes(key(e.id)) && d.spells.length >= n}
-            onChange={() => set({ spells: toggle(d.spells, key(e.id), n) })}
-          />
-          {spellName(e)}
-        </label>
-      ))}
-    </fieldset>
+    <>
+      {sdSpellCounts(d.cls, d.level).map((n, i) => {
+        const tier = i + 1;
+        const options = sdSpellOptions(d.cls, tier);
+        const keys = options.map(sdSpellKey);
+        const picked = d.spells.filter((k) => keys.includes(k));
+        const others = d.spells.filter((k) => !keys.includes(k));
+        return (
+          <fieldset
+            key={tier}
+            className="chargen-checks"
+            data-testid={tier === 1 ? 'sd-spells' : `sd-spells-${tier}`}
+          >
+            <legend>{t('chargenSdSpells', { tier, picked: picked.length, n })}</legend>
+            {options.map((e) => {
+              const key = sdSpellKey(e);
+              return (
+                <label key={e.id} className="check" title={e.text}>
+                  <input
+                    type="checkbox"
+                    checked={picked.includes(key)}
+                    disabled={!picked.includes(key) && picked.length >= n}
+                    onChange={() => set({ spells: [...others, ...toggle(picked, key, n)] })}
+                  />
+                  {spellName(e)}
+                </label>
+              );
+            })}
+          </fieldset>
+        );
+      })}
+    </>
   );
 }
 
@@ -234,6 +265,14 @@ export function SdSummary({ d }: { d: SdDraft }) {
         </span>
       </p>
       <p className="small">{t('chargenSdServerRolls', { hp, n: sdTalentRolls(d) })}</p>
+      {d.level > 1 && (
+        <p className="small">
+          {t('chargenSdLevels', {
+            level: d.level,
+            hp: t(d.levelHp === 'roll' ? 'levelUpRoll' : 'levelUpAverage'),
+          })}
+        </p>
+      )}
       <p className="muted small">{t('chargenSummaryHint')}</p>
     </div>
   );

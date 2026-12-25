@@ -9,6 +9,8 @@ import {
   eduRollExpression,
   mbScoresFromValues,
   sdScoresFromValues,
+  sdSpellKey,
+  sdSpellOptions,
   scoresFromRoll,
   suggestScores,
   type Character,
@@ -230,6 +232,25 @@ describe('Geführte Erstellung Shadowdark', () => {
     expect(errCode(await build(scores))).toBe('chargenScores');
   });
 
+  it('Shadowdark: Stufe 3 mit zwei Talenten und Zaubern der Stufe 2', async () => {
+    const { a } = await setup();
+    const scores = await rollFor(a);
+    const choice = {
+      ...sdChoice(scores),
+      ...{ level: 3, levelHp: 'roll' as const },
+      spells: [
+        ...sdSpellOptions('priest').slice(0, 3),
+        ...sdSpellOptions('priest', 2).slice(0, 1),
+      ].map(sdSpellKey),
+    };
+    const got = await a.act(
+      { type: 'character.buildShadowdark', name: 'Pip', ownerPlayerId: null, choice },
+      (m) => errCode(m) !== null || charOf(m)?.name === 'Pip',
+    );
+    expect(charOf(got)!.values).toMatchObject({ level: 3 });
+    expect(String(charOf(got)!.values['talents']).match(/\(2W6:/g)).toHaveLength(2);
+  });
+
   it('NSC der SL: Bogen und Protokoll bleiben beim Spieler unsichtbar; falsche Zauber abgelehnt', async () => {
     const { g, a } = await setup();
     const scores = await rollFor(g);
@@ -258,6 +279,75 @@ describe('Geführte Erstellung Shadowdark', () => {
     const seen = await a.settle(since);
     expect(seen.some((m) => charOf(m)?.id === c.id)).toBe(false);
     expect(seen.some((m) => m.type === 'message' && m.item.i18n?.key === 'logSdBuilt')).toBe(false);
+  });
+});
+
+describe('Höher einsteigen', () => {
+  const levels = [
+    { cls: 'fighter' },
+    { cls: 'fighter', sub: 'Champion' },
+    { cls: 'fighter', asi: { plus: ['str', 'str'] as ['str', 'str'] } },
+    { cls: 'fighter' },
+  ];
+  const isLog = (m: ServerMessage) => m.type === 'message' && m.item.i18n?.key === 'logStartLevel';
+
+  it('D&D: ein Bogen auf Stufe 5, gewürfelte TP im Protokoll', async () => {
+    const { a, alexId } = await setup();
+    const since = a.messages.length;
+    const got = await a.act(
+      {
+        type: 'character.build',
+        ...{ name: 'Brom', ownerPlayerId: null, choice: fighter, lang: 'de' },
+        ...{ levels, levelHp: 'roll' },
+      },
+      (m) => errCode(m) !== null || charOf(m)?.name === 'Brom',
+    );
+    const c = charOf(got)!;
+    expect(c.ownerPlayerId).toBe(alexId);
+    expect(c.values).toMatchObject({ class: 'Kämpfer (Champion) 5', prof: 3, xp: 6500 });
+    // Stufe 1: 14, danach 4 × (W10 + 3 KO + 1 Zwerg).
+    expect(Number(c.values['hpMax'])).toBeGreaterThanOrEqual(14 + 4 * 5);
+    expect(Number(c.values['hpMax'])).toBeLessThanOrEqual(14 + 4 * 14);
+    expect(c.values['hp']).toBe(c.values['hpMax']);
+    const log = (await a.settle(since)).filter(isLog);
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ item: { hidden: false } });
+  });
+
+  it('Echte Würfel: erst fragen, dann mit den Augen bauen', async () => {
+    const { g, a } = await setup();
+    await g.act({ type: 'rights.update', rights: { ownDice: true } }, () => true);
+    const msg = {
+      type: 'character.build' as const,
+      ...{ name: 'Brom', ownerPlayerId: null, choice: fighter },
+      ...{ levels, levelHp: 'roll' as const },
+    };
+    const ask = await a.act(msg, (m) => m.type === 'dice.ask' || charOf(m) !== null);
+    expect(ask).toMatchObject({
+      type: 'dice.ask',
+      parts: levels.map(() => ({ expression: '1d10' })),
+    });
+    const got = await a.act({ ...msg, hand: [1, 2, 3, 10] }, (m) => charOf(m)?.name === 'Brom');
+    expect(charOf(got)!.values['hpMax']).toBe(14 + 16 + 4 * 4);
+  });
+
+  it('unpassende Wahl legt nichts an; NSC bleibt den Spielern verborgen', async () => {
+    const { g, a } = await setup();
+    const since = a.messages.length;
+    const build = (extra: object) =>
+      g.act(
+        {
+          type: 'character.build',
+          ...{ name: 'Vex', ownerPlayerId: null, choice: fighter },
+          ...extra,
+        },
+        (m) => errCode(m) !== null || charOf(m)?.name === 'Vex',
+      );
+    const bad = await build({ levels: [{ cls: 'wizard', spells: ['wish'] }] });
+    expect(errCode(bad)).toBe('levelUpSpells');
+    expect(charOf(await build({ levels }))!.ownerPlayerId).toBeNull();
+    const seen = await a.settle(since);
+    expect(seen.some((m) => isLog(m) || charOf(m) !== null)).toBe(false);
   });
 });
 

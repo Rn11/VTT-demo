@@ -3,6 +3,9 @@ import type { Character, SheetItem } from './types';
 import { abilityModifier, signed } from './sheets';
 import { rollDice, type Rng } from './dice';
 import { CAST_BONUS_KEY } from './sd-magic';
+import { SD_HIGHER_SPELLS } from './sd-spells';
+import { START_HP_MODES } from './start-level-schema';
+import { averageRoll } from './levelup';
 import { SYSTEM_ENTRIES } from './compendium-systems';
 import { entryToSheetItem, type CompendiumEntry } from './compendium';
 import { localizeEntry } from './compendium-i18n';
@@ -20,6 +23,7 @@ import {
   SD_CLASS_KEYS,
   SD_GEAR,
   SD_KIT,
+  SD_SPELLS_KNOWN,
   type SdClassKey,
   type SdGearKey,
   type SdTalent,
@@ -28,7 +32,7 @@ import {
 export * from './chargen-sd-data';
 
 /**
- * Geführte Charaktererstellung Shadowdark (Stufe 1): 3W6 der Reihe nach, Abstammung, Klasse,
+ * Geführte Charaktererstellung Shadowdark (Stufe 1, auf Wunsch höher): 3W6 der Reihe nach, Abstammung, Klasse,
  * Talentwurf (2W6), Startausrüstung. Würfe (Attribute, TP, Talente, Gold) macht nur der Server;
  * `buildShadowdark` ist rein und bekommt die Ergebnisse.
  */
@@ -41,12 +45,14 @@ export const SD_ABILITY_ROLL_EXPRESSION = Array.from({ length: 6 }, () => '3d6')
 export const SD_TALENT_EXPRESSION = '2d6';
 export const SD_GOLD_EXPRESSION = '2d6';
 export const SD_LEVEL = 1;
+export const SD_LEVEL_MAX = 10;
 const SD_SCORE_MIN = 3;
 const SD_SCORE_MAX = 18;
 const STAT_TALENT_PLUS = 2;
 const BASE_AC = 10;
 const LABEL_MAX = 40;
 const SPELL_KEY_MAX = 40;
+const SPELLS_MAX = 16;
 
 const oneLine = z
   .string()
@@ -64,12 +70,17 @@ export const sdChoiceSchema = z.object({
   deity: oneLine.optional(),
   /** Gewürfelte Werte in Reihenfolge (keine Umverteilung). */
   scores: z.object({ str: score, dex: score, con: score, int: score, wis: score, cha: score }),
-  spells: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(4),
+  /** Alle Zauber, bei höherem Einstieg auch die höherer Stufen. */
+  spells: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(SPELLS_MAX),
+  /** Stufe beim Einstieg, fehlt = 1. */
+  level: z.number().int().min(SD_LEVEL).max(SD_LEVEL_MAX).optional(),
+  /** TP der Stufen über 1. */
+  levelHp: z.enum(START_HP_MODES).optional(),
 });
 export type SdChoice = z.infer<typeof sdChoiceSchema>;
 
 export const sdChargenMessages = [
-  /** Fertigen Shadowdark-Bogen Stufe 1 anlegen; Spieler nur für sich selbst. */
+  /** Fertigen Shadowdark-Bogen anlegen; Spieler nur für sich selbst. */
   z.object({
     type: z.literal('character.buildShadowdark'),
     name: z.string().trim().min(1).max(120),
@@ -89,23 +100,46 @@ const tr = (n: Name, lang: Lang) => n[lang === 'en' ? 1 : 0];
 const sdSpell = (key: string): CompendiumEntry | undefined =>
   SYSTEM_ENTRIES.find((e) => e.id === `sd-s-${key}`);
 
-/** Zauber Stufe 1, aus denen die Klasse wählt (leer = kein Zauberwirker). */
-export function sdSpellOptions(cls: SdClassKey): CompendiumEntry[] {
-  return (SD_CLASSES[cls].spells?.list ?? [])
+/** Schlüssel eines Shadowdark-Zaubers im Kompendium. */
+export const sdSpellKey = (e: Pick<CompendiumEntry, 'id'>): string => e.id.replace(/^sd-s-/, '');
+
+/** Klassen stehen im ersten Teil der englischen Kopfzeile („Wizard, priest · near“). */
+const castBy = (cls: SdClassKey, meta: string): boolean =>
+  meta.split(' · ')[0]!.toLowerCase().split(', ').includes(cls);
+
+/** Zauber einer Zauberstufe, aus denen die Klasse wählt (leer = kein Zauberwirker). */
+export function sdSpellOptions(cls: SdClassKey, tier = 1): CompendiumEntry[] {
+  const { spells } = SD_CLASSES[cls];
+  if (!spells) return [];
+  const higher = SD_HIGHER_SPELLS.filter((s) => s.tier === tier && castBy(cls, s.meta[1]));
+  return (tier === 1 ? spells.list : higher.map((s) => s.key))
     .map(sdSpell)
     .filter((e): e is CompendiumEntry => Boolean(e));
 }
 
-export const sdSpellCount = (cls: SdClassKey): number => SD_CLASSES[cls].spells?.count ?? 0;
+/** Bekannte Zauber je Zauberstufe (1–5), höchstens so viele, wie es gibt. */
+export const sdSpellCounts = (cls: SdClassKey, level: number = SD_LEVEL): number[] =>
+  (SD_SPELLS_KNOWN[cls]?.[level - 1] ?? []).map((n, i) =>
+    Math.min(n, sdSpellOptions(cls, i + 1).length),
+  );
+
+/** Talentwürfe kommen auf jeder ungeraden Stufe dazu. */
+const isTalentLevel = (level: number): boolean => level % 2 === 1;
+
+const sdLevel = (c: Pick<SdChoice, 'level'>): number => c.level ?? SD_LEVEL;
 
 /** Wirft SdChargenError, wenn die Wahl nicht passt. */
 export function validateSdChoice(c: SdChoice): void {
   if (c.background !== 'custom' && c.backgroundName) throw new SdChargenError('chargenChoice');
-  const options = sdSpellOptions(c.cls).map((e) => e.id.replace(/^sd-s-/, ''));
+  const counts = sdSpellCounts(c.cls, sdLevel(c));
+  const picked = counts.map((_, i) => {
+    const options = sdSpellOptions(c.cls, i + 1).map(sdSpellKey);
+    return c.spells.filter((k) => options.includes(k)).length;
+  });
   const ok =
-    c.spells.length === sdSpellCount(c.cls) &&
+    c.spells.length === counts.reduce((s, n) => s + n, 0) &&
     new Set(c.spells).size === c.spells.length &&
-    c.spells.every((k) => options.includes(k));
+    counts.every((n, i) => picked[i] === n);
   if (!ok) throw new SdChargenError('chargenSpells');
 }
 
@@ -115,8 +149,9 @@ export function sdHpExpression(c: Pick<SdChoice, 'ancestry' | 'cls'>): string {
   return SD_ANCESTRIES[c.ancestry].hpAdvantage ? `2d${die}kh1` : `1d${die}`;
 }
 
-export const sdTalentRolls = (c: Pick<SdChoice, 'ancestry'>): number =>
-  SD_ANCESTRIES[c.ancestry].extraTalent ? 2 : 1;
+export const sdTalentRolls = (c: Pick<SdChoice, 'ancestry' | 'level'>): number =>
+  Array.from({ length: sdLevel(c) }, (_, i) => i + 1).filter(isTalentLevel).length +
+  (SD_ANCESTRIES[c.ancestry].extraTalent ? 1 : 0);
 
 /** Talent aus der 2W6-Tabelle: 2 | 3–6 | 7–9 | 10–11 | 12. */
 export function sdTalentFor(cls: SdClassKey, roll: number): SdTalent {
@@ -130,19 +165,24 @@ export function sdTalentFor(cls: SdClassKey, roll: number): SdTalent {
 
 export interface SdRolls {
   hp: number;
+  /** Augen (oder Durchschnitt) je Stufe über 1. */
+  levelHp?: number[];
   talents: number[];
   gold: number;
 }
 
 /** Alle Würfe für den Bau (nur Server). */
 export function rollShadowdark(
-  c: Pick<SdChoice, 'ancestry' | 'cls'>,
+  c: Pick<SdChoice, 'ancestry' | 'cls' | 'level' | 'levelHp'>,
   rng: Rng,
 ): SdRolls & { hpExpression: string } {
   const hpExpression = sdHpExpression(c);
   return {
     hpExpression,
     hp: rollDice(hpExpression, rng).total,
+    levelHp: Array.from({ length: sdLevel(c) - SD_LEVEL }, () =>
+      c.levelHp === 'roll' ? rollDice(hpExpression, rng).total : averageRoll(SD_CLASSES[c.cls].die),
+    ),
     talents: Array.from(
       { length: sdTalentRolls(c) },
       () => rollDice(SD_TALENT_EXPRESSION, rng).total,
@@ -229,7 +269,7 @@ function backgroundLabel(c: SdChoice, lang: Lang): string {
   return tr(SD_BACKGROUNDS[c.background], lang);
 }
 
-/** Fertiger Shadowdark-Bogen Stufe 1 aus Wahl und Server-Würfen; prüft vorher. */
+/** Fertiger Shadowdark-Bogen aus Wahl und Server-Würfen; prüft vorher. */
 export function buildShadowdark(c: SdChoice, rolls: SdRolls, lang: Lang = 'de'): SdBuilt {
   validateSdChoice(c);
   const anc = SD_ANCESTRIES[c.ancestry];
@@ -243,7 +283,8 @@ export function buildShadowdark(c: SdChoice, rolls: SdRolls, lang: Lang = 'de'):
   const mod = (k: (typeof ASI_ABILITIES)[number]) => abilityModifier(scores[k]);
   const talentHp = talents.reduce((s, t) => s + (t.hp ?? 0), 0);
   const talentAc = talents.reduce((s, t) => s + (t.ac ?? 0), 0);
-  const hp = Math.max(1, rolls.hp + mod('con')) + (anc.hpBonus ?? 0) + talentHp;
+  const grown = (rolls.levelHp ?? []).reduce((s, n) => s + n, 0);
+  const hp = Math.max(1, rolls.hp + mod('con')) + (anc.hpBonus ?? 0) + grown + talentHp;
   const castBonus = talents.reduce((s, t) => s + (t.cast ?? 0), 0);
   const lines = talentLines(talents, rolls.talents, lang);
   const bg = backgroundLabel(c, lang);
@@ -251,7 +292,7 @@ export function buildShadowdark(c: SdChoice, rolls: SdRolls, lang: Lang = 'de'):
   const values: Values = {
     ancestry: tr(anc.name, lang),
     class: tr(cls.name, lang),
-    level: SD_LEVEL,
+    level: sdLevel(c),
     xp: 0,
     alignment: tr(SD_ALIGNMENTS[c.alignment], lang),
     ...(bg ? { background: bg } : {}),

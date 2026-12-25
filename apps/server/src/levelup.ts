@@ -1,29 +1,13 @@
 import {
   LevelUpError,
-  acAfterUpdate,
+  SHEET_ITEMS_MAX,
+  applyLevelUp,
   averageRoll,
   hpGain,
-  SHEET_ITEMS_MAX,
   planLevelUp,
-  levelFeatureItems,
-  levelCasterItems,
-  levelUpItems,
-  growLand,
-  withHp,
-  openPreparation,
-  inRules,
-  profBonus,
-  sheetEdition,
-  SPECIES_LEVELS,
-  gainFeatures,
-  ownSpeciesOf,
-  type Rulebook,
-  type Edition,
-  type SheetItem,
-  preparationActive,
   type Character,
-  type LevelUpPlan,
   type ClientMessage,
+  type LevelUpPlan,
   type Rng,
 } from '@vtt/shared';
 import { editionOf, getOne, toCharacter } from './repo';
@@ -75,31 +59,6 @@ function spellList(
     .join(', ');
 }
 
-/** Einträge nach dem Aufstieg: Neues, Zähler der Klasse (Regelstand des Abenteuers), Spezies. */
-function itemsAfter(
-  edition: Edition,
-  c: Character,
-  after: Character,
-  plan: LevelUpPlan,
-  lang: 'de' | 'en',
-  book: Rulebook,
-): SheetItem[] {
-  const [was, now] = [inRules(c, edition), inRules(after, edition)];
-  const learned = levelUpItems(c.items, plan);
-  const grown = growLand(edition, { ...after, items: learned }, lang, book);
-  const counted = levelFeatureItems(grown, was, now, lang);
-  const cast = levelCasterItems(counted, was, now, lang);
-  const own = gainFeatures(cast, book, edition, c.values, after.values, lang);
-  if (ownSpeciesOf(book, c.values['species'])) return own;
-  const prof = plan.prof ?? { from: profBonus(plan.from), to: profBonus(plan.to) };
-  return SPECIES_LEVELS[sheetEdition(c)].items(
-    own,
-    { values: c.values, level: plan.from, prof: prof.from },
-    { values: after.values, level: plan.to, prof: prof.to },
-    lang,
-  );
-}
-
 export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const c = getOne(ctx.db, 'characters', toCharacter, msg.id, ctx.advId);
   if (!c || (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, c.ownerPlayerId)))
@@ -132,15 +91,9 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   // Drachenblut kommt zum Wurf; rückwirkende TP (KO-Erhöhung) stecken schon in plan.values.
   const gain = rolled.gain + plan.hpBonus;
   const detail = rolled.detail;
-  // Neue Stufe: vorbereitende Klassen dürfen gleich neu vorbereiten (neue Zauber, höhere Grenze).
-  const merged = { ...c.values, ...plan.values };
-  const values = preparationActive(c) ? openPreparation(edition, c, merged, book) : merged;
-  const next = { ...values, ...withHp(values, gain) };
-  const withAc = { ...next, ...acAfterUpdate(c, { ...c, values: next }) };
-  const data = JSON.stringify(withAc);
-  const after = { ...c, values: withAc };
   const lang = msg.lang ?? 'de';
-  const items = itemsAfter(edition, c, after, plan, lang, book);
+  const { values, items } = applyLevelUp(c, plan, gain, { edition, book, lang });
+  const data = JSON.stringify(values);
   if (data.length > SHEET_MAX_CHARS || items.length > SHEET_ITEMS_MAX)
     throw new ActionError('sheetTooLarge');
   ctx.db

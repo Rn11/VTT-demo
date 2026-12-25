@@ -907,6 +907,11 @@ export const useGame = create<GameState>((set, get) => ({
         set(r.loot ? { lootRoll: r } : { tableResult: r });
         return;
       }
+      case 'encounterPlaced':
+        get().setViewScene(msg.sceneId);
+        // Inzwischen neu gewürfelt? Dann bleibt das neue Ergebnis stehen.
+        if (get().tableResult?.resultId === msg.resultId) set({ tableResult: null });
+        return;
       case 'error':
         set({
           errors: [...get().errors.slice(-4), { id: ++errorSeq, text: localizeError(msg, lang) }],
