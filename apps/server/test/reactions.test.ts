@@ -175,7 +175,8 @@ describe('Reaktionszauber', { timeout: 30_000 }, () => {
     await a.settle(a.messages.length);
     await b.settle(b.messages.length);
     expect(message(a, hit.id)?.reactions?.offers).toHaveLength(1);
-    expect(message(b, hit.id)?.reactions?.offers).toEqual([]);
+    // Auch dass jemand reagieren könnte, geht Bea nichts an.
+    expect(message(b, hit.id)).toMatchObject({ reactions: null });
 
     const res = await cast(a, { messageId: hit.id, tokenId: adaTok.id, spell: 'shield' });
     expect(res.type === 'message' && res.item.i18n?.key).toBe('logShieldMiss');

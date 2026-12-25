@@ -60,7 +60,7 @@ import { StatsDialog } from './StatsDialog';
 import { CheckLog } from './CheckLog';
 import { CheckRequest } from './CheckRequest';
 import { OpportunityButton } from './OpportunityButton';
-import { CounteredNote, ReactionOffers } from './ReactionOffers';
+import { CounteredNote, CounterSave, ReactionOffers } from './ReactionOffers';
 import { ChatInput, ChatText } from './ChatText';
 import { NpcSwitch } from './NpcSwitch';
 import { useStickToEnd } from '../lib/stickToEnd';
@@ -294,7 +294,8 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
         </div>
       )}
       <CounteredNote m={m} />
-      {m.save && !m.reactions?.countered?.ok && (
+      <CounterSave m={m} />
+      {m.save && !m.reactions?.countered?.ok && !m.reactions?.saving && (
         <SaveLog messageId={m.id} save={m.save} damage={m.roll?.total ?? null} />
       )}
       {!m.reactions?.countered?.ok && <LuckReroll m={m} />}

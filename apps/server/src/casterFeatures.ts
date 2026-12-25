@@ -63,7 +63,7 @@ import type { Push } from './maneuver';
 import { linkedTokens } from './hplink';
 import { empower, ownSheet, requirePool } from './metamagic';
 import { editionOf, getOne, toCharacter, toMessage, toScene, toToken } from './repo';
-import { metersBetween, type ReactionCtx } from './reactions';
+import { metersBetween, type ReactionCtx } from './reactionCore';
 import { appliedDamage } from './reroll';
 import { sanctify } from './sacredWeapon';
 import { GM_SERVER, castSpell, npcTargets, rollSaves, type RolledSaves } from './save';
@@ -594,6 +594,7 @@ function empowerSave(ctx: CasterCtx, msg: Message): void {
   const isGm = ctx.viewer.role === 'gm';
   if (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, offer.owner))
     throw new ActionError('forbidden');
+  if (msg.reactions?.saving) throw new ActionError('counterPending');
   if (msg.reactions?.countered?.ok || (!isGm && offer.turn !== turnKey(ctx.combat))) gone();
   if (appliedDamage(ctx, msg.id).length) throw new ActionError('featureDamage');
   const c = load(ctx, offer.as);

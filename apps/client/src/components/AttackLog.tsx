@@ -1,10 +1,13 @@
 import { useShallow } from 'zustand/react/shallow';
 import {
   applyDefense,
-  damageParts,
+  partsTotal,
+  targetParts,
   damagedTargets,
   type AdvantageSource,
   type AttackAdvantage,
+  type DamageCut,
+  type DamagePart,
   type Defense,
   type Graze,
   type AttackOutcome,
@@ -77,11 +80,13 @@ export const OUTCOME: Record<AttackOutcome, { key: TextKey; cls: string }> = {
   unknown: { key: 'attackUnknown', cls: '' },
 };
 
-/** Schaden nach der Abwehr des Ziels, jede Art für sich. */
-export function afterDefense(attack: AttackResult, total: number, defense?: Defense): number {
+type Target = { cut?: DamageCut; defense?: Defense };
+
+/** Schaden an einem Ziel nach seinen Reaktionen und seiner Abwehr, jede Art für sich. */
+export function afterDefense(attack: AttackResult, target: Target): number {
   const { damageType, extras } = attack;
-  const parts = damageParts({ amount: total, ...(damageType ? { damageType } : {}) }, extras);
-  return parts.reduce((sum, p) => {
+  const { defense } = target;
+  return targetParts(attack, target).reduce((sum, p) => {
     const own = p.damageType === damageType;
     const d = own ? defense : extras?.find((x) => x.damageType === p.damageType)?.defense;
     return sum + applyDefense(p.amount, d);
@@ -92,11 +97,45 @@ export function afterDefense(attack: AttackResult, total: number, defense?: Defe
 const armorOf = (attack: AttackResult): number =>
   attack.targets.find((x) => x.outcome !== 'miss')?.armor ?? 0;
 
-/** Schaden in einer Zahl: nach Panzerung, samt Zusatzwürfeln (Niederstrecken u. a.). */
+/** Schaden in einer Zahl: nach Panzerung und Reaktionen, samt Zusatzwürfeln (Niederstrecken u. a.). */
 export function damageSum(attack: AttackResult): number | null {
   if (!attack.damage) return null;
   const amount = Math.max(0, attack.damage.total - armorOf(attack));
-  return damageParts({ amount }, attack.extras).reduce((sum, p) => sum + p.amount, 0);
+  const hit = damagedTargets(attack);
+  // Mehrere Ziele: Der volle Schaden zählt, sobald ihn eines abbekommt.
+  const sums = (hit.length ? hit : [undefined]).map((x) =>
+    partsTotal(targetParts(attack, x, amount)),
+  );
+  return Math.max(...sums);
+}
+
+/** Wen derselbe Schaden trifft: Reaktionen (Ausweichen, Abwehren) senken ihn je Figur. */
+function damageGroups(attack: AttackResult, ids: readonly string[], amount: number) {
+  const groups = new Map<string, { ids: string[]; parts: DamagePart[] }>();
+  for (const id of ids) {
+    const target = attack.targets.find((x) => x.tokenId === id);
+    const key = JSON.stringify(target?.cut ?? null);
+    const known = groups.get(key);
+    if (known) known.ids.push(id);
+    else groups.set(key, { ids: [id], parts: targetParts(attack, target, amount) });
+  }
+  return [...groups.values()].filter((g) => g.parts.length > 0);
+}
+
+/** Was Reaktionen am Schaden dieses Ziels änderten: „½“, „−9“. */
+function CutTag({ attack, target }: { attack: AttackResult; target: AttackTarget }) {
+  const { cut } = target;
+  if (!cut || !attack.damage || target.outcome === 'miss') return null;
+  const what = [
+    ...(cut.less ? [t('attackCutLess', { n: cut.less })] : []),
+    ...(cut.half ? [t('attackCutHalf')] : []),
+  ];
+  return (
+    <span className="muted" data-testid="attack-cut">
+      {' '}
+      ({what.join(', ')}) → {partsTotal(targetParts(attack, target))}
+    </span>
+  );
 }
 
 /** Streifen: Schaden trotz Fehlschlag; die SL wendet ihn an. */
@@ -143,7 +182,8 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
   // SL wendet Schaden auf die getroffenen, noch vorhandenen Figuren mit LP an.
   const applyIds = useGame(
     useShallow((s) =>
-      s.me?.role === 'gm'
+      // Gegenzauber noch offen: Der Schaden ruht.
+      s.me?.role === 'gm' && !s.messages.some((m) => m.id === messageId && m.reactions?.saving)
         ? hitIds.filter((id) => {
             const tok = s.tokens[id];
             return !!tok && (tok.hp !== null || tok.hpMax !== null);
@@ -158,10 +198,7 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
   const net = dmg ? Math.max(0, dmg.total - armor) : 0;
   // Niederstrecken u. a.: eigene Würfel, jede Schadensart zählt für sich.
   const extras = dmg ? (attack.extras ?? []) : [];
-  const [first, ...rest] = damageParts(
-    { amount: net, ...(attack.damageType ? { damageType: attack.damageType } : {}) },
-    extras,
-  );
+  const groups = dmg ? damageGroups(attack, applyIds, net) : [];
   return (
     <div className="attack-log" data-testid="attack-log">
       {attack.kind && (
@@ -188,6 +225,12 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
                 {' '}
                 🛡 {t('attackShield')}
               </span>
+            )}
+            {!!x.parried && (
+              <span className="muted" data-testid="attack-parried">
+                {' '}
+                ⚔ {t('attackParried', { n: x.parried })}
+              </span>
             )}{' '}
             {!announced && (
               <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="attack-outcome">
@@ -206,12 +249,13 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
                 🛡 {t('duelArmor', { n: x.armor })}
               </span>
             )}
+            <CutTag attack={attack} target={x} />
             {dmg && x.outcome !== 'miss' && (x.defense || extras.some((e) => e.defense)) && (
               <>
                 {x.defense && <DefenseTag defense={x.defense} />}
                 <span className="muted" data-testid="defense-damage">
                   {' '}
-                  → {afterDefense(attack, dmg.total, x.defense)}
+                  → {afterDefense(attack, x)}
                 </span>
               </>
             )}
@@ -256,18 +300,24 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
         <GrazeLine messageId={messageId} graze={attack.graze} targets={attack.targets} />
       )}
       <StrikeButtons messageId={messageId} attack={attack} />
-      {applyIds.length > 0 && first && (
-        <div className="msg-hp">
-          <HpButtons
-            ids={applyIds}
-            amount={first.amount}
-            compact
-            damageType={first.damageType}
-            source={messageId}
-            extra={rest}
-          />
-        </div>
-      )}
+      {groups.map(({ ids, parts: [first, ...rest] }) => {
+        const names = attack.targets.filter((x) => ids.includes(x.tokenId)).map((x) => x.name);
+        const label = groups.length > 1 ? names.join(', ') : undefined;
+        return (
+          <div key={ids.join()} className="msg-hp">
+            {label && <span className="muted small">{label}:</span>}
+            <HpButtons
+              ids={ids}
+              amount={first!.amount}
+              compact
+              damageType={first!.damageType}
+              source={messageId}
+              extra={rest}
+              label={label}
+            />
+          </div>
+        );
+      })}
       {attack.duel && (
         <DuelDamageNotes messageId={messageId} attack={attack} targetIds={applyIds} />
       )}

@@ -4,6 +4,8 @@ import type { Combat } from './combat';
 import type { ClientMessage } from './protocol';
 import { coverChoiceSchema, type CoverChoice } from './cover';
 import { DiceError, rollDice, type Rng } from './dice';
+import { changesDamage } from './reaction-features';
+import type { ReactionOffer } from './reactions';
 import type { Message, QuickRoll } from './types';
 
 /**
@@ -60,17 +62,20 @@ export interface MobTag {
   settled?: boolean;
 }
 
-/** Figuren, die auf diesen Angriff gerade noch reagieren können. */
-export function openReactions(m: Message, combat: Combat): string[] {
+/** Angebote, die gerade noch gelten (das Zurückwerfen gehört zur schon bezahlten Reaktion). */
+export function liveReactions(m: Message, combat: Combat): ReactionOffer[] {
   if (!combat.active) return [];
-  return (m.reactions?.offers ?? [])
-    .filter(
-      (o) =>
-        o.round === combat.round &&
-        !combat.combatants.some((c) => c.tokenId === o.tokenId && c.reaction),
-    )
-    .map((o) => o.tokenId);
+  const spent = (id: string) => combat.combatants.some((c) => c.tokenId === id && c.reaction);
+  return (m.reactions?.offers ?? []).filter(
+    (o) => o.round === combat.round && (o.spell === 'redirect' || !spent(o.tokenId)),
+  );
 }
+
+/** Figuren, deren Reaktion am Schaden dieses Angriffs noch etwas ändern kann. */
+export const openReactions = (m: Message, combat: Combat): string[] =>
+  liveReactions(m, combat)
+    .filter((o) => changesDamage(o.spell))
+    .map((o) => o.tokenId);
 
 type RollMessage = Extract<ClientMessage, { type: 'dice.roll' }>;
 export type RollAttack = NonNullable<RollMessage['attack']>;

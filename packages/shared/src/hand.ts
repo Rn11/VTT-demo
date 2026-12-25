@@ -49,6 +49,7 @@ export const HAND_TYPES = [
   'mb.omen',
   'percent.push',
   'reaction.cast',
+  'reaction.save',
   'madness.reality',
   'downtime.spend',
   'character.hitDie',

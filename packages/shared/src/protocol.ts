@@ -736,7 +736,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...bondMessages,
   ...aidMessages,
 
-  /** Reaktionszauber aus einem Angebot im Protokoll (Schild, Gegenzauber). `slot`: gewählter Grad. */
+  /** Reaktion aus einem Angebot im Protokoll. `slot`: gewählter Grad. `targetId`: neues Ziel (`redirect`). */
   z.object({
     type: z.literal('reaction.cast'),
     ...handShape,
@@ -744,7 +744,11 @@ export const clientMessage = z.discriminatedUnion('type', [
     tokenId: id,
     spell: reactionSpellSchema,
     slot: z.number().int().min(1).max(SPELL_LEVEL_MAX).optional(),
+    targetId: id.optional(),
+    lang: z.enum(['de', 'en']).optional(),
   }),
+  /** Gegenzauber 2024: ausstehender KO-Rettungswurf des Unterbrochenen (sein Spieler oder die SL). */
+  z.object({ type: z.literal('reaction.save'), ...handShape, messageId: id }),
 
   /** Todesrettungswurf eines Charakters bei 0 TP (Spieler: nur eigener Bogen). */
   z.object({ type: z.literal('death.save'), as: id, ...handShape }),
@@ -977,6 +981,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'death.save',
   'death.stabilize',
   'reaction.cast',
+  'reaction.save',
   'combat.roll',
   'combat.next',
   'combat.delay',

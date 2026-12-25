@@ -328,6 +328,18 @@ const TEXTS = {
     '{name} hat die Reaktion schon verbraucht (neu ab dem eigenen Zug).',
     '{name} has already used the reaction (back on their own turn).',
   ],
+  counterPending: [
+    'Erst muss der Rettungswurf gegen den Gegenzauber fallen.',
+    'The save against the counterspell has to be rolled first.',
+  ],
+  redirectPick: [
+    'Zum Umleiten zuerst eine andere Figur auswählen.',
+    'Select another token first to redirect the attack.',
+  ],
+  redirectTarget: [
+    'Umleiten geht nur auf eine Figur, die du siehst, in {reach} m.',
+    'You can only redirect to a token you can see within {reach} m.',
+  ],
   reactionExpired: [
     'Die Gelegenheit für diese Reaktion ist vorbei.',
     'The chance for this reaction has passed.',

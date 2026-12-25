@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import type { HandPart } from '@vtt/shared';
+import type { HandPart, ReactionSpell } from '@vtt/shared';
 import {
   answerAsk,
   dieRange,
@@ -48,13 +48,23 @@ const WHAT: Partial<Record<DiceAsk['msg']['type'], TextKey>> = {
   'luck.spend': 'handAgain',
   'mb.omen': 'handAgain',
   'percent.push': 'handPush',
-  'reaction.cast': 'handCounter',
+  'reaction.save': 'handCounterSave',
   'madness.reality': 'handReality',
   'downtime.spend': 'handDowntime',
   'character.hitDie': 'handHitDie',
   'character.levelUp': 'handLevelUp',
   'character.build': 'startLevelHand',
   'character.build2024': 'startLevelHand',
+};
+
+/** Reaktionen mit Würfeln: Schild, Parieren und Ausweichen kommen ohne aus. */
+const REACTION: Partial<Record<ReactionSpell, TextKey>> = {
+  counterspell: 'handCounter',
+  deflect: 'handDeflect',
+  redirect: 'handRedirect',
+  rebuke: 'handRebuke',
+  cutAttack: 'handCut',
+  cutDamage: 'handCut',
 };
 
 /** Worum es geht: Beschriftung des Wurfs, sonst seine Art; dazu die Figur. */
@@ -68,7 +78,9 @@ function askTitle({ msg, name }: DiceAsk, actor: string | undefined): string {
         ? 'bardic'
         : msg.type === 'caster.use' && msg.action === 'flurry'
           ? 'caster_flurry'
-          : WHAT[msg.type];
+          : msg.type === 'reaction.cast'
+            ? REACTION[msg.spell]
+            : WHAT[msg.type];
   const label = what
     ? t(what)
     : 'label' in msg && msg.label
@@ -107,7 +119,9 @@ function AskForm({ ask }: { ask: DiceAsk }) {
   return (
     <form className="stack hand-dice" onSubmit={submit} data-testid="hand-dice">
       <p className="muted small">{t('handHint')}</p>
-      {ask.msg.type === 'reaction.cast' && <p className="muted small">{t('handCounterHint')}</p>}
+      {ask.msg.type === 'reaction.cast' && ask.msg.spell === 'counterspell' && (
+        <p className="muted small">{t('handCounterHint')}</p>
+      )}
       {ask.parts.some(({ part }) => isLoss(part)) && (
         <p className="muted small">{t('handLossHint')}</p>
       )}

@@ -3,6 +3,7 @@ import { baseName, type HpLogTarget, type Message, type MobSkips } from '@vtt/sh
 import { hpLogLine } from '../lib/hpLog';
 import {
   isPending,
+  isReacting,
   mobEntryId,
   mobLines,
   mobSkips,
@@ -27,7 +28,7 @@ const APPLY_COOLDOWN_MS = 1000;
 
 /** Schaden eines Treffers nach der Abwehr des Ziels (Spieler kennen sie nicht). */
 const damageOf = ({ attack }: Message): number =>
-  attack?.damage ? afterDefense(attack, attack.damage.total, attack.targets[0]?.defense) : 0;
+  attack?.damage && attack.targets[0] ? afterDefense(attack, attack.targets[0]) : 0;
 
 function lineText(x: MobLine): string {
   const who = x.attackers
@@ -138,7 +139,7 @@ export function MobItem({
       </div>
       <div className="row wrap">
         {left.length > 0 && (
-          <ApplyButton id={id} hits={left} reacting={attacks.some((m) => isPending(m, combat))} />
+          <ApplyButton id={id} hits={left} reacting={left.some((m) => isReacting(m, combat))} />
         )}
         <button
           type="button"

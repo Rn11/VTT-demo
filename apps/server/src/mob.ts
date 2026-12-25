@@ -6,7 +6,7 @@ import {
   attacksPerAction,
   cellsBetween,
   characterQuickRolls,
-  damageParts,
+  targetParts,
   isMobRoll,
   openReactions,
   quickAttack,
@@ -255,16 +255,16 @@ function applyMob(ctx: MobCtx, mobId: string, force: boolean): void {
     const x = attack?.targets.find((t) => t.outcome === 'hit' || t.outcome === 'crit');
     if (!attack?.damage || !x || attack.mob?.settled || fallen.has(x.tokenId)) continue;
     if (hpOf(ctx, x.tokenId) === null || appliedDamage(ctx, id).length) continue;
-    if (reacting.has(x.tokenId)) {
+    if (reacting.has(x.tokenId) || (!force && openReactions(row, ctx.combat).length)) {
       waiting = true;
       continue;
     }
-    const { damageType } = attack;
-    const [main, ...extra] = damageParts(
-      { amount: attack.damage.total, ...(damageType ? { damageType } : {}) },
-      attack.extras,
-    );
-    if (!main) continue;
+    const [main, ...extra] = targetParts(attack, x);
+    if (!main) {
+      // Eine Reaktion hat allen Schaden genommen: erledigt.
+      if (x.cut) retag(ctx, row, { settled: true });
+      continue;
+    }
     ctx.run({
       type: 'token.hpDelta',
       ids: [x.tokenId],

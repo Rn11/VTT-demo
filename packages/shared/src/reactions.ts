@@ -4,26 +4,50 @@ import type { Condition, SheetItem, Token } from './types';
 import { abilityModifier, fieldNumber } from './sheets';
 
 /**
- * Reaktionszauber (D&D 5e): Schild (+5 RK bis zum eigenen Zugbeginn, auch gegen den
- * auslösenden Treffer) und Gegenzauber (unterbricht einen Zauber in 18 m). Der Server
- * bietet sie passenden Figuren an; Annehmen kostet Reaktion und Zauberplatz.
+ * Reaktionen (D&D 5e): die Zauber Schild (+5 RK bis zum eigenen Zugbeginn, auch gegen den
+ * auslösenden Treffer), Gegenzauber (unterbricht einen Zauber in 18 m) und Höllischer Tadel
+ * (Feuer auf den, der einen verletzt), dazu Merkmale (reaction-features.ts). Der Server bietet sie
+ * passenden Figuren an; Annehmen kostet die Reaktion und was Zauber oder Merkmal verlangen.
  */
 
-export const REACTION_SPELLS = ['shield', 'counterspell', 'protection'] as const;
-/** `protection`: Kampfstil „Schutz“, kein Zauber (kostet nur die Reaktion). */
+export const REACTION_SPELLS = [
+  'shield',
+  'counterspell',
+  'rebuke',
+  /** Kampfstil „Schutz“, kein Zauber (kostet nur die Reaktion). */
+  'protection',
+  /** Unglaubliches Ausweichen: Schaden halbiert. */
+  'dodge',
+  'parry',
+  /** Geschosse abwehren, Angriffe umleiten: Schaden gesenkt. */
+  'deflect',
+  /** … und bei 0 Schaden zurückgeworfen: gehört zur selben Reaktion. */
+  'redirect',
+  /** Schneidende Worte auf den Angriffs- bzw. den Schadenswurf. */
+  'cutAttack',
+  'cutDamage',
+] as const;
 export type ReactionSpell = (typeof REACTION_SPELLS)[number];
-type RealSpell = Exclude<ReactionSpell, 'protection'>;
+/** Zauber: kosten einen Platz, im Kampfrausch gesperrt. */
+export type RealSpell = 'shield' | 'counterspell' | 'rebuke';
+export const isRealSpell = (x: ReactionSpell): x is RealSpell =>
+  x === 'shield' || x === 'counterspell' || x === 'rebuke';
 export const reactionSpellSchema = z.enum(REACTION_SPELLS);
 
 export const SHIELD_AC = 5;
 /** Mindestgrad je Reaktionszauber. */
-export const REACTION_LEVEL: Record<RealSpell, number> = { shield: 1, counterspell: 3 };
+export const REACTION_LEVEL: Record<RealSpell, number> = {
+  shield: 1,
+  counterspell: 3,
+  rebuke: 1,
+};
 /** Reichweite des Gegenzaubers (18 m = 60 ft). */
 export const COUNTER_RANGE_M = 18;
 
 const NAMES: Record<RealSpell, RegExp> = {
   shield: /^\s*(schild|shield)\s*$/i,
   counterspell: /^\s*(gegenzauber|counterspell)\s*$/i,
+  rebuke: /^\s*(höllischer tadel|hellish rebuke)\s*$/i,
 };
 
 /** Zauber im Bogen (Fähigkeit, nicht der Gegenstand „Schild“). */
@@ -33,6 +57,10 @@ export function reactionSpellItem(
 ): SheetItem | undefined {
   return items.find((it) => it.kind === 'ability' && NAMES[spell].test(it.name));
 }
+
+/** Monster mit eigenem Vorrat dafür („3/Tag“, „beliebig oft“): Zauberplätze zählen dann nie. */
+export const ownSupply = (c: { ownerPlayerId: string | null }, it: SheetItem): boolean =>
+  c.ownerPlayerId === null && (it.atWill === true || it.uses !== null);
 
 /** Wer so daliegt, kann nicht reagieren. */
 export const NO_REACTION: readonly Condition[] = [
@@ -62,6 +90,19 @@ export interface MessageReactions {
   caster?: string;
   /** Ein Zauberplatz hat bezahlt: Er kommt zurück, wenn der Gegenzauber ihn verschont (nur Server und SL). */
   paid?: true;
+  /**
+   * Gegenzauber 2024 gegen jemanden mit echten Würfeln: Sein KO-Rettungswurf steht aus, bis dahin
+   * ruht der Zauber. Spieler bekommen es nur für die eigene Figur, und nur den SG.
+   */
+  saving?: {
+    dc: number;
+    /** Spieler, der wirft; fehlt in seiner eigenen Ansicht. */
+    owner?: string;
+    /** Name und Figur des Reagierenden (nur Server und SL). */
+    by?: string;
+    token?: string;
+    unknown?: boolean;
+  };
   /** Gegenzauber: wer, und ob er gelang. */
   countered?: {
     by: string;
