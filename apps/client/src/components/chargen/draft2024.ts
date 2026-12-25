@@ -21,6 +21,7 @@ import {
   spellKeyOf,
   srdBook,
   spellOptions2024,
+  withNamesakes,
   type AsiAbility,
   type Chargen2024Choice,
   type ClassOptionKey,
@@ -136,12 +137,13 @@ export const expertSkills = (d: Draft2024, book: Rulebook = srdBook()): SkillKey
 /** Zauber zur Wahl bei „Eingeweihter“: nichts, was schon anderswo gewählt oder geschenkt ist. */
 export function featSpells(d: Draft2024, self: FeatPick, level: 0 | 1, book: Rulebook = srdBook()) {
   const others = featsOf(d, book).filter((f) => f !== self);
-  const taken = new Set([
+  const chosen = [
     ...givenSpells2024(spellPart(d), book),
     ...d.cantrips,
     ...d.spells,
     ...others.flatMap((f) => [...(f.cantrips ?? []), ...(f.spell ? [f.spell] : [])]),
-  ]);
+  ];
+  const taken = new Set(withNamesakes('2024', chosen, book.custom));
   return self.list
     ? initiateOptions('2024', self.list, level, [], book.custom).filter(
         (e) => !taken.has(spellKeyOf(e)),

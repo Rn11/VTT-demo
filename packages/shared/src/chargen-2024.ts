@@ -66,7 +66,7 @@ import { gainFeatures } from './build-gain';
 import { ownSpeciesOf, srdBook, type Rulebook } from './rulebook';
 import { abilityModifier } from './sheets';
 import { resistText, speciesItems } from './species-2024';
-import { listedSpells, spellByKey, spellLists } from './class-spells';
+import { listedSpells, spellByKey, spellLists, withNamesakes } from './class-spells';
 import { applyOwnRules, withOwnRules } from './own-rules-of';
 import { ASI_ABILITIES, type AsiAbility } from './subclasses';
 import type { Character, SheetItem } from './types';
@@ -220,11 +220,12 @@ export function givenSpells2024(c: SpellChoice, book: Rulebook = srdBook()): str
   const { lineages } = fromBook(book.species2024, c.species);
   const lineage = c.lineage ? lineages?.[c.lineage] : undefined;
   const { srd } = fromBook(book.classes, c.cls);
-  return [
+  const keys = [
     ...(lineage?.cantrips ?? []),
     ...(lineage?.spells ?? []).filter(([l]) => l <= CHARGEN_LEVEL).map(([, k]) => k),
     ...(srd ? alwaysPreparedKeys(RULES, srd, CHARGEN_LEVEL, false) : []),
   ];
+  return withNamesakes(RULES, keys, book.custom);
 }
 
 /** Zauber der Klassenliste (Grad 0 oder 1) ohne die geschenkten. */

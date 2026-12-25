@@ -53,12 +53,17 @@ function refreshed(c: Character, book: Rulebook): Character | null {
   return { ...next, values: { ...values, ...acAfterUpdate(c, next) } };
 }
 
-/** Zu große Bögen bleiben, wie sie sind: Material darf keinen Bogen unlesbar machen. */
+/**
+ * Zu große Spalten bleiben, wie sie sind: Material darf keinen Bogen unlesbar machen. Jede für sich,
+ * sonst hielte ein voller Bogen eine entzogene Regel fest.
+ */
 function writeSheet(db: Db, c: Character): boolean {
-  const [data, items] = [JSON.stringify(c.values), JSON.stringify(c.items)];
-  if (data.length > SHEET_MAX_CHARS || items.length > SHEET_MAX_CHARS) return false;
-  db.prepare('UPDATE characters SET data = ?, items = ? WHERE id = ?').run(data, items, c.id);
-  return true;
+  const fits = (json: string) => (json.length > SHEET_MAX_CHARS ? null : json);
+  const [data, items] = [fits(JSON.stringify(c.values)), fits(JSON.stringify(c.items))];
+  db.prepare(
+    'UPDATE characters SET data = COALESCE(?, data), items = COALESCE(?, items) WHERE id = ?',
+  ).run(data, items, c.id);
+  return data !== null || items !== null;
 }
 
 /** Marken eines Abenteuers (oder nur eines Bogens) angleichen; liefert die geänderten Bögen. */
@@ -77,7 +82,8 @@ export function syncAllOwnRules(db: Db): void {
   const rows = db
     .prepare(
       `SELECT DISTINCT adventure_id AS id FROM compendium
-       WHERE kind IN ('class', 'subclass', 'species', 'background')`,
+       WHERE kind IN ('class', 'subclass', 'species', 'background')
+       UNION SELECT DISTINCT adventure_id FROM characters WHERE data LIKE '%"${OWN_RULES_KEY}"%'`,
     )
     .all() as { id: string }[];
   if (rows.length) tx(db, () => rows.forEach((r) => syncOwnRules(db, String(r.id))));

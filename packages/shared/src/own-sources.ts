@@ -41,10 +41,14 @@ export function ownSources(book: Rulebook, values: Values): OwnSource[] {
         : []),
     ];
   });
-  return [
+  const all = [
     ...[species, background].flatMap((own) =>
       own ? [{ id: own.ref, features: own.build.features, level, ruleOf: chosenRule }] : [],
     ),
     ...classes,
   ];
+  // Dieselbe Klasse zweimal im Feld: nur die höhere Stufe.
+  const best = new Map<string, OwnSource>();
+  for (const s of all) if (s.level >= (best.get(s.id)?.level ?? 0)) best.set(s.id, s);
+  return [...best.values()];
 }

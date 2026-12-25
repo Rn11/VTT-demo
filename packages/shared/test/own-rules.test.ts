@@ -18,6 +18,7 @@ import {
   ownRuleLevel,
   parseSpellText,
   planLevelUp,
+  poolLeft,
   renamedEntry,
   renamedValues,
   ruleByName,
@@ -27,6 +28,7 @@ import {
   srdClassesOf,
   styleSlots,
   tomeOptions,
+  withNamesakes,
   withOwnRules,
   type Build,
   type BuildFeature,
@@ -137,6 +139,35 @@ describe('Regeln an eigenen Merkmalen', () => {
     expect(again.items).toBe(done.items);
   });
 
+  test('Marke am Zähler geht mit der Regel, Name im SRD-Wortlaut bekommt sie auch', () => {
+    const uses = { kind: 'ability', qty: 1, note: '', roll: '', uses: 2, usesMax: 2 } as const;
+    const at = (f: BuildFeature, items: Character['items']) =>
+      applyOwnRules(
+        { values: { class: 'Runenwart 2' }, items },
+        rulebook([entry('c', 'Runenwart', own([f], 'monk'))]),
+      ).items[0]!;
+    const focus = at(feature(2, 'Mönchsfokus', { uses: 2 }), [{ ...uses, name: 'Mönchsfokus' }]);
+    expect(focus.rule).toBe('ki');
+    expect(
+      poolLeft(sheet({ class: 'Runenwart 2', ownRules: 'ki:2' }, [{ ...focus, uses: 1 }]), 'ki'),
+    ).toBe(1);
+    const wrong = { ...uses, name: 'Blutwut', rule: 'secondWind' as const };
+    expect(at(feature(1, 'Blutwut', { rule: null }), [wrong]).rule).toBeUndefined();
+  });
+
+  test('Waffenbeherrschung einer eigenen Unterklasse stapelt nicht auf den Kämpfer', () => {
+    const sub: Build = {
+      ...{ type: 'subclass', cls: 'fighter' },
+      features: [feature(3, 'Waffenbeherrschung')],
+    };
+    const values = withOwnRules(
+      { class: 'Kämpfer (Klingenbund) 3', rulesEdition: '2024' },
+      rulebook([entry('s', 'Klingenbund', sub)]),
+    );
+    expect(values['ownRules']).toBe('masteryFighter:3');
+    expect(masterySlots('2024', sheet(values))).toBe(3);
+  });
+
   test('Rüstungsklasse, Kampfkunst, Kampfstil und Waffenbeherrschung folgen', () => {
     const monk = rulebook([entry('c', 'Faustwart', buildCopy('class', 'monk', '2014', 'de')!)]);
     const m = sheet(withOwnRules({ class: 'Faustwart 5', dex: 16, wis: 16, con: 10 }, monk));
@@ -181,6 +212,11 @@ describe('Eigene Zauber auf Klassenlisten', () => {
     expect(wizard).not.toContain('Ohne Liste');
     const mine = names(listedSpells('2014', spellLists(book.classes[ownRef('c')]!), custom));
     expect(mine).toEqual(expect.arrayContaining(['Glutpfeil', 'Runenlicht', 'Magisches Geschoss']));
+  });
+
+  test('geschenkter Zauber steht auch als eigene Kopie nicht mehr zur Wahl', () => {
+    const copy = [spell('k', 'Segnen', 1, ['cleric'])];
+    expect(withNamesakes('2024', ['bless'], copy)).toEqual(['bless', 'k']);
   });
 
   test('gleicher Name ersetzt den SRD-Zauber', () => {

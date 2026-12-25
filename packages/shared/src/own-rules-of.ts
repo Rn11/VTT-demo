@@ -1,5 +1,5 @@
 import { ownSources } from './own-sources';
-import { OWN_RULES_KEY, formatRules, ruleByName, withoutOwnRules, type OwnRule } from './own-rules';
+import { OWN_RULES_KEY, formatRules, withoutOwnRules, type OwnRule } from './own-rules';
 import type { Rulebook } from './rulebook';
 import type { Character, SheetItem } from './types';
 
@@ -13,13 +13,13 @@ const norm = (s: string) => s.trim().toLocaleLowerCase();
 /** Erreichte Merkmale mit Regel: höchste Stufe je Regel und die Namen, die sie tragen. */
 function reached(values: Values, book: Rulebook) {
   const levels = new Map<OwnRule, number>();
-  const names = new Map<string, OwnRule>();
+  const names = new Map<string, OwnRule | null>();
   for (const { features, level, ruleOf } of ownSources(book, values)) {
     for (const f of features) {
-      const rule = f.level <= level ? ruleOf(f) : null;
-      if (!rule) continue;
-      levels.set(rule, Math.max(level, levels.get(rule) ?? 0));
-      names.set(norm(f.name), rule);
+      if (f.level > level) continue;
+      const rule = ruleOf(f);
+      names.set(norm(f.name), rule ?? names.get(norm(f.name)) ?? null);
+      if (rule) levels.set(rule, Math.max(level, levels.get(rule) ?? 0));
     }
   }
   return { levels, names };
@@ -32,20 +32,23 @@ export function withOwnRules(values: Values, book: Rulebook): Values {
   return { ...withoutOwnRules(values), ...(text ? { [OWN_RULES_KEY]: text } : {}) };
 }
 
-/** Zähler umbenannter Merkmale („Blutwut“ statt „Kampfrausch“) tragen ihre Regel selbst. */
-function tagged(it: SheetItem, names: ReadonlyMap<string, OwnRule>): SheetItem {
-  const rule =
-    it.kind === 'ability' && it.usesMax !== null && it.level === undefined
-      ? names.get(norm(it.name))
-      : undefined;
-  if (!rule || it.rule === rule || (!it.rule && ruleByName(it.name, null) === rule)) return it;
-  return { ...it, rule };
+/**
+ * Zähler eigener Merkmale („Blutwut“ statt „Kampfrausch“) tragen ihre Regel selbst. Bringt das Material
+ * sie nicht mehr, geht auch die Marke; von Hand umbenannte Zähler behalten sie so lange.
+ */
+function tagged(it: SheetItem, { names, levels }: ReturnType<typeof reached>): SheetItem {
+  if (it.kind !== 'ability' || it.usesMax === null || it.level !== undefined) return it;
+  const known = names.get(norm(it.name));
+  const rule = known !== undefined ? known : it.rule && levels.has(it.rule) ? it.rule : null;
+  if ((it.rule ?? null) === rule) return it;
+  const { rule: _old, ...rest } = it;
+  return rule ? { ...rest, rule } : rest;
 }
 
 /** Bogen nach Erstellung, Aufstieg oder geändertem Material; unverändert = dieselben Objekte. */
 export function applyOwnRules(c: Sheet, book: Rulebook): Sheet {
-  const { names } = reached(c.values, book);
-  const items = c.items.map((it) => tagged(it, names));
+  const found = reached(c.values, book);
+  const items = c.items.map((it) => tagged(it, found));
   return {
     values: withOwnRules(c.values, book),
     items: items.some((it, i) => it !== c.items[i]) ? items : c.items,

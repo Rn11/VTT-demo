@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { handShape } from './hand-schema';
 import { classLevel, ruleLevel } from './class-features';
-import { hasOwnRule, ownRuleLevel } from './own-rules';
+import { hasOwnRule } from './own-rules';
 import type { DamageType } from './damage';
 import { rulesOf, type Edition } from './edition';
 import type { Character, SheetItem } from './types';
@@ -122,16 +122,17 @@ const FIGHTER = [
 const steps = (table: readonly (readonly [number, number])[], level: number): number =>
   table.find(([from]) => level >= from)?.[1] ?? 0;
 
-/** Wie viele Waffenarten der Bogen beherrscht; mehrere Klassen zählen zusammen. */
+/**
+ * Wie viele Waffenarten der Bogen beherrscht; mehrere Klassen zählen zusammen, dieselbe Regel aus
+ * SRD-Klasse und eigenem Material aber nur einmal (die höhere Stufe).
+ */
 export function masterySlots(edition: Edition, c: Sheet): number {
   if (!rulesOf(edition).weaponMastery || c.templateId !== 'dnd5e') return 0;
   const two = (['paladin', 'ranger', 'rogue'] as const).filter((k) => classLevel(c, k) > 0).length;
   const all =
-    steps(BARBARIAN, classLevel(c, 'barbarian')) +
-    steps(FIGHTER, classLevel(c, 'fighter')) +
-    steps(BARBARIAN, ownRuleLevel(c.values, 'masteryBarbarian')) +
-    steps(FIGHTER, ownRuleLevel(c.values, 'masteryFighter')) +
-    (two + (hasOwnRule(c.values, 'masteryTwo') ? 1 : 0)) * 2;
+    steps(BARBARIAN, ruleLevel(c, 'masteryBarbarian')) +
+    steps(FIGHTER, ruleLevel(c, 'masteryFighter')) +
+    Math.max(two, hasOwnRule(c.values, 'masteryTwo') ? 1 : 0) * 2;
   return Math.min(MASTERY_KEYS.length, all);
 }
 

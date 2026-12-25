@@ -13,7 +13,8 @@ import { classSpells } from './spell-classes-2024';
  */
 
 const fold = (s: string): string => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
-const namesOf = (e: CompendiumEntry): string[] => [e.name, e.nameEn].filter(Boolean).map(fold);
+const namesOf = (e: CompendiumEntry | undefined): string[] =>
+  e ? [e.name, e.nameEn].filter(Boolean).map(fold) : [];
 
 /** Listen, aus denen eine Klasse wählt: die ihres Vorbilds und bei eigenen dazu die eigene. */
 export const spellLists = (cls: BookClass): string[] =>
@@ -49,6 +50,17 @@ export function listedSpells(
     .filter((e): e is CompendiumEntry => e !== undefined && e.level !== null)
     .filter((e) => !namesOf(e).some((n) => taken.has(n)));
   return [...srd, ...own];
+}
+
+/** Schlüssel samt denen eigener Zauber gleichen Namens: Wer den einen hat, braucht den anderen nicht. */
+export function withNamesakes(
+  edition: Edition,
+  keys: readonly string[],
+  custom: readonly CompendiumEntry[],
+): string[] {
+  const names = new Set(keys.flatMap((k) => namesOf(spellByKey(edition, k, custom))));
+  const same = custom.filter((e) => e.kind === 'spell' && namesOf(e).some((n) => names.has(n)));
+  return [...new Set([...keys, ...same.map((e) => e.id)])];
 }
 
 /** SRD-Klassen, auf deren Liste ein eingebauter Zauber steht (Vorgabe für seine Kopie). */
