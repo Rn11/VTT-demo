@@ -38,6 +38,7 @@ import {
   darkReach,
   inDarkZone,
   exhaustionLevel,
+  isMapless,
   floorsOf,
   isDirected,
   placedAreas,
@@ -143,20 +144,19 @@ import { PrefabTurnBar } from './map/PrefabTurnBar';
 import { LongPress, PRESS_SLOP_PX, type MapPress } from './map/LongPress';
 import { PickTool, THING_HIT_PX } from './map/PickTool';
 import { MapMenu, type MapMenuHandlers } from './map/MapMenu';
-import { menuActions, menuTargets, useMapMenu, type MapMenu as Menu } from '../lib/mapMenu';
-import { copyToClipboard, hasCopied, mapSelection, pasteCopied } from '../lib/tokenClipboard';
+import { useMapMenu, type MapMenu as Menu } from '../lib/mapMenu';
+import { copyToClipboard, mapSelection, pasteCopied, pasteInZone } from '../lib/tokenClipboard';
 import {
   NO_THINGS,
   countThings,
   doorNear,
-  liveThings,
   mergeThings,
   onlyThing,
   thingAt,
   toggleThing,
   type ThingRef,
 } from '../lib/mapThings';
-import { carriedPath, carriedWith, rideOptions, topCarrier } from '../lib/carry';
+import { carriedPath, carriedWith, topCarrier } from '../lib/carry';
 import { dragGroup, groupCrossesWall, type GroupMember } from '../lib/tokenGroup';
 import { PauseBanner } from './Pause';
 import { rememberMove, undoMove } from '../lib/undoMove';
@@ -183,6 +183,9 @@ import { stepDarkness, stepLight } from '../lib/lightFade';
 import { tokenRing } from '../lib/tokenRing';
 import { actorId, allowed, useAllowed, useSpectator, watching } from '../lib/rights';
 import { realOwner } from '../lib/standIn';
+import { menuFor } from '../lib/openMenu';
+import { boardCenter, boardPointAt, boardTokenAt } from '../lib/zones';
+import { ZoneBoard } from './zones/ZoneBoard';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
@@ -1334,38 +1337,12 @@ class MapRenderer {
     const s = useGame.getState();
     const scene = this.shownScene();
     if (!scene || watching(s.me)) return;
-    const isGm = s.me?.role === 'gm';
     const at = this.world.toLocal({ x: press.x, y: press.y });
-    // Während des Drückens gelöschte Figuren fallen weg.
-    const tokenId = press.tokenId && s.tokens[press.tokenId] ? press.tokenId : null;
-    const before = press.selected.filter((id) => s.tokens[id]);
-    const { door, thing } = isGm && !tokenId ? this.underPress(scene, at) : NOTHING_PRESSED;
-    const picked = liveThings(press.picks, scene);
-    const targets = menuTargets(tokenId, thing, before, picked);
-    const props = scene.props.filter((p) => targets.props.includes(p.id));
-    const lights = scene.lights.filter((l) => targets.lights.includes(l.id));
-    const ride = rideOptions(s, tokenId, before);
-    const actions = menuActions({
-      tokenId,
-      before,
-      thing,
-      door,
-      picked,
-      isGm,
-      hasCopied: hasCopied(),
-      mayPing: allowed(s, 'ping'),
-      // Spieler bekommen weitere Bilder nur bei eigenen Figuren mitgeschickt.
-      hasLooks: !!tokenId && !!s.tokens[tokenId]!.looks,
-      hasConditions: !!tokenId && s.tokens[tokenId]!.conditions.length > 0,
-      mayIntroduce:
-        !!tokenId && !s.tokens[tokenId]!.ownerPlayerId && s.tokens[tokenId]!.name.trim() !== '',
-      allHidden:
-        targets.tokens.every((id) => s.tokens[id]!.hidden) && props.every((p) => !p.visible),
-      allLocked: targets.tokens.every((id) => s.tokens[id]!.locked) && props.every((p) => p.locked),
-      lit: lights.length ? lights.some((l) => l.on) : null,
-      ride,
-      hasClouds: !!scene.areas?.some((a) => a.air === 'cloud'),
-    });
+    const onToken = !!press.tokenId && !!s.tokens[press.tokenId];
+    const { door, thing } =
+      s.me?.role === 'gm' && !onToken ? this.underPress(scene, at) : NOTHING_PRESSED;
+    const menu = menuFor(s, scene, { ...press, door, thing });
+    const { tokenId, before, picked, targets, actions } = menu;
     if (!actions.length) return;
     // Was das Aufsetzen des Fingers begonnen hat, zurücknehmen.
     if (this.pan) this.world.position.set(this.pan.wx, this.pan.wy);
@@ -1381,8 +1358,8 @@ class MapRenderer {
     const { x, y, touch } = press;
     this.menuHold = touch && allowed(s, 'ping') ? { x, y } : null;
     useMapMenu.getState().open({
-      ...{ x, y, touch, at, sceneId: scene.id, tokenId, thing, doorId: door?.id ?? null },
-      ...{ before, picked, targets, actions, ride },
+      ...menu,
+      ...{ x, y, touch, at, sceneId: scene.id, thing, doorId: door?.id ?? null },
     });
   }
 
@@ -2355,12 +2332,12 @@ export function jumpToOwnToken(cycle = true): void {
 
 /** Figur unter einem Seitenpunkt (null = keine Karte oder keine Figur). */
 export function tokenAtPage(px: number, py: number): string | null {
-  return current?.tokenAtPage(px, py) ?? null;
+  return current ? current.tokenAtPage(px, py) : boardTokenAt(px, py);
 }
 
 /** Seitenpunkt in Kartenkoordinaten (null = keine Karte). */
 export function pageToMap(px: number, py: number): { x: number; y: number } | null {
-  return current?.pageToWorld(px, py) ?? null;
+  return current?.pageToWorld(px, py) ?? boardPointAt(px, py);
 }
 
 /** SL: Ansicht aller auf den eigenen Ausschnitt ziehen. */
@@ -2374,13 +2351,13 @@ const mapArea = (): MapArea | null => current?.area() ?? null;
 
 /** Einträge des Kontextmenüs, die auf die Karte wirken. */
 const MENU_HANDLERS: MapMenuHandlers = {
-  paste: (menu: Menu) => current?.pasteAt(menu.at),
+  paste: (menu: Menu) => (current ? current.pasteAt(menu.at) : pasteInZone(menu.sceneId, menu.at)),
   ping: (menu: Menu) => current?.pingAt(menu.at),
 };
 
-/** Mitte des sichtbaren Kartenausschnitts in Kartenkoordinaten. */
+/** Mitte des sichtbaren Kartenausschnitts in Kartenkoordinaten; ohne Karte die Gruppe für neue Figuren. */
 export function mapCenter(): { x: number; y: number } | null {
-  return current?.center() ?? null;
+  return current?.center() ?? boardCenter();
 }
 
 /** Pixeldichte der Karte: höchstens die des Geräts, gedeckelt je Grafikqualität. */
@@ -2402,7 +2379,6 @@ function movingHint(s: GameState): string | null {
 
 const isTravelTool = (tool: MapTool) => tool.startsWith('travel-');
 
-/** Bedienhinweis unten links, passend zum Werkzeug. */
 /** Unterkante der Zugleiste im Kartenfeld, aus Sicht des Lesers (0 = keine): Blasen bleiben darunter. */
 function barBottom(canvas: HTMLCanvasElement): number {
   const bar = canvas.closest('.map')?.querySelector<HTMLElement>('.initiative-bar');
@@ -2451,8 +2427,8 @@ function hintFor(
   return `${t('mapHint')} · ${t(isGm ? 'pingHint' : 'pingHintPlayer')}`;
 }
 
-export function MapView() {
-  const spectator = useSpectator();
+/** Karte (Pixi). Szenen ohne Karte zeigen stattdessen das `ZoneBoard`. */
+function MapCanvas() {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -2560,20 +2536,7 @@ export function MapView() {
     };
   }, []);
 
-  const scene = useGame((s) => {
-    const id = shownSceneId(s);
-    return id ? s.scenes[id] : undefined;
-  });
-  const isGm = useGame((s) => s.me?.role === 'gm');
-  const mayPing = useAllowed('ping');
   const tool = useGame((s) => s.mapTool);
-  const aiming = useGame((s) => {
-    const shape = s.areaDraft?.shape;
-    if (shape === 'cube') return 'areaTurning';
-    return isDirected(shape) ? 'areaAiming' : 'areaPlacing';
-  });
-  const moving = useGame((s) => movingHint(s));
-  const hint = hintFor(tool, isGm, mayPing, spectator, aiming, moving);
   // Am Handy liegt die Karte über dem Reiter: Fläche aus dem Bogen setzen heißt erst hinscrollen.
   const placingArea = tool === 'area-place';
   useEffect(() => {
@@ -2585,11 +2548,58 @@ export function MapView() {
     return () => cancelAnimationFrame(frame);
   }, [placingArea]);
 
+  return <div ref={hostRef} className="map-canvas" data-testid="map" />;
+}
+
+/** Bedienhinweis unten links, passend zum Werkzeug. */
+function MapHint() {
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const spectator = useSpectator();
+  const mayPing = useAllowed('ping');
+  const tool = useGame((s) => s.mapTool);
+  const aiming = useGame((s) => {
+    const shape = s.areaDraft?.shape;
+    if (shape === 'cube') return 'areaTurning';
+    return isDirected(shape) ? 'areaAiming' : 'areaPlacing';
+  });
+  const moving = useGame((s) => movingHint(s));
+  const hint = hintFor(tool, isGm, mayPing, spectator, aiming, moving);
+  return <div className="map-hint">{hint}</div>;
+}
+
+/** Leisten und Fenster zu dem, was nur auf einer Karte liegt. */
+function MapPanels({ scene, isGm }: { scene: Scene; isGm: boolean }) {
+  return (
+    <>
+      {isGm && <FloorBar scene={scene} />}
+      {isGm && <PinBulkBar scene={scene} />}
+      {isGm && <PrefabTurnBar scene={scene} />}
+      <PinPanel scene={scene} isGm={isGm} />
+      <LootPanel scene={scene} isGm={isGm} />
+      <DoorPanel scene={scene} />
+    </>
+  );
+}
+
+export function MapView() {
+  const spectator = useSpectator();
+  const scene = useGame((s) => {
+    const id = shownSceneId(s);
+    return id ? s.scenes[id] : undefined;
+  });
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const board = isMapless(scene);
   return (
     <div className="map">
-      <div ref={hostRef} className="map-canvas" data-testid="map" />
+      {board ? (
+        <Facing>
+          <ZoneBoard key={scene!.id} scene={scene!} />
+        </Facing>
+      ) : (
+        <MapCanvas />
+      )}
       {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
-      {scene && (
+      {scene && !board && (
         <MapToolbar
           scene={scene}
           isGm={isGm}
@@ -2608,14 +2618,9 @@ export function MapView() {
           <MonsterTurn />
         </div>
       </Facing>
-      {scene && isGm && <FloorBar scene={scene} />}
       <LegendaryBar />
       <SelectedTokenChip />
-      {scene && isGm && <PinBulkBar scene={scene} />}
-      {scene && isGm && <PrefabTurnBar scene={scene} />}
-      {scene && <PinPanel scene={scene} isGm={isGm} />}
-      {scene && <LootPanel scene={scene} isGm={isGm} />}
-      {scene && <DoorPanel scene={scene} />}
+      {scene && !board && <MapPanels scene={scene} isGm={isGm} />}
       <Facing>
         <TalkPanel />
       </Facing>
@@ -2623,7 +2628,7 @@ export function MapView() {
       <CritFlash />
       <SceneCurtain />
       <MapMenu handlers={MENU_HANDLERS} />
-      <div className="map-hint">{hint}</div>
+      {!board && <MapHint />}
       {!spectator && <MacroBar />}
     </div>
   );

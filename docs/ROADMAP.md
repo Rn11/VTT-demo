@@ -1244,6 +1244,11 @@ Herkunft, am Ende die Bereiche (Kürzel).
      weiter wie auf der Karte, in allen Systemen; was ein Raster braucht (Flächen, Deckung, Bewegung in Metern), wählt man aus der Liste der
      Figuren oder entfällt. Gut lesbar am Handy. Verborgenes bleibt auf dem Server. Mit `security-reviewer`.
      (D&D Beyond: „Non-VTT DM Tools“, Foundry v15 Vignette) `SZ` `KA`
+     **Umgesetzt:** Haken „ohne Karte“ beim Anlegen. Bis zu zwölf Gruppen in einer gedachten Reihe, Abstand 1,5 m, 9 m oder 18 m; jede Gruppe hat eine
+     feste Stelle, an der alle ihre Figuren stehen (`packages/shared/src/zones.ts`, `apps/server/src/zones.ts`). So gelten Reichweite, Auren,
+     Gelegenheitsangriffe, Reiten und Initiative unverändert. Verborgene Gruppen rechnet der Server als Nebel. „Hierher“, Ziehen mit der Maus, „Alle wählen“ für
+     Flächenzauber, Menü wie auf der Karte. Entfällt: gesetzte Flächen, Deckung, Wegstoßen, Bewegung in Metern, Wände, Licht, Notizen, Beute und Objekte auf der Karte.
+     Offen: Verzweigte Anordnung statt Reihe, Beute und Notizen an einer Gruppe, eine Karte in eine Szene ohne Karte umwandeln.
 244. ✓ **[+] Höher einsteigen:** Geführte Erstellung beginnt auf Wunsch auf einer höheren Stufe (D&D 5e 2014 und 2024, Shadowdark): Stufe wählen,
      danach alle Entscheidungen der Aufstiege am Stück, TP nach Durchschnitt oder gewürfelt, Startgeld und Ausrüstung, wo das SRD sie nennt.
      Vorschlag ist die Stufe der Gruppe. Bisher heißt ein Ersatzcharakter auf Stufe 7 sechs Aufstiege nacheinander.
@@ -1256,10 +1261,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
      von Markdown kommen die Bilder aus dem ZIP mit. Keine fremden Adressen. Ein Spieler lädt ein Bild nur, wenn er den Text sehen darf, in dem es
      steht; Export und Kopie nehmen sie mit, die Speicherübersicht zählt sie als benutzt. Hebt den Ausschluss aus #114 für eigene Bilder auf.
      Mit `security-reviewer`. (D&D Beyond Journals Dezember 2026, offen aus #234) `LI` `BI`
-246. **[+] Sicherung im Browser:** Auf der Übersicht steht, wann zuletzt gesichert wurde und ob es geklappt hat; „Vollsicherung laden“ liefert Datenbank
+246. ✓ **[+] Sicherung im Browser:** Auf der Übersicht steht, wann zuletzt gesichert wurde und ob es geklappt hat; „Vollsicherung laden“ liefert Datenbank
      samt Bildern und Ton als eine Datei. Nur für das zuerst angelegte Konto und nur mit erneuter Eingabe des Passworts, denn die Datei enthält
      alle Abenteuer und Zugänge. Zurückspielen über einen Befehl auf dem Server, nicht über das Netz, auch in Docker und unter Windows.
      Bisher geht beides nur von Hand oder per Linux-Skript. Mit `security-reviewer`. (Durchsicht Wiki) `OB`
+     Umgesetzt: `.tar.gz` im Format von `deploy/sichern.sh`, als Datenstrom gepackt (`fullBackup.ts`, `tar.ts`), ohne laufende SL-Anmeldungen. Das
+     Passwort gibt ein Ticket für genau einen Abruf frei. `npm run wiederherstellen` prüft erst alles, legt den alten Stand nach `vorher-<Zeit>/`
+     und weigert sich, solange der Spieltisch läuft; CI prüft es in Docker und unter Windows. Offen: Vollsicherung nach Zeitplan ohne Skript.
 247. **[+] Mehr Reaktionen (D&D 5e):** Wie „Schild“ direkt am Treffer angeboten: Unglaubliches Ausweichen, Parieren (auch für Monster), Geschosse abwehren
      bzw. Angriffe umleiten, Schneidende Worte, Höllischer Tadel. Kostet die Reaktion und was das Merkmal verlangt, geht auch mit echten
      Würfeln; dazu der Rettungswurf beim Gegenzauber 2024 von Hand. Angebote verraten nichts über verborgene Gegner. Nach #242.

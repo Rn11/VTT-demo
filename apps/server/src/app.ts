@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import type { IncomingMessage } from 'node:http';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
@@ -142,6 +143,8 @@ import { playerDarkView } from './sight';
 /** Höchstens so viele Einträge im Protokoll-Export. */
 const LOG_EXPORT_MAX = 20_000;
 import { scheduleBackups } from './backup';
+import { registerBackupRoutes } from './backupRoutes';
+import { FullBackups } from './fullBackup';
 import { TORCH_SWEEP_MS, sweepTorches } from './torches';
 import { debugState, processInfo } from './debug';
 import {
@@ -460,6 +463,17 @@ export async function buildApp(config: Config) {
     // Sonst höbe der Aufruf die Bremse beim Durchprobieren auf.
     if (ended > 0) limits.login.clear(`password|${gm.id}`);
     return { ended };
+  });
+
+  /* ---------- Sicherungen ---------- */
+
+  const logBackup = (msg: string, err?: unknown) => app.log.error({ err }, msg);
+  const dailyBackups = config.backup ? scheduleBackups(db, config.backup, logBackup) : null;
+  const backupDir = config.backup?.dir ?? path.join(config.dataDir, 'backups');
+  const fullBackups = new FullBackups(db, config.dataDir, backupDir, logBackup);
+  registerBackupRoutes(app, {
+    ...{ db, daily: dailyBackups, full: fullBackups, passwordLimit: limits.login },
+    ...{ requireGm, fail },
   });
 
   /* ---------- Abenteuer ---------- */
@@ -1339,7 +1353,8 @@ export async function buildApp(config: Config) {
       .prepare('SELECT * FROM scenes WHERE adventure_id = ? AND map_asset_id = ?')
       .all(adventureId, assetId) as Record<string, unknown>[];
     const scenes = rows.map(toScene);
-    const secret = (sc: Scene) => sc.fog.enabled || isDarkBurned(sc);
+    // Ohne Karte ist das Bild nur Hintergrund; ihr „Nebel“ sind verborgene Gruppen.
+    const secret = (sc: Scene) => !sc.zones && (sc.fog.enabled || isDarkBurned(sc));
     const active = scenes.find((sc) => sc.id === activeId);
     if (!active) return scenes.some(secret) ? 'deny' : 'raw';
     if (!secret(active)) return 'raw';
@@ -1616,10 +1631,6 @@ export async function buildApp(config: Config) {
     sendHistory(rooms, conn);
   }
 
-  const stopBackups = config.backup
-    ? scheduleBackups(db, config.backup, (msg, err) => app.log.error({ err }, msg))
-    : () => {};
-
   // Offene WebSockets vor dem Schließen des HTTP-Servers beenden: Sonst wartet server.close()
   // ewig auf sie, und Strg+C bzw. `docker stop` hängen, solange ein Browser offen ist.
   app.addHook('preClose', async () => {
@@ -1632,7 +1643,8 @@ export async function buildApp(config: Config) {
     clearInterval(torchSweep);
     clearInterval(returnSweep);
     clearInterval(absenceSweep);
-    stopBackups();
+    dailyBackups?.stop();
+    fullBackups.discard();
     db.close();
   });
 

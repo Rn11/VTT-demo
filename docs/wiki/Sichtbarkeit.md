@@ -89,6 +89,8 @@ Weitere Filter außerhalb von `visibleEntity`:
 Systemmeldungen, die etwas Verdecktes betreffen, werden mit `hidden` erzeugt (z. B. „Effekt … endet“ bei verdecktem
 Teilnehmer in `combat.ts`, `announceExpired`). Initiative-Würfe verdeckter Teilnehmer sind ebenfalls `hidden`.
 
+**Szene ohne Karte** (`zones`): Spieler bekommen nur sichtbare Gruppen mit `id`, `name` und `at`, nie `gap` oder `hidden`, und leeren Nebel. Auf dem Server liegt über jeder verborgenen Gruppe Nebel (`zoneFog`), so gelten für ihre Figuren alle Regeln oben. `at` ist die Stelle in der Reihe: Eine verborgene Gruppe zwischen zwei sichtbaren zeigt sich als größerer Abstand, darum gehören sie ans Ende.
+
 ## Pro-Empfänger-Filter
 
 Es gibt **keinen** Broadcast der Rohdaten. Jede Verteilfunktion in `Rooms` läuft über die Verbindungen und filtert je

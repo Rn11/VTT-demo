@@ -646,6 +646,8 @@ Der Server zählt die Strecke der Figur am Zug mit (Felder, Diagonale wie gerade
 - **↶ Bewegung zurück** (Figur anklicken, Knopf unter dem Namen, oder **Strg+Z**): letzte Bewegung rückgängig, gezählte Strecke kommt zurück. Bis zu 10 Schritte je Figur. Spieler: eigene Figur, im Kampf nur im selben Zug; SL immer. Wurde die Figur anders versetzt, verfällt der Verlauf. Für die SL ist Strg+Z der allgemeine Rückgängig-Schritt (siehe [Spielleitung](Spielleitung.md)); eine Bewegung ist darin ein Eintrag, die Strecke kommt genauso zurück.
 - Nur die Figur am Zug zählt; SL-Verschieben anderer Figuren (z. B. Stoßen) bleibt frei.
 
+In einer [Szene ohne Karte](Spielleitung.md#szene-ohne-karte) zählen keine Meter: Wer am Zug ist, wechselt die Gruppe, die Spielleitung entscheidet, wie weit das geht. Wer sich nicht bewegen kann (gepackt, festgesetzt …), bleibt stehen. Verlässt jemand die Reichweite eines Gegners, gibt es wie gewohnt den Gelegenheitsangriff.
+
 ### Gelegenheitsangriff
 
 Verlässt die Figur am Zug die Nahkampfreichweite eines handlungsfähigen Feindes, meldet das Protokoll „Gelegenheitsangriff möglich: {Feind} gegen {Figur}“ mit Knopf **⚔ Gelegenheitsangriff**: würfelt den ersten Nahkampfangriff aus dem Bogen des Feindes, dessen Reichweite verlassen wurde, gegen die Figur (normaler Angriff mit RK, Schaden, Zusatzwirkung).

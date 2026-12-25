@@ -205,3 +205,4 @@ export * from './build-gain';
 export * from './build-copy';
 export * from './build-check';
 export * from './refresh';
+export * from './zones';

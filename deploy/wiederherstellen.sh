@@ -1,7 +1,7 @@
 #!/bin/sh
 # Spielt eine Vollsicherung von sichern.sh zurück (Datenbank + Uploads).
 # Aufruf im Ordner deploy/:  ./wiederherstellen.sh sicherungen/spieltisch-….tar.gz
-# Der bisherige Stand bleibt im Volume als vtt-vorher.sqlite und uploads-vorher/ liegen.
+# Der bisherige Stand bleibt im Volume unter vorher-<Zeit>/ liegen.
 set -eu
 if [ $# -ne 1 ] || [ ! -f "$1" ]; then
   echo "Aufruf: $0 <archiv.tar.gz>" >&2
@@ -20,18 +20,8 @@ if [ "${ZUSTIMMEN:-}" != "ja" ]; then
 fi
 
 dc stop vtt
-dc run --rm --no-deps -T vtt sh -c '
-set -e
-cd /data
-rm -rf wiederherstellung && mkdir wiederherstellung
-tar -xzf - -C wiederherstellung
-test -f wiederherstellung/sicherung.sqlite || { echo "Archiv ohne sicherung.sqlite" >&2; exit 1; }
-rm -rf uploads-vorher vtt.sqlite-wal vtt.sqlite-shm
-if [ -f vtt.sqlite ]; then mv vtt.sqlite vtt-vorher.sqlite; fi
-if [ -d uploads ]; then mv uploads uploads-vorher; fi
-mv wiederherstellung/sicherung.sqlite vtt.sqlite
-if [ -d wiederherstellung/uploads ]; then mv wiederherstellung/uploads uploads; else mkdir uploads; fi
-rm -rf wiederherstellung
-' < "$archiv"
+# Der Befehl prüft erst alles und ändert bei einem Fehler nichts; dann startet der alte Stand wieder.
+ergebnis=0
+dc run --rm --no-deps -T vtt npm run -s wiederherstellen -- - < "$archiv" || ergebnis=1
 dc up -d
-echo "Wiederhergestellt. Alter Stand: vtt-vorher.sqlite und uploads-vorher/ im Volume."
+exit "$ergebnis"

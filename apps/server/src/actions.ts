@@ -144,6 +144,9 @@ import {
   effectTerm,
   checkField,
   turnMembers,
+  isMapless,
+  layoutZones,
+  needsMap,
 } from '@vtt/shared';
 import {
   effectsOf,
@@ -293,6 +296,7 @@ import { handlePin, type PinMessage } from './pins';
 import { unlinkHandout } from './pinHandouts';
 import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { moveMany, pasteTokens } from './tokenGroup';
+import { saveZones, settleZones, zoneLanding } from './zones';
 import { handleUnidentified } from './unidentified';
 import { handleParty, type PartyMessage } from './party';
 import {
@@ -1194,6 +1198,7 @@ function performAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage, han
     withHistory(db, rooms, conn, msg, () => {
       runAction(db, rooms, conn, msg, undefined, hand ? { hand } : {});
       falls.push(...drop());
+      settleZones({ db, rooms, advId });
     }),
   );
   const stillUp = new Set(aloft.filter(isStillUp).map((t) => t.id));
@@ -1304,6 +1309,17 @@ function checkPlayerRights(
   if (!hasRight(adv.rights, own, right)) throw new ActionError('rightDisabled');
 }
 
+/** Was Raster, Wände oder Zeichnungen braucht, gibt es in einer Szene ohne Karte nicht. */
+function checkMap(db: Db, adv: AdventureRow, msg: ClientMessage): void {
+  const placed = msg.type === 'area.cast' && msg.at !== undefined;
+  const sceneId = placed ? adv.activeSceneId : sceneIdOf(msg);
+  if (!sceneId || (!placed && !needsMap(msg.type))) return;
+  if (isMapless(getOne(db, 'scenes', toScene, sceneId, adv.id))) throw new ActionError('needsMap');
+}
+
+const sceneIdOf = (msg: ClientMessage): string | null =>
+  'sceneId' in msg && typeof msg.sceneId === 'string' ? msg.sceneId : null;
+
 /** Spiel angehalten: Züge der Spieler ablehnen und ihre schon verschobenen Figuren zurücksetzen. */
 function checkPause(db: Db, rooms: Rooms, conn: Conn, adv: AdventureRow, msg: ClientMessage): void {
   if (!adv.paused || !haltedByPause(msg)) return;
@@ -1373,6 +1389,7 @@ function runAction(
     if (next) commitCombat(next);
   };
   const token = (id: string) => getOne(db, 'tokens', toToken, id, advId) ?? notFound('token');
+  checkMap(db, adv, msg);
   const handout = (id: string) =>
     getOne(db, 'handouts', toHandout, id, advId) ?? notFound('handout');
   const note = (id: string) => getOne(db, 'notes', toNote, id, advId) ?? notFound('note');
@@ -2048,16 +2065,17 @@ function runAction(
       const max = db
         .prepare('SELECT COALESCE(MAX(sort), -1) AS m FROM scenes WHERE adventure_id = ?')
         .get(advId) as { m: number };
-      db.prepare('INSERT INTO scenes (id, adventure_id, name, sort) VALUES (?, ?, ?, ?)').run(
-        id,
-        advId,
-        msg.name,
-        Number(max.m) + 1,
-      );
+      const zones = msg.zones ? JSON.stringify(layoutZones(msg.zones, newId)) : null;
+      db.prepare(
+        'INSERT INTO scenes (id, adventure_id, name, sort, zones) VALUES (?, ?, ?, ?, ?)',
+      ).run(id, advId, msg.name, Number(max.m) + 1, zones);
       rooms.broadcastEntity(advId, 'scene', scene(id));
       if (!adv.activeSceneId) setActiveScene(id);
       return;
     }
+    case 'zones.save':
+      saveZones({ db, rooms, advId }, msg);
+      return;
     case 'scene.copy':
       handleSceneCopy(ctx, msg);
       return;
@@ -2238,8 +2256,9 @@ function runAction(
       if (!isGm && !mine(c.ownerPlayerId)) deny();
       if (!adv.activeSceneId) throw new ActionError('noActiveScene');
       const s = scene(adv.activeSceneId);
-      const x = Math.min(Math.max(msg.x, 0), s.mapWidth);
-      const y = Math.min(Math.max(msg.y, 0), s.mapHeight);
+      const landing = zoneLanding(s, msg, isGm);
+      const x = landing?.x ?? Math.min(Math.max(msg.x, 0), s.mapWidth);
+      const y = landing?.y ?? Math.min(Math.max(msg.y, 0), s.mapHeight);
       if (!isGm) {
         // Nicht in den Nebel und nicht hinter Wände/Türen setzen (sähe sonst Verborgenes):
         // mit Wänden nur in gerader Linie von einer eigenen Figur aus erreichbar.
@@ -2364,8 +2383,11 @@ function runAction(
       const t = token(msg.id);
       if (!isGm && (!mayMove(t) || t.sceneId !== adv.activeSceneId)) deny();
       const sc = scene(t.sceneId);
-      const goal = { x: msg.x, y: msg.y };
-      const wanted = msg.drag ? [] : (msg.path ?? []);
+      // Ohne Karte gibt es nur den Wechsel der Gruppe, keine Zwischenstände und Wegpunkte.
+      const landing = zoneLanding(sc, msg, isGm);
+      if (landing && msg.drag) return;
+      const goal = landing ?? { x: msg.x, y: msg.y };
+      const wanted = msg.drag || landing ? [] : (msg.path ?? []);
       // Spieler laufen nicht durch Wände und geschlossene Türen (sonst Sicht und Licht dahinter),
       // auch nicht zwischen zwei Wegpunkten.
       if (!isGm) {
@@ -2381,7 +2403,8 @@ function runAction(
       // nach der Wandprüfung: Eine abgelehnte Bewegung darf den Beginn nicht vergessen.
       const origin = moveOrigin(advId, t, goal, msg.drag ?? false);
       const seat = carrierFor(carry, t);
-      const leaves = !!seat && !msg.drag && !onCarrier(seat, goal, sc.gridSize);
+      const aboard = seat && (landing ? goal.x === seat.x : onCarrier(seat, goal, sc.gridSize));
+      const leaves = !!seat && !msg.drag && !aboard;
       // Verborgene Fallgrube: Die Bewegung endet davor, auch für Strecke, Gepackte und Verlauf.
       const lands = !msg.drag && (!seat || leaves);
       const pit = lands ? pitStop({ db, rooms, advId }, sc, t, [origin, ...wanted, goal]) : null;
@@ -2403,6 +2426,7 @@ function runAction(
         resendRiders(carry, conn, t);
         if (plan.combatant.surprised)
           throw new ActionError('surprised', { name: plan.combatant.name });
+        if (plan.free) throw new ActionError('cannotMove', { name: t.name });
         throw new ActionError('movementExceeded', { left });
       }
       update(db, 'tokens', msg.id, to);

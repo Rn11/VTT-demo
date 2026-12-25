@@ -88,6 +88,7 @@ Der Client wertet die Schließcodes in `lib/socket.ts` aus (`4401` denied, `4403
 - `tx(db, fn)` für mehrere zusammengehörige Schreibvorgänge (z. B. `player.remove`).
 - IDs: `newId()` (`randomBytes`, base64url).
 - Kampf (`adventures.combat`) und Audio (`adventures.audio`) sind je ein JSON-Dokument am Abenteuer.
+- `fullBackup.ts`, `backupRoutes.ts`: Vollsicherung im Browser (nur erstes Konto, Passwort, Ticket gilt einmal), `tar.ts` packt und liest als Datenstrom; `wiederherstellen.ts` spielt sie auf dem Server zurück.
 - `backup.ts`: Sicherung per `VACUUM INTO`, täglich und vor jedem Umbau der Datenbank (nur Datenbank, nicht `uploads/`).
 
 HTTP-Routen (`app.ts`) decken alles ab, was kein Echtzeit-Zustand ist: Konten (`/api/setup`, `/api/login`, `/api/logout`,

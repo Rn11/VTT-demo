@@ -6,6 +6,9 @@ import {
   normalizeEffects,
   type EffectTemplate,
   type TokenEffect,
+  ZONE_GRID,
+  zoneFog,
+  type SceneZone,
 } from '@vtt/shared';
 import type {
   Adventure,
@@ -271,6 +274,7 @@ export const toScene = (r: Row): Scene => ({
   ...areasField(r.areas),
   ...travelField(r.travel),
   ...crawlField(r.crawl),
+  ...zonesField(r.zones),
 });
 
 const toStance = (raw: unknown): Stance => STANCES.find((s) => s === raw) ?? 'none';
@@ -333,6 +337,38 @@ function travelField(raw: unknown): { travel?: Travel } {
 function crawlField(raw: unknown): { crawl?: CrawlRules } {
   const crawl = crawlRulesSchema.safeParse(parseJson<unknown>(raw, null));
   return crawl.success ? { crawl: crawl.data } : {};
+}
+
+/**
+ * Szene ohne Karte: Alles, was eine Karte braucht, gilt als leer, egal was in den Spalten steht.
+ * Verborgene Gruppen wirken als Nebel (`zoneFog`), damit jede Sichtprüfung sie kennt.
+ */
+function zonesField(raw: unknown): Partial<Scene> {
+  if (!raw) return {};
+  const zones = parseJson<SceneZone[]>(raw, []);
+  if (!zones.length) return {};
+  return {
+    zones,
+    ...ZONE_GRID,
+    gridOffsetX: 0,
+    gridOffsetY: 0,
+    gridVisible: false,
+    gridType: 'square',
+    fog: zoneFog(zones),
+    darkness: 0,
+    daylight: undefined,
+    walls: [],
+    doors: [],
+    darkZones: [],
+    regions: [],
+    pins: [],
+    loot: [],
+    props: [],
+    lights: [],
+    level: undefined,
+    areas: undefined,
+    travel: undefined,
+  };
 }
 
 /** Zauberflächen (Szene) bzw. Auren (Figur) nur mitschicken, wenn vorhanden. */

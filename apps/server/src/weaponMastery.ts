@@ -234,6 +234,7 @@ function push(ctx: CasterCtx, { c, msg, target }: Hit, effect: 'push' | 'forcefu
     .sort((a, b) => away(a) - away(b));
   const from = linked.find((t) => t.id === self?.tokenId) ?? linked[0];
   if (!scene || !from) throw new ActionError('masteryPlace');
+  if (scene.zones) throw new ActionError('needsMap');
   const meters = effect === 'push' ? PUSH_M : FORCEFUL_M;
   const moved = shoveAway(ctx, from, target, scene, meters);
   const params = { name: c.name, target: target.name, m: meters };

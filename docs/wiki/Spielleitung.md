@@ -65,6 +65,18 @@ Eine Szene ist eine Karte samt Figuren, Raster und Nebel. Ein Abenteuer kann meh
 2. Namen unter „Name der Szene“ eintragen, **+ Neue Szene** klicken.
 3. Mit dem Stift (✎) benennst du um, mit ✕ löschst du.
 
+### Szene ohne Karte
+
+Für Gespräche, Verfolgungen oder einen schnellen Kampf ohne Vorbereitung: Beim Anlegen **ohne Karte** anhaken. Statt eines Rasters gibt es Gruppen („Theke“, „Tür“, „Galerie“), Figuren stehen als Karten darin. Das Bild der Szene liegt abgedunkelt dahinter.
+
+- **Gruppen** richtest du im Reiter **Szene** ein: Name, Reihenfolge, Abstand zur vorigen. Direkt daneben sind 1,5 m, nah 9 m, fern 18 m; über mehrere Gruppen zählt die Summe. Zwischen zwei Gruppen steht der Abstand, neben dem Namen der von der gewählten Figur aus.
+- **Verschieben:** Figuren wählen (Umschalt+Klick für mehrere) und bei der Gruppe **Hierher** klicken, oder Karten mit der Maus ziehen. Spieler verschieben nur die eigene.
+- **Alle wählen** nimmt die ganze Gruppe als Ziel, etwa für einen Feuerball.
+- Die Stecknadel legt fest, in welcher Gruppe neue Figuren, Gegner und Begegnungen ankommen.
+- Das Auge verbirgt eine Gruppe samt allen darin. Spieler sehen dann weder sie noch die Figuren; nur wem eine Figur darin gehört, der sieht sie unter „Abseits“. Setze verborgene Gruppen ans Ende der Reihe: Dazwischen verrät der größere Abstand, dass dort etwas ist.
+- Löschst du eine Gruppe, kommen ihre Figuren in die nächstgelegene. Aus einer verborgenen Gruppe kommen sie versteckt an.
+- Angriffe, Reichweite, Zustände, Auren, Reiten und Initiative laufen wie auf der Karte. Es entfallen Raster, Nebel, Licht, Wände, Deckung, gesetzte Zauberflächen, Wegstoßen, Objekte, Beute und Kartennotizen.
+
 ### Karten auf den Tisch ziehen
 
 Der schnellste Weg: eine oder mehrere Kartendateien aus dem Dateimanager auf den Spieltisch ziehen. Am Handy: Reiter **Szene** → **Karten als Szenen hinzufügen**.
@@ -1104,7 +1116,7 @@ Nicht enthalten: Spieler und Protokoll. Zuordnungen zu Spielern entfallen.
 
 Spieler-Charaktere werden beim Import zu NSC. Handouts, die nur für „Ausgewählte Spieler“ sichtbar waren, sind danach „Niemand (noch verdeckt)“.
 
-Für die Sicherung der ganzen Datenbank siehe README.
+Alle Abenteuer auf einmal sichert **Vollsicherung laden** auf der Übersicht, siehe [Sicherheit und Backups](Sicherheit-und-Backups.md#vollsicherung-im-browser).
 
 ## Beispielabenteuer
 

@@ -1,5 +1,12 @@
 import { Suspense, lazy, useEffect, useRef, useState, type FormEvent } from 'react';
-import { SCENE_PARTICLES, STANCES, type Player, type Stance, type Token } from '@vtt/shared';
+import {
+  SCENE_PARTICLES,
+  STANCES,
+  type Player,
+  type Scene,
+  type Stance,
+  type Token,
+} from '@vtt/shared';
 import { PLAYER_COLORS } from '@vtt/shared/constants';
 import { api, assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
@@ -11,6 +18,8 @@ import { TokenImagePicker } from './TokenImagePicker';
 import { tokenRing } from '../lib/tokenRing';
 import { TokenExtras } from './TokenExtras';
 import { FloorSettings } from './Floors';
+import { ZoneSettings } from './zones/ZoneSettings';
+import { starterZones, useMapless } from '../lib/zones';
 import { FolderField, FolderList } from './Folders';
 import { SortHandle } from './SortHandle';
 import { sortRow } from '../lib/sortDrag';
@@ -64,11 +73,14 @@ function Scenes() {
   const copyButton = useRef<HTMLButtonElement | null>(null);
   const copying = scenes.find((s) => s.id === copyId);
 
+  const [mapless, setMapless] = useState(false);
   const create = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    send({ type: 'scene.create', name: name.trim() });
+    const zones = mapless ? { zones: starterZones() } : {};
+    if (!send({ type: 'scene.create', name: name.trim(), ...zones })) return;
     setName('');
+    setMapless(false);
   };
 
   return (
@@ -89,6 +101,7 @@ function Scenes() {
               {s.name}
             </button>
             <span className="scene-actions">
+              {s.zones && <span className="badge muted">{t('sceneMaplessBadge')}</span>}
               {s.level && <span className="badge muted">{floorLabel(s.level.floor)}</span>}
               <ScenePlayers
                 players={players.filter((p) =>
@@ -162,6 +175,10 @@ function Scenes() {
           maxLength={120}
         />
         <button type="submit">+ {t('newScene')}</button>
+        <label className="check" title={t('sceneMaplessHint')}>
+          <input type="checkbox" checked={mapless} onChange={(e) => setMapless(e.target.checked)} />{' '}
+          {t('sceneMapless')}
+        </label>
       </form>
       <button type="button" className="secondary" onClick={() => setBuilding(true)}>
         🧱 {t('mapBuilder')}
@@ -178,15 +195,9 @@ function Scenes() {
 
 function SceneSettings() {
   const scene = useGame((s) => (s.viewSceneId ? s.scenes[s.viewSceneId] : undefined));
-  const aligning = useGame((s) => s.mapTool === 'grid-align');
-  const setTool = useGame((s) => s.setMapTool);
-  const [grid, setGrid] = useState(scene?.gridSize ?? 70);
-  useEffect(() => setGrid(scene?.gridSize ?? 70), [scene?.gridSize]);
-  const [dist, setDist] = useState(scene?.gridDistance ?? 1.5);
-  useEffect(() => setDist(scene?.gridDistance ?? 1.5), [scene?.gridDistance]);
   if (!scene) return null;
   return (
-    <Section title={`${t('map')}: ${scene.name}`}>
+    <Section title={`${t(scene.zones ? 'sceneTitle' : 'map')}: ${scene.name}`}>
       <div className="stack">
         <FolderField
           key={`folder-${scene.id}`}
@@ -196,118 +207,133 @@ function SceneSettings() {
           commitOnBlur
         />
         <ImagePicker
-          label={t('map')}
+          label={t(scene.zones ? 'sceneBackdrop' : 'map')}
           value={scene.mapAssetId}
           onChange={(id) => send({ type: 'scene.update', id: scene.id, mapAssetId: id })}
         />
-        {scene.mapAssetId && (
-          <button type="button" className="secondary" onClick={() => openSetup([scene.id])}>
-            {t('sceneSetup')}
-          </button>
-        )}
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={scene.gridVisible}
-            onChange={(e) =>
-              send({ type: 'scene.update', id: scene.id, gridVisible: e.target.checked })
-            }
-          />
-          {t('grid')}
-        </label>
-        <label className="inline">
-          {t('gridType')}
-          <select
-            value={scene.gridType}
-            onChange={(e) =>
-              send({
-                type: 'scene.update',
-                id: scene.id,
-                gridType: e.target.value === 'hex' ? 'hex' : 'square',
-              })
-            }
-          >
-            <option value="square">{t('gridSquare')}</option>
-            <option value="hex">{t('gridHex')}</option>
-          </select>
-        </label>
-        <label className="inline">
-          {t('gridSize')}
-          <input
-            type="number"
-            min={10}
-            max={500}
-            step="any"
-            value={grid}
-            onChange={(e) => setGrid(Number(e.target.value))}
-            onBlur={() =>
-              grid >= 10 &&
-              grid <= 500 &&
-              grid !== scene.gridSize &&
-              send({ type: 'scene.update', id: scene.id, gridSize: grid })
-            }
-          />
-        </label>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => setTool(aligning ? 'pan' : 'grid-align')}
-          aria-pressed={aligning}
-        >
-          {t('gridAlign')}
-        </button>
-        <label className="inline">
-          {t('gridScale')}
-          <input
-            type="number"
-            min={0.01}
-            max={10_000}
-            step={0.5}
-            value={dist}
-            onChange={(e) => setDist(Number(e.target.value))}
-            onBlur={() => {
-              if (!(dist > 0 && dist <= 10_000)) setDist(scene.gridDistance);
-              else if (dist !== scene.gridDistance)
-                send({ type: 'scene.update', id: scene.id, gridDistance: dist });
-            }}
-          />
-        </label>
-        <SceneSky key={scene.id} scene={scene} />
-        <label className="inline">
-          {t('particles')}
-          <select
-            value={scene.particles}
-            onChange={(e) =>
-              send({
-                type: 'scene.update',
-                id: scene.id,
-                particles: SCENE_PARTICLES.find((p) => p === e.target.value) ?? 'none',
-              })
-            }
-          >
-            {SCENE_PARTICLES.map((p) => (
-              <option key={p} value={p}>
-                {t(`particles_${p}` as TextKey)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="inline">
-          {t('gridUnit')}
-          <select
-            value={scene.gridUnit}
-            onChange={(e) => send({ type: 'scene.update', id: scene.id, gridUnit: e.target.value })}
-          >
-            {[...new Set(['m', 'ft', 'km', 'mi', scene.gridUnit])].map((u) => (
-              <option key={u} value={u}>
-                {u}
-              </option>
-            ))}
-          </select>
-        </label>
-        <FloorSettings scene={scene} />
+        {scene.zones ? <ZoneSettings scene={scene} /> : <MapSettings scene={scene} />}
       </div>
     </Section>
+  );
+}
+
+/** Raster, Himmel und Stockwerke: nur mit Karte. */
+function MapSettings({ scene }: { scene: Scene }) {
+  const aligning = useGame((s) => s.mapTool === 'grid-align');
+  const setTool = useGame((s) => s.setMapTool);
+  const [grid, setGrid] = useState(scene.gridSize);
+  useEffect(() => setGrid(scene.gridSize), [scene.gridSize]);
+  const [dist, setDist] = useState(scene.gridDistance);
+  useEffect(() => setDist(scene.gridDistance), [scene.gridDistance]);
+  return (
+    <>
+      {scene.mapAssetId && (
+        <button type="button" className="secondary" onClick={() => openSetup([scene.id])}>
+          {t('sceneSetup')}
+        </button>
+      )}
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={scene.gridVisible}
+          onChange={(e) =>
+            send({ type: 'scene.update', id: scene.id, gridVisible: e.target.checked })
+          }
+        />
+        {t('grid')}
+      </label>
+      <label className="inline">
+        {t('gridType')}
+        <select
+          value={scene.gridType}
+          onChange={(e) =>
+            send({
+              type: 'scene.update',
+              id: scene.id,
+              gridType: e.target.value === 'hex' ? 'hex' : 'square',
+            })
+          }
+        >
+          <option value="square">{t('gridSquare')}</option>
+          <option value="hex">{t('gridHex')}</option>
+        </select>
+      </label>
+      <label className="inline">
+        {t('gridSize')}
+        <input
+          type="number"
+          min={10}
+          max={500}
+          step="any"
+          value={grid}
+          onChange={(e) => setGrid(Number(e.target.value))}
+          onBlur={() =>
+            grid >= 10 &&
+            grid <= 500 &&
+            grid !== scene.gridSize &&
+            send({ type: 'scene.update', id: scene.id, gridSize: grid })
+          }
+        />
+      </label>
+      <button
+        type="button"
+        className="secondary"
+        onClick={() => setTool(aligning ? 'pan' : 'grid-align')}
+        aria-pressed={aligning}
+      >
+        {t('gridAlign')}
+      </button>
+      <label className="inline">
+        {t('gridScale')}
+        <input
+          type="number"
+          min={0.01}
+          max={10_000}
+          step={0.5}
+          value={dist}
+          onChange={(e) => setDist(Number(e.target.value))}
+          onBlur={() => {
+            if (!(dist > 0 && dist <= 10_000)) setDist(scene.gridDistance);
+            else if (dist !== scene.gridDistance)
+              send({ type: 'scene.update', id: scene.id, gridDistance: dist });
+          }}
+        />
+      </label>
+      <SceneSky key={scene.id} scene={scene} />
+      <label className="inline">
+        {t('particles')}
+        <select
+          value={scene.particles}
+          onChange={(e) =>
+            send({
+              type: 'scene.update',
+              id: scene.id,
+              particles: SCENE_PARTICLES.find((p) => p === e.target.value) ?? 'none',
+            })
+          }
+        >
+          {SCENE_PARTICLES.map((p) => (
+            <option key={p} value={p}>
+              {t(`particles_${p}` as TextKey)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="inline">
+        {t('gridUnit')}
+        <select
+          value={scene.gridUnit}
+          onChange={(e) => send({ type: 'scene.update', id: scene.id, gridUnit: e.target.value })}
+        >
+          {[...new Set(['m', 'ft', 'km', 'mi', scene.gridUnit])].map((u) => (
+            <option key={u} value={u}>
+              {u}
+            </option>
+          ))}
+        </select>
+      </label>
+      <FloorSettings scene={scene} />
+    </>
   );
 }
 
@@ -507,6 +533,7 @@ function Images() {
 export function ScenePanel() {
   const selected = useGame((s) => (s.selectedTokenId ? s.tokens[s.selectedTokenId] : undefined));
   const hasScene = useGame((s) => Boolean(s.viewSceneId && s.scenes[s.viewSceneId]));
+  const mapless = useMapless();
   return (
     <div className="panel">
       <Scenes />
@@ -519,7 +546,7 @@ export function ScenePanel() {
           {!selected && <p className="muted small">{t('noSelection')}</p>}
         </Section>
       )}
-      {hasScene && <PrefabsPanel />}
+      {hasScene && !mapless && <PrefabsPanel />}
       <Images />
     </div>
   );

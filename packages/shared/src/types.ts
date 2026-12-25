@@ -1,3 +1,4 @@
+import type { SceneZone } from './zones';
 import type { Refresh } from './rest-kinds';
 import type { TokenLooks } from './looks';
 import type { HealResult } from './heal';
@@ -173,6 +174,8 @@ export interface Scene {
   travel?: Travel;
   /** Erkundungsrunden: Dauer und Begegnungen (siehe crawl.ts); Spieler sehen es nicht. */
   crawl?: CrawlRules;
+  /** Szene ohne Karte: Gruppen, in denen die Figuren stehen (siehe zones.ts); fehlt = mit Karte. */
+  zones?: SceneZone[];
 }
 
 /** Kreis magischer Dunkelheit in Kartenpixeln. */

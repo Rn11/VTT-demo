@@ -58,6 +58,20 @@ export function copyToClipboard(targets: MenuTargets): boolean {
   return true;
 }
 
+/** Kopierte Figuren in eine Gruppe ohne Karte setzen: alle an dieselbe Stelle, ohne Objekte und Lichter. */
+export function pasteInZone(sceneId: string, at: Point): boolean {
+  if (!copied?.tokens.length) return false;
+  const tokens = copied.tokens.map(({ id }) => ({ id, ...at }));
+  return send({
+    type: 'mapGroup.paste',
+    sceneId,
+    from: copied.from,
+    tokens,
+    props: [],
+    lights: [],
+  });
+}
+
 /** Kopien einfügen; `place` liefert die (eingerastete) Stelle des Führenden. */
 export function pasteCopied(sceneId: string, place: (lead: PasteLead) => Point): boolean {
   if (!copied) return false;
