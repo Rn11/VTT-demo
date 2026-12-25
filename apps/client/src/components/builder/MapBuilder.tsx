@@ -3,7 +3,9 @@ import {
   DOOR_STYLES,
   PROP_KINDS,
   TILE_LIST,
+  addItem,
   addProp,
+  canPlaceItem,
   fillRect,
   floodFill,
   isSolid,
@@ -24,13 +26,22 @@ import {
 import { api } from '../../lib/api';
 import { useGame } from '../../lib/store';
 import { editionOf } from '../../lib/edition';
-import { buildDungeonLayout, type DungeonForm } from '../../lib/dungeon';
+import { buildDungeonLayout, defaultDungeon, newItem, type DungeonForm } from '../../lib/dungeon';
 import { t } from '../../i18n';
 import { BuilderCanvas, type CellEvent } from './BuilderCanvas';
 import { BuilderStart } from './BuilderStart';
 import { ContentTool } from './ContentTool';
+import { itemProblem } from './itemEdit';
 import { newSeed } from './seed';
-import { DOOR_LABEL, PROP_LABEL, TILE_COLOR, TILE_LABEL, TOOLS, type BuilderTool } from './palette';
+import {
+  DOOR_LABEL,
+  PROP_LABEL,
+  TILE_COLOR,
+  TILE_LABEL,
+  TOOLS,
+  type BuilderTool,
+  type ItemKind,
+} from './palette';
 import './builder.css';
 
 /** Schritte, die Rückgängig zurückgehen kann. */
@@ -74,6 +85,9 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
   const [doorLook, setDoorLook] = useState<DoorStyle>('plain');
   /** Ausgewählter Inhalt (Index in `layout.items`) oder -1. */
   const [item, setItem] = useState(-1);
+  /** Werkzeug „Inhalt“: was der nächste Tipp auf freien Boden setzt. */
+  const [placing, setPlacing] = useState<ItemKind | null>(null);
+  const placeAt = useRef<readonly [number, number] | null>(null);
   const [brush, setBrush] = useState(1);
   const [zoom, setZoom] = useState<number>(0.5);
   const [sel, setSel] = useState<Rect | null>(null);
@@ -138,6 +152,18 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  /** Verlies: die gewählte Gruppe, sonst die am Tisch. */
+  const party = () =>
+    editing?.dungeon ?? defaultDungeon(Object.values(useGame.getState().characters));
+  const place = (kind: ItemKind, x: number, y: number) => {
+    if (!layout) return;
+    const next = addItem(layout, newItem(kind, { x, y }, party()));
+    if (next === layout) return;
+    setLayout(next);
+    commit(next, layout);
+    setItem(next.items!.length - 1);
+  };
+
   const onCell = (ev: CellEvent, fx: number, fy: number, button: number) => {
     if (!layout) return;
     const x = Math.floor(fx);
@@ -164,6 +190,7 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
         // Offenes Feld jetzt übernehmen: Der Wechsel der Auswahl baut es ab, bevor es den Fokus verliert.
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         setItem(itemAt(layout, x, y));
+        placeAt.current = placing && button === 0 && canPlaceItem(layout, x, y) ? [x, y] : null;
       } else if (ev === 'move' && held) {
         const free = !isSolid(tileAt(layout, x, y)) && itemAt(layout, x, y) < 0;
         if (!free) return;
@@ -173,6 +200,9 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
       } else if (ev === 'up') {
         if (strokeStart.current) commit(layout, strokeStart.current);
         strokeStart.current = null;
+        // Erst beim Loslassen setzen: dann enthält `layout` das übernommene Feld sicher.
+        if (placing && placeAt.current?.[0] === x && placeAt.current[1] === y) place(placing, x, y);
+        placeAt.current = null;
       }
       return;
     }
@@ -210,12 +240,14 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
     setPast([]);
     setFuture([]);
     setItem(-1);
+    setPlacing(null);
     setEditing({ name, sceneId: editCurrent && viewScene ? viewScene.id : null });
   };
 
   const pickDungeon = (l: MapLayout, dungeon: DungeonForm) => {
-    pick(l, t('dungeonName'), false);
-    setEditing({ name: t('dungeonName'), sceneId: null, dungeon });
+    const name = t(dungeon.shape === 'cave' ? 'dungeonNameCave' : 'dungeonName');
+    pick(l, name, false);
+    setEditing({ name, sceneId: null, dungeon });
     setTool('content');
   };
   const reroll = (form: DungeonForm) => {
@@ -232,12 +264,24 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
     if (!layout || JSON.stringify(layout.items?.[index]) === JSON.stringify(next)) return;
     const changed = withItem(layout, index, next);
     if (!next) setItem(-1);
+    setError('');
     setLayout(changed);
     commit(changed, layout);
   };
 
   const save = async (asNew: boolean) => {
     if (!layout || !editing || !advId) return;
+    const wrong = (layout.items ?? []).findIndex(itemProblem);
+    const bad = layout.items?.[wrong];
+    if (bad) {
+      setTool('content');
+      setItem(wrong);
+      return setError(
+        bad.kind === 'trap'
+          ? t('builderBadDamage', { name: bad.name })
+          : t('builderEmptyEncounter'),
+      );
+    }
     setBusy(true);
     setError('');
     try {
@@ -329,7 +373,11 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
           ✕
         </button>
       </header>
-      {error && <p className="error builder-error">{error}</p>}
+      {error && (
+        <p className="error builder-error" role="alert">
+          {error}
+        </p>
+      )}
       {!layout || !editing ? (
         <BuilderStart current={current} onPick={pick} onDungeon={pickDungeon} />
       ) : (
@@ -368,7 +416,11 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
             )}
             {tool === 'content' && (
               <ContentTool
-                items={layout.items ?? []}
+                layout={layout}
+                party={party()}
+                inScene={editing.sceneId !== null}
+                placing={placing}
+                onPlacing={setPlacing}
                 selected={item}
                 onSelect={setItem}
                 onChange={changeItem}

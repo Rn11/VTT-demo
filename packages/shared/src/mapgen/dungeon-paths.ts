@@ -1,3 +1,4 @@
+import type { TileKind } from './layout';
 import type { Grid, Rect } from './samples-kit';
 
 /**
@@ -26,6 +27,16 @@ const COST = {
   beside: 8,
 } as const;
 
+/** Untergrund, durch den gegraben wird. */
+export interface Terrain {
+  tile: TileKind;
+  /** Aufpreis je Richtungswechsel. */
+  turn: number;
+  /** Aufpreis je Feld (ganze Zahlen); leer = überall gleich. */
+  hardness: readonly number[];
+}
+const EVEN: Terrain = { tile: 'stone', turn: COST.turn, hardness: [] };
+
 export class Paths {
   /** Raum je Feld, -1 = keiner. */
   private readonly roomOf: Int16Array;
@@ -34,6 +45,7 @@ export class Paths {
   constructor(
     private readonly g: Grid,
     private readonly rooms: readonly Rect[],
+    private readonly terrain: Terrain = EVEN,
   ) {
     this.roomOf = new Int16Array(g.w * g.h).fill(-1);
     rooms.forEach((r, i) => {
@@ -77,7 +89,8 @@ export class Paths {
     if (walls.some((r) => here.includes(r))) return null;
     if (this.corridor.has(n)) return COST.reuse;
     const beside = this.around(n).some((m) => m !== c && this.corridor.has(m));
-    return COST.dig + (walls.length ? COST.entry : 0) + (beside ? COST.beside : 0);
+    const dig = COST.dig + (this.terrain.hardness[n] ?? 0);
+    return dig + (walls.length ? COST.entry : 0) + (beside ? COST.beside : 0);
   }
 
   /** Gang von Raum `from` nach `to` graben. */
@@ -109,7 +122,7 @@ export class Paths {
           const n = (y + dy) * this.g.w + x + dx;
           const cost = this.step(c, n, from, to);
           if (cost === null) return;
-          push(n * 4 + dir, d + cost + (dir === (state & 3) ? 0 : COST.turn), state);
+          push(n * 4 + dir, d + cost + (dir === (state & 3) ? 0 : this.terrain.turn), state);
         });
       }
   }
@@ -118,7 +131,7 @@ export class Paths {
     for (let s = end; s >= 0; s = prev[s]!) {
       const c = s >> 2;
       if (this.roomOf[c] !== -1) continue;
-      this.g.set(c % this.g.w, Math.floor(c / this.g.w), 'stone');
+      this.g.set(c % this.g.w, Math.floor(c / this.g.w), this.terrain.tile);
       this.corridor.add(c);
     }
   }

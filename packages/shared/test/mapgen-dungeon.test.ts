@@ -10,9 +10,19 @@ import {
   tileAt,
   type MapLayout,
 } from '../src/mapgen/layout';
-import { fillRect, itemAt, paint, toggleDoor, withItem } from '../src/mapgen/edit';
+import {
+  addItem,
+  fillRect,
+  itemAt,
+  paint,
+  spaceAround,
+  toggleDoor,
+  withItem,
+} from '../src/mapgen/edit';
+import { LAYOUT_MAX_ITEMS } from '../src/mapgen/items';
 import { rateMonsters } from '../src/mapgen/dungeon-monsters';
 import {
+  DUNGEON_SHAPES,
   DUNGEON_SIZES,
   generateDungeon,
   type DungeonOptions,
@@ -21,6 +31,7 @@ import {
 
 const base: DungeonOptions = {
   seed: 1,
+  shape: 'rooms',
   extent: 'medium',
   rooms: 8,
   system: 'dnd5e',
@@ -92,12 +103,14 @@ describe('Zufallsverlies', () => {
     expect(dungeon({ seed: 2 }).layout.tiles).not.toBe(dungeon().layout.tiles);
   });
 
-  for (const extent of Object.keys(DUNGEON_SIZES) as DungeonSize[])
-    it(`${extent}: gewünschte Raumzahl, gültiger Bauplan, alles erreichbar`, () => {
+  for (const [shape, extent] of DUNGEON_SHAPES.flatMap((s) =>
+    (Object.keys(DUNGEON_SIZES) as DungeonSize[]).map((e) => [s, e] as const),
+  ))
+    it(`${shape}, ${extent}: gewünschte Raumzahl, gültiger Bauplan, alles erreichbar`, () => {
       const { w, h, maxRooms } = DUNGEON_SIZES[extent];
       for (const seed of SEEDS)
         for (const rooms of [3, maxRooms]) {
-          const { layout: l, spots } = dungeon({ seed, extent, rooms });
+          const { layout: l, spots } = dungeon({ seed, shape, extent, rooms });
           expect(mapLayoutSchema.safeParse(l).success).toBe(true);
           expect([l.w, l.h]).toEqual([w, h]);
           expect(countRooms(l)).toBe(rooms);
@@ -106,19 +119,22 @@ describe('Zufallsverlies', () => {
         }
     });
 
-  it('Endgegner bleibt ohne Geheimtüren erreichbar, versteckte Räume nicht', () => {
-    let hidden = 0;
-    for (const seed of SEEDS) {
-      const { layout: l, spots } = dungeon({ seed });
-      const secret = new Set(l.doors.filter((d) => d.secret).map((d) => `${d.x},${d.y}`));
-      hidden += secret.size;
-      const seen = reach(l, ...stairs(l), secret);
-      const boss = spots.find((s) => s.kind === 'encounter' && s.boss)!;
-      expect(seen.has(`${boss.x},${boss.y}`)).toBe(true);
-      if (secret.size) expect(seen.size + secret.size).toBeLessThan(floorCount(l));
-    }
-    expect(hidden).toBeGreaterThan(SEEDS.length / 2);
-  });
+  it.each(DUNGEON_SHAPES)(
+    '%s: Endgegner ohne Geheimtüren erreichbar, Verstecktes nicht',
+    (shape) => {
+      let hidden = 0;
+      for (const seed of SEEDS) {
+        const { layout: l, spots } = dungeon({ seed, shape });
+        const secret = new Set(l.doors.filter((d) => d.secret).map((d) => `${d.x},${d.y}`));
+        hidden += secret.size;
+        const seen = reach(l, ...stairs(l), secret);
+        const boss = spots.find((s) => s.kind === 'encounter' && s.boss)!;
+        expect(seen.has(`${boss.x},${boss.y}`)).toBe(true);
+        if (secret.size) expect(seen.size + secret.size).toBeLessThan(floorCount(l));
+      }
+      expect(hidden).toBeGreaterThan(SEEDS.length / 2);
+    },
+  );
 
   it('Begegnungen passen zur Stufe: Endgegner schwer, sonst leicht bis mittel', () => {
     for (const [system, edition] of [
@@ -140,6 +156,24 @@ describe('Zufallsverlies', () => {
             expect(s.boss ? ['hard'] : ['easy', 'medium']).toContain(d);
           }
         }
+  });
+
+  it('Höhle: Naturboden statt Stein, nur Geheimtüren, je Samen gleich', () => {
+    for (const seed of SEEDS) {
+      const { layout: l } = dungeon({ seed, shape: 'cave' });
+      expect(l.tiles).toMatch(/^[xk~]+$/);
+      expect(l.doors.every((d) => d.secret)).toBe(true);
+      expect(dungeon({ seed, shape: 'cave' }).layout).toEqual(l);
+    }
+  });
+
+  it('Höhle: Inhalt liegt nie doppelt oder im Wasser', () => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const { layout: l, spots } = dungeon({ seed, shape: 'cave' });
+      expect(new Set(spots.map((s) => `${s.x},${s.y}`)).size).toBe(spots.length);
+      for (const s of spots) expect(tileAt(l, s.x, s.y)).toBe('cave');
+      expect(new Set(spots.map((s) => s.kind))).toEqual(new Set(['trap', 'loot', 'encounter']));
+    }
   });
 
   it('Bewohner wiederholen sich nicht, solange es andere gibt', () => {
@@ -221,6 +255,24 @@ describe('Inhalt im Bauplan', () => {
     const moved = withItem(plan, 0, { ...loot, x: 3 });
     expect(itemAt(moved, 3, 2)).toBe(0);
     expect(withItem(plan, 0, null).items).toEqual([]);
+  });
+
+  it('lässt sich von Hand setzen, aber nicht in Fels, übereinander oder ohne Ende', () => {
+    const at = (x: number, y: number) => ({ ...loot, x, y });
+    expect(addItem(emptyLayout(8, 6, 'stone'), loot).items).toEqual([loot]);
+    expect(addItem(plan, loot)).toBe(plan);
+    expect(addItem(plan, at(8, 0))).toBe(plan);
+    const walled = fillRect(plan, 5, 5, 5, 5, 'rock');
+    expect(addItem(walled, at(5, 5))).toBe(walled);
+    const full = { ...plan, items: Array.from({ length: LAYOUT_MAX_ITEMS }, () => loot) };
+    expect(addItem(full, at(0, 0))).toBe(full);
+  });
+
+  it('misst den Platz um ein Feld', () => {
+    expect(spaceAround(plan, 0, 0)).toBe(1);
+    expect(spaceAround(plan, 1, 1)).toBe(3);
+    expect(spaceAround(plan, 3, 3)).toBe(5);
+    expect(spaceAround(emptyLayout(30, 30, 'stone'), 15, 15)).toBe(7);
   });
 
   it('verschwindet mit übermaltem Boden; außerhalb der Karte ungültig', () => {
