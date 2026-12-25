@@ -1,17 +1,19 @@
 /**
  * Kleine Markdown-Teilmenge für Handouts, Notizen, Kartennotizen und Tagebuch. Liefert einen Baum,
- * den `components/FormattedText.tsx` als React-Elemente zeichnet: kein HTML, keine Links ins Netz, keine
- * Bilder. `[[…]]` verweist auf Eigenes am Tisch oder würfelt (shared/refs.ts).
+ * den `components/FormattedText.tsx` als React-Elemente zeichnet: kein HTML, keine Links ins Netz.
+ * `[[…]]` verweist auf Eigenes am Tisch oder würfelt (shared/refs.ts), `![…](bild:…)` zeigt ein Bild
+ * aus der eigenen Bibliothek (shared/textImages.ts), nie eine fremde Adresse.
  * Zeilenumbrüche bleiben erhalten, damit ältere Texte ohne Formatierung aussehen wie bisher.
  */
 
-import { germanExpression, refAt, type TextRef } from '@vtt/shared';
+import { germanExpression, imageAt, refAt, type TextImage, type TextRef } from '@vtt/shared';
 
 export type Inline =
   | { type: 'text'; text: string }
   | { type: 'strong'; children: Inline[] }
   | { type: 'em'; children: Inline[] }
-  | { type: 'ref'; ref: TextRef };
+  | { type: 'ref'; ref: TextRef }
+  | { type: 'image'; image: TextImage };
 
 export interface ListItem {
   children: Inline[];
@@ -48,7 +50,7 @@ const QUOTE = /^ {0,3}>[ \t]?/;
 const LIST_ITEM = /^([ \t]*)(?:([-*•])|(\d{1,4})[.)])[ \t]+(\S.*)$/;
 const DIVIDER_CELL = /^:?-+:?$/;
 const WORD = /[\p{L}\p{N}]/u;
-const ESCAPABLE = '\\*_#>|-.)[';
+const ESCAPABLE = '\\*_#>|-.)[!';
 
 // ---------- Text in der Zeile ----------
 
@@ -68,9 +70,9 @@ function findClose(s: string, from: number, char: string, size: 1 | 2): number {
       i++;
       continue;
     }
-    const ref = refAt(s, i);
-    if (ref) {
-      i += ref.length - 1;
+    const whole = refAt(s, i) ?? imageAt(s, i);
+    if (whole) {
+      i += whole.length - 1;
       continue;
     }
     if (s[i] !== char) continue;
@@ -104,6 +106,13 @@ export function parseInline(s: string, depth = 0): Inline[] {
       flush();
       out.push({ type: 'ref', ref });
       i += ref.length;
+      continue;
+    }
+    const image = imageAt(s, i);
+    if (image) {
+      flush();
+      out.push({ type: 'image', image });
+      i += image.length;
       continue;
     }
     const char = s[i]!;
@@ -317,6 +326,7 @@ const inlineText = (nodes: Inline[]): string =>
   nodes
     .map((n) => {
       if (n.type === 'text') return n.text;
+      if (n.type === 'image') return n.image.alt;
       return n.type === 'ref' ? refText(n.ref) : inlineText(n.children);
     })
     .join('');

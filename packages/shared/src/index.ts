@@ -188,6 +188,7 @@ export * from './crawl';
 export * from './creature-kind';
 export * from './knowledge';
 export * from './refs';
+export * from './textImages';
 export * from './ruleTitles';
 export * from './languages';
 export * from './speech';

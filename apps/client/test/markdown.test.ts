@@ -40,6 +40,18 @@ describe('Formatierung in der Zeile', () => {
     expect(parseInline('\\[[Turm]]')).toEqual([text('[[Turm]]')]);
   });
 
+  it('zeigt Bilder aus der Bibliothek, fremde Adressen bleiben Text', () => {
+    const image = { id: 'ab_cd_ef', alt: 'Burg', length: 22 };
+    expect(parseInline('**Da ![Burg](bild:ab_cd_ef)** _so_')).toEqual([
+      strong(text('Da '), { type: 'image', image }),
+      text(' '),
+      em(text('so')),
+    ]);
+    for (const s of ['![x](https://example.org/a.png)', '\\![Burg](bild:ab)'])
+      expect(parseInline(s)).toEqual([text(s.replace('\\', ''))]);
+    expect(plainText('Da: ![Burg](bild:ab)')).toBe('Da: Burg');
+  });
+
   it('achtet auf Umgehungszeichen', () => {
     expect(parseInline('\\*kein\\* C:\\Tisch')).toEqual([text('*kein* C:\\Tisch')]);
     expect(parseInline('*a\\* b*')).toEqual([em(text('a* b'))]);

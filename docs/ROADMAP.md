@@ -1248,10 +1248,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
      danach alle Entscheidungen der Aufstiege am Stück, TP nach Durchschnitt oder gewürfelt, Startgeld und Ausrüstung, wo das SRD sie nennt.
      Vorschlag ist die Stufe der Gruppe. Bisher heißt ein Ersatzcharakter auf Stufe 7 sechs Aufstiege nacheinander.
      (D&D Beyond Quickbuilder) `CH`
-245. **[+] Bilder in Texten:** Bilder aus der eigenen Bibliothek in Notizen, Handouts, Tagebuch und „Personen und Orte“ einfügen; beim Einlesen
+245. ✓ **[+] Bilder in Texten:** Bilder aus der eigenen Bibliothek in Notizen, Handouts, Tagebuch und „Personen und Orte“ einfügen; beim Einlesen
      von Markdown kommen die Bilder aus dem ZIP mit. Keine fremden Adressen. Ein Spieler lädt ein Bild nur, wenn er den Text sehen darf, in dem es
      steht; Export und Kopie nehmen sie mit, die Speicherübersicht zählt sie als benutzt. Hebt den Ausschluss aus #114 für eigene Bilder auf.
      Mit `security-reviewer`. (D&D Beyond Journals Dezember 2026, offen aus #234) `LI` `BI`
+     Umgesetzt: `![Beschreibung](bild:ID)` mit Bild-Knopf in allen formatierten Texten (auch Kartennotizen, Aufgaben, Kalender), eingelesene ZIPs
+     bringen ihre Bilder mit, gesicherte Notizen auch. Steht ein Bild in einem Text der SL, prüft der Server bei jedem Abruf, ob der Spieler es
+     sieht (`apps/server/src/textImages.ts`). Offen: Breite je Bild, einzelne Bilddateien neben Markdown-Dateien ohne ZIP.
 246. **[+] Sicherung im Browser:** Auf der Übersicht steht, wann zuletzt gesichert wurde und ob es geklappt hat; „Vollsicherung laden“ liefert Datenbank
      samt Bildern und Ton als eine Datei. Nur für das zuerst angelegte Konto und nur mit erneuter Eingabe des Passworts, denn die Datei enthält
      alle Abenteuer und Zugänge. Zurückspielen über einen Befehl auf dem Server, nicht über das Netz, auch in Docker und unter Windows.

@@ -1,14 +1,19 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { imageText } from '@vtt/shared';
 import {
   applyFormat,
   completeRef,
+  insertImage,
   openRef,
   type FormatKind,
   type TextEdit,
 } from '../lib/formatEdit';
+import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { FormattedText } from './FormattedText';
+import { Icon } from './Icon';
 import { RefSuggest } from './RefSuggest';
+import { TextImageDialog } from './TextImage';
 
 const TOOLS: { kind: FormatKind; label: TextKey; sign: ReactNode }[] = [
   { kind: 'bold', label: 'formatBold', sign: <strong>{t('formatBold')[0]}</strong> },
@@ -54,6 +59,10 @@ export function FormattedField({
   const writing = editing || !value.trim();
   /** Schreibmarke im Textfeld (null = Fokus woanders), für Vorschläge zu `[[…`. */
   const [caret, setCaret] = useState<number | null>(null);
+  /** Nur die SL hat eine Bibliothek. */
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  /** Auswahl beim Öffnen der Bildauswahl (null = zu). */
+  const [placing, setPlacing] = useState<{ start: number; end: number } | null>(null);
   const typing = caret === null ? null : openRef(value, caret);
 
   useLayoutEffect(() => {
@@ -65,12 +74,14 @@ export function FormattedField({
     if (typeof next === 'object') area.current?.setSelectionRange(next.start, next.end);
   });
 
-  const put = (edit: TextEdit) => {
-    if (maxLength !== undefined && edit.text.length > maxLength) return;
+  /** false = zu lang, nichts geändert. */
+  const put = (edit: TextEdit): boolean => {
+    if (maxLength !== undefined && edit.text.length > maxLength) return false;
     pending.current = { start: edit.start, end: edit.end };
     setEditing(true);
     setCaret(edit.end);
     onChange(edit.text);
+    return true;
   };
 
   const format = (kind: FormatKind) => {
@@ -133,6 +144,21 @@ export function FormattedField({
             {sign}
           </button>
         ))}
+        {isGm && (
+          <button
+            type="button"
+            className="secondary small"
+            aria-label={t('textImageInsert')}
+            title={t('textImageInsert')}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const el = area.current;
+              if (el) setPlacing({ start: el.selectionStart, end: el.selectionEnd });
+            }}
+          >
+            <Icon name="image" size={14} />
+          </button>
+        )}
         {value.trim() && (
           <button
             type="button"
@@ -162,6 +188,16 @@ export function FormattedField({
         onSelect={(e) => setCaret(e.currentTarget.selectionEnd)}
         onBlur={onBlur}
       />
+      {placing && (
+        <TextImageDialog
+          onClose={() => setPlacing(null)}
+          onInsert={(id, alt) => {
+            const fits = put(insertImage({ text: value, ...placing }, imageText(id, alt)));
+            if (fits) setPlacing(null);
+            return fits;
+          }}
+        />
+      )}
       {typing && (
         <RefSuggest
           query={typing.query}

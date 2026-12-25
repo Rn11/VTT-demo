@@ -52,6 +52,7 @@ import {
   getAdventure,
   getOne,
   loadAdventureData,
+  type AdventureData,
   toCharacter,
   toHandout,
   toLore,
@@ -71,6 +72,7 @@ import {
 import { SeatReturns } from './seatReturns';
 import { loadSpeaker, speechFor } from './speech';
 import { stageFor } from './stage';
+import { shownImages } from './textImages';
 import { tableViewFor } from './tableScreen';
 import {
   buildSnapshot,
@@ -99,6 +101,9 @@ export const WS_MAX_PER_VIEWER = 10;
  * Schlüssel einer Person im Abenteuer: Spielleitung, zweite Spielleitung (`gm:<id>`) oder Spieler-ID. Die Spieleransicht der SL hat
  * einen eigenen: Sie belegt keine Plätze des Spielers und bekommt seine Makroleiste nicht.
  */
+/** So lange lädt ein Spieler das Bild eines Sprechers, den er sonst nicht sieht. */
+const SPEECH_IMAGE_MS = 5 * 60_000;
+
 export const viewerKey = (v: Viewer): string => {
   if (v.role === 'gm') return v.coGmId ? coGmKey(v.coGmId) : 'gm';
   if (!v.preview) return v.playerId;
@@ -295,24 +300,43 @@ export class Rooms {
     conn.ws.send(JSON.stringify(msg));
   }
 
+  /** Gefilterter Stand des Abenteuers samt Blick auf das Stockwerk darunter. */
+  private stateFor(data: AdventureData, viewer: Viewer): Snapshot {
+    const adventureId = data.adventure.id;
+    const state = buildSnapshot(data, viewer, this.online(adventureId), Date.now());
+    if (viewer.role !== 'player') return state;
+    const active = data.scenes.find((sc) => sc.id === state.adventure.activeSceneId);
+    if (!active) return state;
+    return {
+      ...state,
+      explored: loadExplored(this.db, active, viewer.playerId),
+      below: belowFor(viewer, active, {
+        scenes: () => data.scenes,
+        tokens: (sc) => data.tokens.filter((t) => t.sceneId === sc.id),
+      }),
+    };
+  }
+
+  /** Zuletzt groß gezeigtes Gesprächsbild je Spieler, gilt nur kurz. */
+  private speechImages = new Map<string, { id: string; until: number }>();
+
+  /** Bilder, die dieser Spieler gerade sieht (siehe textImages.ts). */
+  imagesFor(adventureId: string, viewer: Extract<Viewer, { role: 'player' }>): Set<string> {
+    const data = loadAdventureData(this.db, adventureId);
+    if (!data) return new Set();
+    const stage = stageFor(viewer, this.stage(adventureId), this.refs(adventureId));
+    const shown = shownImages(this.stateFor(data, viewer), stage);
+    const spoken = this.speechImages.get(`${adventureId}:${viewer.playerId}`);
+    return spoken && spoken.until > Date.now() ? shown.add(spoken.id) : shown;
+  }
+
   sendSnapshot(conn: Conn): void {
     const data = loadAdventureData(this.db, conn.adventureId);
     if (!data) {
       conn.ws.close(4404, 'Abenteuer nicht gefunden');
       return;
     }
-    const state = buildSnapshot(data, conn.viewer, this.online(conn.adventureId), Date.now());
-    if (conn.viewer.role === 'player') {
-      const own = state.adventure.activeSceneId;
-      const active = data.scenes.find((sc) => sc.id === own);
-      if (active) {
-        state.explored = loadExplored(this.db, active, conn.viewer.playerId);
-        state.below = belowFor(conn.viewer, active, {
-          scenes: () => data.scenes,
-          tokens: (sc) => data.tokens.filter((t) => t.sceneId === sc.id),
-        });
-      }
-    }
+    const state = this.stateFor(data, conn.viewer);
     const { soundboard, activeSceneId } = data.adventure;
     state.loops = loopsFor(
       conn.viewer,
@@ -877,7 +901,13 @@ export class Rooms {
     for (const c of this.connections(adventureId)) {
       if (!visibleMessage(c.viewer, message)) continue;
       const speech = speechFor(c.viewer, speaker, ctx, message.id, big);
-      if (speech) this.send(c, { type: 'speech', speech });
+      if (!speech) continue;
+      if (speech.image && c.viewer.role === 'player')
+        this.speechImages.set(`${adventureId}:${c.viewer.playerId}`, {
+          id: speech.image,
+          until: Date.now() + SPEECH_IMAGE_MS,
+        });
+      this.send(c, { type: 'speech', speech });
     }
   }
 

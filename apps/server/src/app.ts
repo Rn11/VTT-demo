@@ -120,6 +120,7 @@ import {
   uploadsDir,
 } from './assets';
 import { pdfAnswer, savePdfPage } from './pdf';
+import { isTextImage } from './textImages';
 import { REFRESH_MAX, applyRefresh, previewRefresh } from './refresh';
 import { adventureSize, cleanupAssets, retagAssets, storageReport } from './storage';
 import { copyAdventure } from './adventureCopy';
@@ -289,6 +290,8 @@ export async function buildApp(config: Config) {
     upload: new RateLimiter(60, 60_000),
     /** Vernebelte Kartenbilder sind teuer (sharp). */
     fogMap: new RateLimiter(120, 60_000),
+    /** Bilder in Texten: Je Abruf prüft der Server, was der Spieler sieht. */
+    textImage: new RateLimiter(300, 60_000),
     log: new RateLimiter(10, 60_000),
     stats: new RateLimiter(30, 60_000),
     storage: new RateLimiter(60, 60_000),
@@ -1379,13 +1382,22 @@ export async function buildApp(config: Config) {
     }
     const view = viewer.role === 'player' ? playerAssetView(row.adventureId, id, viewer) : 'raw';
     if (view === 'deny') return fail(404, 'notFound', { what: 'file' });
+    // Bild aus einem Text der SL: nur, solange der Spieler es sieht (textImages.ts).
+    const guarded =
+      viewer.role === 'player' && view === 'raw' && isTextImage(db, row.adventureId, id);
+    if (guarded) {
+      enforce(limits.textImage, `text:${viewerKey(viewer)}`);
+      if (!rooms.imagesFor(row.adventureId, viewer).has(id))
+        return fail(404, 'notFound', { what: 'file' });
+    }
+    const rawCache = guarded ? 'private, no-cache' : 'private, max-age=31536000, immutable';
     const query = req.query as Record<string, string | undefined>;
     if (query.anim === '1') {
       // Unter Nebel/Dunkelheit bekommen Spieler nur das eingebrannte Standbild, nie die Bewegung.
       const format = view === 'raw' ? animationFormat(id) : null;
       const moving = animationFile(row);
       if (!format || !moving) return fail(404, 'notFound', { what: 'file' });
-      reply.header('Cache-Control', 'private, max-age=31536000, immutable');
+      reply.header('Cache-Control', rawCache);
       reply.type(ANIMATION_MIMES[format]);
       return reply.sendFile(moving, { cacheControl: false });
     }
@@ -1413,12 +1425,12 @@ export async function buildApp(config: Config) {
     if (maxEdge !== null && row.kind === 'image') {
       const who = viewer.role === 'gm' ? viewer.gmId : viewerKey(viewer);
       enforce(limits.fogMap, `resize:${who}`);
-      reply.header('Cache-Control', 'private, max-age=31536000, immutable');
+      reply.header('Cache-Control', rawCache);
       reply.type('image/webp');
       return resizedImage(assetPath(config.dataDir, row.file), maxEdge);
     }
     const thumb = query.thumb === '1' && row.thumb;
-    reply.header('Cache-Control', 'private, max-age=31536000, immutable');
+    reply.header('Cache-Control', rawCache);
     reply.type(thumb ? 'image/webp' : row.mime);
     // Eigener Cache-Control-Kopf, nicht den von @fastify/static (public, max-age=0).
     return reply.sendFile(thumb || row.file, { cacheControl: false });

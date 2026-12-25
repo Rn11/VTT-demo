@@ -13,6 +13,7 @@ import {
 } from '@vtt/shared';
 import { convertText, refSafe, removeComments, splitBody, splitHead } from './textConvert';
 import type { TextFile } from './textFiles';
+import { findImage, type ZipImage } from './zipImages';
 
 /** Aus gelesenen Dateien Einträge für den Server machen (#234). */
 
@@ -83,7 +84,10 @@ interface PreparedText {
 }
 
 /** Titel und Verweise hängen nur an den Dateien: einmal bestimmen, dann wählen lassen. */
-export function prepareTexts(files: readonly TextFile[]): PreparedText[] {
+export function prepareTexts(
+  files: readonly TextFile[],
+  images: readonly ZipImage[] = [],
+): PreparedText[] {
   const read = files.map((file) => {
     const head = splitHead(file.text);
     const title = refSafe(head.title || file.name)
@@ -101,14 +105,15 @@ export function prepareTexts(files: readonly TextFile[]): PreparedText[] {
   ]);
   return read.map(({ file, head, title }) => {
     const done = new Map<boolean, Converted>();
+    const imageOf = findImage(images, file);
     const run = (forPlayers: boolean): Converted => {
       if (!forPlayers) {
-        const text = convertText(head.body, title, titles);
+        const text = convertText(head.body, title, titles, imageOf);
         return { body: [head.facts, text].filter(Boolean).join('\n\n'), cut: false };
       }
       // Handouts lesen später die Spieler: ohne Kommentare und ohne den Kopf der Datei.
       const { text, cut } = removeComments(head.body);
-      return { body: convertText(text, title, titles), cut };
+      return { body: convertText(text, title, titles, imageOf), cut };
     };
     const convert = (forPlayers: boolean): Converted => {
       const result = done.get(forPlayers) ?? run(forPlayers);

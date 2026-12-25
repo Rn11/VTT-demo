@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyFormat, type FormatKind } from '../src/lib/formatEdit';
+import { applyFormat, insertImage, type FormatKind } from '../src/lib/formatEdit';
 import { parseMarkdown } from '../src/lib/markdown';
 
 /** Auswahl als [ ] im Text. */
@@ -9,6 +9,19 @@ const run = (marked: string, kind: FormatKind): string => {
   const r = applyFormat({ text: marked.replace(/[[\]]/g, ''), start, end }, kind, 'Spalte');
   return `${r.text.slice(0, r.start)}[${r.text.slice(r.start, r.end)}]${r.text.slice(r.end)}`;
 };
+
+describe('Bild einfügen', () => {
+  it.each([
+    ['', 0, 'B\n'],
+    ['Text', 4, 'Text\nB\n'],
+    ['Eins\nZwei', 4, 'Eins\nB\nZwei'],
+    ['Eins\nZwei', 5, 'Eins\nB\nZwei'],
+  ])('%j ab %i steht in eigener Zeile', (text, at, out) => {
+    const edit = insertImage({ text, start: at, end: at }, 'B');
+    expect(edit.text).toBe(out);
+    expect(edit.text.slice(0, edit.end).endsWith('B\n')).toBe(true);
+  });
+});
 
 describe('Formatierungsknöpfe', () => {
   it('fasst die Auswahl ein, Leerraum bleibt außen', () => {

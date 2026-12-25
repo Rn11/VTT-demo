@@ -98,6 +98,16 @@ function insertRef({ text, start, end }: TextEdit): TextEdit {
   };
 }
 
+/** Bild hinter der Auswahl in eine eigene Zeile setzen; die Schreibmarke steht danach. */
+export function insertImage({ text, end }: TextEdit, image: string): TextEdit {
+  const before = text.slice(0, end);
+  const after = text.slice(end);
+  const lead = before === '' || before.endsWith('\n') ? '' : '\n';
+  const trail = after.startsWith('\n') ? '' : '\n';
+  const caret = end + lead.length + image.length + 1;
+  return { text: before + lead + image + trail + after, start: caret, end: caret };
+}
+
 /** Angefangener Verweis links der Schreibmarke: Suchwort und Beginn hinter `[[`. */
 export function openRef(text: string, caret: number): { from: number; query: string } | null {
   const m = /\[\[([^[\]|\n]{1,120})$/.exec(text.slice(Math.max(0, caret - 122), caret));

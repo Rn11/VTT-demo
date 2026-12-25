@@ -20,6 +20,8 @@ interface Props {
   alt: string;
   /** Klick öffnet die Datei groß in einem neuen Tab. */
   link?: boolean;
+  /** Auch das Standbild lädt nicht (gelöscht oder nicht mehr freigegeben). */
+  onError?: () => void;
 }
 
 /**
@@ -27,16 +29,24 @@ interface Props {
  * und (bei Videos mit Tonspur) Ton. Lädt die bewegte Fassung nicht, bleibt das Standbild.
  */
 export function AssetImage(props: Props) {
-  const { assetId, alt, link } = props;
+  const { assetId, alt, link, onError } = props;
   const [failedId, setFailedId] = useState<string | null>(null);
   const format = animationFormat(assetId);
   if (format && failedId !== assetId) {
     const Moving = ANIMATION_MIMES[format].startsWith('video/') ? MovingVideo : MovingPicture;
-    return <Moving key={assetId} {...props} onFail={() => setFailedId(assetId)} />;
+    return (
+      <Moving
+        key={assetId}
+        assetId={assetId}
+        alt={alt}
+        link={link}
+        onFail={() => setFailedId(assetId)}
+      />
+    );
   }
   return (
     <MaybeLink href={link ? assetUrl(assetId) : null}>
-      <img src={assetUrl(assetId)} alt={alt} />
+      <img src={assetUrl(assetId)} alt={alt} onError={onError} />
     </MaybeLink>
   );
 }
@@ -58,7 +68,7 @@ function PlayButton({ playing, onClick }: { playing: boolean; onClick: () => voi
   );
 }
 
-type MovingProps = Props & { onFail: () => void };
+type MovingProps = Omit<Props, 'onError'> & { onFail: () => void };
 
 /** Animiertes WebP/GIF: Pause zeigt das Standbild. */
 function MovingPicture({ assetId, alt, link, onFail }: MovingProps) {
@@ -69,11 +79,7 @@ function MovingPicture({ assetId, alt, link, onFail }: MovingProps) {
   return (
     <div className="moving-image" data-testid="moving-image">
       <MaybeLink href={link ? animationUrl(assetId) : null}>
-        <img
-          src={playing ? animationUrl(assetId) : assetUrl(assetId)}
-          alt={alt}
-          onError={() => playing && onFail()}
-        />
+        <img src={playing ? animationUrl(assetId) : assetUrl(assetId)} alt={alt} onError={onFail} />
       </MaybeLink>
       <div className="row moving-controls" onClick={(e) => e.stopPropagation()}>
         <PlayButton playing={playing} onClick={() => setPlaying(!playing)} />

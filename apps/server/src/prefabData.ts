@@ -12,6 +12,8 @@ import {
   SCENE_LIGHTS_MAX,
   REGIONS_MAX,
   TOKEN_GROUP_MAX,
+  imageIds,
+  mapImages,
   pinSchema,
   prefabPropSchema,
   prefabLightSchema,
@@ -131,7 +133,11 @@ export function relinkPrefab(data: PrefabData, links: PrefabLinks): PrefabData {
     })),
     regions: data.regions.map((r) => ({ ...r, soundId: remap(r.soundId) })),
     props: remapProps(data.props, remap),
-    pins: data.pins.map((p) => ({ ...p, handoutId: handoutOf(p.handoutId) })),
+    pins: data.pins.map((p) => ({
+      ...p,
+      text: mapImages(p.text, remap),
+      handoutId: handoutOf(p.handoutId),
+    })),
   };
 }
 
@@ -146,6 +152,7 @@ export function prefabAssets(data: PrefabData): string[] {
     ]),
     ...data.regions.map((r) => r.soundId),
     ...data.props.flatMap((p) => [p.assetId, p.altId]),
+    ...data.pins.flatMap((p) => imageIds(p.text)),
   ];
   return [...new Set(ids.filter((id) => typeof id === 'string'))];
 }
