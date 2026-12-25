@@ -392,7 +392,10 @@ import { empowerOffer, planMeta, type CastExtras, type MetaMessage } from './met
 import { catchFall, mayCatch } from './featherfall';
 import { dropFallers, heightIsBorne, heldAloft, stepOff, type Fallen } from './airfall';
 import { markRecharge, spendResist } from './legendary';
+import { requireSettledId, rollCounterSave } from './counterspell';
 import { castReaction, costsSlot, reactionsFor } from './reactions';
+import type { CastCtx as ReactCtx } from './reactionCore';
+import { withRebukes } from './rebuke';
 import {
   applyFailedSaves,
   setSheetCondition,
@@ -858,8 +861,11 @@ function dazeFailed(ctx: Ctx, failed: readonly string[]): void {
   ctx.adv = { ...ctx.adv, combat };
 }
 
-function settleSaves(ctx: Ctx, updated: RolledSaves): void {
+function settleSaves(ctx: Ctx, saved: RolledSaves): void {
   const { db, rooms, adv } = ctx;
+  const { activeSceneId, combat: state } = adv;
+  const answer = { db, advId: adv.id, activeSceneId, combat: state };
+  const updated = { ...saved, message: withRebukes(answer, saved.message, saved.rolled) };
   rooms.broadcastMessage(adv.id, updated.message);
   // Legendäre Resistenz verbraucht.
   if (updated.resisted.length) {
@@ -1644,6 +1650,18 @@ function runAction(
       ctx.adv = getAdventure(db, advId) ?? ctx.adv;
       applyRider(ctx, message, message.attack?.features?.as, rider, serverRng);
     },
+  });
+  const reactCtx = (): ReactCtx => ({
+    ...reactionCtx(),
+    viewer: conn.viewer,
+    econ: { ...econ, combat: ctx.adv.combat },
+    uses: usesCtx,
+    cond: conditionCtxOf(ctx),
+    commitCombat,
+    post: (m, asGm) => addMessage(ctx, m, asGm),
+    broadcast: (m) => rooms.broadcastMessage(advId, m),
+    hand,
+    strikes: casterCtx,
   });
   /** Metamagie: Zauber angepasst wirken, danach Zauberpunkte abziehen. */
   const castMeta = (m: MetaMessage & { meta: NonNullable<MetaMessage['meta']> }) => {
@@ -2630,6 +2648,7 @@ function runAction(
         msg.delta < 0 ? partsOf(t).flatMap((x) => (x.amount > 0 && x.type ? [x.type] : [])) : [];
       const hitTypes = new Map(targets.map((t) => [t.id, typesOf(t)]));
       const source = isGm || extras.healing ? msg.source : undefined;
+      if (source && msg.delta < 0) requireSettledId({ db, advId }, source);
       /** Durchhaltevermögen, Untote Zähigkeit: 1 TP statt 0. */
       const staysUp = (t: Token): boolean => {
         const before = t.hp ?? t.hpMax ?? 0;
@@ -3604,7 +3623,7 @@ function runAction(
               : { about: msg.as }),
           reactions: reactionsFor(
             reactionCtx(),
-            { attack, roll, hidden, paid },
+            { attack, roll, hidden, paid, label: msg.label },
             msg.as,
             open(slot),
           ),
@@ -3696,7 +3715,12 @@ function runAction(
           target: null,
           sceneId: adv.activeSceneId,
           about: msg.targetIds,
-          reactions: reactionsFor(reactionCtx(), { roll, hidden, paid }, msg.as, open(slot)),
+          reactions: reactionsFor(
+            reactionCtx(),
+            { roll, hidden, paid, targets: roll ? msg.targetIds : [] },
+            msg.as,
+            open(slot),
+          ),
         });
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
         // Dauerwirkungen (Verderben, Verlangsamen) sind immer Konzentration.
@@ -3891,21 +3915,11 @@ function runAction(
       return;
     }
     case 'reaction.cast': {
-      castReaction(
-        {
-          ...reactionCtx(),
-          viewer: conn.viewer,
-          econ: { ...econ, combat: ctx.adv.combat },
-          uses: usesCtx,
-          cond: conditionCtxOf(ctx),
-          commitCombat,
-          post: (m, asGm) => addMessage(ctx, m, asGm),
-          broadcast: (m) => rooms.broadcastMessage(advId, m),
-          hand,
-        },
-        msg,
-        serverRng,
-      );
+      castReaction(reactCtx(), msg, serverRng);
+      return;
+    }
+    case 'reaction.save': {
+      rollCounterSave(reactCtx(), msg.messageId, serverRng);
       return;
     }
     case 'death.save': {

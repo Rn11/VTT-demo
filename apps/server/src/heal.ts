@@ -28,6 +28,7 @@ import { nameFor } from './knowledge';
 import type { CastExtras } from './metamagic';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { buffTargets, seenByAll } from './save';
+import { requireSettled } from './counterspell';
 import { absentIds, owns } from './standIn';
 import {
   sceneTokens,
@@ -264,7 +265,7 @@ type OpenHeal = { m: Message & { heal: HealResult }; total: number };
 function openHeal(ctx: HealCtx, messageId: string, pool: boolean): OpenHeal {
   const m = healMessage(ctx, messageId, ctx.viewer);
   if (!m?.roll || !!m.heal.pool !== pool) throw new ActionError('notFound', { what: 'message' });
-  if (m.reactions?.countered?.ok) throw new ActionError('spellCountered');
+  requireSettled(m);
   return { m, total: Math.max(0, m.roll.total) };
 }
 

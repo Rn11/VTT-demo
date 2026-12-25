@@ -39,7 +39,7 @@ function channelUses(c: Sheet): number {
 }
 
 /** Hat der Bogen die SRD-Unterklasse dieser Klasse ab `min`? */
-const hasSubclass = (c: Sheet, key: DndClassKey, min: number): boolean =>
+export const hasSubclass = (c: Sheet, key: DndClassKey, min: number): boolean =>
   c.templateId === 'dnd5e' &&
   parseClasses(String(c.values['class'] ?? '')).some(
     (p) => p.key === key && p.level >= min && subclassOf(p).kind === 'srd',

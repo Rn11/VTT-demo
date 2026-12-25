@@ -8,6 +8,7 @@ import type { MbAttack } from './mb-attack';
 import type { AttackExtra, AttackFeatures } from './class-features';
 import type { Graze } from './weapon-mastery';
 import type { MobTag } from './mob';
+import type { DamageCut } from './reaction-features';
 import { parseDamageTypes, type DamageType, type Defense } from './damage';
 
 /** Ergebnis eines Angriffswurfs gegen ein Ziel. `unknown` = Ziel ohne Rüstungsklasse. */
@@ -30,6 +31,10 @@ export interface AttackTarget {
   cover?: 'half' | 'threeQuarters';
   /** Schild (Reaktionszauber) wirkte: RK +5, schon in `ac` eingerechnet. */
   shield?: boolean;
+  /** Pariert: um so viel stieg die RK gegen diesen Angriff, schon in `ac` eingerechnet. */
+  parried?: number;
+  /** Reaktionen senkten den Schaden an diesem Ziel (reaction-features.ts, `targetParts`). */
+  cut?: DamageCut;
   /** Spieler kennen den Namen nicht (nur Server und SL). */
   unknown?: boolean;
   /** Panzerung, vom Schaden abzuziehen (nur SL-Ansicht). */

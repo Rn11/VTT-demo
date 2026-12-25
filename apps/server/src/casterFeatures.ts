@@ -63,7 +63,7 @@ import type { Push } from './maneuver';
 import { linkedTokens } from './hplink';
 import { empower, ownSheet, requirePool } from './metamagic';
 import { editionOf, getOne, toCharacter, toMessage, toScene, toToken } from './repo';
-import { metersBetween, type ReactionCtx } from './reactions';
+import { metersBetween, type ReactionCtx } from './reactionCore';
 import { appliedDamage } from './reroll';
 import { sanctify } from './sacredWeapon';
 import { GM_SERVER, castSpell, npcTargets, rollSaves, type RolledSaves } from './save';

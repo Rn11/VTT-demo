@@ -720,15 +720,39 @@ Neben den Standardaktionen stehen an der Figur am Zug drei weitere Knöpfe. Erst
 - **🔓 Befreien** (Aktion, nur wenn gepackt): Athletik/Akrobatik gegen die Athletik des Packenden, im Regelstand 2024 gegen dessen festen SG. Wurde „gepackt“ von Hand gesetzt, würfelt die Figur und die SL entscheidet.
 - Kampfende löst alle Griffe. Spieler erfahren nicht, welche unsichtbaren Figuren gepackt sind.
 
-## Reaktionszauber: Schild und Gegenzauber
+## Reaktionen am Protokolleintrag
 
-Nur D&D 5e, nur im laufenden Kampf. Der Server bietet den Zauber direkt am Protokolleintrag an; Annehmen kostet die **Reaktion** und einen **Zauberplatz** (niedrigster freier, Grad 1+ bzw. 3+). Voraussetzung: Fähigkeit „Schild“/„Shield“ bzw. „Gegenzauber“/„Counterspell“ im Bogen (z. B. aus dem Kompendium), freier Platz, Reaktion frei, Figur wach (nicht bewusstlos, gelähmt, betäubt, tot). Das Angebot gilt nur in der Kampfrunde, in der es entstand.
+Nur D&D 5e, nur im laufenden Kampf. Der Server bietet die Reaktion direkt am Treffer oder Zauber an; ein Klick genügt.
+
+### Reaktionszauber: Schild und Gegenzauber
+
+Der Server bietet den Zauber direkt am Protokolleintrag an; Annehmen kostet die **Reaktion** und einen **Zauberplatz** (niedrigster freier, Grad 1+ bzw. 3+). Voraussetzung: Fähigkeit „Schild“/„Shield“ bzw. „Gegenzauber“/„Counterspell“ im Bogen (z. B. aus dem Kompendium), freier Platz, Reaktion frei, Figur wach (nicht bewusstlos, gelähmt, betäubt, tot). Das Angebot gilt nur in der Kampfrunde, in der es entstand.
 
 - **🛡 Schild**: Wird die Figur von einem Angriff **getroffen**, den +5 RK abwenden würden, erscheint „🛡 Schild wirken (Name)“ am Angriff. Annehmen: der Treffer wird neu bewertet (meist **Verfehlt**, Schaden fällt weg), am Ziel steht „🛡 Schild“. Die +5 RK gelten bis zum Beginn des eigenen nächsten Zugs auch gegen weitere Angriffe. Kritische Treffer (natürliche 20) bleiben Treffer: kein Angebot.
 - **✋ Gegenzauber**: Wirkt ein **Gegner** einen Zauber mit Zauberplatz (Grad 1+), bekommen Figuren der anderen Seite in **18 m** Abstand das Angebot, sofern sie den Wirker sehen (Nebel, Dunkelheit, Wände zählen). Ist der eigene Platz mindestens so hoch wie der Grad des Zaubers, gelingt er sofort, sonst würfelt der Server eine Probe **W20 + Zaubermodifikator** (Zauber-SG − 8 − Übungsbonus, sonst bester aus IN/WE/CH) gegen **SG 10 + Grad**. Gelingt er, ist der Zauber unterbrochen: Rettungswürfe sind gesperrt, Angriffe verfehlen, Konzentration darauf endet. Geht nur, solange noch niemand gegen den Zauber gerettet hat.
-- **Gegenzauber im Regelstand 2024:** Statt der Probe macht der **Unterbrochene** einen KO-Rettungswurf gegen den Zauber-SG des Reagierenden, egal auf welchem Grad. Den Wurf macht der Server sofort (bei SL-Figuren sieht ihn nur die SL), legendäre Resistenz springt bei Monstern von selbst ein. Misslingt er, ist der Zauber unterbrochen und der Zauberplatz des Unterbrochenen bleibt erhalten.
+- **Gegenzauber im Regelstand 2024:** Statt der Probe macht der **Unterbrochene** einen KO-Rettungswurf gegen den Zauber-SG des Reagierenden, egal auf welchem Grad. Den Wurf macht der Server sofort (bei SL-Figuren sieht ihn nur die SL), legendäre Resistenz springt bei Monstern von selbst ein. Misslingt er, ist der Zauber unterbrochen und der Zauberplatz des Unterbrochenen bleibt erhalten. Spielt den Unterbrochenen jemand mit **echten Würfeln**, wartet der Zauber: Am Eintrag steht **🎲 KO-Rettung**, der Spieler trägt seine Augen ein (oder die SL lässt den Server würfeln). So lange sind Rettungswürfe und Schaden dieses Zaubers gesperrt.
 - Sichtbarkeit: Spieler sehen nur Angebote für ihre eigenen Figuren, NSC-Angebote nur die SL. Den Grad des Zaubers sieht nur die SL (und der Wirker). Verdeckte Würfe der SL erzeugen keine Angebote an Spieler.
 - Grenzen: Zaubertricks (ohne Platz) lösen keinen Gegenzauber aus. Hat ein Angriff schon eine Zusatzwirkung mit Rettungswurf ausgelöst, bleibt diese stehen; die SL entfernt sie ggf. von Hand.
+
+### Reaktionen aus Merkmalen und Höllischer Tadel
+
+Erscheint am Treffer, sobald der Bogen das Merkmal hat. Wer den Angreifer **nicht sieht**, bekommt kein Angebot (nur „Geschosse abwehren“ braucht 2014 keine Sicht). Jede kostet die **Reaktion**; danach verschwinden die übrigen Angebote der Figur.
+
+| Reaktion                         | Wer                                                      | Wann                                                                                        | Wirkung                                                                                                                                   |
+| -------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 💨 **Unglaubliches Ausweichen**  | Schurke ab 5                                             | jeder Treffer                                                                               | Schaden halbiert (abgerundet)                                                                                                             |
+| ⚔ **Parieren**                   | Merkmal „Parieren“ mit Zahl („+2 RK“), auch bei Monstern | Nahkampftreffer, den der Bonus abwendet                                                     | RK steigt gegen diesen einen Angriff, er verfehlt                                                                                         |
+| 🖐 **Angriff abwehren**          | Mönch ab 3                                               | 2014: Fernkampfwaffen. 2024: jeder Angriff mit Hieb, Stich oder Wucht, ab Stufe 13 jede Art | Schaden −(1W10 + GES + Mönchsstufe)                                                                                                       |
+| ↩ **Umlenken**                   | dieselbe Figur, wenn der Schaden auf 0 fiel              | gehört zur selben Reaktion, kostet 1 Ki bzw. Fokuspunkt                                     | 2014: Fernkampfangriff (6/18 m) mit dem Kampfkunstwürfel. 2024: GE-Rettung des Ziels oder 2 Kampfkunstwürfel + GES (daneben bzw. in 18 m) |
+| 🎵 **Schneidende Worte**         | Barde ab 3 (Kolleg des Wissens) in 18 m um den Angreifer | Treffer gegen die eigene Seite; kostet eine Bardische Inspiration                           | Würfel vom Angriffswurf **oder** vom Schaden abgezogen. 2014 ohne Wirkung auf Gegner, die gegen „bezaubert“ immun sind (kostet trotzdem)  |
+| 🔥 **Höllischer Tadel** (Zauber) | Zauber im Bogen mit freiem Platz oder eigener Nutzung    | Schaden durch eine Kreatur in 18 m, auch nach einem Rettungswurf gegen ihren Schadenszauber | GE-Rettung, 2W10 Feuer, +1W10 je Grad über 1, halb bei Erfolg. Den Grad wählt man neben dem Knopf; Gegenzauber dagegen ist möglich        |
+
+- Ziel fürs **Umlenken**: zuerst die Figur auf der Karte auswählen, dann den Knopf drücken.
+- Der gesenkte Schaden steht am Ziel („halbiert → 4“), und die Knöpfe der SL wenden genau ihn an, auch beim Gruppenangriff. Resistenzen zählen danach.
+- Ist der Schaden **schon angewendet**, zuerst im Protokoll zurücknehmen. Höllischer Tadel geht auch danach, solange die Figur nicht auf 0 TP ist.
+- **Echte Würfel**: Abwehren, Umlenken, Schneidende Worte und Höllischer Tadel fragen nach den Augen, bevor etwas bezahlt ist.
+- Angebote für Monster sieht nur die SL; Spieler erfahren nicht einmal, dass es eines gab.
+- Von Hand bleibt: Schneidende Worte auf Attributsproben und auf Zauberschaden mit Rettungswurf, „Geschoss umleiten“ und „Felsen fangen“ der Riesen, Parieren des Kampfmeisters, Höllischer Tadel gegen Zauberflächen und Fallen.
 
 ## Effekte mit Rundendauer
 

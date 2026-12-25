@@ -317,6 +317,29 @@ describe('Gruppenangriff', { timeout: 30_000 }, () => {
   });
 });
 
+describe('Gruppenangriff und Merkmale', { timeout: 30_000 }, () => {
+  it('Unglaubliches Ausweichen halbiert nur den einen Treffer; Höllischer Tadel hält nichts auf', async () => {
+    const far = { melee: 1.5, normal: 60, long: 60 };
+    const x = await table({
+      rolls: [
+        { label: 'Säbel', expression: 'd20+50', range: far },
+        { label: 'Säbel ⚔', expression: '7', damageType: 'slashing' },
+      ],
+      ada: { class: 'Schurke 5', slotMax1: 1 },
+      spells: [{ ...ability('Höllischer Tadel', 1), level: 1, uses: null, usesMax: null }],
+    });
+    expect(await x.swing([x.ada.token])).toBeNull();
+    const [first, ...rest] = x.attacks(x.g).filter((m) => m.attack!.targets[0]!.outcome !== 'miss');
+    const mobId = first!.attack!.mob!.id;
+    expect(first!.reactions!.offers.map((o) => o.spell)).toEqual(['dodge', 'rebuke']);
+    expect(await x.run(x.g, { type: 'mob.apply', mobId })).toMatchObject({ code: 'mobReaction' });
+    const dodge = { type: 'reaction.cast', messageId: first!.id, tokenId: x.ada.token } as const;
+    expect(await x.run(x.a, { ...dodge, spell: 'dodge' })).toBeNull();
+    expect(await x.run(x.g, { type: 'mob.apply', mobId })).toBeNull();
+    expect(x.hp(x.ada)).toBe(30 - 3 - 7 * rest.length);
+  });
+});
+
 describe('TP würfeln beim Setzen', { timeout: 30_000 }, () => {
   it('nimmt die Trefferwürfel des Monsters, sonst den Durchschnitt', async () => {
     const x = await table();

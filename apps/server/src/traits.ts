@@ -185,6 +185,17 @@ function abilityText({ values }: Character, label: string): string {
     .join('\n');
 }
 
+const SPELL_ATTACK = /zauberangriff|spell attack/i;
+
+/** Ist dieser Angriffswurf ein Zauber (Bogen, Kompendium oder so im Text des Monsters)? */
+export function isSpellAttack(ctx: DbCtx, as: string | null | undefined, label: string): boolean {
+  if (!label) return false;
+  const sheet = bearerOf(ctx, as)?.sheet;
+  if (sheet && (spellByLabel(sheet, label) || SPELL_ATTACK.test(abilityText(sheet, label))))
+    return true;
+  return findSpellItem(label.replace(/ \([^()]*\)$/, ''), { edition: editionOf(ctx) }) !== null;
+}
+
 /**
  * Ist, was unter diesem Namen einen Rettungswurf verlangt, Magie? Zauber (im Bogen oder im
  * Kompendium), magische Gegenstände und Fähigkeiten, deren Text sie magisch nennt.

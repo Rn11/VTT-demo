@@ -48,7 +48,8 @@ import type { CastNote, recast } from './sdMagic';
 import { rescueScroll, type ScrollNote } from './scroll';
 import type { PowerNote, retryPower } from './mbPower';
 import type { HpUndo } from './hpUndo';
-import { shieldOffers, type ReactionCtx } from './reactions';
+import type { ReactionCtx } from './reactionCore';
+import { attackOffers } from './reactions';
 import { getOne, parseJson, toCharacter, toMessage, toToken, editionOf } from './repo';
 import type { Rooms } from './rooms';
 import type { RolledSaves } from './save';
@@ -357,7 +358,7 @@ export function spendLuck(ctx: LuckCtx, req: RollRequest, rng: Rng): void {
   const { msg, sheet, notes } = offer;
   const note = offer.note ?? gone();
   // Per Gegenzauber unterbrochen: da gibt es nichts mehr zu treffen.
-  if (msg.reactions?.countered?.ok) gone();
+  if (msg.reactions?.countered?.ok || msg.reactions?.saving) gone();
   const change = changeWith(editionOf(ctx), sheet, msg, req);
   if (!change) throw new ActionError('luckNone');
   if (!req.gift && note.held && !note.held[req.bardic ? 'bardic' : 'luck'])
@@ -641,7 +642,7 @@ function rerollRoll(
     before && note.as
       ? reevaluateAttack({ db, advId }, before, roll, { ...note, as: note.as }, rng, fresh.damage)
       : null;
-  const reactions = attack ? newReactions(ctx, msg, attack, roll) : msg.reactions;
+  const reactions = attack ? newReactions(ctx, msg, attack, roll, note.as) : msg.reactions;
   db.prepare('UPDATE messages SET roll = ?, attack = ?, reactions = ? WHERE id = ?').run(
     JSON.stringify(roll),
     attack ? JSON.stringify(attack) : null,
@@ -661,15 +662,18 @@ function rerollRoll(
   if (targets.length) ctx.rider({ ...message, attack: { ...attack, targets } }, note);
 }
 
-/** Schild-Angebote passend zum neuen Ergebnis. */
+/** Angebote passend zum neuen Ergebnis; nur der Gegenzauber hängt nicht am Wurf. */
 export function newReactions(
   ctx: Pick<LuckCtx, 'reactions'>,
   msg: Message,
   attack: NonNullable<Message['attack']>,
   roll: RollResult,
+  as: string | undefined,
 ): Message['reactions'] {
-  const shields = shieldOffers(ctx.reactions(), attack, roll.total, msg.hidden);
-  const others = (msg.reactions?.offers ?? []).filter((o) => o.spell !== 'shield');
-  const offers = [...others, ...shields];
-  return offers.length || msg.reactions ? { ...msg.reactions, offers } : null;
+  const strike = { attack, roll, hidden: msg.hidden, label: msg.text };
+  const fresh = attackOffers(ctx.reactions(), strike, as);
+  const others = (msg.reactions?.offers ?? []).filter((o) => o.spell === 'counterspell');
+  const offers = [...others, ...fresh];
+  if (!offers.length && !msg.reactions) return null;
+  return { ...(as && offers.length ? { caster: as } : {}), ...msg.reactions, offers };
 }

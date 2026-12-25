@@ -54,7 +54,7 @@ export function seek(ctx: CasterCtx, messageId: string): void {
     ctx.rng,
     thrown.damage,
   );
-  const reactions = newReactions(ctx, msg, next, roll);
+  const reactions = newReactions(ctx, msg, next, roll, c.id);
   writeSheet(ctx, c, { items: changePool(c, 'sorcery', -cost) });
   ctx.db
     .prepare('UPDATE messages SET roll = ?, attack = ?, reactions = ? WHERE id = ?')

@@ -36,6 +36,7 @@ import {
   visibleMessage,
   type Viewer,
 } from './visibility';
+import { requireSettled } from './counterspell';
 import { owns } from './standIn';
 
 interface SaveCtx {
@@ -210,7 +211,7 @@ export function rollSaves(
   const msg = row ? toMessage(row as Record<string, unknown>) : null;
   if (!msg?.save || !visibleMessage(ctx.viewer, msg)) return notFound('message');
   // Unterbrochener Zauber: keine Rettungswürfe mehr.
-  if (msg.reactions?.countered?.ok) throw new ActionError('spellCountered');
+  requireSettled(msg);
   const save = msg.save;
   const wanted = new Set(tokenIds);
   for (const id of wanted) {
