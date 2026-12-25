@@ -6,7 +6,7 @@ Karten selbst bauen oder eine der Beispielkarten nehmen – ohne Grafikprogramm,
 ## Start
 
 - **Leere Karte:** Breite/Höhe (4–60 Felder) und Grund (Fels, Gras, Stein, Sand, Wasser).
-- **[Zufallsverlies mit Inhalt](#zufallsverlies-mit-inhalt):** Räume, Türen, Fallen, Truhen und Begegnungen.
+- **[Zufallsverlies mit Inhalt](#zufallsverlies-mit-inhalt):** gemauerte Räume oder eine Höhle, mit Fallen, Truhen und Begegnungen.
 - **Vorlagen:** Gewölbe, Höhle, Taverne, Waldlichtung, Dorf, Krypta, Lager, Küste, Turm.
   Mit 🎲 entsteht eine neue zufällige Variante (Gewölbe, Höhle, Wald, Dorf, Lager, Küste).
 - **„… weiter bearbeiten“:** erscheint, wenn die gerade gewählte Szene im Baukasten entstanden ist.
@@ -21,7 +21,7 @@ Karten selbst bauen oder eine der Beispielkarten nehmen – ohne Grafikprogramm,
 | Füllen   | F     | Zusammenhängende Fläche umfärben.                                                                |
 | Tür      | D     | Klick in eine Maueröffnung setzt/entfernt eine Tür; wahlweise verschlossen oder geheim.          |
 | Objekt   | O     | Tische, Fässer, Bäume, Fackeln … setzen (halbe Felder), Klick aufs Objekt entfernt, **Q** dreht. |
-| Inhalt   | I     | Fallen, Beute und Begegnungen auswählen, ändern, verschieben, löschen.                           |
+| Inhalt   | I     | Fallen, Beute und Begegnungen [setzen](#inhalt-von-hand), ändern, verschieben, löschen.          |
 | Radierer | E     | Macht Fels und entfernt Objekte.                                                                 |
 
 Strg+Z / Strg+Y: rückgängig / wiederholen.
@@ -31,11 +31,30 @@ Statue, Brunnen, Treppe, Altar, Knochen, Teppich, Springbrunnen, Brücke, Boot, 
 Schilf, Geröll, Sarg, Thron, Kessel, Spinnennetz, Kristalle. Brücke, Boot und Schilf dürfen aufs Wasser.
 Spinnennetz mit **Q** in die passende Ecke drehen.
 
+## Inhalt von Hand
+
+Geht in jeder Karte: leer begonnen, aus einer Vorlage, gewürfelt oder eine schon gespeicherte Szene.
+
+1. Werkzeug **Inhalt** (I), dann **Falle**, **Beute** oder **Begegnung** drücken und auf freien, begehbaren Boden tippen.
+   Der Knopf bleibt gedrückt, bis du ihn noch einmal antippst; so setzt du mehrere hintereinander.
+2. Links füllst du das Gesetzte aus:
+   - **Falle:** Eine Vorlage (Fallgrube, Pfeilfalle, Giftgas …) trägt SG und Schaden passend zur Stufe der Gruppe ein.
+     Rettungswurf, SG, Schaden, Schadensart und Zustand lassen sich ändern.
+   - **Beute:** Münzen und Gegenstände eintragen, im Kompendium suchen (Werte kommen mit) oder **würfeln** (Kleinkram,
+     Truhe, Hort). Würfeln ersetzt, was drin war. Eine sichtbare Truhe im Kartenbild setzt das Werkzeug **Objekt**.
+   - **Begegnung:** Monster im Kompendium suchen oder **passend zur Gruppe würfeln** (leicht bis mittel, schwer); dabei
+     zählt auch, wie viel Platz um das Feld ist. Bei D&D 5e steht die Schwierigkeit dabei. Ohne Monster lässt sich nicht speichern.
+
+Höchstens 80 je Speichern. Arbeitest du an einer vorhandenen Szene weiter, kommt nur Neues dazu; was schon in der Szene liegt,
+änderst du am Tisch.
+
 ## Zufallsverlies mit Inhalt
 
-Größe (klein, mittel, groß), Zahl der Räume, Stufe und Größe der Gruppe wählen, dann **🎲 Verlies würfeln**. Stufe, Größe
+Art, Größe (klein, mittel, groß), Zahl der Räume, Stufe und Größe der Gruppe wählen, dann **🎲 Verlies würfeln**. Stufe, Größe
 und System stehen schon auf der Gruppe am Tisch. Was du nicht brauchst, hakst du ab.
 
+- **Art:** gemauertes Verlies mit Räumen und Türen oder Höhle mit Kammern und gewundenen Gängen. Die Höhle hat keine
+  Türen, nur verborgene Durchgänge (als Geheimtür).
 - **Eingang** (Treppe) liegt links, der **Endgegner** im entferntesten Raum: eine schwere Begegnung, oft hinter
   verschlossener Tür. Alle anderen Begegnungen sind leicht bis mittel. Die Monster kommen aus dem Kompendium des Systems
   (auch eigene).

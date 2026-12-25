@@ -82,7 +82,8 @@ export const DOOR_COLOR: Record<DoorStyle, string> = {
   secret: '#7d5fb2',
 };
 
-type ItemKind = LayoutItem['kind'];
+export type ItemKind = LayoutItem['kind'];
+export const ITEM_KINDS: readonly ItemKind[] = ['trap', 'loot', 'encounter'];
 export const ITEM_ICON: Record<ItemKind, string> = { trap: '⚠️', loot: '💰', encounter: '⚔️' };
 export const ITEM_LABEL: Record<ItemKind, TextKey> = {
   trap: 'regionTrap',

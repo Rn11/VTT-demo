@@ -589,7 +589,7 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
 155. ✓ **[+] Zufallsverlies mit Inhalt:** Größe, Raumzahl und Stufe wählen; Baukasten legt Räume, Türen, Geheimtüren, Fallen, Beute und
      Begegnungen an, SL überarbeitet vor dem Speichern. (Roll20 Generate Random, Owlbear Crawl!) `KB` `KF`
      Umgesetzt: „Zufallsverlies mit Inhalt“ im Karten-Baukasten, neues Werkzeug „Inhalt“, Türarten (verschlossen, geheim) beim
-     Malen, Endgegner im entferntesten Raum. Offen: Inhalt von Hand im Baukasten ergänzen, Höhlen statt Räume.
+     Malen, Endgegner im entferntesten Raum. Inhalt von Hand und Höhlen: #251.
 156. ✓ **[+] Reiten, Tragen, Fahrzeuge:** Figur an eine andere hängen, sie bewegt sich mit (Reittier, Boot, getragener Verletzter);
      Absteigen setzt sie daneben, im Kampf zählt die Bewegung des Trägers. (Owlbear Flip!, Foundry Rideable) `FI` `KA`
      Umgesetzt: Kartenmenü „Aufsteigen“, „Auswahl aufsitzen lassen“, „Aufheben und tragen“, „Absteigen“; Schalter „Reittier/Fahrzeug“
@@ -1298,8 +1298,12 @@ Herkunft, am Ende die Bereiche (Kürzel).
 250. **[+] Nachschlagen und Aufdecken, Rest:** Eigene Einträge der SL in der Regelhilfe (Hausregeln, für alle oder nur auf dem SL-Schirm), auch
      in Strg+K und als Verweisziel. „Personen und Orte“ für einzelne Spieler aufdecken, in Ordner legen, als Schritt im Ablaufplan. Hinweis bei
      der SL, wenn ein Spieler eine Notiz neu teilt. Nach #245. Mit `security-reviewer`. (offen aus #144, #216, #230) `LI`
-251. **[+] Baukasten: Inhalt von Hand und Höhlen:** Fallen, Truhen und Begegnungen in jede selbst gebaute Karte setzen; bisher
+251. ✓ **[+] Baukasten: Inhalt von Hand und Höhlen:** Fallen, Truhen und Begegnungen in jede selbst gebaute Karte setzen; bisher
      lässt sich nur ändern, was das Zufallsverlies mitbringt. Das Zufallsverlies gibt es auch als Höhle mit Gängen und Kammern. (offen aus #155) `KB`
+     Umgesetzt: Werkzeug „Inhalt“ setzt Fallen (Vorlagen nach Stufe), Beute und Begegnungen auf freien Boden, je von Hand, aus dem
+     Kompendium oder gewürfelt; auch beim Weiterbearbeiten einer Szene. Höhle (`mapgen/dungeon-cave.ts`): Kammern als ausgefranste Ovale,
+     gewundene Gänge, Tümpel, nur Geheimdurchgänge statt Türen. Offen: schon Gespeichertes im Baukasten anzeigen, Tiere als Höhlenbewohner,
+     Setzen und Malen per Tastatur.
 252. **[+] Schaden von selbst buchen:** Schalter der SL je Abenteuer, Vorgabe aus: Steht der Treffer fest und ist keine Reaktion mehr offen,
      zieht der Server den Schaden ab, bei Rettungswürfen nach jedem Wurf (halb, Resistenzen, temporäre TP wie bisher); Heilung mit Ziel ebenso.
      Wahlweise nur gegen Gegner, dann entscheidet die SL bei Spielerfiguren weiter selbst. Alles bleibt im Protokoll zurücknehmbar, nichts zählt doppelt.

@@ -9,7 +9,7 @@ import {
   type PropKind,
   type TileKind,
 } from './layout';
-import type { LayoutItem } from './items';
+import { LAYOUT_MAX_ITEMS, type LayoutItem } from './items';
 
 /* Werkzeuge des Map-Builders; alle liefern einen neuen Bauplan (unveränderlich). */
 
@@ -152,6 +152,33 @@ export function removeProp(l: MapLayout, index: number): MapLayout {
 /** Inhalt auf diesem Feld (der zuletzt gesetzte) oder -1. */
 export const itemAt = (l: MapLayout, x: number, y: number): number =>
   (l.items ?? []).findLastIndex((i) => i.x === x && i.y === y);
+
+/** Inhalt lässt sich hier ablegen: begehbar, noch frei und die Karte nicht voll. */
+export const canPlaceItem = (l: MapLayout, x: number, y: number): boolean => {
+  const k = tileAt(l, x, y);
+  return (
+    k !== null && !isSolid(k) && itemAt(l, x, y) < 0 && (l.items?.length ?? 0) < LAYOUT_MAX_ITEMS
+  );
+};
+
+/** Neuen Inhalt ans Ende setzen; unverändert, wenn dort nichts hinpasst. */
+export const addItem = (l: MapLayout, item: LayoutItem): MapLayout =>
+  canPlaceItem(l, item.x, item.y) ? { ...l, items: [...(l.items ?? []), item] } : l;
+
+/** Seite des größten freien Quadrats um das Feld (1, 3, 5 …), höchstens `max`. */
+export function spaceAround(l: MapLayout, x: number, y: number, max = 7): number {
+  const open = (r: number) => {
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++) {
+        const k = tileAt(l, x + dx, y + dy);
+        if (k === null || isSolid(k)) return false;
+      }
+    return true;
+  };
+  let r = 0;
+  while (2 * (r + 1) + 1 <= max && open(r + 1)) r++;
+  return 2 * r + 1;
+}
 
 /** Inhalt ändern oder verschieben; `null` entfernt ihn. */
 export function withItem(l: MapLayout, index: number, item: LayoutItem | null): MapLayout {

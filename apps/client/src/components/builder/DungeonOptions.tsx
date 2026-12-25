@@ -3,7 +3,9 @@ import {
   DUNGEON_MAX_LEVEL,
   DUNGEON_MAX_PARTY,
   DUNGEON_MIN_ROOMS,
+  DUNGEON_SHAPES,
   DUNGEON_SIZES,
+  type DungeonShape,
   type DungeonSize,
   type MapLayout,
 } from '@vtt/shared/mapgen';
@@ -46,6 +48,19 @@ export function DungeonOptions({
       <h3>{t('dungeonTitle')}</h3>
       <p className="builder-hint">{t('dungeonHint')}</p>
       <div className="row wrap">
+        <label>
+          {t('dungeonShape')}
+          <select
+            value={form.shape}
+            onChange={(e) => set({ shape: e.target.value as DungeonShape })}
+          >
+            {DUNGEON_SHAPES.map((k) => (
+              <option key={k} value={k}>
+                {t(`dungeonShape_${k}` as TextKey)}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           {t('dungeonSize')}
           <select
@@ -99,7 +114,7 @@ export function DungeonOptions({
             onBuild(buildDungeonLayout(form, newSeed(), custom, editionOf(st)), form);
           }}
         >
-          🎲 {t('dungeonBuild')}
+          🎲 {t(form.shape === 'cave' ? 'dungeonBuildCave' : 'dungeonBuild')}
         </button>
       </div>
     </section>

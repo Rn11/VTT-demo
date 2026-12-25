@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { damageTypeSchema } from '../damage';
-import { MAX_GROUP_COUNT } from '../encounters';
+import { MAX_ENCOUNTER_MONSTERS, MAX_GROUP_COUNT, encounterMonsterCount } from '../encounters';
 import { LOOT_ITEMS_MAX, LOOT_NOTE_MAX, LOOT_TITLE_MAX } from '../loot';
 import { PARTY_COINS_MAX, PARTY_ITEM_NAME_MAX, PARTY_QTY_MAX } from '../party';
 import { REGION_NAME_MAX } from '../regions';
@@ -14,7 +14,7 @@ import { SAVE_ABILITIES, SAVE_CONDITIONS, SAVE_MAX_ROUNDS } from '../save';
 
 export const LAYOUT_MAX_ITEMS = 80;
 /** Monsterarten je Begegnung im Bauplan (mehr geht danach im Reiter Kampf). */
-const ITEM_MAX_GROUPS = 4;
+export const ITEM_MAX_GROUPS = 4;
 const ENCOUNTER_NAME_MAX = 80;
 
 const cell = z.number().int().min(0).max(100);
@@ -63,7 +63,8 @@ export const layoutEncounterSchema = z.object({
       }),
     )
     .min(1)
-    .max(ITEM_MAX_GROUPS),
+    .max(ITEM_MAX_GROUPS)
+    .refine((g) => encounterMonsterCount(g) <= MAX_ENCOUNTER_MONSTERS),
 });
 
 export const layoutItemSchema = z.discriminatedUnion('kind', [
