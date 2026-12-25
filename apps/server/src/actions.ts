@@ -2997,7 +2997,9 @@ function runAction(
       if (
         msg.conditions ||
         (msg.values &&
-          ['hp', 'hpMax', 'hpTemp', 'exhaustion', ...SENSES].some((k) => k in msg.values!))
+          ['hp', 'hpMax', 'hpTemp', 'exhaustion', ...SENSES].some((k) => k in msg.values!)) ||
+        // Berechnetes Maximum einer eigenen Vorlage.
+        after.values['hpMax'] !== c.values['hpMax']
       )
         syncTokensFromSheet(msg.id);
       typed.log();

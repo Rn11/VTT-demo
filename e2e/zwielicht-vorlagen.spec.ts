@@ -43,6 +43,16 @@ test('Eigene Bogen-Vorlage bauen, benutzen und ändern', async ({ browser }) => 
   await field.getByLabel('Wurf', { exact: true }).fill('Unsinn');
   await expect(editor.getByRole('status')).toContainText('Ein Wurf ist ungültig');
   await field.getByLabel('Wurf', { exact: true }).fill('W20+@');
+  // Berechnetes Feld (#235): Feld per Liste einfügen, Kreisbezug meldet der Editor.
+  await editor.getByRole('button', { name: 'Feld hinzufügen' }).click();
+  const shield = editor.getByTestId('template-field').last();
+  await shield.getByLabel('Bezeichnung', { exact: true }).fill('Schild');
+  const formula = shield.getByLabel('Berechnet aus', { exact: true });
+  await formula.fill('@{Schild} + 1');
+  await expect(editor.getByRole('status')).toContainText('hängt von sich selbst ab');
+  await formula.fill('10 + ');
+  await shield.getByLabel('Feld einfügen: Berechnet aus').selectOption({ label: 'Technik' });
+  await expect(formula).toHaveValue('10 + @{Technik}');
   await gm!.screenshot({ path: 'test-results/vorlagen-editor.png' });
   await save.click();
   await expect(gm!.getByTestId('sheet-template')).toContainText('Sternenfahrer');
@@ -69,6 +79,9 @@ test('Eigene Bogen-Vorlage bauen, benutzen und ändern', async ({ browser }) => 
   const tech = sheet.getByLabel('Technik', { exact: true });
   await tech.fill('4');
   await tech.press('Enter');
+  const shieldValue = sheet.getByLabel('Schild', { exact: true });
+  await expect(shieldValue).toHaveValue('14');
+  await expect(shieldValue).toBeDisabled();
   await kim!.screenshot({ path: 'test-results/vorlagen-handy.png' });
   const wide = await sheet.locator('.modal-body').evaluate((el) => el.scrollWidth > el.clientWidth);
   expect(wide).toBe(false);
@@ -81,10 +94,11 @@ test('Eigene Bogen-Vorlage bauen, benutzen und ändern', async ({ browser }) => 
   await gm!.getByRole('button', { name: 'Vorlage bearbeiten' }).click();
   await editor
     .getByTestId('template-field')
-    .last()
+    .nth(2)
     .getByLabel('Bezeichnung', { exact: true })
     .fill('Maschinen');
   await save.click();
   await expect(sheet.getByLabel('Maschinen', { exact: true })).toHaveValue('4');
+  await expect(shieldValue).toHaveValue('14');
   await expect(hp).toHaveValue('8');
 });

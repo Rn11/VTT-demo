@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
+  FORMULA_MAX,
   TEMPLATE_FIELDS_MAX,
   TEMPLATE_FIELD_TYPES,
   TEMPLATE_LABEL_MAX,
   TEMPLATE_ROLL_MAX,
   TEMPLATE_SECTIONS_MAX,
+  canCompute,
   isTemplateLink,
   lostFields,
   type FieldType,
@@ -15,11 +17,12 @@ import { t, type TextKey } from '../../i18n';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import {
+  fieldProblems,
   linksFor,
   moved,
   newField,
   newSection,
-  rollProblem,
+  targetsOf,
   templateProblem,
   toDraft,
   withLink,
@@ -27,8 +30,10 @@ import {
   type EditField,
   type EditSection,
   type EditTemplate,
+  type FieldProblem,
   type Scoring,
 } from '../../lib/templateDraft';
+import { readRefs, showRefs, type RefTarget } from '../../lib/templateRefs';
 
 const TYPE_LABEL: Record<(typeof TEMPLATE_FIELD_TYPES)[number], TextKey> = {
   text: 'fieldTypeText',
@@ -36,6 +41,7 @@ const TYPE_LABEL: Record<(typeof TEMPLATE_FIELD_TYPES)[number], TextKey> = {
   number: 'fieldTypeNumber',
   bar: 'fieldTypeBar',
   check: 'fieldTypeCheck',
+  select: 'fieldTypeSelect',
 };
 const LINK_LABEL: Record<TemplateLink, TextKey> = {
   hp: 'linkHp',
@@ -96,21 +102,79 @@ function EntryButtons({
   );
 }
 
-function RollInputs({ field, onChange }: { field: EditField; onChange: (f: EditField) => void }) {
-  const problem = rollProblem(field);
+interface FieldProps {
+  field: EditField;
+  /** Werte, auf die Wurf und Formel verweisen können. */
+  targets: readonly RefTarget[];
+  problem: FieldProblem | undefined;
+  onChange: (f: EditField) => void;
+}
+
+/** Eingabe für Wurf oder Formel; „+ Feld“ hängt einen Verweis an. */
+function RefInput({
+  label,
+  value,
+  targets,
+  max,
+  placeholder,
+  hint,
+  invalid,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  targets: readonly RefTarget[];
+  max: number;
+  placeholder: string;
+  hint: string;
+  invalid: boolean;
+  onChange: (value: string) => void;
+}) {
   return (
-    <>
+    <div className="template-ref">
       <label>
-        {t('templateRoll')}
+        {label}
         <input
-          value={field.roll}
-          maxLength={TEMPLATE_ROLL_MAX}
-          placeholder={t('templateRollExample')}
-          aria-invalid={problem !== null}
-          title={problem ? t(problem) : t('templateRollHint')}
-          onChange={(e) => onChange({ ...field, roll: e.target.value })}
+          value={showRefs(value, targets)}
+          maxLength={max}
+          placeholder={placeholder}
+          aria-invalid={invalid}
+          title={hint}
+          onChange={(e) => onChange(readRefs(e.target.value, targets))}
         />
       </label>
+      <select
+        value=""
+        aria-label={`${t('refInsert')}: ${label}`}
+        onChange={(e) => onChange(`${value}@{${e.target.value}}`)}
+      >
+        <option value="">+ {t('refField')}</option>
+        {targets
+          .filter((x) => x.name.trim())
+          .map((x) => (
+            <option key={x.token} value={x.token}>
+              {x.name}
+            </option>
+          ))}
+      </select>
+    </div>
+  );
+}
+
+function RollInputs({ field, targets, problem, onChange }: FieldProps) {
+  const wrong = problem?.at === 'roll' ? problem.text : null;
+  return (
+    <>
+      <RefInput
+        label={t('templateRoll')}
+        value={field.roll}
+        targets={targets}
+        max={TEMPLATE_ROLL_MAX}
+        placeholder={t('templateRollExample')}
+        hint={t(wrong ?? 'templateRollHint')}
+        invalid={wrong !== null}
+        onChange={(roll) => onChange({ ...field, roll })}
+      />
       {field.roll.trim() && (
         <label>
           {t('templateScoring')}
@@ -130,7 +194,41 @@ function RollInputs({ field, onChange }: { field: EditField; onChange: (f: EditF
   );
 }
 
-function FieldRow({ field, onChange }: { field: EditField; onChange: (f: EditField) => void }) {
+function FormulaInput({ field, targets, problem, onChange }: FieldProps) {
+  const wrong = problem?.at === 'formula' ? problem.text : null;
+  return (
+    <RefInput
+      label={t(field.type === 'bar' ? 'templateFormulaMax' : 'templateFormula')}
+      value={field.formula}
+      targets={targets}
+      max={FORMULA_MAX}
+      placeholder={t('templateFormulaExample')}
+      hint={t(wrong ?? 'templateFormulaHint')}
+      invalid={wrong !== null}
+      onChange={(formula) => onChange({ ...field, formula })}
+    />
+  );
+}
+
+function OptionsInput({ field, problem, onChange }: Omit<FieldProps, 'targets'>) {
+  const wrong = problem?.at === 'options' ? problem.text : null;
+  return (
+    <label>
+      {t('templateOptions')}
+      <textarea
+        rows={3}
+        value={field.options}
+        placeholder={t('templateOptionsExample')}
+        aria-invalid={wrong !== null}
+        title={t(wrong ?? 'templateOptionsHint')}
+        onChange={(e) => onChange({ ...field, options: e.target.value })}
+      />
+    </label>
+  );
+}
+
+function FieldRow(props: FieldProps) {
+  const { field, onChange } = props;
   const links = linksFor(field.type);
   return (
     <div className="template-field">
@@ -173,7 +271,9 @@ function FieldRow({ field, onChange }: { field: EditField; onChange: (f: EditFie
           </select>
         </label>
       )}
-      {field.type === 'number' && <RollInputs field={field} onChange={onChange} />}
+      {canCompute(field) && <FormulaInput {...props} />}
+      {field.type === 'number' && <RollInputs {...props} />}
+      {field.type === 'select' && <OptionsInput {...props} />}
     </div>
   );
 }
@@ -183,6 +283,8 @@ function SectionEditor({
   index,
   count,
   full,
+  targets,
+  problems,
   onChange,
   onMove,
   onRemove,
@@ -192,6 +294,8 @@ function SectionEditor({
   count: number;
   /** Höchstzahl Felder erreicht. */
   full: boolean;
+  targets: readonly RefTarget[];
+  problems: ReadonlyMap<string, FieldProblem>;
   onChange: (s: EditSection) => void;
   onMove: (by: number) => void;
   onRemove: () => void;
@@ -223,6 +327,8 @@ function SectionEditor({
           <li key={f.uid} data-testid="template-field">
             <FieldRow
               field={f}
+              targets={targets}
+              problem={problems.get(f.key)}
               onChange={(next) => setFields(fields.map((x) => (x.uid === f.uid ? next : x)))}
             />
             <EntryButtons
@@ -279,6 +385,8 @@ export function TemplateEditor({
   const { sections } = draft;
   const setSections = (next: EditSection[]) => change({ ...draft, sections: next });
   const problem = templateProblem(draft);
+  const targets = useMemo(() => targetsOf(draft), [draft]);
+  const problems = useMemo(() => fieldProblems(toDraft(draft)), [draft]);
   const full = sections.reduce((n, s) => n + s.fields.length, 0) >= TEMPLATE_FIELDS_MAX;
 
   const save = (e: FormEvent) => {
@@ -300,7 +408,9 @@ export function TemplateEditor({
           onChange={(e) => change({ ...draft, name: e.target.value })}
         />
       </label>
-      <p className="muted small">{t('templateRollHint')}</p>
+      <p className="muted small">
+        {t('templateRollHint')} {t('templateFormulaHint')} {t('templateOptionsHint')}
+      </p>
       {sections.map((s, i) => (
         <SectionEditor
           key={s.uid}
@@ -308,6 +418,8 @@ export function TemplateEditor({
           index={i}
           count={sections.length}
           full={full}
+          targets={targets}
+          problems={problems}
           onChange={(next) => setSections(sections.map((x) => (x.uid === s.uid ? next : x)))}
           onMove={(by) => setSections(moved(sections, i, by))}
           onRemove={() => setSections(sections.filter((x) => x.uid !== s.uid))}
