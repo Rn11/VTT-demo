@@ -4128,6 +4128,8 @@ export const de = {
   startLevelRow: 'Stufe {n}',
   startLevelNext: 'Weiter mit Stufe {n}',
   startLevelUnused: 'Hier ist noch etwas wählbar',
+  startLevelBlocked: 'Diese Stufe ist noch nicht fertig gewählt',
+  startLevelDone: 'Alles gewählt',
   startLevelUnusedAt: 'Noch etwas wählbar auf Stufe {list}. Du kannst trotzdem erstellen.',
   startLevelOpen: 'Erst alle Aufstiege fertig wählen.',
   startLevelRolls: 'TP nach Durchschnitt. Beim Erstellen wird jede Stufe über 1 gewürfelt.',

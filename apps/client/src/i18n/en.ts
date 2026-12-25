@@ -4054,6 +4054,8 @@ export const en: Dict = {
   startLevelRow: 'Level {n}',
   startLevelNext: 'Continue with level {n}',
   startLevelUnused: 'There is still something to choose here',
+  startLevelBlocked: 'This level is not finished yet',
+  startLevelDone: 'Everything chosen',
   startLevelUnusedAt: 'Still something to choose at level {list}. You can create it anyway.',
   startLevelOpen: 'Finish choosing all level-ups first.',
   startLevelRolls: 'HP by average. On creation, every level above 1 is rolled.',

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   CHARACTER_LEVEL_MAX,
   START_HP_MODES,
@@ -120,6 +120,7 @@ function LevelsStep({
 }) {
   const book = useBook();
   const [open, setOpen] = useState(0);
+  const heads = useRef<(HTMLButtonElement | null)[]>([]);
   const { rows } = result;
   const at = Math.min(open, rows.length - 1);
   return (
@@ -131,21 +132,23 @@ function LevelsStep({
           typeof plan === 'object'
             ? classParts({ ...sheet, values: plan.values }, book).find((p) => refOf(p) === view.cls)
             : undefined;
-        const mark = !levelReady(view) ? '!' : levelUnused(view) ? '○' : '✓';
+        const [mark, hint] = !levelReady(view)
+          ? (['!', 'startLevelBlocked'] as const)
+          : levelUnused(view)
+            ? (['○', 'startLevelUnused'] as const)
+            : (['✓', 'startLevelDone'] as const);
         return (
           <section key={i} className="start-level-row">
             <button
               type="button"
               className="secondary"
+              ref={(el) => void (heads.current[i] = el)}
               aria-expanded={i === at}
               onClick={() => setOpen(i === at ? -1 : i)}
             >
               <strong>{t('startLevelRow', { n: i + 2 })}</strong>
               <span>{part ? `${part.label} ${part.level}` : ''}</span>
-              <span
-                className="start-level-mark"
-                title={mark === '✓' ? undefined : t('startLevelUnused')}
-              >
+              <span className="start-level-mark" role="img" aria-label={t(hint)} title={t(hint)}>
                 {mark}
               </span>
             </button>
@@ -166,7 +169,10 @@ function LevelsStep({
                     type="button"
                     className="secondary small"
                     disabled={!levelReady(view)}
-                    onClick={() => setOpen(i + 1)}
+                    onClick={() => {
+                      setOpen(i + 1);
+                      heads.current[i + 1]?.focus();
+                    }}
                   >
                     {t('startLevelNext', { n: i + 3 })}
                   </button>
