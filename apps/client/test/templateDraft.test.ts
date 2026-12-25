@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { SheetTemplate } from '@vtt/shared';
 import {
   editTemplate,
+  fieldProblems,
+  targetsOf,
   linksFor,
   moved,
   newField,
@@ -12,6 +14,7 @@ import {
   withType,
   type EditField,
 } from '../src/lib/templateDraft';
+import { readRefs, showRefs } from '../src/lib/templateRefs';
 
 const saved: SheetTemplate = {
   id: 't1',
@@ -82,5 +85,67 @@ describe('Entwurf einer Bogen-Vorlage', () => {
   it('verschiebt Einträge, am Rand unverändert', () => {
     expect(moved(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c']);
     expect(moved(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
+  });
+});
+
+describe('Formeln mit Bezeichnungen', () => {
+  const computed: SheetTemplate = {
+    id: 't2',
+    name: 'Rechnen',
+    sections: [
+      {
+        title: 'Werte',
+        fields: [
+          { key: 'x_kraft', label: 'Kraft', type: 'number' },
+          { key: 'hp', label: 'LP', type: 'bar', formula: '@{x_kraft}*2' },
+          { key: 'ac', label: 'RK', type: 'number', formula: '@{hpMax}+1', roll: 'd20+@{hp}' },
+        ],
+      },
+    ],
+  };
+  const draftOf = (kraft: Partial<EditField>, ac: Partial<EditField> = {}) => {
+    const edit = editTemplate(computed);
+    const [k, hp, a] = edit.sections[0]!.fields;
+    return {
+      ...edit,
+      sections: [{ ...edit.sections[0]!, fields: [{ ...k!, ...kraft }, hp!, { ...a!, ...ac }] }],
+    };
+  };
+
+  it('zeigt Bezeichnungen und speichert wieder Schlüssel', () => {
+    const edit = editTemplate(computed);
+    const ac = edit.sections[0]!.fields[2]!;
+    expect(showRefs(ac.formula, targetsOf(edit))).toBe('@{LP Maximum}+1');
+    expect(showRefs(ac.roll, targetsOf(edit))).toBe('d20+@{LP}');
+    const { id: _id, ...layout } = computed;
+    expect(toDraft(edit)).toEqual(layout);
+  });
+
+  it('Umbenennen und Kopieren lassen Formeln heil', () => {
+    const renamed = draftOf({ label: 'Stärke' });
+    expect(showRefs(renamed.sections[0]!.fields[1]!.formula, targetsOf(renamed))).toBe(
+      '@{Stärke}*2',
+    );
+    const [kraft, hp] = toDraft(editTemplate(computed, true)).sections[0]!.fields;
+    expect(hp!.formula).toBe(`@{${kraft!.key}}*2`);
+    expect(templateProblem(editTemplate(computed, true))).toBeNull();
+  });
+
+  it('getippte Bezeichnungen gelten auch klein geschrieben', () => {
+    const edit = draftOf({}, { formula: readRefs('@{kraft} + 1', targetsOf(draftOf({}))) });
+    expect(toDraft(edit).sections[0]!.fields[2]!.formula).toBe('@{x_kraft} + 1');
+  });
+
+  it.each([
+    [{ type: 'text' as const }, {}, 'formulaUnknown', 'formula'],
+    [{ formula: '@{RK}' }, {}, 'formulaCycle', 'formula'],
+    [{ formula: '1 +' }, {}, 'formulaInvalid', 'formula'],
+    [{ roll: 'd20+@{Nichts}' }, {}, 'formulaUnknown', 'roll'],
+    [{ type: 'select' as const, options: '\n' }, {}, 'templateNoOptions', 'options'],
+    [{ type: 'select' as const, options: 'A = 1\nA = 2' }, {}, 'templateOptionTwice', 'options'],
+  ])('meldet %j', (kraft, ac, text, at) => {
+    const edit = draftOf(kraft, ac);
+    expect(templateProblem(edit)).toBe(text);
+    expect([...fieldProblems(toDraft(edit)).values()]).toContainEqual({ at, text });
   });
 });

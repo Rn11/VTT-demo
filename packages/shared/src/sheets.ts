@@ -6,10 +6,14 @@
  * mit `underMul` gegen ein Vielfaches (Delta Green: Wert × 5).
  * `mod: true`: `@` ist der Attributsmodifikator (⌊(Wert − 10) / 2⌋, D&D/Shadowdark).
  * `base`: leeres Feld würfelt mit dem Modifikator dieses Attributs (z. B. Fertigkeit → GE).
+ * `@{schlüssel}` im Wurf nimmt den Wert eines anderen Felds, `formula` rechnet das Feld aus (computed.ts),
+ * `options` sind die Einträge einer Auswahl, z. B. „Geübt = 2“ (alles nur eigene Vorlagen).
  * `bar`: aktueller Wert unter `key`, Höchstwert unter `barMaxKey(key)` (nur eigene Vorlagen).
  */
 
-export type FieldType = 'text' | 'number' | 'textarea' | 'check' | 'bar';
+import { replaceRefs, valueNumber } from './formula';
+
+export type FieldType = 'text' | 'number' | 'textarea' | 'check' | 'bar' | 'select';
 
 export interface SheetField {
   key: string;
@@ -20,6 +24,9 @@ export interface SheetField {
   underMul?: number;
   mod?: boolean;
   base?: string;
+  /** Zahl: der Wert, Balken: der Höchstwert. */
+  formula?: string;
+  options?: string[];
 }
 
 export interface SheetSection {
@@ -478,13 +485,36 @@ export function signed(n: number): string {
   return n < 0 ? String(n) : `+${n}`;
 }
 
+/** `@` für den eigenen Feldwert, nicht der Anfang eines Verweises `@{…}`. */
+const OWN_VALUE = /@(?!\{)/;
+
+/** Steht der eigene Feldwert im Wurf? */
+export const usesOwnValue = (roll: string | undefined): boolean => !!roll && OWN_VALUE.test(roll);
+
+/** Größere Zahlen nimmt der Würfelparser nicht. */
+const ROLL_NUMBER_MAX = 1_000_000;
+const rollNumber = (value: unknown): number =>
+  Math.max(-ROLL_NUMBER_MAX, Math.min(ROLL_NUMBER_MAX, Math.trunc(valueNumber(value))));
+
+/** Wurf mit eingesetztem Bonus und Werten anderer Felder. */
+export const fillRoll = (
+  roll: string,
+  bonus: number | null,
+  values: Record<string, unknown> = {},
+): string =>
+  replaceRefs(bonus === null ? roll : roll.replace(OWN_VALUE, String(bonus)), (key) =>
+    String(rollNumber(values[key])),
+  )
+    .replaceAll('+-', '-')
+    .replaceAll('--', '+');
+
 /** Wirksamer Bonus eines Feldes (Modifikator, Wert oder Grundattribut), null wenn ohne `@`. */
 export function fieldBonus(
   field: SheetField,
   value: unknown,
   values: Record<string, unknown> = {},
 ): number | null {
-  if (!field.roll?.includes('@')) return null;
+  if (!usesOwnValue(field.roll)) return null;
   const n = fieldNumber(value);
   if (field.mod) return n === null ? 0 : abilityModifier(n);
   if (n !== null) return n;
@@ -502,9 +532,7 @@ export function fieldRollExpression(
   values: Record<string, unknown> = {},
 ): string | null {
   if (!field.roll) return null;
-  const b = fieldBonus(field, value, values);
-  if (b === null) return field.roll;
-  return field.roll.replace('@', String(b)).replace('+-', '-').replace('--', '+');
+  return fillRoll(field.roll, fieldBonus(field, value, values), values);
 }
 
 /** Zielwert für Unterwürfe (Prozent), sonst null. */

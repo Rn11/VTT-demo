@@ -12,12 +12,14 @@ function BarNumber({
   label,
   value,
   editable,
+  title,
   onSave,
 }: {
   id: string;
   label: string;
   value: Value | undefined;
   editable: boolean;
+  title?: string;
   onSave: (v: Value) => void;
 }) {
   const stored = String(value ?? '');
@@ -33,6 +35,7 @@ function BarNumber({
       inputMode="numeric"
       value={local}
       disabled={!editable}
+      title={title}
       onChange={(e) => setLocal(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
@@ -45,11 +48,14 @@ export function SheetBar({
   field,
   values,
   editable,
+  formula,
   onSave,
 }: {
   field: SheetField;
   values: Character['values'];
   editable: boolean;
+  /** Hinweis zum berechneten Höchstwert. */
+  formula: string | undefined;
   onSave: (key: string, v: Value) => void;
 }) {
   const label = sheetText(field.label);
@@ -99,7 +105,8 @@ export function SheetBar({
           id={`f-${maxKey}`}
           label={t('barMax', { name: label })}
           value={values[maxKey]}
-          editable={editable}
+          editable={editable && !formula}
+          title={formula}
           onSave={(v) => onSave(maxKey, v)}
         />
         {editable && button(1, '+')}

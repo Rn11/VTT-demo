@@ -158,6 +158,8 @@ export * from './offers';
 export * from './shops';
 export * from './sessionPlan';
 export * from './safety';
+export * from './formula';
+export * from './computed';
 export * from './sheet-templates';
 export * from './height';
 export * from './carry';
