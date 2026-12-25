@@ -73,7 +73,7 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 ## Eigene Einträge (Spielleitung)
 
 - **+ Neuer Eintrag**: Art, System, Name, englischer Name, Kurzinfo, Beschreibung; bei Gegenständen/Zaubern Wurf und
-  Ladungen, bei Zaubern Grad und **+/Grad** (Zusatzwürfel). Das System ist vorgewählt (Filter, sonst System des Abenteuers).
+  Ladungen, bei Zaubern Grad und **+/Grad** (Zusatzwürfel). **Auf der Liste von** (D&D 5e) nennt die Klassen, die den Zauber bei Erstellung und Aufstieg wählen können, auch eigene; heißt er wie ein eingebauter, ersetzt er ihn dort. Das System ist vorgewählt (Filter, sonst System des Abenteuers).
 - **Zauber bearbeiten** (Gegenstände, D&D 5e): Zauber aus dem Kompendium mit eigenen Kosten in Ladungen, z. B. für einen selbst erfundenen Stab.
 - **Vorschau** rechts (schmal: darunter) zeigt den Eintrag live wie im Kompendium, samt Würfelknöpfen.
 - **Kurzinfo** leer lassen = Vorschlag aus den Werten (z. B. „Untoter · HG 1“, „Stufe 2 · RK 13“, „TP 12“).
@@ -89,8 +89,9 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 - **Klasse**: Trefferwürfel, geübte Rettungswürfe, Fertigkeiten, Zauberart (zaubert wie …) und Zauberliste. **Unterklasse**: gehört zu einer eingebauten oder eigenen Klasse. **Volk**: Bewegung, Dunkelsicht, Resistenz, Attributsbonus. **Hintergrund**: Fertigkeiten und Ausrüstung.
 - **Merkmale** je Stufe mit Text, Wurf, Nutzungen (Zahl, Übungsbonus oder Attribut), Rast und Zaubern. Gleicher Name auf höherer Stufe ersetzt das frühere Merkmal.
 - Der Name muss eigen sein und je Art einmalig: „Barbar“ oder „Zwerg“ wäre auf dem Bogen der eingebaute Eintrag.
-- Spieler sehen die Einträge und wählen sie bei [Erstellung](Charakterboegen.md#geführt-erstellen-dd-5e) und [Aufstieg](Charakterboegen.md#stufenaufstieg). Der Bogen findet sie über den Namen: nach dem Umbenennen dort „Klasse & Stufe“ anpassen.
-- Kopierte Merkmale stehen mit Text und Nutzungen im Bogen, die Kampfautomatik der eingebauten Klasse kommt nicht mit.
+- Spieler sehen die Einträge und wählen sie bei [Erstellung](Charakterboegen.md#geführt-erstellen-dd-5e) und [Aufstieg](Charakterboegen.md#stufenaufstieg). Der Bogen findet sie über den Namen: Umbenennen zieht alle Bögen, Unterklassen und Zauber des Abenteuers nach.
+- **Zählt wie** sagt, womit der Tisch ein Merkmal rechnet: Kampfrausch, Hinterhältiger Angriff, Niederstrecken, Kampfstil, Waffenbeherrschung, Ki, Metamagie und mehr. Kopien aus dem SRD bringen die Regel mit, auch unter neuem Namen; „Automatisch“ erkennt sie am Namen, **nur Text** schaltet sie ab. Bei Völkern und Hintergründen zählt nur eine ausdrückliche Wahl.
+- Es zählt die Stufe in der eigenen Klasse (bei Völkern die Gesamtstufe). Kommt ein Merkmal früher als beim Vorbild, zählt es wie auf dessen erster Stufe. Hat ein Bogen dieselbe Regel zusätzlich aus einer eingebauten Klasse, gilt die höhere Stufe, nicht die Summe.
 
 ### Gesetzte Monster auffrischen
 

@@ -4,6 +4,8 @@ import { abilityModifier, fieldNumber } from './sheets';
 import { parseClasses, subclassData, subclassOf, type ClassPart } from './levelup';
 import { slotKey, spellSlots } from './uses';
 import { isReady } from './prep-flags';
+import { sheetEdition, type Edition } from './edition';
+import { hasOwnRule } from './own-rules';
 import { DEFENSE_STYLE_AC, hasStyle } from './fighting-styles';
 import { magicActive, magicEffects, magicOf, magicValues, type MagicSource } from './magic';
 
@@ -244,12 +246,15 @@ function dexPart(category: ArmorCategory, dex: number, templateId?: string): num
   return category === 'medium' && !isSd(templateId) ? Math.min(dex, MEDIUM_DEX_MAX) : dex;
 }
 
+const draconicBase = (values: Values, edition: Edition): number =>
+  edition === '2024' ? UNARMORED_BASE + mod(values, 'cha') : DRACONIC_BASE;
+
 /** Drakonische Widerstandskraft: 13 + GE, „Drakonische Zauberei“ (2024) 10 + GE + CH. */
 function draconicAc(values: Values, part: ClassPart): { kind: UnarmoredKind; ac: number }[] {
   const sub = subclassOf(part);
   if (sub.kind !== 'srd') return [];
   const charisma = subclassData('2024', 'sorcerer').match.test(sub.name);
-  const base = charisma ? UNARMORED_BASE + mod(values, 'cha') : DRACONIC_BASE;
+  const base = draconicBase(values, charisma ? '2024' : '2014');
   return [{ kind: 'draconic', ac: base + mod(values, 'dex') }];
 }
 
@@ -276,6 +281,12 @@ function unarmored(
       options.push({ kind: 'monk', ac: UNARMORED_BASE + dex + mod(values, 'wis') });
     if (part.key === 'sorcerer') options.push(...draconicAc(values, part));
   }
+  if (hasOwnRule(values, 'unarmoredCon'))
+    options.push({ kind: 'barbarian', ac: UNARMORED_BASE + dex + mod(values, 'con') });
+  if (hasOwnRule(values, 'unarmoredWis') && !withShield)
+    options.push({ kind: 'monk', ac: UNARMORED_BASE + dex + mod(values, 'wis') });
+  if (hasOwnRule(values, 'draconicArmor'))
+    options.push({ kind: 'draconic', ac: draconicBase(values, sheetEdition({ values })) + dex });
   return options.reduce((x, y) => (y.ac > x.ac ? y : x));
 }
 

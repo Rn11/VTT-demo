@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { BUFFS, type BuffKey } from './buffs';
-import { classLevel } from './class-features';
+import { ruleLevel } from './class-features';
 import type { DamageType } from './damage';
 import { rulesOf, type Edition } from './edition';
 import { sumTerms, type RolledDiceTerm, type RollResult, type Rng } from './dice';
@@ -84,7 +84,7 @@ export function metaCost(edition: Edition, meta: Metamagic, level: number): numb
 
 /** Wie viele Metamagie-Arten der Bogen kennt. */
 export function metaSlots(edition: Edition, c: Sheet): number {
-  const level = classLevel(c, 'sorcerer');
+  const level = ruleLevel(c, 'metamagic');
   return rulesOf(edition).metamagic.slots.find(([from]) => level >= from)?.[1] ?? 0;
 }
 

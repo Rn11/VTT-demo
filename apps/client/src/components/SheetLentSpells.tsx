@@ -92,9 +92,10 @@ function LandChoice({
 function TomeChoice({ c, editable, isGm, edition }: Props & { edition: Edition }) {
   // null = Stand aus dem Bogen.
   const [draft, setDraft] = useState<readonly string[] | null>(null);
+  const { custom } = useBook();
   const { rituals: ritualCount, perRest } = rulesOf(edition).tome;
-  const { cantrips, rituals } = tomeOptions(edition, c);
-  const picked = draft ?? tomeSpells(edition, c);
+  const { cantrips, rituals } = tomeOptions(edition, c, custom);
+  const picked = draft ?? tomeSpells(edition, c, custom);
   const inList = (list: readonly CompendiumEntry[]) =>
     picked.filter((k) => list.some((e) => spellKeyOf(e) === k));
   const [pc, pr] = [inList(cantrips), inList(rituals)];

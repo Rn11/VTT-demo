@@ -14,7 +14,7 @@ import {
   type Lender,
 } from './prep-flags';
 import { srdBook, type Rulebook } from './rulebook';
-import { classSpells } from './spell-classes-2024';
+import { listedSpells } from './class-spells';
 import type { Character, SheetItem } from './types';
 
 /**
@@ -295,21 +295,27 @@ const byLevelAndName = (a: CompendiumEntry, b: CompendiumEntry) =>
 export function tomeOptions(
   edition: Edition,
   c: Pick<Character, 'items'>,
+  custom: readonly CompendiumEntry[] = [],
 ): { cantrips: CompendiumEntry[]; rituals: CompendiumEntry[] } {
   const others = returnLent(c.items, 'tome');
   const free = (list: readonly CompendiumEntry[]) =>
     list.filter((e) => indexOf(others, e) < 0).sort(byLevelAndName);
-  const all = new Set(DND_CLASS_KEYS.flatMap((k) => classSpells(edition, k)));
+  // Eigene Zauber stehen auch dann zur Wahl, wenn nur eine eigene Klasse sie lernt.
+  const lists = [...DND_CLASS_KEYS, ...custom.flatMap((e) => e.classes ?? [])];
   return {
-    cantrips: free(entriesOf(edition, [...all]).filter((e) => e.level === 0)),
+    cantrips: free(listedSpells(edition, lists, custom).filter((e) => e.level === 0)),
     rituals: rulesOf(edition).tome.rituals ? free(entriesOf(edition, RITUALS_1)) : [],
   };
 }
 
 /** Schlüssel der Zauber, die gerade im Buch stehen. */
-export function tomeSpells(edition: Edition, c: Pick<Character, 'items'>): string[] {
+export function tomeSpells(
+  edition: Edition,
+  c: Pick<Character, 'items'>,
+  custom: readonly CompendiumEntry[] = [],
+): string[] {
   const own = c.items.filter((it) => it.lent?.by === 'tome');
-  const { cantrips, rituals } = tomeOptions(edition, c);
+  const { cantrips, rituals } = tomeOptions(edition, c, custom);
   return [...cantrips, ...rituals].filter((e) => indexOf(own, e) >= 0).map(spellKeyOf);
 }
 
@@ -321,7 +327,7 @@ export function writeTome(
   book: Rulebook = srdBook(),
 ): { items: SheetItem[]; values: Values } {
   if (!hasTome(c, book)) throw new LentSpellError('lentUnknown');
-  const options = tomeOptions(edition, c);
+  const options = tomeOptions(edition, c, book.custom);
   const chosen = (keys: readonly string[], list: readonly CompendiumEntry[], max: number) => {
     const found = list.filter((e) => keys.includes(spellKeyOf(e)));
     if (found.length !== keys.length || keys.length > max) throw new LentSpellError('lentUnknown');

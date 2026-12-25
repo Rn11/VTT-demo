@@ -3838,7 +3838,7 @@ export const en: Dict = {
   buildFeatureNoName: 'One feature has no name yet.',
   buildItemsMax: 'At most {n} lines, further ones are dropped.',
   buildNameHint:
-    'Sheets recognize custom material by name. After renaming, change the name on existing sheets and subclasses too.',
+    'Sheets recognize custom material by name. Renaming updates the sheets, subclasses and spells of this adventure.',
   buildSave: 'Saving throw {n}',
   buildSkills: 'Skills to choose from',
   buildSkillCount: 'Number of skills',
@@ -3875,6 +3875,13 @@ export const en: Dict = {
   buildFeatureAdd: 'Add feature',
   buildFeatureNew: 'New feature',
   buildFeatureRemove: 'Remove feature',
+  buildRule: 'Works like',
+  buildRuleHint:
+    'The table handles this feature like the built-in one, using the level in this class. Gained earlier, it counts as the level at which the original is gained.',
+  buildRuleAuto: 'Automatic: {rule}',
+  buildRuleNone: 'text only',
+  spellClasses: 'On the spell list of',
+  spellClassesHint: 'These classes can pick the spell at creation and when levelling up.',
   buildFeaturesHint:
     'The same name at a higher level replaces the earlier version (more uses, bigger die).',
   buildLevel: 'Level',

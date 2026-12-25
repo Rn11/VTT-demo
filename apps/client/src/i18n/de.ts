@@ -3911,7 +3911,7 @@ export const de = {
   buildFeatureNoName: 'Ein Merkmal hat noch keinen Namen.',
   buildItemsMax: 'Höchstens {n} Zeilen, weitere fallen weg.',
   buildNameHint:
-    'Bögen erkennen eigenes Material am Namen. Nach dem Umbenennen den Namen auch auf vorhandenen Bögen und bei Unterklassen ändern.',
+    'Bögen erkennen eigenes Material am Namen. Umbenennen zieht Bögen, Unterklassen und Zauber dieses Abenteuers nach.',
   buildSave: 'Rettungswurf {n}',
   buildSkills: 'Fertigkeiten zur Wahl',
   buildSkillCount: 'Anzahl Fertigkeiten',
@@ -3948,6 +3948,13 @@ export const de = {
   buildFeatureAdd: 'Merkmal hinzufügen',
   buildFeatureNew: 'Neues Merkmal',
   buildFeatureRemove: 'Merkmal entfernen',
+  buildRule: 'Zählt wie',
+  buildRuleHint:
+    'Der Tisch rechnet das Merkmal wie das eingebaute, mit der Stufe dieser Klasse. Früher erreicht zählt es wie auf der Stufe, auf der das Vorbild es bekommt.',
+  buildRuleAuto: 'Automatisch: {rule}',
+  buildRuleNone: 'nur Text',
+  spellClasses: 'Auf der Liste von',
+  spellClassesHint: 'Diese Klassen können den Zauber bei Erstellung und Aufstieg wählen.',
   buildFeaturesHint:
     'Gleicher Name auf höherer Stufe ersetzt die frühere Fassung (mehr Nutzungen, größerer Würfel).',
   buildLevel: 'Stufe',

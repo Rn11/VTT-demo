@@ -47,6 +47,7 @@ import type { Rooms } from './rooms';
 import { ActionError, SHEET_MAX_CHARS } from './actions';
 import { owns } from './standIn';
 import { noteOrigins } from './refresh';
+import { followBuildName } from './ownRules';
 
 export type CompendiumMessage = Extract<ClientMessage, { type: `compendium.${string}` }>;
 
@@ -73,8 +74,9 @@ const notFound = (): never => {
 function cleanBuild(d: CompendiumData): CompendiumData {
   if (d.build?.type !== d.kind) throw new ActionError('buildMissing');
   if (!buildNamesOk(d)) throw new ActionError('className');
+  const { classes: _classes, ...rest } = d;
   return {
-    ...d,
+    ...rest,
     ...{ system: 'dnd5e', monster: null, creature: null, roll: '', level: null, uses: null },
   };
 }
@@ -82,7 +84,10 @@ function cleanBuild(d: CompendiumData): CompendiumData {
 /** Monster und Bauteile für Charaktere brauchen ihre Angaben, alles andere hat keine. */
 export function cleanData(input: CompendiumData): CompendiumData {
   if (isBuildKind(input.kind)) return cleanBuild(input);
-  const { build: _b, ...d } = input;
+  const { build: _b, classes, ...rest } = input;
+  // Zauberlisten gibt es nur bei D&D 5e.
+  const listed = rest.kind === 'spell' && rest.system === 'dnd5e' && classes?.length;
+  const d: CompendiumData = { ...rest, ...(listed ? { classes: [...new Set(classes)] } : {}) };
   const isMonster = d.kind === 'monster';
   // Kreaturwerte nur mit Nicht-D&D-System (D&D-Monster brauchen echte Monsterwerte).
   if (isMonster && !d.monster && (!d.creature || d.system === 'dnd5e'))
@@ -375,6 +380,7 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
       const raw = cleanData(msg.entry);
       checkNameFree(db, advId, raw, msg.id);
       const data = { ...raw, assetId: validImage(raw.assetId) };
+      const book = bookOf(db, advId);
       db.prepare('UPDATE compendium SET kind = ?, data = ?, updated_at = ? WHERE id = ?').run(
         data.kind,
         JSON.stringify(data),
@@ -385,6 +391,9 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
       if (before.kind !== data.kind && data.kind === 'monster')
         rooms.broadcastRemove(advId, 'compendium', msg.id);
       rooms.broadcastEntity(advId, 'compendium', own(msg.id));
+      const renamed = followBuildName(db, advId, book, before, data);
+      for (const id of renamed.entries) rooms.broadcastEntity(advId, 'compendium', own(id));
+      renamed.sheets.forEach(ctx.broadcastCharacter);
       return;
     }
     case 'compendium.delete':

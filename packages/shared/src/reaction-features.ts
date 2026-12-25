@@ -1,11 +1,12 @@
 import type { AttackResult, AttackTarget } from './attack';
 import { bardLevel, bardicDieAt, bardicUses } from './bardic';
 import { hasSubclass, poolLeft } from './caster-features';
-import { classLevel, damageParts, type DamagePart } from './class-features';
+import { damageParts, ruleLevel, type DamagePart } from './class-features';
 import type { DamageType } from './damage';
 import { sumTerms, type RolledTerm, type RollResult } from './dice';
 import { rulesOf, type Edition } from './edition';
 import { kiDc, martialDie, monkLevel } from './monk';
+import { hasOwnRule } from './own-rules';
 import type { ReactionSpell } from './reactions';
 import { abilityModifier, fieldNumber, signed } from './sheets';
 import type { Character } from './types';
@@ -45,16 +46,21 @@ const isDnd = (c: Sheet): boolean => c.templateId === 'dnd5e';
 /** Unglaubliches Ausweichen: Schurke ab Stufe 5 oder so benannt. */
 export const hasUncannyDodge = (c: Sheet): boolean =>
   isDnd(c) &&
-  (classLevel(c, 'rogue') >= DODGE_LEVEL || named(c, 'Unglaubliches Ausweichen|Uncanny Dodge'));
+  (ruleLevel(c, 'uncannyDodge') >= DODGE_LEVEL ||
+    named(c, 'Unglaubliches Ausweichen|Uncanny Dodge'));
+
+const deflectLevel = (c: Sheet): number => ruleLevel(c, 'deflect');
 
 /** Geschosse abwehren (2014), Angriffe umleiten (2024): Der Abzug hängt an der Mönchsstufe. */
-export const canDeflect = (c: Sheet): boolean => isDnd(c) && monkLevel(c) >= DEFLECT_LEVEL;
+export const canDeflect = (c: Sheet): boolean => isDnd(c) && deflectLevel(c) >= DEFLECT_LEVEL;
 
 /** Schneidende Worte: Barde ab Stufe 3 mit dem Kolleg des Wissens, solange Inspiration übrig ist. */
 export const canCut = (c: Sheet): boolean =>
   isDnd(c) &&
-  bardLevel(c) >= LORE_LEVEL &&
-  (hasSubclass(c, 'bard', LORE_LEVEL) || named(c, 'Schneidende Worte|Cutting Words')) &&
+  (hasOwnRule(c.values, 'cuttingWords')
+    ? bardLevel(c) > 0
+    : bardLevel(c) >= LORE_LEVEL &&
+      (hasSubclass(c, 'bard', LORE_LEVEL) || named(c, 'Schneidende Worte|Cutting Words'))) &&
   bardicUses(c) !== 0;
 
 export const cutDice = (c: Sheet): string => `1d${bardicDieAt(bardLevel(c))}`;
@@ -92,7 +98,7 @@ export const ignoresWords = (edition: Edition, c: Sheet | null): boolean =>
 const mod = (c: Sheet, key: string): number => abilityModifier(fieldNumber(c.values[key]) ?? 10);
 
 /** Um so viel senkt der Mönch den Schaden. */
-export const deflectDice = (c: Sheet): string => `1d10${signed(mod(c, 'dex') + monkLevel(c))}`;
+export const deflectDice = (c: Sheet): string => `1d10${signed(mod(c, 'dex') + deflectLevel(c))}`;
 
 const PHYSICAL: readonly DamageType[] = ['bludgeoning', 'piercing', 'slashing'];
 
@@ -105,7 +111,7 @@ export function deflectable(
 ): boolean {
   const { deflect } = rulesOf(edition).reactions;
   if (deflect === 'missiles') return attack.kind === 'ranged' && !spell;
-  if (monkLevel(c) >= deflect.anyTypeFrom) return true;
+  if (deflectLevel(c) >= deflect.anyTypeFrom) return true;
   const types = [attack.damageType, ...(attack.extras ?? []).map((x) => x.damageType)];
   // Ohne Angabe entscheidet der Tisch.
   return !attack.damageType || types.some((x) => !!x && PHYSICAL.includes(x));
@@ -123,7 +129,7 @@ export interface Redirect {
 
 /** Abgewehrten Angriff auf ein anderes Ziel lenken. */
 export function redirectOf(edition: Edition, c: Sheet): Redirect {
-  const die = martialDie(edition, monkLevel(c));
+  const die = martialDie(edition, Math.max(monkLevel(c), deflectLevel(c)));
   const dex = mod(c, 'dex');
   const plus = dex === 0 ? '' : signed(dex);
   if (rulesOf(edition).reactions.redirect === 'save')

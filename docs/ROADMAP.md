@@ -1318,9 +1318,13 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Umgesetzt: Schalter im Reiter „Spieler“ (aus, nur an Gegnern, an allen). `booking.ts` geht nach jeder Aktion die geänderten Würfe durch und bucht
      wie ein Klick der SL; wartet auf Reaktionen, bis jemand „Keine Reaktion“ wählt oder der Zug wechselt. Ändert sich der Wurf später
      (Niederstrecken, Wiederwurf, Omen), wird zurückgenommen und neu gebucht. Offen: Vorräte (Massen-Heilung), tödliche Treffer und verdeckte Würfe bleiben von Hand.
-253. **[+] Eigene Klassen, Rest:** Kopierte Merkmale bringen die Kampfautomatik der eingebauten mit (Kampfrausch, Hinterhältiger Angriff,
+253. ✓ **[+] Eigene Klassen, Rest:** Kopierte Merkmale bringen die Kampfautomatik der eingebauten mit (Kampfrausch, Hinterhältiger Angriff,
      Niederstrecken …), dazu Kampfstil und Waffenbeherrschung; eigene Zauber stehen in den Auswahllisten ihrer Klassen; Umbenennen zieht Bögen und
      Unterklassen nach. Nach #244, #247 und #249. (offen aus #233) `CH` `BO`
+     Umgesetzt: Merkmale tragen auf Wunsch eine Regel („Zählt wie“, `own-rules.ts`), sonst entscheidet der Name; Kopien bringen sie mit. Der Bogen merkt
+     sich „Regel:Stufe“ in `ownRules`, die nur der Server schreibt (`ownRules.ts`), gleiche Regeln stapeln nicht. Zauber nennen ihre Klassen
+     (`classes`, `class-spells.ts`). Umbenennen auch an Zaubern (`build-rename.ts`). Offen: TP der Drakonischen Widerstandskraft, umbenannte
+     Merkmale in schon erstellten Bögen, eigene Regeln über die eingebauten hinaus.
 254. ✓ **[+] Zauber und Zustände enden von selbst (D&D 5e):** Schlaf, Hypnotisches Muster und ähnliche enden bei Schaden oder durch Wachrütteln
      (Aktion direkt daneben); Schwache und Vollständige Genesung, Heilung und Massen-Heilung nehmen weg, was ihr Text nennt; Verstärkter Zauber auch mit
      echten Würfeln, Göttliches Gespür 2024. Jede Regel am SRD prüfen. Nach #252. (offen aus #211, #240) `AN` `KO`

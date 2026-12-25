@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { handShape } from './hand-schema';
-import { classLevel } from './class-features';
+import { classLevel, ruleLevel } from './class-features';
+import { hasOwnRule } from './own-rules';
 import type { DamageType } from './damage';
 import { rulesOf, type Edition } from './edition';
 import type { Character, SheetItem } from './types';
@@ -121,20 +122,25 @@ const FIGHTER = [
 const steps = (table: readonly (readonly [number, number])[], level: number): number =>
   table.find(([from]) => level >= from)?.[1] ?? 0;
 
-/** Wie viele Waffenarten der Bogen beherrscht; mehrere Klassen zählen zusammen. */
+/**
+ * Wie viele Waffenarten der Bogen beherrscht; mehrere Klassen zählen zusammen, dieselbe Regel aus
+ * SRD-Klasse und eigenem Material aber nur einmal (die höhere Stufe).
+ */
 export function masterySlots(edition: Edition, c: Sheet): number {
   if (!rulesOf(edition).weaponMastery || c.templateId !== 'dnd5e') return 0;
   const two = (['paladin', 'ranger', 'rogue'] as const).filter((k) => classLevel(c, k) > 0).length;
   const all =
-    steps(BARBARIAN, classLevel(c, 'barbarian')) +
-    steps(FIGHTER, classLevel(c, 'fighter')) +
-    two * 2;
+    steps(BARBARIAN, ruleLevel(c, 'masteryBarbarian')) +
+    steps(FIGHTER, ruleLevel(c, 'masteryFighter')) +
+    Math.max(two, hasOwnRule(c.values, 'masteryTwo') ? 1 : 0) * 2;
   return Math.min(MASTERY_KEYS.length, all);
 }
 
 /** Nur Barbar: Er beherrscht keine Fernkampfwaffen. */
 const meleeOnly = (c: Sheet): boolean =>
-  (['fighter', 'paladin', 'ranger', 'rogue'] as const).every((k) => classLevel(c, k) <= 0);
+  (['fighter', 'paladin', 'ranger', 'rogue'] as const).every((k) => classLevel(c, k) <= 0) &&
+  !hasOwnRule(c.values, 'masteryFighter') &&
+  !hasOwnRule(c.values, 'masteryTwo');
 
 /** Waffenarten, die der Bogen wählen kann. */
 export const masteryChoices = (c: Sheet): WeaponKind[] =>
@@ -192,7 +198,7 @@ const TACTICAL_LEVEL = 9;
 
 /** Wogegen der Kämpfer die Beherrschung `own` tauschen kann. */
 export const tacticalSwaps = (edition: Edition, c: Sheet, own: Mastery): TacticalSwap[] =>
-  rulesOf(edition).tacticalMaster && classLevel(c, 'fighter') >= TACTICAL_LEVEL
+  rulesOf(edition).tacticalMaster && ruleLevel(c, 'tacticalMaster') >= TACTICAL_LEVEL
     ? (Object.keys(TACTICAL_SWAPS) as TacticalSwap[]).filter((k) => TACTICAL_SWAPS[k] !== own)
     : [];
 

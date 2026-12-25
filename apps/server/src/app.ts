@@ -125,6 +125,7 @@ import { isTextImage } from './textImages';
 import { REFRESH_MAX, applyRefresh, previewRefresh } from './refresh';
 import { adventureSize, cleanupAssets, retagAssets, storageReport } from './storage';
 import { copyAdventure } from './adventureCopy';
+import { syncAllOwnRules } from './ownRules';
 import { registerStoredTemplates } from './sheetTemplates';
 import { CHARACTER_FILE_MAX_BYTES, characterFile, importCharacter } from './characterFile';
 import { exportAdventure, importAdventure } from './exporter';
@@ -220,6 +221,7 @@ export async function buildApp(config: Config) {
   const db: Db = openDb(config.dataDir, config.backup?.dir);
   const rooms = new Rooms(db);
   registerStoredTemplates(db);
+  syncAllOwnRules(db);
   const app = Fastify({
     logger: {
       level: config.logLevel,

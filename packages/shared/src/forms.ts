@@ -3,6 +3,7 @@ import { characterLanguages, LANGUAGE_FIELD } from './languages';
 import { crValue, monsterQuickRolls, monsterSheetValues, monsterSize } from './compendium';
 import type { CompendiumEntry, MonsterStats } from './compendium';
 import { rulesOf, type Edition } from './edition';
+import { isRuleItem, ownRuleLevel } from './own-rules';
 import { exhaustionHpClamp } from './exhaustion';
 import { HOUR } from './gametime';
 import { parseClasses } from './levelup';
@@ -79,7 +80,7 @@ const POLYMORPH = /^(verwandlung|wahre verwandlung|gestaltwandel|(true )?polymor
 
 /** Eintrag „Tiergestalt“ mit Nutzungen im Bogen (wird beim Verwandeln verbraucht). */
 export const wildShapeItem = (items: readonly SheetItem[]): SheetItem | undefined =>
-  items.find((it) => WILD_SHAPE.test(it.name.trim()) && it.usesMax !== null);
+  items.find((it) => isRuleItem(it, ['wildShape'], WILD_SHAPE) && it.usesMax !== null);
 
 /** Name des Verwandlungszaubers, wie er im Bogen steht. */
 export const polymorphSpell = (items: readonly SheetItem[]): string | undefined =>
@@ -92,10 +93,15 @@ export const endsWithTempHp = (spell: string): boolean =>
 /** Ist das ein Verwandlungszauber (Name laut Bogen oder Protokoll)? */
 export const isPolymorph = (spell: string): boolean => POLYMORPH.test(spell.trim());
 
-const druidOf = (values: Values) =>
-  typeof values['class'] === 'string'
-    ? parseClasses(values['class']).find((p) => p.key === 'druid')
-    : undefined;
+/** Druide oder eigenes Material mit Tiergestalt; bei beidem zählt die höhere Stufe. */
+function druidOf(values: Values): { label: string; level: number } | undefined {
+  const srd =
+    typeof values['class'] === 'string'
+      ? parseClasses(values['class']).find((p) => p.key === 'druid')
+      : undefined;
+  const own = ownRuleLevel(values, 'wildShape');
+  return own > (srd?.level ?? 0) ? { label: srd?.label ?? '', level: own } : srd;
+}
 
 /** Höchster HG der Tiergestalt; Zirkel des Mondes darf früher stärkere Tiere. 0 = keine Tiergestalt. */
 export function wildShapeCr(values: Values): number {

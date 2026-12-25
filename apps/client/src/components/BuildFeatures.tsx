@@ -8,13 +8,18 @@ import {
   FEATURE_SPELLS_MAX,
   FEATURE_TEXT_MAX,
   FEATURE_USES_MAX,
+  OWN_RULES,
   REFRESHES,
+  RULE_INFO,
   blankFeature,
+  ruleByName,
   type BuildFeature,
+  type DndClassKey,
+  type OwnRule,
   type Refresh,
 } from '@vtt/shared';
-import { abilityName } from '../lib/buildFacts';
-import { t } from '../i18n';
+import { abilityName, className } from '../lib/buildFacts';
+import { lang, t } from '../i18n';
 import { ListInput } from './ListInput';
 import { NumField } from './NumField';
 
@@ -73,13 +78,49 @@ function UsesFields({ f, set }: { f: BuildFeature; set: (p: Partial<BuildFeature
   );
 }
 
+const AUTO = 'auto';
+const ruleLabel = (r: OwnRule): string =>
+  `${RULE_INFO[r].name[lang === 'en' ? 1 : 0]} (${className(RULE_INFO[r].cls)})`;
+
+/** Womit der Tisch das Merkmal rechnet: am Namen erkannt, ausdrücklich gewählt oder gar nicht. */
+function RuleField({ f, set, like }: RowProps) {
+  // Volk und Hintergrund (`like` fehlt): Gleiche Namen meinen dort anderes, es zählt nur die Wahl.
+  const found = like === undefined ? null : ruleByName(f.name, like);
+  const value = f.rule === undefined ? AUTO : (f.rule ?? NONE);
+  const pick = (v: string) =>
+    set({ rule: v === AUTO ? undefined : v === NONE ? null : (v as OwnRule) });
+  return (
+    <label className="grow">
+      {t('buildRule')}
+      <select title={t('buildRuleHint')} value={value} onChange={(e) => pick(e.target.value)}>
+        <option value={AUTO}>
+          {t('buildRuleAuto', { rule: found ? ruleLabel(found) : t('buildRuleNone') })}
+        </option>
+        {/* Ohne erkannte Regel sagt „Automatisch“ dasselbe. */}
+        {(found || f.rule === null) && <option value={NONE}>{t('buildRuleNone')}</option>}
+        {OWN_RULES.map((r) => (
+          <option key={r} value={r}>
+            {ruleLabel(r)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+interface RowProps {
+  f: BuildFeature;
+  set: (p: Partial<BuildFeature>) => void;
+  /** SRD-Klasse, deren Merkmale bei gleichem Namen gemeint sind; fehlt = nur ausdrücklich Gewähltes. */
+  like: DndClassKey | null | undefined;
+}
+
 function FeatureRow({
   f,
   set,
+  like,
   onRemove,
-}: {
-  f: BuildFeature;
-  set: (p: Partial<BuildFeature>) => void;
+}: RowProps & {
   onRemove: () => void;
 }) {
   // Nur beim Anlegen offen: sonst klappte die Zeile beim ersten Buchstaben zu.
@@ -131,6 +172,7 @@ function FeatureRow({
           />
         </label>
         <div className="row wrap">
+          <RuleField f={f} set={set} like={like} />
           <UsesFields f={f} set={set} />
           <label className="grow">
             {t('buildSpells')}
@@ -158,8 +200,10 @@ function FeatureRow({
 /** Merkmale je Stufe, jede Zeile zum Aufklappen. */
 export function BuildFeatures({
   features,
+  like,
   onChange,
 }: {
+  like: DndClassKey | null | undefined;
   features: readonly BuildFeature[];
   onChange: (f: BuildFeature[]) => void;
 }) {
@@ -172,6 +216,7 @@ export function BuildFeatures({
         <FeatureRow
           key={i}
           f={f}
+          like={like}
           set={(p) => onChange(features.map((x, k) => (k === i ? { ...x, ...p } : x)))}
           onRemove={() => onChange(features.filter((_, k) => k !== i))}
         />

@@ -39,7 +39,6 @@ import {
 } from './chargen-data';
 import { countedItem, levelFeatureItems } from './class-features';
 import type { CompendiumEntry } from './compendium';
-import { srdEntry } from './compendium-i18n';
 import { SHEET_EDITION_KEY, type Edition } from './edition';
 import {
   FEATS,
@@ -53,15 +52,12 @@ import {
 import { FIGHTING_STYLES, STYLE_KEYS } from './fighting-style-keys';
 import { isOrder, orderValues } from './order-bonus';
 import {
-  DND_CLASSES,
-  DND_CLASS_KEYS,
   REF_MAX,
   WIZARD_FIRST,
   cantripCount,
   classFeatures,
   spellItem,
   spellKeyOf,
-  type DndClassKey,
   type Name,
 } from './levelup';
 import { PREPARED_2024 } from './levelup-spells';
@@ -70,7 +66,8 @@ import { gainFeatures } from './build-gain';
 import { ownSpeciesOf, srdBook, type Rulebook } from './rulebook';
 import { abilityModifier } from './sheets';
 import { resistText, speciesItems } from './species-2024';
-import { classSpells } from './spell-classes-2024';
+import { listedSpells, spellByKey, spellLists, withNamesakes } from './class-spells';
+import { applyOwnRules, withOwnRules } from './own-rules-of';
 import { ASI_ABILITIES, type AsiAbility } from './subclasses';
 import type { Character, SheetItem } from './types';
 import {
@@ -223,11 +220,12 @@ export function givenSpells2024(c: SpellChoice, book: Rulebook = srdBook()): str
   const { lineages } = fromBook(book.species2024, c.species);
   const lineage = c.lineage ? lineages?.[c.lineage] : undefined;
   const { srd } = fromBook(book.classes, c.cls);
-  return [
+  const keys = [
     ...(lineage?.cantrips ?? []),
     ...(lineage?.spells ?? []).filter(([l]) => l <= CHARGEN_LEVEL).map(([, k]) => k),
     ...(srd ? alwaysPreparedKeys(RULES, srd, CHARGEN_LEVEL, false) : []),
   ];
+  return withNamesakes(RULES, keys, book.custom);
 }
 
 /** Zauber der Klassenliste (Grad 0 oder 1) ohne die geschenkten. */
@@ -236,26 +234,21 @@ export function spellOptions2024(
   level: 0 | 1,
   book: Rulebook = srdBook(),
 ): CompendiumEntry[] {
-  const { cast } = fromBook(book.classes, c.cls);
-  if (!cast) return [];
+  const cls = fromBook(book.classes, c.cls);
   const given = new Set(givenSpells2024(c, book));
-  return classSpells(RULES, cast.list)
-    .filter((key) => !given.has(key))
-    .map((key) => srdEntry('s', key, RULES))
-    .filter((e): e is CompendiumEntry => e?.level === level);
+  return listedSpells(RULES, spellLists(cls), book.custom).filter(
+    (e) => e.level === level && !given.has(spellKeyOf(e)),
+  );
 }
 
-const isSrdClass = (cls: string): cls is DndClassKey =>
-  (DND_CLASS_KEYS as readonly string[]).includes(cls);
-const classSheet = (cls: DndClassKey) => ({
+const classSheet = (cls: string, book: Rulebook) => ({
   templateId: 'dnd5e',
-  values: { class: `${DND_CLASSES[cls].name[0]} ${CHARGEN_LEVEL}` },
+  values: withOwnRules({ class: `${fromBook(book.classes, cls).name[0]} ${CHARGEN_LEVEL}` }, book),
 });
-/** Eigene Klassen haben keine Waffenbeherrschung. */
-export const masteryCount = (cls: string): number =>
-  isSrdClass(cls) ? masterySlots(RULES, classSheet(cls)) : 0;
-export const masteryOptions = (cls: string): WeaponKind[] =>
-  isSrdClass(cls) ? masteryChoices(classSheet(cls)) : [];
+export const masteryCount = (cls: string, book: Rulebook = srdBook()): number =>
+  masterySlots(RULES, classSheet(cls, book));
+export const masteryOptions = (cls: string, book: Rulebook = srdBook()): WeaponKind[] =>
+  masteryCount(cls, book) ? masteryChoices(classSheet(cls, book)) : [];
 
 // ---- Prüfung ----
 
@@ -308,8 +301,8 @@ function checkClass(c: Chargen2024Choice, book: Rulebook) {
   need(Boolean(cls.style) === Boolean(c.style));
   need(c.pack < cls.packs.length);
   need(c.languages.length === languageCount(c.cls, book) && distinct(c.languages));
-  const kinds = masteryOptions(c.cls);
-  need(c.masteries.length <= masteryCount(c.cls) && distinct(c.masteries));
+  const kinds = masteryOptions(c.cls, book);
+  need(c.masteries.length <= masteryCount(c.cls, book) && distinct(c.masteries));
   need(c.masteries.every((k) => kinds.includes(k)));
 }
 
@@ -333,7 +326,7 @@ export function validateChoice2024(c: Chargen2024Choice, book: Rulebook = srdBoo
 
 // ---- Bogen bauen ----
 
-const SPELL_ENTRY = (key: string) => srdEntry('s', key, RULES)!;
+const spellEntry = (key: string, book: Rulebook) => spellByKey(RULES, key, book.custom)!;
 
 const usesOf = (f: ClassFeature, scores: Scores): number | null =>
   f.uses === undefined
@@ -366,12 +359,15 @@ function classSpellItems(c: Chargen2024Choice, lang: Lang, book: Rulebook): Shee
   const keys = srd ? alwaysPreparedKeys(RULES, srd, CHARGEN_LEVEL, false) : [];
   const always = keys.map((k) => {
     const free = freeCasts(k, CHARGEN_LEVEL);
-    const e = SPELL_ENTRY(k);
+    const e = spellEntry(k, book);
     return free
       ? freeSpell(e, lang, free)
       : { ...spellItem(e, lang), prepared: true, alwaysPrepared: true };
   });
-  return [...always, ...[...c.cantrips, ...c.spells].map((k) => spellItem(SPELL_ENTRY(k), lang))];
+  return [
+    ...always,
+    ...[...c.cantrips, ...c.spells].map((k) => spellItem(spellEntry(k, book), lang)),
+  ];
 }
 
 function baseFeatures(c: Chargen2024Choice, lang: Lang, book: Rulebook): string {
@@ -465,9 +461,15 @@ const FEAT_ERRORS: Partial<Record<FeatPick['pick'], ChargenError['code']>> = {
 };
 
 /** Herkunftstalent einrechnen; der Regeltext kommt mit in die Merkmale. */
-function withFeat(b: BuiltCharacter, pick: FeatPick, caster: boolean, lang: Lang): BuiltCharacter {
+function withFeat(
+  b: BuiltCharacter,
+  pick: FeatPick,
+  caster: boolean,
+  lang: Lang,
+  book: Rulebook,
+): BuiltCharacter {
   try {
-    const at = { oldLevel: 0, prof: PROF, epic: false, caster };
+    const at = { oldLevel: 0, prof: PROF, epic: false, caster, custom: book.custom };
     const r = applyFeat(RULES, b, pick, at, lang);
     const line = `${r.text}: ${tr(FEATS[pick.pick].text, lang)}`;
     return {
@@ -516,14 +518,12 @@ export function buildCharacter2024(
   ];
   const feats = [c.backgroundFeat, ...(c.speciesFeat ? [c.speciesFeat] : [])];
   const built = feats.reduce<BuiltCharacter>(
-    (b, pick) => withFeat(b, pick, Boolean(cls.spellAbility), lang),
+    (b, pick) => withFeat(b, pick, Boolean(cls.spellAbility), lang, book),
     { values, items },
   );
   const trained = withExpertise(built.values, c.expertise ?? []);
   const done = isOrder(c.option) ? { ...trained, ...orderValues(trained, [c.option]) } : trained;
   const all = gainFeatures(built.items, book, RULES, null, done, lang);
-  return {
-    values: { ...done, ac: computeAc({ values: done, items: all }).ac },
-    items: all,
-  };
+  const sheet = applyOwnRules({ values: done, items: all }, book);
+  return { values: { ...sheet.values, ac: computeAc(sheet).ac }, items: sheet.items };
 }

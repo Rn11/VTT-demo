@@ -1,4 +1,4 @@
-import { classLevel } from './class-features';
+import { ruleLevel } from './class-features';
 import { CUNNING_STRIKES, type CunningStrike } from './cunning-keys';
 import { rulesOf, type Edition } from './edition';
 import type { SaveAbility, SaveEffect, SaveResult } from './save';
@@ -55,14 +55,14 @@ type Sheet = Pick<Character, 'templateId' | 'values'>;
 /** Wirkungen, die der Schurke kennt und mit `dice` Würfeln bezahlen kann. */
 export function cunningOptions(edition: Edition, c: Sheet, dice: number): CunningStrike[] {
   if (!rulesOf(edition).cunningStrike) return [];
-  const level = classLevel(c, 'rogue');
+  const level = ruleLevel(c, 'cunningStrike');
   return CUNNING_STRIKES.filter(
     (k) => level >= CUNNING_RULES[k].level && CUNNING_RULES[k].cost <= dice,
   );
 }
 
 /** Höchstzahl Wirkungen an einem Treffer (Verbesserter Raffinierter Schlag ab 11). */
-export const cunningMax = (c: Sheet): number => (classLevel(c, 'rogue') >= 11 ? 2 : 1);
+export const cunningMax = (c: Sheet): number => (ruleLevel(c, 'cunningStrike') >= 11 ? 2 : 1);
 
 export const cunningCost = (list: readonly CunningStrike[]): number =>
   list.reduce((n, k) => n + CUNNING_RULES[k].cost, 0);

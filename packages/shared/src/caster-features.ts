@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { classLevel } from './class-features';
+import { classLevel, ruleLevel } from './class-features';
 import { crValue } from './compendium';
 import { rulesOf, sheetEdition, stepValue, type Edition } from './edition';
-import { KI_ACTIONS, KI_LEVEL, monkLevel } from './monk';
+import { KI_ACTIONS, KI_LEVEL } from './monk';
 import { creatureKind, type CreatureKind } from './creature-kind';
 import { parseClasses, subclassOf } from './levelup';
 import { handShape } from './hand-schema';
@@ -10,6 +10,7 @@ import { HEAL_MAX_TARGETS, isHealPool } from './heal';
 import { spellByLabel } from './metamagic';
 import { abilityModifier, fieldNumber, signed } from './sheets';
 import type { DndClassKey } from './levelup-data';
+import { hasOwnRule, isRuleItem, ownRuleLevel, withoutOwnRules, type OwnRule } from './own-rules';
 import type { Character, SheetItem } from './types';
 import { SPELL_LEVEL_MAX, spellSlots } from './uses';
 
@@ -33,8 +34,8 @@ const CHANNEL_PALADIN = 3;
 function channelUses(c: Sheet): number {
   const { channelCleric, channelPaladin } = rulesOf(sheetEdition(c)).uses;
   return Math.max(
-    stepValue(channelCleric, classLevel(c, 'cleric')),
-    stepValue(channelPaladin, classLevel(c, 'paladin')),
+    stepValue(channelCleric, ruleLevel(c, 'channelCleric')),
+    stepValue(channelPaladin, ruleLevel(c, 'channelPaladin')),
   );
 }
 
@@ -51,45 +52,69 @@ export const isDevoted = (c: Sheet): boolean => hasSubclass(c, 'paladin', CHANNE
 const from = (level: number, min: number): number => (level >= min ? level : 0);
 
 const POOLS: Readonly<
-  Record<CasterPool, { match: RegExp; name: readonly [string, string]; max: (c: Sheet) => number }>
+  Record<
+    CasterPool,
+    {
+      match: RegExp;
+      rules: readonly OwnRule[];
+      name: readonly [string, string];
+      max: (c: Sheet) => number;
+    }
+  >
 > = {
   sorcery: {
     match: /^(zauberpunkte|sorcery points|quelle der magie|font of magic)\b/i,
+    rules: ['sorceryPoints'],
     name: ['Zauberpunkte', 'Sorcery Points'],
-    max: (c) => from(classLevel(c, 'sorcerer'), SORCERY_LEVEL),
+    max: (c) => from(ruleLevel(c, 'sorceryPoints'), SORCERY_LEVEL),
   },
   ki: {
     // Nicht „Ki-verstärkte Schläge“.
     match: /^(?:ki(?:-punkte| points)?|fokuspunkte|focus points)\s*(?:$|\()/i,
+    rules: ['ki'],
     name: ['Ki', 'Ki'],
-    max: (c) => from(monkLevel(c), KI_LEVEL),
+    max: (c) => from(ruleLevel(c, 'ki'), KI_LEVEL),
   },
   channel: {
     match: /^(göttliche macht|channel divinity)(?!:)/i,
+    rules: ['channelCleric', 'channelPaladin'],
     name: ['Göttliche Macht fokussieren', 'Channel Divinity'],
     max: channelUses,
   },
   recovery: {
     match: /^(arkane erholung|arcane recovery)\b/i,
+    rules: ['arcaneRecovery'],
     name: ['Arkane Erholung', 'Arcane Recovery'],
-    max: (c) => (classLevel(c, 'wizard') > 0 ? 1 : 0),
+    max: (c) => (ruleLevel(c, 'arcaneRecovery') > 0 ? 1 : 0),
   },
   natural: {
     match: /^(natürliche erholung|natural recovery)\b/i,
+    rules: ['naturalRecovery'],
     name: ['Natürliche Erholung', 'Natural Recovery'],
-    max: (c) => (hasSubclass(c, 'druid', rulesOf(sheetEdition(c)).naturalRecoveryLevel) ? 1 : 0),
+    max: (c) =>
+      hasOwnRule(c.values, 'naturalRecovery') ||
+      hasSubclass(c, 'druid', rulesOf(sheetEdition(c)).naturalRecoveryLevel)
+        ? 1
+        : 0,
   },
 };
 
-export const poolMax = (c: Sheet, pool: CasterPool): number => POOLS[pool].max(c);
-
 const isPool = (it: SheetItem, pool: CasterPool): boolean =>
-  it.kind === 'ability' && it.level === undefined && POOLS[pool].match.test(it.name);
+  it.kind === 'ability' &&
+  it.level === undefined &&
+  isRuleItem(it, POOLS[pool].rules, POOLS[pool].match);
 
 const poolIndex = (items: readonly SheetItem[], pool: CasterPool): number => {
   const counted = items.findIndex((it) => isPool(it, pool) && it.usesMax !== null);
   return counted >= 0 ? counted : items.findIndex((it) => isPool(it, pool));
 };
+
+/** Höchstzahl; bei eigenem Material gilt der Zähler des Merkmals. */
+export function poolMax(c: Sheet & { items?: readonly SheetItem[] }, pool: CasterPool): number {
+  const max = POOLS[pool].max(c);
+  if (max <= 0 || !c.items || !POOLS[pool].rules.some((r) => hasOwnRule(c.values, r))) return max;
+  return c.items[poolIndex(c.items, pool)]?.usesMax ?? max;
+}
 
 /** Übrige Nutzungen; ohne Zähler im Bogen voll. */
 export function poolLeft(c: Counted, pool: CasterPool): number {
@@ -124,6 +149,10 @@ export function changePool(
   return c.items.map((x, i) => (i === at ? { ...x, uses, usesMax: max } : x));
 }
 
+/** Nur Klassen des SRD: Zähler aus eigenem Material legt `gainFeatures` an. */
+const srdMax = (c: Sheet, pool: CasterPool): number =>
+  POOLS[pool].max({ ...c, values: withoutOwnRules(c.values) });
+
 /** Zähler nach einem Stufenaufstieg: neue Merkmale anlegen, Höchstzahlen anheben. */
 export function levelCasterItems(
   items: readonly SheetItem[],
@@ -133,7 +162,7 @@ export function levelCasterItems(
 ): SheetItem[] {
   return CASTER_POOLS.reduce<SheetItem[]>(
     (list, pool) => {
-      const [was, now] = [poolMax(before, pool), poolMax(after, pool)];
+      const [was, now] = [srdMax(before, pool), srdMax(after, pool)];
       if (now <= was) return list;
       const at = poolIndex(list, pool);
       if (at < 0) return [...list, entry(pool, now, now, lang)];
@@ -157,23 +186,23 @@ export const CREATED_SLOT_MAX = SLOT_COST.length;
 /** Darf der Zauberer mit seiner Stufe einen Platz dieses Grads schaffen? */
 export const maySlot = (edition: Edition, c: Sheet, level: number): boolean =>
   level <= CREATED_SLOT_MAX &&
-  classLevel(c, 'sorcerer') >= (rulesOf(edition).createdSlotLevel[level - 1] ?? Infinity);
+  ruleLevel(c, 'sorceryPoints') >= (rulesOf(edition).createdSlotLevel[level - 1] ?? Infinity);
 
 // ---- Arkane und Natürliche Erholung ----
 
 /** Arkane Erholung (Magier), Natürliche Erholung (Druide, Zirkel des Landes). */
-export const RECOVERY_CLASS = {
-  recovery: 'wizard',
-  natural: 'druid',
-} as const satisfies Partial<Record<CasterPool, DndClassKey>>;
-export type RecoveryPool = keyof typeof RECOVERY_CLASS;
+const RECOVERY_RULE = {
+  recovery: 'arcaneRecovery',
+  natural: 'naturalRecovery',
+} as const satisfies Partial<Record<CasterPool, OwnRule>>;
+export type RecoveryPool = keyof typeof RECOVERY_RULE;
 export const RECOVERY_POOLS = ['recovery', 'natural'] as const satisfies readonly RecoveryPool[];
 
 const RECOVERY_SLOT_MAX = 5;
 
 /** Summe der Grade, die die Erholung zurückbringt: halbe Klassenstufe, aufgerundet. */
 export const recoveryBudget = (c: Sheet, pool: RecoveryPool = 'recovery'): number =>
-  Math.ceil(classLevel(c, RECOVERY_CLASS[pool]) / 2);
+  Math.ceil(ruleLevel(c, RECOVERY_RULE[pool]) / 2);
 
 /** Grade, die sich zurückholen lassen, mit der Zahl verbrauchter Plätze. */
 export const recoverable = (
@@ -211,22 +240,24 @@ const mod = (c: Sheet, key: string): number => abilityModifier(fieldNumber(c.val
 
 /** Welche Arten das Merkmal vertreibt; leer = der Bogen hat es nicht. */
 export function turnedKinds(edition: Edition, c: Sheet, turning: Turning): readonly CreatureKind[] {
-  if (turning === 'turnUndead') return classLevel(c, 'cleric') >= CHANNEL_CLERIC ? ['undead'] : [];
-  return rulesOf(edition).divinity.paladin === 'turnUnholy' && isDevoted(c)
+  if (turning === 'turnUndead')
+    return ruleLevel(c, 'channelCleric') >= CHANNEL_CLERIC ? ['undead'] : [];
+  return rulesOf(edition).divinity.paladin === 'turnUnholy' &&
+    (isDevoted(c) || hasOwnRule(c.values, 'turnUnholy'))
     ? ['undead', 'fiend']
     : [];
 }
 
 /** Untote zerstören: höchster HG, der bei misslungener Rettung vergeht; null = noch nicht. */
 export function destroyCr(edition: Edition, c: Sheet): number | null {
-  const level = classLevel(c, 'cleric');
+  const level = ruleLevel(c, 'destroyUndead');
   if (level < SEAR_LEVEL || rulesOf(edition).divinity.undead !== 'destroy') return null;
   return level >= 17 ? 4 : level >= 14 ? 3 : level >= 11 ? 2 : level >= 8 ? 1 : 0.5;
 }
 
 /** Untote versengen (2024): Schaden an jedem, der dem Vertreiben nicht widersteht; null = noch nicht. */
 export const searDice = (edition: Edition, c: Sheet): string | null =>
-  rulesOf(edition).divinity.undead === 'sear' && classLevel(c, 'cleric') >= SEAR_LEVEL
+  rulesOf(edition).divinity.undead === 'sear' && ruleLevel(c, 'destroyUndead') >= SEAR_LEVEL
     ? `${Math.max(1, mod(c, 'wis'))}d8`
     : null;
 
@@ -238,7 +269,7 @@ export type SparkMode = (typeof SPARK_MODES)[number];
 
 /** Würfel des Göttlichen Funkens samt Weisheit; null = der Bogen hat ihn nicht. */
 export function sparkDice(edition: Edition, c: Sheet): string | null {
-  const level = classLevel(c, 'cleric');
+  const level = ruleLevel(c, 'channelCleric');
   if (!rulesOf(edition).divinity.spark || level < CHANNEL_CLERIC) return null;
   const dice = level >= 18 ? 4 : level >= 13 ? 3 : level >= 7 ? 2 : 1;
   const wis = mod(c, 'wis');
@@ -250,7 +281,7 @@ export const ABJURE_RANGE_M = 18;
 
 /** Feinde einschüchtern (Paladin ab 9): Höchstzahl der Ziele; 0 = der Bogen hat es nicht. */
 export const abjureTargets = (edition: Edition, c: Sheet): number =>
-  rulesOf(edition).divinity.paladin === 'abjureFoes' && classLevel(c, 'paladin') >= ABJURE_LEVEL
+  rulesOf(edition).divinity.paladin === 'abjureFoes' && ruleLevel(c, 'abjureFoes') >= ABJURE_LEVEL
     ? Math.max(1, mod(c, 'cha'))
     : 0;
 
@@ -262,7 +293,7 @@ export type SensedKind = (typeof SENSED_KINDS)[number];
 
 /** Göttliches Gespür als Göttliche Macht (Paladin ab 3). */
 export const hasDivineSense = (edition: Edition, c: Sheet): boolean =>
-  rulesOf(edition).divinity.sense && classLevel(c, 'paladin') >= SENSE_LEVEL;
+  rulesOf(edition).divinity.sense && ruleLevel(c, 'channelPaladin') >= SENSE_LEVEL;
 
 /** Art der Figur, wenn das Gespür sie meldet, sonst null. */
 export const sensedKind = (c: Pick<Character, 'values'> | null | undefined): SensedKind | null =>
@@ -278,7 +309,8 @@ export function discipleBonus(
   slot: number | undefined,
 ): number {
   const { level, slotOnly } = rulesOf(edition).disciple;
-  const spell = c && hasSubclass(c, 'cleric', level) ? spellByLabel(c, label) : null;
+  const disciple = c && (hasSubclass(c, 'cleric', level) || hasOwnRule(c.values, 'lifeDisciple'));
+  const spell = disciple ? spellByLabel(c, label) : null;
   if (!spell || isHealPool(spell.note)) return 0;
   const grade = slot ?? (slotOnly ? 0 : (spell.level ?? 0));
   return grade > 0 ? 2 + grade : 0;
@@ -306,7 +338,11 @@ export const PRESERVE_RANGE_M = 9;
 
 /** Leben bewahren (Kleriker, Domäne des Lebens ab 2): Punkte zum Verteilen; 0 = hat der Bogen nicht. */
 export const preservePoints = (c: Sheet): number =>
-  hasSubclass(c, 'cleric', CHANNEL_CLERIC) ? classLevel(c, 'cleric') * PRESERVE_PER_LEVEL : 0;
+  PRESERVE_PER_LEVEL *
+  Math.max(
+    hasSubclass(c, 'cleric', CHANNEL_CLERIC) ? classLevel(c, 'cleric') : 0,
+    ownRuleLevel(c.values, 'preserveLife'),
+  );
 
 const id = z.string().min(1).max(64);
 const lang = z.enum(['de', 'en']).optional();

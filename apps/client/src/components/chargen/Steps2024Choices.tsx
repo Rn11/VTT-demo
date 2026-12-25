@@ -203,7 +203,7 @@ export function Step2024Equipment({ d, set }: Step2024Props) {
   const book = useBook();
   const cls = fromBook(book.classes, d.cls).create2024;
   const bg = fromBook(book.backgrounds2024, d.background);
-  const count = masteryCount(d.cls);
+  const count = masteryCount(d.cls, book);
   const packText = (items: typeof bg.items, gold: number) =>
     [...(items.length ? [itemList(items, book, '2024')] : []), t('chargenGold', { n: gold })].join(
       ' · ',
@@ -245,7 +245,7 @@ export function Step2024Equipment({ d, set }: Step2024Props) {
           <NameChecks
             testId="chargen-masteries"
             legend={t('chargenMasteries', { n: count, picked: d.masteries.length })}
-            keys={masteryOptions(d.cls)}
+            keys={masteryOptions(d.cls, book)}
             name={kindName}
             picked={d.masteries}
             max={count}

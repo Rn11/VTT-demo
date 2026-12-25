@@ -5,6 +5,7 @@ import { levelFeatureItems } from './class-features';
 import { inRules, sheetEdition, type Edition } from './edition';
 import { levelUpItems, profBonus, withHp, type LevelUpPlan } from './levelup';
 import { growLand } from './lent-spells';
+import { applyOwnRules, withOwnRules } from './own-rules-of';
 import { preparationActive } from './prep-flags';
 import { openPreparation } from './prepare';
 import { ownSpeciesOf, type Rulebook } from './rulebook';
@@ -57,7 +58,7 @@ export function applyLevelUp(
   const open = preparationActive(c)
     ? openPreparation(rules.edition, c, merged, rules.book)
     : merged;
-  const next = { ...open, ...withHp(open, hp) };
+  const next = withOwnRules({ ...open, ...withHp(open, hp) }, rules.book);
   const values = { ...next, ...acAfterUpdate(c, { ...c, values: next }) };
-  return { values, items: itemsAfter(c, { ...c, values }, plan, rules) };
+  return applyOwnRules({ values, items: itemsAfter(c, { ...c, values }, plan, rules) }, rules.book);
 }

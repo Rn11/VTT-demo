@@ -1,4 +1,4 @@
-import { classLevel } from './class-features';
+import { classLevel, ruleLevel } from './class-features';
 import { parseDamageTypes, type DamageType } from './damage';
 import { rulesOf, type Edition } from './edition';
 import type { SaveAbility } from './save';
@@ -131,8 +131,11 @@ const EVASION_LEVEL = 7;
 
 export function hasTrait(c: Sheet | null | undefined, key: TraitKey): boolean {
   if (!c) return false;
-  if (key === 'dangerSense' && classLevel(c, 'barbarian') >= DANGER_SENSE_LEVEL) return true;
-  if (key === 'evasion' && Math.max(classLevel(c, 'monk'), classLevel(c, 'rogue')) >= EVASION_LEVEL)
+  if (key === 'dangerSense' && ruleLevel(c, 'dangerSense') >= DANGER_SENSE_LEVEL) return true;
+  if (
+    key === 'evasion' &&
+    Math.max(classLevel(c, 'monk'), ruleLevel(c, 'evasion')) >= EVASION_LEVEL
+  )
     return true;
   return findTrait(c, key) !== null;
 }

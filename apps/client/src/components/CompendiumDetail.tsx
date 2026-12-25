@@ -10,6 +10,7 @@ import {
   parseRider,
   signed,
   spellScroll,
+  srdClassesOf,
   type CompendiumEntry,
   type CompendiumSystem,
   type CreatureStats,
@@ -17,6 +18,8 @@ import {
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { actorId, useAllowed } from '../lib/rights';
+import { parentName } from '../lib/buildFacts';
+import { editionOf } from '../lib/edition';
 import { useGame } from '../lib/store';
 import {
   SYSTEM_LABEL,
@@ -35,6 +38,20 @@ import { Icon } from './Icon';
 import { DEFENSE_LABEL, damageTypeName } from './DamageType';
 import { mapCenter } from './MapView';
 import { RollHpToggle } from './RollHpToggle';
+
+/** Eigener Zauber: Klassen, die ihn wählen können. */
+const SpellLists = ({ classes }: { classes: readonly string[] | undefined }) =>
+  classes?.length ? (
+    <p className="small">
+      <b>{t('spellClasses')}</b> {classes.map(parentName).join(', ')}
+    </p>
+  ) : null;
+
+/** Kopie eines eingebauten Zaubers: steht auf denselben Klassenlisten. */
+const listedFor = (e: CompendiumEntry): Partial<CompendiumEntry> => {
+  const classes = srdClassesOf(editionOf(useGame.getState()), e);
+  return classes.length ? { classes } : {};
+};
 
 interface Props {
   entry: CompendiumEntry;
@@ -264,6 +281,7 @@ export function CompendiumPreview({ entry }: { entry: CompendiumEntry }) {
       </div>
       {entry.text && <p className="small">{entry.text}</p>}
       {entry.build && <BuildBlock build={entry.build} meta={entry.meta} />}
+      <SpellLists classes={entry.classes} />
       {entry.monster && <StatBlock m={entry.monster} name={name} hidden />}
       {entry.creature && (
         <CreatureBlock c={entry.creature} system={entry.system} name={name} hidden />
@@ -338,6 +356,7 @@ export function CompendiumDetail({ entry, onEdit }: Props) {
     <div className="stack comp-detail">
       {entry.text && <p className="small">{entry.text}</p>}
       {entry.build && <BuildBlock build={entry.build} meta={entry.meta} />}
+      <SpellLists classes={entry.classes} />
       {entry.monster && <StatBlock m={entry.monster} name={name} hidden={isGm && hidden} />}
       {entry.creature && (
         <CreatureBlock
@@ -406,7 +425,7 @@ export function CompendiumDetail({ entry, onEdit }: Props) {
             <button
               type="button"
               className="small secondary"
-              onClick={() => onEdit({ ...entry, id: '', source: 'custom' })}
+              onClick={() => onEdit({ ...entry, ...listedFor(entry), id: '', source: 'custom' })}
             >
               {t('compCopy')}
             </button>

@@ -1,5 +1,5 @@
 import { computeAc } from './armor';
-import { classLevel } from './class-features';
+import { ruleLevel } from './class-features';
 import { formatTerm, parseDice } from './dice';
 import { rulesOf, type Edition } from './edition';
 import { abilityModifier, fieldNumber, signed } from './sheets';
@@ -58,7 +58,7 @@ export const kiActions = (edition: Edition): KiAction[] => [
 /** Schläge des Schlaghagels. */
 export function flurryBlows(edition: Edition, c: Sheet): number {
   const { thirdBlow } = rulesOf(edition).monk;
-  return thirdBlow !== null && monkLevel(c) >= thirdBlow ? 3 : 2;
+  return thirdBlow !== null && ruleLevel(c, 'ki') >= thirdBlow ? 3 : 2;
 }
 
 export const KI_LEVEL = 2;
@@ -66,7 +66,7 @@ export const STUN_LEVEL = 5;
 /** Zählt zu Beginn jedes Zugs des Ziels herunter: deckt dessen nächsten Zug ganz ab. */
 export const STUN_ROUNDS = 2;
 
-export const monkLevel = (c: Sheet): number => classLevel(c, 'monk');
+export const monkLevel = (c: Sheet): number => ruleLevel(c, 'martialArts');
 
 /** Kampfkunstwürfel nach Mönchsstufe. */
 export function martialDie(edition: Edition, level: number): number {

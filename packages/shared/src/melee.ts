@@ -1,4 +1,4 @@
-import { classLevel, rageDamage, raging } from './class-features';
+import { rageDamage, raging, ruleLevel } from './class-features';
 import type { Combatant } from './combat';
 import type { DamageType } from './damage';
 import { formatTerm, parseDice } from './dice';
@@ -59,7 +59,7 @@ export function rageTerm(
   ranged: boolean,
 ): string {
   if (!c || !raging(c) || !strengthAttack(edition, c, it, ranged)) return '';
-  const level = classLevel(c, 'barbarian');
+  const level = ruleLevel(c, 'rage');
   return level > 0 ? `+${rageDamage(level)}` : '';
 }
 
@@ -70,7 +70,7 @@ export const brutalDice = (level: number): number =>
 /** Brutaler kritischer Treffer als Ausdruck („1d12“): Würfel wie der erste im Schaden; null = keiner. */
 export function brutalTerm(edition: Edition, c: Character, damage: string): string | null {
   if (rulesOf(edition).brutal !== 'critical') return null;
-  const count = brutalDice(classLevel(c, 'barbarian'));
+  const count = brutalDice(ruleLevel(c, 'brutal'));
   const die = parseDice(damage).find((t) => t.type === 'dice');
   if (!count || die?.type !== 'dice') return null;
   return formatTerm({ ...die, keep: null, sign: 1, count }, true);
@@ -96,7 +96,7 @@ export function brutalStrike(
   edition: Edition,
   c: Pick<Character, 'templateId' | 'values'>,
 ): string | null {
-  const level = classLevel(c, 'barbarian');
+  const level = ruleLevel(c, 'brutal');
   if (rulesOf(edition).brutal !== 'strike' || level < BRUTAL_STRIKE_LEVEL) return null;
   return level >= BRUTAL_TWO_DICE_LEVEL ? '2d10' : '1d10';
 }
@@ -107,12 +107,12 @@ export const brutalEffects = (
   c: Pick<Character, 'templateId' | 'values'>,
 ): BrutalEffect[] =>
   brutalStrike(edition, c)
-    ? BRUTAL_EFFECTS.filter((k) => classLevel(c, 'barbarian') >= BRUTAL_LEVEL[k])
+    ? BRUTAL_EFFECTS.filter((k) => ruleLevel(c, 'brutal') >= BRUTAL_LEVEL[k])
     : [];
 
 /** Wirkungen je Hieb: ab Stufe 17 zwei verschiedene. */
 export const brutalMax = (c: Pick<Character, 'templateId' | 'values'>): number =>
-  classLevel(c, 'barbarian') >= BRUTAL_TWO_DICE_LEVEL ? 2 : 1;
+  ruleLevel(c, 'brutal') >= BRUTAL_TWO_DICE_LEVEL ? 2 : 1;
 
 /** Angesagte Wirkungen; ein einzelner Name stammt aus einem Kampf vor Version 1.5. */
 export function armedBrutals(c: Pick<Combatant, 'brutal'> | undefined): BrutalEffect[] {
