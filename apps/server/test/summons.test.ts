@@ -400,7 +400,7 @@ describe('Beschworene Wesen mit Werten je Grad (2024)', () => {
     expect(spider!.sheet!.name).toBe('Riesenspinne');
     srv.db.prepare('UPDATE characters SET owner_player_id = NULL').run();
     const ctx = { db: srv.db, advId: g.state.adventure.id } as RefreshCtx;
-    const ids = previewRefresh(ctx, {}).map((x) => x.id);
+    const ids = previewRefresh(ctx, {}).sheets.map((x) => x.id);
     expect(ids).not.toContain(spider!.sheet!.id);
   });
 

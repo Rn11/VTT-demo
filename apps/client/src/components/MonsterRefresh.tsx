@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react';
-import { getTemplate, type RefreshChange, type RefreshSheet } from '@vtt/shared';
+import {
+  getTemplate,
+  type RefreshChange,
+  type RefreshPreview,
+  type RefreshSheet,
+} from '@vtt/shared';
 import { api } from '../lib/api';
 import { shownSceneId, useGame } from '../lib/store';
 import { sheetText, t, type TextKey } from '../i18n';
 import { Modal } from './ui';
 
 type Scope = { kind: 'scene' | 'adventure' } | { kind: 'character'; id: string };
+
+/** So viele Namen ohne Eintrag stehen da, danach nur die Anzahl. */
+const UNKNOWN_SHOWN = 8;
 
 /** Werte ohne eigenes Feld im Bogen. */
 const HIDDEN_VALUES: Readonly<Record<string, TextKey>> = {
@@ -118,6 +126,7 @@ export function MonsterRefresh({
     characterId ? { kind: 'character', id: characterId } : { kind: 'scene' },
   );
   const [sheets, setSheets] = useState<RefreshSheet[] | null>(null);
+  const [unknown, setUnknown] = useState<readonly string[]>([]);
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<number | null>(null);
@@ -133,10 +142,15 @@ export function MonsterRefresh({
   useEffect(() => {
     let alive = true;
     setSheets(null);
+    setUnknown([]);
     setError(null);
     api
-      .get<{ sheets: RefreshSheet[] }>(url + query)
-      .then((r) => alive && setSheets(r.sheets))
+      .get<RefreshPreview>(url + query)
+      .then((r) => {
+        if (!alive) return;
+        setSheets(r.sheets);
+        setUnknown(r.unknown);
+      })
       .catch((e: Error) => alive && setError(e.message));
     return () => {
       alive = false;
@@ -182,7 +196,7 @@ export function MonsterRefresh({
           </p>
         )}
         {!sheets && !error && <p className="muted">…</p>}
-        {sheets?.length === 0 && done === null && <p>{t('refreshNothing')}</p>}
+        {sheets?.length === 0 && done === null && !unknown.length && <p>{t('refreshNothing')}</p>}
         {sheets && sheets.length > 0 && (
           <ul className="refresh-list">
             {sheets.map((s) => (
@@ -195,6 +209,15 @@ export function MonsterRefresh({
               />
             ))}
           </ul>
+        )}
+        {unknown.length > 0 && (
+          <p className="muted" data-testid="refresh-unknown">
+            {t('refreshUnknown', {
+              names:
+                unknown.slice(0, UNKNOWN_SHOWN).join(', ') +
+                (unknown.length > UNKNOWN_SHOWN ? ` … (${unknown.length})` : ''),
+            })}
+          </p>
         )}
         <div className="row end">
           <button type="button" className="secondary" onClick={onClose}>

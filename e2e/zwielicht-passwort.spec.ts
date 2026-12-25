@@ -42,7 +42,10 @@ test('Passwort ändern meldet das andere Gerät ab', async ({ browser }) => {
   await submit.click();
   await expect(account.getByRole('status')).toContainText('Passwort geändert');
 
+  // Das abgemeldete Gerät kommt vom gesperrten Tisch zur Anmeldung.
   await expect(table.getByTestId('map')).toBeHidden();
+  await table.getByRole('link', { name: 'Spielleitung? Hier anmelden' }).click();
+  await expect(table.getByRole('button', { name: 'Anmelden' })).toBeVisible();
   await page.reload();
   await expect(account).toBeVisible();
   await phone.close();

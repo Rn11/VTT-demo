@@ -45,8 +45,11 @@
 }
 .template-actions {
   position: sticky;
-  bottom: 0;
-  padding: 8px 0;
+  /* Bis an den Rand: Sonst schaut darunter der Inhalt hervor (Innenabstand von .modal-body). */
+  bottom: -18px;
+  z-index: 1;
+  margin-bottom: -18px;
+  padding: 8px 0 18px;
   background: var(--wood);
 }
 .sheet-bar {

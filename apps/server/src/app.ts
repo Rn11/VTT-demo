@@ -34,6 +34,7 @@ import {
   cleanupSchema,
   retagSchema,
   type StorageTotals,
+  type RefreshPreview,
   registerTemplates,
   GRID_SIZE_MAX,
   GRID_SIZE_MIN,
@@ -1226,11 +1227,14 @@ export async function buildApp(config: Config) {
     ledAdventure(req, id);
     enforce(limits.refresh, clientKey(req));
     const { scene, character } = parse(refreshScope, req.query);
-    const sheets = previewRefresh(
+    const { sheets, unknown } = previewRefresh(
       { db, rooms, advId: id },
       { sceneId: scene, characterId: character },
     );
-    return { sheets: sheets.slice(0, REFRESH_MAX) };
+    return {
+      sheets: sheets.slice(0, REFRESH_MAX),
+      unknown: unknown.slice(0, REFRESH_MAX),
+    } satisfies RefreshPreview;
   });
 
   app.post('/api/adventures/:id/refresh', async (req) => {

@@ -8,8 +8,9 @@ import {
   sheetLikeness,
   type Character,
   type CompendiumEntry,
+  monsterXp,
+  type RefreshPreview,
   type RefreshResult,
-  type RefreshSheet,
   type SheetOrigin,
   type SheetParts,
   isSpiritForm,
@@ -134,7 +135,8 @@ interface Planned {
   result: RefreshResult;
 }
 
-function plan(ctx: RefreshCtx, rows: readonly Row[]): Planned[] {
+/** `unknown` sammelt Monsterbögen ohne Eintrag, damit die SL erfährt, dass sie außen vor bleiben. */
+function plan(ctx: RefreshCtx, rows: readonly Row[], unknown: string[] = []): Planned[] {
   const { render, guess } = catalogOf(ctx.db, ctx.advId);
   return rows.flatMap((row) => {
     const c = toCharacter(row);
@@ -146,7 +148,10 @@ function plan(ctx: RefreshCtx, rows: readonly Row[]): Planned[] {
     const from = notedEntry ? noted : guess(c);
     const entry = from && (notedEntry ?? findEntry(ctx.db, ctx.advId, from.entryId));
     const fresh = entry && render(entry, from.lang);
-    if (!from || !fresh || fresh.template !== c.templateId) return [];
+    if (!from || !fresh || fresh.template !== c.templateId) {
+      if (monsterXp(c) !== null) unknown.push(c.name);
+      return [];
+    }
     const { base, guessed = false } = noted ?? from;
     const parts: SheetParts = {
       values: fresh.values,
@@ -168,15 +173,20 @@ function plan(ctx: RefreshCtx, rows: readonly Row[]): Planned[] {
 }
 
 /** Was sich an welchem Bogen ändern würde; ändert nichts. */
-export const previewRefresh = (ctx: RefreshCtx, scope: RefreshScope): RefreshSheet[] =>
-  plan(ctx, sheetRows(ctx, scope)).map(({ sheet, entry, guessed, result }) => ({
-    id: sheet.id,
-    name: sheet.name,
-    entry,
-    ...(guessed ? { guessed } : {}),
-    changes: result.changes,
-    kept: result.kept,
-  }));
+export function previewRefresh(ctx: RefreshCtx, scope: RefreshScope): RefreshPreview {
+  const unknown: string[] = [];
+  const sheets = plan(ctx, sheetRows(ctx, scope), unknown).map(
+    ({ sheet, entry, guessed, result }) => ({
+      id: sheet.id,
+      name: sheet.name,
+      entry,
+      ...(guessed ? { guessed } : {}),
+      changes: result.changes,
+      kept: result.kept,
+    }),
+  );
+  return { sheets, unknown };
+}
 
 /** Gewählte Bögen auffrischen; liefert, wie viele sich geändert haben. */
 export function applyRefresh(ctx: RefreshCtx, ids: readonly string[]): number {

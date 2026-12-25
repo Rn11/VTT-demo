@@ -2423,7 +2423,8 @@ select.slot-pick {
 .new-edition {
   flex-wrap: wrap;
 }
-.new-edition select {
+.new-edition select,
+.starter label select {
   width: auto;
 }
 
@@ -6353,6 +6354,11 @@ button.cond-chip {
 .plan-add select,
 .plan-add input {
   min-width: 0;
+}
+/* Art so breit wie nötig, das Ziel bekommt den Rest. */
+.plan-add select:not(.grow) {
+  flex: none;
+  width: auto;
 }
 .invite-local {
   border-left: 3px solid var(--warn);

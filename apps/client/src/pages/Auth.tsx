@@ -66,7 +66,11 @@ export function AuthPage({ mode, tables = [], onDone }: AuthPageProps) {
             autoComplete={mode === 'setup' ? 'new-password' : 'current-password'}
           />
         </label>
-        {error && <p className="error-text">{error}</p>}
+        {error && (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        )}
         <button type="submit" disabled={busy}>
           {mode === 'setup' ? t('setupSubmit') : t('login')}
         </button>

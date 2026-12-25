@@ -4,6 +4,7 @@ import type { PopoutTarget } from '../lib/popout';
 import { startPopoutGuest } from '../lib/popoutLink';
 import { useGame } from '../lib/store';
 import { useTableSession } from '../lib/tableSession';
+import { TableWait } from '../components/TableWait';
 import { t } from '../i18n';
 import { Sheet } from '../components/CharactersPanel';
 import { Errors } from '../components/Errors';
@@ -67,7 +68,7 @@ export function PopoutPage({ adventureId, target }: { adventureId: string; targe
     document.title = [title, adventure ?? t('appName')].filter(Boolean).join(' – ');
   }, [title, adventure]);
 
-  if (waiting) return <div className="center-msg">{waiting}</div>;
+  if (waiting) return <TableWait reason={waiting} />;
   return (
     <div className={`popout popout-${target.kind}`}>
       {content ? (

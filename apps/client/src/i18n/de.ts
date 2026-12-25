@@ -114,6 +114,7 @@ export const de = {
   // Spieltisch
   noAccess:
     'Du hast keinen Zugang zu diesem Abenteuer. Bitte nutze den Einladungslink des Spielleiters.',
+  noAccessLogin: 'Spielleitung? Hier anmelden',
   adventureGone: 'Dieses Abenteuer gibt es nicht mehr.',
   kicked: 'Die Spielleitung hat dich aus diesem Abenteuer entfernt.',
   rejoinInvalid:
@@ -1271,7 +1272,7 @@ export const de = {
   templateFormulaMax: 'Maximum berechnet aus',
   templateFormulaExample: '@{A}/2 + 3',
   templateFormulaHint:
-    'Berechnet: + − * / und Klammern, min(a; b), max(a; b), aufrunden(…), runden(…); @{A} ist der Wert des Feldes A, auch im Wurf. Das Ergebnis wird abgerundet.',
+    'Berechnet: + − * / und Klammern, min(a; b), max(a; b), aufrunden(…), abrunden(…), runden(…); @{A} ist der Wert des Feldes A, auch im Wurf. Das Ergebnis wird abgerundet.',
   templateOptions: 'Einträge (je Zeile einer)',
   templateOptionsExample: 'Geübt = 2',
   templateOptionsHint: 'Auswahl: Mit „= Zahl“ am Ende rechnen Formeln und Würfe weiter.',
@@ -3734,6 +3735,8 @@ export const de = {
   refreshScene: 'Diese Szene',
   refreshAdventure: 'Ganzes Abenteuer',
   refreshNothing: 'Alles auf dem Stand des Kompendiums.',
+  refreshUnknown:
+    'Ohne passenden Eintrag, wohl umbenannt: {names}. Heißt der Bogen wieder wie im Kompendium, klappt es.',
   refreshCount: 'Änderungen: {n}',
   refreshKept: 'Von Hand geändert, bleibt:',
   refreshGuessed: 'Älterer Bogen: Von Hand Gelöschtes ist nicht erkennbar und kann wiederkommen.',

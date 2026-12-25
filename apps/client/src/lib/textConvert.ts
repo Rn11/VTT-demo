@@ -163,6 +163,13 @@ const mdLinks = (text: string, titles: ReadonlyMap<string, string>): string =>
     return label || linkedName(path);
   });
 
+/** `1W20+3` und `dice: 1d20+3` (Würfel-Erweiterung für Obsidian) werden Würfelknöpfe. */
+const inlineCode = (text: string): string =>
+  text.replace(/(?<!`)`(?!`)([^`\n]{1,300})`(?!`)/g, (_raw, inner: string) => {
+    const roll = `[[${inner.replace(/^\s*dice:\s*/i, '').trim()}]]`;
+    return refAt(roll, 0)?.kind === 'roll' ? roll : inner;
+  });
+
 /** Schreibweisen, die der Tisch nicht kennt. */
 const syntax = (text: string): string =>
   text
@@ -191,7 +198,7 @@ export function convertText(
   title: string,
   titles: ReadonlyMap<string, string>,
 ): string {
-  return syntax(mdLinks(wikiLinks(dropTitleLine(text, title), titles), titles)).trim();
+  return inlineCode(syntax(mdLinks(wikiLinks(dropTitleLine(text, title), titles), titles))).trim();
 }
 
 /** Zu lange Texte an Absätzen teilen; nichts geht verloren. */
