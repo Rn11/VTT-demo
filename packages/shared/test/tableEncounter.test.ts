@@ -63,7 +63,9 @@ describe('Monster in Tabellenzeilen erkennen', () => {
   });
 
   it('nennt Unbekanntes mit Anzahl, aber keine Maße, Zeiten und Münzen', () => {
-    expect(read('2 Goblins und 3 Schattenbestien, 30 Gold, 2 Stunden entfernt')).toEqual({
+    expect(
+      read('2 Goblins und dazu 3 Schattenbestien, 30 Gold, Zimmer 3 brennt, 2 Stunden entfernt'),
+    ).toEqual({
       monsters: ['2 Goblin'],
       unknown: ['3 Schattenbestien'],
     });

@@ -21,6 +21,7 @@ import {
   type Reinforcement,
   type Scene,
   type SceneZone,
+  type ServerMessage,
   type Token,
 } from '@vtt/shared';
 import type { Db } from './db';
@@ -29,6 +30,7 @@ import { getOne, toEncounter, toScene, toToken } from './repo';
 import { sceneTokens } from './visibility';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
+import { isPending } from './tables';
 import { zoneLanding } from './zones';
 import { ActionError, type NewMessage } from './actions';
 import { saveCombat } from './combat';
@@ -47,8 +49,13 @@ export interface EncounterCtx {
   compendium: CompendiumCtx;
   /** Aktion als Spielleitung ausführen (gleiche Regeln wie von Hand). */
   run: (
-    msg: Extract<ClientMessage, { type: `combat.${string}` | 'token.paste' | 'scene.activate' }>,
+    msg: Extract<
+      ClientMessage,
+      { type: `combat.${string}` | 'token.paste' | 'scene.activate' | 'table.accept' }
+    >,
   ) => void;
+  /** Antwort nur an die anfragende Verbindung. */
+  reply: (m: ServerMessage) => void;
   /** Aktueller Kampfstand (nach vorherigen Schritten). */
   combat: () => Combat;
   post: (m: NewMessage) => void;
@@ -199,31 +206,54 @@ function foeZone(zones: readonly SceneZone[], party: readonly Token[]): Point {
 }
 
 /**
- * Gruppe der Szene `from` in der Mitte von `scene` dazustellen und die Szene allen zeigen. Ihre
- * Figuren auf der Überlandkarte bleiben stehen; wer schon hier ist, kommt nicht doppelt.
+ * Wer von der Szene `from` noch nicht auf `scene` steht. Auch versteckte Figuren zählen als da. Ein
+ * Tier oder Söldner ohne Bogen eines Spielers bekommt beim Kopieren einen eigenen Bogen: Dort
+ * entscheiden Besitzer und Name.
  */
-function bringParty(ctx: EncounterCtx, from: string, scene: Scene): void {
-  const here = partyOn(ctx, scene.id);
+function guestsFrom(ctx: EncounterCtx, from: string, scene: Scene): Token[] {
+  const here = sceneTokens(ctx.db, ctx.advId, scene);
   const isHere = (t: Token) =>
-    here.some((h) =>
-      t.characterId ? h.characterId === t.characterId : h.ownerPlayerId === t.ownerPlayerId,
+    here.some(
+      (h) =>
+        (t.characterId !== null && h.characterId === t.characterId) ||
+        (t.ownerPlayerId !== null &&
+          h.ownerPlayerId === t.ownerPlayerId &&
+          baseName(h.name) === baseName(t.name)),
     );
+  return partyOn(ctx, from)
+    .filter((t) => !isHere(t))
+    .slice(0, TOKEN_GROUP_MAX);
+}
+
+/**
+ * `guests` in die Mitte von `scene` dazustellen und die Szene allen zeigen. Ihre Figuren auf der
+ * Überlandkarte bleiben stehen.
+ */
+function bringParty(ctx: EncounterCtx, guests: readonly Token[], scene: Scene): void {
   const others = sceneTokens(ctx.db, ctx.advId, scene).map(({ x, y, size }) => ({ x, y, size }));
   const middle = middleOf(scene);
   const inside = (p: Point) =>
     p.x >= 0 && p.y >= 0 && p.x <= scene.mapWidth && p.y <= scene.mapHeight;
-  const copies = partyOn(ctx, from)
-    .filter((t) => !isHere(t))
-    .slice(0, TOKEN_GROUP_MAX)
-    .map((t) => {
-      const start = snapToGrid(middle, t.size, scene);
-      // Ohne Karte stehen alle einer Gruppe an derselben Stelle.
-      const at = scene.zones
-        ? middle
-        : (freeSpot(start, scene.gridSize, t.size, others, inside) ?? start);
+  const spots = new Map<string, Point>();
+  const spotOf = (t: Token): Point => {
+    const known = spots.get(t.id);
+    if (known) return known;
+    const carrier = guests.find((g) => g.id === t.carrier);
+    const start = snapToGrid(middle, t.size, scene);
+    // Vorläufig: Säßen zwei im Kreis aufeinander, endet die Suche hier.
+    spots.set(t.id, start);
+    let at = start;
+    // Ohne Karte stehen alle einer Gruppe an derselben Stelle; wer reitet, bleibt auf dem Reittier.
+    if (scene.zones) at = middle;
+    else if (carrier) at = spotOf(carrier);
+    else {
+      at = freeSpot(start, scene.gridSize, t.size, others, inside) ?? start;
       others.push({ ...at, size: t.size });
-      return { id: t.id, ...at };
-    });
+    }
+    spots.set(t.id, at);
+    return at;
+  };
+  const copies = guests.map((t) => ({ id: t.id, ...spotOf(t) }));
   if (copies.length > 0) ctx.run({ type: 'token.paste', sceneId: scene.id, copies });
   ctx.run({ type: 'scene.activate', id: scene.id });
 }
@@ -239,13 +269,17 @@ function placeEncounter(ctx: EncounterCtx, msg: PlaceMessage): void {
   const scene = sceneOf(msg.sceneId);
   // Erst alles prüfen: keine halbe Begegnung.
   const sizes = msg.monsters.map((m) => groupSize(ctx, m));
-  const total = encounterMonsterCount(msg.monsters);
-  if (msg.fight && ctx.combat().combatants.length + total > MAX_COMBATANTS)
+  if (msg.result && !isPending(advId, msg.result.tableId, msg.result.resultId))
+    throw new ActionError('tableResultGone');
+  const bringFrom = msg.bringFrom && msg.bringFrom !== scene.id ? sceneOf(msg.bringFrom).id : null;
+  const guests = bringFrom ? guestsFrom(ctx, bringFrom, scene) : [];
+  const { active: running, combatants } = ctx.combat();
+  // Beginnt der Kampf erst, kommt die Gruppe dazu.
+  const joining = running ? 0 : partyEntries(ctx, scene.id).length + guests.length;
+  const total = encounterMonsterCount(msg.monsters) + joining;
+  if (msg.fight && combatants.length + total > MAX_COMBATANTS)
     throw new ActionError('tooManyCombatants');
-  if (msg.bringFrom && msg.bringFrom !== scene.id) {
-    sceneOf(msg.bringFrom);
-    bringParty(ctx, msg.bringFrom, scene);
-  }
+  if (bringFrom) bringParty(ctx, guests, scene);
   const party = partyOn(ctx, scene.id);
   const ids = new Set(party.map((t) => t.id));
   const each = msg.monsters.flatMap((m, i) =>
@@ -264,10 +298,15 @@ function placeEncounter(ctx: EncounterCtx, msg: PlaceMessage): void {
   const entries = each.map(({ m }, i) =>
     spawnFoe(ctx, scene.id, { ...m, hidden: msg.hidden }, spots[i]!, msg),
   );
-  if (!msg.fight) return;
-  const running = ctx.combat().active;
-  joinCombat(ctx, [...(running ? [] : partyEntries(ctx, scene.id)), ...entries]);
-  if (!running) ctx.run({ type: 'combat.start' });
+  if (msg.fight) {
+    joinCombat(ctx, [...(running ? [] : partyEntries(ctx, scene.id)), ...entries]);
+    if (!running) ctx.run({ type: 'combat.start' });
+  }
+  if (!msg.result) return;
+  const { tableId, resultId } = msg.result;
+  // Die Karte bleibt bei der SL: Der Text verriete die Begegnung.
+  ctx.run({ type: 'table.accept', id: tableId, resultId, hidden: true });
+  ctx.reply({ type: 'encounterPlaced', resultId, sceneId: scene.id });
 }
 
 function startEncounter(ctx: EncounterCtx, enc: Encounter, options: SpawnOptions): void {

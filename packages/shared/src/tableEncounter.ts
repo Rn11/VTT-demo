@@ -245,13 +245,15 @@ function unknownParts(text: string, words: readonly Word[], used: ReadonlySet<nu
   }
   close();
   return parts
-    .filter(
-      (p) =>
-        numberOf(p[0]!) !== null &&
-        !ONE.includes(p[0]!.folded) &&
-        !UNIT_RE.test(p[1]!.folded) &&
-        !p.some((w) => used.has(w.start)),
-    )
+    .filter((p) => !p.some((w) => used.has(w.start)))
+    .map((p) => {
+      const at = p.findIndex((w) => numberOf(w) !== null && !ONE.includes(w.folded));
+      const next = p[at + 1];
+      if (at < 0 || !next || UNIT_RE.test(next.folded)) return [];
+      // Mitten im Satz nur vor einem Hauptwort: „dazu 2 Schattenbestien“, nicht „Zimmer 3 brennt“.
+      return at === 0 || startsUpper(next.text) ? p.slice(at) : [];
+    })
+    .filter((p) => p.length > 0)
     .map((p) => text.slice(p[0]!.start, p.at(-1)!.end).slice(0, MAX_UNKNOWN_LENGTH));
 }
 

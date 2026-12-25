@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   MAX_ENCOUNTER_MONSTERS,
+  adventureSystem,
   encounterMonsterCount,
   findEncounter,
   isOverland,
@@ -13,7 +14,6 @@ import { t } from '../i18n';
 import { entryName, findCompendiumEntry } from '../lib/compendium';
 import { editionOf } from '../lib/edition';
 import { encounterCrs, partyLevels } from '../lib/encounters';
-import { send } from '../lib/socket';
 import { sheetSitsOut } from '../lib/standIn';
 import { shownSceneId, useGame } from '../lib/store';
 import { fightScenes, placeEncounter, roundNames } from '../lib/tableEncounter';
@@ -23,8 +23,10 @@ import { NumField } from './NumField';
 
 interface Props {
   result: TableProposal;
-  onDone: () => void;
 }
+
+/** So lange bleibt „Setzen“ nach dem Klick gesperrt, falls der Server ablehnt. */
+const PLACE_COOLDOWN_MS = 1500;
 
 const nameOf = (entryId: string): string => {
   const entry = findCompendiumEntry(entryId);
@@ -32,14 +34,14 @@ const nameOf = (entryId: string): string => {
 };
 
 /** Monster im gewürfelten Text: als Begegnung nahe der Gruppe setzen. Ohne Treffer nichts. */
-export function EncounterFromTable({ result, onDone }: Props) {
+export function EncounterFromTable({ result }: Props) {
   const compendium = useGame((s) => s.compendium);
-  const characters = useGame((s) => s.characters);
+  const system = useGame((s) => adventureSystem(Object.values(s.characters)));
   const edition = useGame(editionOf);
   const [open, setOpen] = useState(false);
   const names = useMemo(
-    () => roundNames(Object.values(compendium), Object.values(characters), edition),
-    [compendium, characters, edition],
+    () => roundNames(Object.values(compendium), system, edition),
+    [compendium, system, edition],
   );
   const found = useMemo(() => findEncounter(result.text, names), [result.text, names]);
   if (found.monsters.length === 0) return null;
@@ -47,7 +49,7 @@ export function EncounterFromTable({ result, onDone }: Props) {
   return (
     <div className="npc-from-table" role="group" aria-label={t('tableEncounter')}>
       {open ? (
-        <PlaceForm found={found} result={result} onDone={onDone} />
+        <PlaceForm found={found} result={result} />
       ) : (
         <button type="button" className="small secondary" onClick={() => setOpen(true)}>
           <Icon name="swords" /> {t('tableEncounterOpen', { list })}
@@ -74,39 +76,45 @@ interface FormProps extends Props {
   found: FoundEncounter;
 }
 
-function PlaceForm({ found, result, onDone }: FormProps) {
+function PlaceForm({ found, result }: FormProps) {
   const shownId = useGame(shownSceneId);
   const all = useGame((s) => s.scenes);
   const shown = shownId ? all[shownId] : undefined;
   const travelling = !!shown && isOverland(shown);
   const scenes = fightScenes(Object.values(all));
   const [monsters, setMonsters] = useState<readonly FoundMonster[]>(found.monsters);
-  // Auf der Überlandkarte wählt die SL erst die Szene.
-  const [picked, setPicked] = useState(travelling ? '' : (shownId ?? ''));
+  const [choice, setChoice] = useState<string | null>(null);
+  // Vorgabe ist die gezeigte Szene; auf der Überlandkarte wählt die SL erst eine.
+  const picked = choice ?? (travelling ? '' : shownId);
   const [hidden, setHidden] = useState(true);
   const [fight, setFight] = useState(false);
   const [bring, setBring] = useState(true);
   const [busy, setBusy] = useState(false);
-  const sceneId = scenes.some((s) => s.id === picked) ? picked : '';
+  const sceneId = scenes.some((s) => s.id === picked) ? (picked ?? '') : '';
+  const title = useRef<HTMLElement>(null);
+  // Der Knopf, der das Formular öffnete, ist weg: Tastatur und Vorleser machen hier weiter.
+  useEffect(() => title.current?.focus(), []);
+  useEffect(() => {
+    if (!busy) return;
+    const id = window.setTimeout(() => setBusy(false), PLACE_COOLDOWN_MS);
+    return () => window.clearTimeout(id);
+  }, [busy]);
   const chosen = monsters.filter((m) => m.count > 0);
   const total = encounterMonsterCount(chosen);
   const tooMany = total > MAX_ENCOUNTER_MONSTERS;
 
+  // Gelingt es, schließt die Antwort des Servers das Ergebnis; sonst bleibt alles stehen.
   const place = async () => {
     setBusy(true);
     const bringFrom = travelling && bring && shown ? shown.id : null;
-    const sent = await placeEncounter(chosen, { sceneId, hidden, fight, bringFrom });
-    setBusy(false);
-    if (!sent) return;
-    // Zeile abhaken; die Karte bleibt bei der SL, der Text verriete die Begegnung.
-    send({ type: 'table.accept', id: result.tableId, resultId: result.resultId, hidden: true });
-    useGame.getState().setViewScene(sceneId);
-    onDone();
+    await placeEncounter(result, chosen, { sceneId, hidden, fight, bringFrom });
   };
 
   return (
     <>
-      <strong>{t('tableEncounter')}</strong>
+      <strong ref={title} tabIndex={-1}>
+        {t('tableEncounter')}
+      </strong>
       <ul className="encounter-found">
         {monsters.map((m, i) => (
           <li key={m.entryId} className="row">
@@ -132,7 +140,7 @@ function PlaceForm({ found, result, onDone }: FormProps) {
       {tooMany && <p className="hint">{t('encounterTooMany', { max: MAX_ENCOUNTER_MONSTERS })}</p>}
       <label>
         {t('tableEncounterScene')}
-        <select value={sceneId} onChange={(e) => setPicked(e.target.value)}>
+        <select value={sceneId} onChange={(e) => setChoice(e.target.value)}>
           <option value="">{t('tableEncounterPickScene')}</option>
           {scenes.map((s) => (
             <option key={s.id} value={s.id}>

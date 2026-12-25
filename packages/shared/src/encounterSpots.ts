@@ -110,8 +110,8 @@ export function encounterSpots(
       .map(({ p }) => p);
   const walkable = near(cells.map((c) => c.cell));
   // Der Raum ist zu klein: Der Rest wartet nebenan.
-  const anywhere = near(cellsAround(anchor, SEARCH_CELLS, spec.type)).filter((p) =>
-    inMap(scene, p),
+  const anywhere = near(cellsAround(anchor, SEARCH_CELLS, spec.type)).filter(
+    allowedLanding(scene, (p) => inMap(scene, p)),
   );
 
   const placed: Placed[] = [];

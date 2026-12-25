@@ -128,6 +128,8 @@ export const encounterMessages = [
     fight: z.boolean(),
     /** Von dieser Szene (Überlandkarte) die Gruppe dazustellen und die Zielszene allen zeigen. */
     bringFrom: id.optional(),
+    /** Würfelergebnis, aus dem sie stammt: gilt mit dem Setzen als übernommen (Karte nur für die SL). */
+    result: z.object({ tableId: id, resultId: id }).optional(),
     lang: z.enum(['de', 'en']).optional(),
     rollHp: z.boolean().optional(),
   }),

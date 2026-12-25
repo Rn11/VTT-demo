@@ -89,7 +89,7 @@ export function TableResult({ table, onReroll }: Props) {
       {isNpcTable(table.name) ? (
         <NpcFromTable key={resultId} result={result} onDone={() => setResult(null)} />
       ) : (
-        <EncounterFromTable key={resultId} result={result} onDone={() => setResult(null)} />
+        <EncounterFromTable key={resultId} result={result} />
       )}
     </div>
   );

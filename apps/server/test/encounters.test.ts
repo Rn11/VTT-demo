@@ -410,6 +410,77 @@ describe('Begegnungen', () => {
       expect(spots.has(now.x)).toBe(false);
     });
 
+    it('hakt das Ergebnis erst nach dem Setzen ab, zweimal geht nicht', async () => {
+      const { g, a, sceneId } = await setup();
+      const made = await g.act(
+        { type: 'table.create', name: 'Weg', rows: ['3 Goblins'], once: true },
+        (m) => m.type === 'upsert' && m.kind === 'rollTable',
+      );
+      const tableId = made.type === 'upsert' ? made.item.id : '';
+      const rolled = await g.act(
+        { type: 'table.roll', id: tableId, hidden: false },
+        (m) => m.type === 'tableResult',
+      );
+      const resultId = rolled.type === 'tableResult' ? rolled.resultId : '';
+      const result = { tableId, resultId };
+      const used = () =>
+        g.messages
+          .flatMap((m) => (m.type === 'upsert' && m.kind === 'rollTable' ? [m.item.used] : []))
+          .at(-1);
+      expect(await g.act(place('weg', { result }), isError)).toMatchObject({ code: 'notFound' });
+      expect(used()).toEqual([false]);
+      const sinceA = a.messages.length;
+      const done = await g.act(place(sceneId, { result }), (m) => m.type === 'encounterPlaced');
+      expect(done).toMatchObject({ resultId, sceneId });
+      expect(used()).toEqual([true]);
+      expect(await g.act(place(sceneId, { result }), isError)).toMatchObject({
+        code: 'tableResultGone',
+      });
+      expect(JSON.stringify(await a.settle(sinceA))).not.toMatch(/goblin/i);
+    });
+
+    it('zählt die Gruppe mit, bevor etwas gesetzt wird; Versteckte kommen nicht doppelt', async () => {
+      const { g, a, sceneId } = await setup();
+      const mira = await hero(g, sceneId, a.state.me.playerId!);
+      const made = await g.act(
+        { type: 'scene.create', name: 'Hohlweg' },
+        (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.name === 'Hohlweg',
+      );
+      const target = made.type === 'upsert' ? made.item.id : '';
+      const entries = (n: number) =>
+        Array.from({ length: n }, (_, i) => ({
+          name: `Statist ${i}`,
+          tokenId: null,
+          characterId: null,
+          hidden: false,
+        }));
+      for (const n of [50, 46])
+        await g.act({ type: 'combat.add', entries: entries(n) }, (m) => m.type === 'combat');
+      const since = g.messages.length;
+      const msg = place(target, { bringFrom: sceneId, fight: true });
+      expect(await g.act(msg, isError)).toMatchObject({ code: 'tooManyCombatants' });
+      expect(tokensOf(await g.settle(since))).toEqual([]);
+
+      // Schon versteckt vorbereitet: keine zweite Mira.
+      const inTarget = (m: ServerMessage) =>
+        m.type === 'upsert' && m.kind === 'token' && m.item.sceneId === target;
+      const copy = await g.act(
+        { type: 'token.paste', sceneId: target, copies: [{ id: mira.id, x: 100, y: 100 }] },
+        inTarget,
+      );
+      const copyId = copy.type === 'upsert' ? copy.item.id : '';
+      const veiled = await g.act({ type: 'token.update', id: copyId, hidden: true }, inTarget);
+      const name = veiled.type === 'upsert' && veiled.kind === 'token' ? veiled.item.name : '';
+      expect(name).toMatch(/^Mira/);
+      const before = g.messages.length;
+      g.send(place(target, { bringFrom: sceneId }));
+      const placed = tokensOf(await g.settle(before)).filter(
+        (t) => t.sceneId === target && t.id !== copyId,
+      );
+      expect(placed).toHaveLength(4);
+      expect(placed.some((t) => t.name.startsWith('Mira'))).toBe(false);
+    });
+
     it('nur für die Spielleitung; Unbekanntes setzt nichts halb', async () => {
       const { g, a, sceneId } = await setup();
       expect(await a.act(place(sceneId), isError)).toMatchObject({ code: 'forbidden' });

@@ -867,4 +867,6 @@ export type ServerMessage =
   | { type: 'dice.ask'; msg: HandMessage; parts: HandPart[]; name?: string }
   /** Vorschlag aus einer Zufallstabelle, nur an die würfelnde Spielleitung. */
   | ({ type: 'tableResult' } & TableProposal)
+  /** Begegnung aus diesem Würfelergebnis steht (nur an die SL, die sie gesetzt hat). */
+  | { type: 'encounterPlaced'; resultId: string; sceneId: string }
   | { type: 'error'; message: string; code?: string; params?: Record<string, string | number> };

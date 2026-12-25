@@ -1,32 +1,33 @@
 import {
   BUILTIN_ENTRIES,
-  adventureSystem,
   encounterNames,
   isOverland,
-  type Character,
   type CompendiumEntry,
+  type CompendiumSystem,
   type Edition,
   type FoundMonster,
   type Scene,
+  type TableProposal,
 } from '@vtt/shared';
 import { lang } from '../i18n';
 import { entryAsset, findCompendiumEntry } from './compendium';
 import { rollHpOption } from './rollHp';
 import { send } from './socket';
+import { useGame } from './store';
 
 /** Vom Würfelergebnis zur Begegnung (shared/tableEncounter.ts): Namen der Runde, Zielszene, Senden. */
 
 /** Namen der Monster, die in dieser Runde infrage kommen. */
 export const roundNames = (
   custom: readonly CompendiumEntry[],
-  characters: readonly Pick<Character, 'templateId' | 'ownerPlayerId'>[],
+  system: CompendiumSystem | null,
   edition: Edition,
 ) =>
   encounterNames({
     entries: [...custom, ...BUILTIN_ENTRIES],
     lang,
     edition,
-    system: adventureSystem(characters),
+    system,
   });
 
 type SceneRef = Pick<Scene, 'id' | 'gridUnit'>;
@@ -43,19 +44,22 @@ export interface PlaceOptions {
   bringFrom: string | null;
 }
 
-/** Begegnung setzen; false = keine Verbindung. */
+/** Begegnung setzen, wenn das Ergebnis nach dem Laden der Bilder noch offen ist (der Server hakt es ab). */
 export async function placeEncounter(
+  { tableId, resultId }: Pick<TableProposal, 'tableId' | 'resultId'>,
   monsters: readonly FoundMonster[],
   { bringFrom, ...options }: PlaceOptions,
-): Promise<boolean> {
+): Promise<void> {
   const withImages = await Promise.all(
     monsters.map(async (m) => {
       const entry = findCompendiumEntry(m.entryId);
       return { ...m, assetId: entry ? await entryAsset(entry) : null };
     }),
   );
-  return send({
+  if (useGame.getState().tableResult?.resultId !== resultId) return;
+  send({
     type: 'encounter.place',
+    result: { tableId, resultId },
     monsters: withImages,
     ...options,
     ...(bringFrom ? { bringFrom } : {}),
