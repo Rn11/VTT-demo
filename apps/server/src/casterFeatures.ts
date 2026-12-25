@@ -111,6 +111,8 @@ export interface FeatureSave {
   damage?: string;
   damageType?: DamageType;
   half?: boolean;
+  /** Der Server wirft den Schaden: Schon die Frage verriete, wer betroffen ist. */
+  closed?: true;
   /** Bezahlen, sobald gewürfelt ist und nichts mehr scheitern kann. */
   pay?: () => void;
   /** Endet bei Schaden, außer dem des Treffers `cause`. */
@@ -136,7 +138,8 @@ export function postSave(ctx: CasterCtx, c: Character, req: FeatureSave): void {
     advId: ctx.advId,
     activeSceneId: ctx.viewer.role === 'gm' ? (token?.sceneId ?? null) : ctx.activeSceneId,
     viewer: ctx.viewer,
-    combat: ctx.combat,
+    // Zwei Rettungswürfe hintereinander: Der erste kann Marken verbraucht haben.
+    combat: ctx.currentCombat(),
   };
   const { ability, dc, condition, rounds, repeat, targetIds } = req;
   const cast = castSpell(
@@ -153,7 +156,7 @@ export function postSave(ctx: CasterCtx, c: Character, req: FeatureSave): void {
       ...(repeat ? { repeat } : {}),
     },
     ctx.rng,
-    req.damage ? ctx.hand : undefined,
+    req.damage && !req.closed ? ctx.hand : undefined,
   );
   req.pay?.();
   const save: SaveResult = {
@@ -333,7 +336,7 @@ function turnAway(ctx: CasterCtx, c: Character, turning: Turning, msg: UseMessag
     ability: 'wis',
     dc: channelDc(c, 'wis'),
     pay,
-    ...(sear ? { damage: sear, damageType: 'radiant' as const } : {}),
+    ...(sear ? { damage: sear, damageType: 'radiant' as const, closed: true as const } : {}),
     condition: 'turned',
     rounds: TURN_ROUNDS,
     ...(destroy !== null ? { destroy } : {}),

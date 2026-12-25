@@ -120,9 +120,9 @@ export const consumeStagger = (combat: Combat, ids: ReadonlySet<string>): Combat
 export const isStaggered = (c: Combatant | undefined): boolean => has(c?.marks, 'staggered');
 /** Keine Gelegenheitsangriffe bis zum nächsten Zug dessen, der den Taumelhieb setzte. */
 export const isOffGuard = (c: Combatant | undefined): boolean => has(c?.marks, 'offGuard');
-/** Im Zug nur eines: Bewegung, Aktion oder Bonusaktion. */
+/** Im Zug nur eines: Bewegung, Aktion oder Bonusaktion. Im laufenden Zug gesetzt, zählt es ab dem nächsten. */
 export const isDazed = (c: Combatant | undefined): boolean =>
-  has(c?.marks, 'dazed') || !!c?.effects.some((e) => e.daze);
+  !!c?.marks?.some((m) => m.kind === 'dazed' && !m.fresh) || !!c?.effects.some((e) => e.daze);
 /** Irritiert und schon gehandelt: keine Bewegung mehr in diesem Zug. */
 export const dazedStill = (c: Combatant | undefined): boolean =>
   isDazed(c) && !!(c?.action || c?.bonus);

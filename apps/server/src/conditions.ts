@@ -165,8 +165,10 @@ export function endFragile(
   const ended = c?.effects.filter((e) => e.fragile && (!source || e.cause !== source)) ?? [];
   if (!c || !ended.length) return null;
   const effects = c.effects.filter((e) => !ended.includes(e));
-  // Auf 0 TP bleibt bewusstlos, wer fällt.
-  if (hp === null || hp > 0) clearEffectConditions(ctx, { ...c, effects }, ended);
+  // Auf 0 TP bleibt bewusstlos, wer fällt; alles andere endet.
+  const fallen = hp !== null && hp <= 0;
+  const lifted = ended.filter((e) => !fallen || e.condition !== 'unconscious');
+  clearEffectConditions(ctx, { ...c, effects }, lifted);
   for (const e of ended)
     ctx.post({
       kind: 'system',

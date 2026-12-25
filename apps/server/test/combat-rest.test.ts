@@ -108,6 +108,22 @@ describe('Taktischer Meister', slow, () => {
   });
 });
 
+describe('Taktischer Meister mit Plagen', slow, () => {
+  it('kein Tausch mehr, wenn der Vorteil schon genutzt ist', async () => {
+    const x = await setup({
+      values: { class: 'Kämpfer 9', prof: 4 },
+      items: [weapon('Kurzschwert')],
+    });
+    const hit = await x.attack(x.g, x.held, x.orc, { label: 'Kurzschwert' });
+    expect(attackOf(x.g, hit.id).features?.mastery).toBe('vex');
+    await x.attack(x.g, x.held, x.orc, { label: 'Kurzschwert' });
+    for (const effect of ['swapSlow', 'swapPush'] as const)
+      expect(await x.run(x.a, { type: 'feature.mastery', messageId: hit.id, effect })).toBe(
+        'featureGone',
+      );
+  });
+});
+
 describe('Raffinierter Schlag: Irritieren, Lahmlegen', slow, () => {
   const rogue: Hero = {
     values: { class: 'Schurke 14', prof: 5, dex: 18 },
@@ -323,6 +339,19 @@ describe('Göttliche Macht 2024', slow, () => {
     expect(conditions(x)).toContain('frightened');
     expect(ork(x).effects[0]).toMatchObject({ daze: true, fragile: true });
     await x.run(x.g, { type: 'token.hpDelta', ids: [x.orc.token], delta: -1 } as ClientMessage);
+    expect(conditions(x)).not.toContain('frightened');
+  });
+
+  it('Verängstigung endet auch, wenn der Schaden das Ziel fällt', async () => {
+    const x = await setup(
+      { values: { class: 'Paladin 9', prof: 4, cha: 12 }, items: [ability('Göttliche Macht', 3)] },
+      { foe: { wis: 1 } },
+    );
+    await caster(x, x.a, { action: 'abjureFoes', targetIds: [x.orc.token] });
+    dice.push(1);
+    const { id } = lastSave(x.g);
+    await x.run(x.g, { type: 'save.roll', messageId: id, tokenIds: [x.orc.token] });
+    await x.run(x.g, { type: 'token.hpDelta', ids: [x.orc.token], delta: -99 } as ClientMessage);
     expect(conditions(x)).not.toContain('frightened');
   });
 });

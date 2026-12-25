@@ -315,6 +315,9 @@ export function useMastery(ctx: CasterCtx, req: MasteryRequest): void {
   const features = attack.features!;
   const { effect } = req;
   if (!features.effects?.includes(effect)) return gone();
+  // Plagen hat schon einem Angriff geholfen: Die Beherrschung ist genutzt.
+  if (isTacticalSwap(effect) && features.mastery === 'vex' && isVexSpent(ctx, msg.id))
+    return gone();
   if (isTacticalSwap(effect) && effect !== 'swapPush') {
     swapMastery(ctx, msg, attack, effect);
     return;
@@ -342,6 +345,11 @@ export function useMastery(ctx: CasterCtx, req: MasteryRequest): void {
   );
   saveAttack(ctx, msg, { ...attack, features: { ...features, effects: left } });
 }
+
+const isVexSpent = (ctx: CasterCtx, src: string): boolean => {
+  const { active, combatants } = ctx.currentCombat();
+  return active && !combatants.some((c) => c.marks?.some((m) => m.kind === 'vex' && m.src === src));
+};
 
 /** Taktischer Meister: Die eigene Beherrschung samt ihrer Marke weicht der gewählten. */
 function swapMastery(

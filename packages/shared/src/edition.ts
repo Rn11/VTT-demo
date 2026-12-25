@@ -67,6 +67,8 @@ export interface EditionRules {
   tacticalMaster: boolean;
   /** Lanze: Nachteil gegen Ziele direkt daneben. */
   lanceClose: boolean;
+  /** Wilder Angreifer gilt auch im Fernkampf. */
+  savageRanged: boolean;
   /** Eine leichte Zweitwaffe greift nur einmal je Zug an. */
   offhandOnce: boolean;
   rage: {
@@ -193,6 +195,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     initiativeSwap: false,
     tacticalMaster: false,
     lanceClose: true,
+    savageRanged: false,
     offhandOnce: false,
     rage: { rounds: 10, fedByDamage: true, hold: false, endsOn: ['unconscious'] },
     strengthThrown: false,
@@ -272,6 +275,7 @@ export const EDITION_RULES: Readonly<Record<Edition, EditionRules>> = {
     initiativeSwap: true,
     tacticalMaster: true,
     lanceClose: false,
+    savageRanged: true,
     offhandOnce: true,
     // Höchstens 10 Minuten.
     rage: {

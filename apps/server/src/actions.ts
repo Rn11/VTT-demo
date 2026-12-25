@@ -3447,9 +3447,10 @@ function runAction(
             ? planHeal(attackCtx, msg.as, msg.label ?? '', msg.heal, extras)
             : null;
         // Jünger des Lebens: 2 + Grad zusätzlich, für jedes Ziel des Zaubers.
-        const bonus = heal
-          ? discipleBonus(adv.edition, sheetOfSpeaker(msg.as), msg.label, msg.use?.slot)
-          : 0;
+        const bonus =
+          msg.heal && msg.as && !msg.attack
+            ? discipleBonus(adv.edition, sheetOfSpeaker(msg.as), msg.label, msg.use?.slot)
+            : 0;
         const blessed = bonus ? `+${bonus}` : '';
         const offhand = extras.free
           ? null

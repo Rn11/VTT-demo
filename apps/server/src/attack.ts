@@ -373,9 +373,12 @@ function attackFeatures(
   const metas = spellByLabel(sheet, label) ? knownMetamagic(edition, sheet) : [];
   const empower = metas.includes('empowered');
   const seek = metas.includes('seeking');
-  const savage = !!weapon && isSavage(sheet);
+  const savage =
+    !!weapon && isSavage(sheet) && (kind !== 'ranged' || rulesOf(edition).savageRanged);
   const brutal = melee ? brutalTerm(edition, sheet, damage) : null;
-  const radiant = melee && classLevel(sheet, 'paladin') >= IMPROVED_SMITE_LEVEL;
+  const radiant =
+    (melee || (unarmed && rulesOf(edition).smite.unarmed)) &&
+    classLevel(sheet, 'paladin') >= IMPROVED_SMITE_LEVEL;
   const cunning = sneak ? cunningOptions(edition, sheet, sneak - 1) : [];
   const mastered = masteryFeatures(ctx, sheet, weapon, { melee, free, target, label });
   const hieb = effects.length ? brutalStrike(edition, sheet) : null;

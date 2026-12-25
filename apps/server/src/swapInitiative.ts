@@ -65,7 +65,10 @@ export function swapInitiative(
     !isUnable(ctx, ally);
   if (!fits) throw new ActionError('swapTarget');
   // Ein Wiederwurf des alten Ergebnisses passt nicht mehr.
-  expireInitiative({ db: ctx.db, rooms: ctx.rooms }, ctx.adv.id);
+  expireInitiative({ db: ctx.db, rooms: ctx.rooms }, ctx.adv.id, [
+    self.characterId,
+    ally.characterId,
+  ]);
   const secret = [self, ally].some((c) => ctx.rooms.combatantSecret(ctx.adv.id, c));
   ctx.post({
     kind: 'system',
