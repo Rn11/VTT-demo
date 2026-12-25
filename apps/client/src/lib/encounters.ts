@@ -22,7 +22,9 @@ export function partyLevels(characters: readonly Character[]): number[] {
 }
 
 /** Herausforderungsgrad je Monster; null, wenn eine Gruppe keine D&D-Werte hat. */
-export function encounterCrs(groups: readonly EncounterGroup[]): string[] | null {
+export function encounterCrs(
+  groups: readonly Pick<EncounterGroup, 'entryId' | 'count'>[],
+): string[] | null {
   const out: string[] = [];
   for (const g of groups) {
     const cr = findCompendiumEntry(g.entryId)?.monster?.cr;

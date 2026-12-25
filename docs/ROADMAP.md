@@ -1280,9 +1280,12 @@ Herkunft, am Ende die Bereiche (Kürzel).
      Umgesetzt: Regeln in `reaction-features.ts` (Schaden nach Reaktionen nur in `targetParts`), Ausführung in `reactionFeatures.ts`, `rebuke.ts`,
      `counterspell.ts`. Spieler erfahren nicht mehr, dass andere reagieren könnten. Offen: Schneidende Worte auf Proben und Zauberschaden,
      „Geschoss umleiten“ und „Felsen fangen“ der Riesen, Höllischer Tadel gegen Zauberflächen, KO-Rettung von SL-Figuren von Hand.
-248. **[+] Vom Würfelergebnis zur Begegnung:** Zeilen wie „2W6 Goblins und 1 Hobgoblin“ in Tabellen erkennt der Tisch über das Kompendium. Knopf
+248. ✓ **[+] Vom Würfelergebnis zur Begegnung:** Zeilen wie „2W6 Goblins und 1 Hobgoblin“ in Tabellen erkennt der Tisch über das Kompendium. Knopf
      „Als Begegnung setzen“ am Ergebnis, auch aus Erkundungsrunde und Reise: Figuren verdeckt in der Nähe der Gruppe, auf Wunsch gleich in den Kampf; auf
      der Überlandkarte wählt die SL vorher die Szene. Unbekanntes bleibt sichtbarer Text. (Owlbear Phases, eigener Vorschlag) `TA` `ZT`
+     Umgesetzt: Erkennung am Namen (`tableEncounter.ts`: Mehrzahl, Beugung, Zahlwörter, de/en, System und Regelstand der Runde), Anzahl vor
+     dem Setzen änderbar; `encounter.place` sucht Plätze rund 9 m von der Gruppe diesseits der Wände (`encounterSpots.ts`), ohne Karte eine andere
+     Gruppe. Von der Überlandkarte kommt die Gruppe auf Wunsch mit. Offen: Setzen zurücknehmen in einem Schritt, Rückweg zur Überlandkarte.
 249. **[+] Verlauf des Bogens:** Wer hat wann was geändert (Feld, alt, neu; Gegenstände, Rast, Aufstieg)? Einzelne Schritte zurücknehmen, auch einen
      falschen Aufstieg. Besitzer und SL sehen ihn, Unerkanntes steht für Spieler nur mit Decknamen darin. Begrenzte Länge, nicht im Export. Bisher
      lassen sich nur LP zurücknehmen. Mit `security-reviewer`. (Wunschliste D&D Beyond: Charakterprotokoll) `BO`
