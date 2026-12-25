@@ -4,6 +4,10 @@ import {
   FORM_TEMPLATE,
   POLYMORPH_SECONDS,
   endForm,
+  endsWithTempHp,
+  fieldNumber,
+  keepsOwnHp,
+  rulesOf,
   entryPortrait,
   isPolymorph,
   localizeEntry,
@@ -48,13 +52,15 @@ export interface FormCtx extends ConditionCtx {
   spend: (characterId: string, item: string | null) => void;
 }
 
-interface StoredForm extends Omit<CharacterForm, 'hp' | 'hpMax' | 'foreign'> {
+interface StoredForm extends Omit<CharacterForm, 'hp' | 'hpMax' | 'ownHp' | 'foreign'> {
   size: number;
   /** Bild der Gestalt; null = noch keins. */
   assetId: string | null;
   saved: SavedSheet;
   /** Verwandlung: Bogen- bzw. Figuren-ID, deren Konzentration sie hält. */
   caster?: string;
+  /** Endet, sobald keine temporären TP mehr da sind. */
+  untilBare?: boolean;
 }
 
 /** Aussehen einer Figur vor dem Verwandeln. */
@@ -247,7 +253,8 @@ function formCaster(
 function take(ctx: FormCtx, c: Character, msg: Extract<FormMessage, { type: 'form.take' }>): void {
   const { db, advId } = ctx;
   const found = findEntry(db, advId, msg.entryId);
-  const allowed = found && inEdition(found, editionOf(ctx)) && mayTakeForm(c, found, msg.mode);
+  const allowed =
+    found && inEdition(found, editionOf(ctx)) && mayTakeForm(editionOf(ctx), c, found, msg.mode);
   // Gleiche Antwort für fremde und unerlaubte Monster: Spieler erfahren nichts über SL-Einträge.
   if (ctx.viewer.role !== 'gm' && !allowed) throw new ActionError('formNotAllowed');
   if (!found) throw new ActionError('notFound', { what: 'compendium' });
@@ -270,6 +277,10 @@ function take(ctx: FormCtx, c: Character, msg: Extract<FormMessage, { type: 'for
   const casterKey =
     caster && holdConcentration(ctx, caster.id, caster.spell ?? SPELL_NAME[lang], isPolymorph);
   const left = msg.mode === 'wild' ? wildShapeSeconds(c.values) : casterKey && POLYMORPH_SECONDS;
+  const untilBare =
+    msg.mode === 'polymorph' &&
+    rulesOf(editionOf(ctx)).forms.ownHp &&
+    endsWithTempHp(caster?.spell ?? SPELL_NAME[lang]);
   // Verbrauchte Nutzung steht schon im Bogen.
   const fresh = getOne(db, 'characters', toCharacter, c.id, advId)!;
   const { saved, size, ...sheet } = takeForm(editionOf(ctx), fresh, entry.monster!, msg.mode, lang);
@@ -282,6 +293,7 @@ function take(ctx: FormCtx, c: Character, msg: Extract<FormMessage, { type: 'for
     saved,
     ...(left ? { left } : {}),
     ...(casterKey ? { caster: casterKey } : {}),
+    ...(untilBare ? { untilBare } : {}),
   };
   tx(db, () => {
     writeSheet(db, c.id, sheet, form);
@@ -309,13 +321,27 @@ export function revertForm(
   if (!form || !c) return undefined;
   tx(db, () => {
     writeSheet(db, c.id, endForm(editionOf(ctx), c, form.saved, form.mode, excess), null);
-    for (const t of linkedTokens(db, advId, c.id)) undressToken(db, t.id, c.portrait ?? null);
+    for (const t of linkedTokens(db, advId, c.id)) {
+      undressToken(db, t.id, c.portrait ?? null);
+      // Eigene TP liefen weiter: nicht auf den Stand vor dem Verwandeln zurück.
+      if (keepsOwnHp(form.saved))
+        db.prepare('UPDATE tokens SET hp = ?, hp_max = ? WHERE id = ?').run(t.hp, t.hpMax, t.id);
+    }
   });
   announce(ctx, c, 'logFormEnded', form.name);
   // Der Zauber ist vorbei: Der Wirker konzentriert sich nicht mehr.
   if (form.caster && concentrationKeyOf(ctx, form.caster))
     endConcentration(ctx, form.caster, 'released');
   return c.form?.hp ?? null;
+}
+
+/** Verwandlung ohne temporäre TP endet (Regelstand 2024); true = sie ist jetzt vorbei. */
+export function dropBareForm(ctx: ConditionCtx, characterId: string): boolean {
+  if (!storedForm(ctx.db, characterId)?.untilBare) return false;
+  const c = getOne(ctx.db, 'characters', toCharacter, characterId, ctx.advId);
+  if (!c || (fieldNumber(c.values['hpTemp']) ?? 0) > 0) return false;
+  revertForm(ctx, characterId);
+  return true;
 }
 
 /** Bögen in Gestalt samt gespeichertem Stand. */
@@ -392,7 +418,12 @@ export function ownShapes(
     if (!look) return t;
     const { assetId: _asset, portrait: _portrait, ...rest } = look;
     const c = t.characterId ? sheets.get(t.characterId) : undefined;
-    return { ...t, ...rest, assetId: ownImage(db, look, c?.portrait ?? null) };
+    const form = t.characterId ? storedForm(db, t.characterId) : null;
+    const hp =
+      form && keepsOwnHp(form.saved)
+        ? { hp: t.hp, hpMax: t.hpMax, hpTemp: fieldNumber(c?.values['hpTemp']) }
+        : {};
+    return { ...t, ...rest, ...hp, assetId: ownImage(db, look, c?.portrait ?? null) };
   });
   return { characters, tokens };
 }

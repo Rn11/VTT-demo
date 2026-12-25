@@ -268,6 +268,86 @@ describe('Reaktionszauber', { timeout: 30_000 }, () => {
     expect(err.type === 'error' && err.code).toBe('spellCountered');
   });
 
+  it('Gegenzauber 2024: Der Unterbrochene würfelt KO, bei Misserfolg bleibt sein Platz', async () => {
+    const { g, a, adaTok, ada, ork, message, sheet, cast } = await setup();
+    g.send({ type: 'edition.set', edition: '2024' });
+    await g.settle(g.messages.length);
+    const interrupt = async (label: string, con: number) => {
+      await g.act(
+        { type: 'character.update', id: ork.id, values: { con, slot5: 1 } },
+        (m) => charOf(m)?.id === ork.id && charOf(m)!.values['con'] === con,
+      );
+      await g.act(
+        { type: 'character.update', id: ada.id, values: { slot3: 1, slotTurn: '' } },
+        (m) => charOf(m)?.id === ada.id,
+      );
+      const fire = msgOf(
+        await g.act(
+          {
+            type: 'spell.cast',
+            label,
+            as: ork.id,
+            targetIds: [adaTok.id],
+            ability: 'dex',
+            dc: 13,
+            half: true,
+            use: { item: 'Feuerball', slot: 5 },
+          },
+          (x) => msgOf(x)?.text === label,
+        ),
+      )!;
+      await g.settle(g.messages.length);
+      expect(sheet(g, ork.id).values['slot5']).toBe(0);
+      expect(fire.reactions).toMatchObject({ level: 5, caster: ork.id, paid: true });
+      await a.settle(a.messages.length);
+      // Wer zaubert und womit er zahlt, erfahren Spieler nicht.
+      expect(message(a, fire.id)!.reactions).not.toHaveProperty('caster');
+      expect(message(a, fire.id)!.reactions).not.toHaveProperty('paid');
+      const save = g.next((m) => msgOf(m)?.i18n?.key === 'logCounterSave');
+      const seen = a.messages.length;
+      await cast(a, { messageId: fire.id, tokenId: adaTok.id, spell: 'counterspell' });
+      const roll = msgOf(await save)!;
+      await g.settle(g.messages.length);
+      // Der Rettungsbonus des Orks bleibt bei der SL.
+      const news = await a.settle(seen);
+      expect(news.some((m) => msgOf(m)?.i18n?.key === 'logCounterSave')).toBe(false);
+      return { roll, countered: message(g, fire.id)!.reactions!.countered };
+    };
+    // KO 1 (−5) gegen SG 15: nur mit 20 geschafft; die Rechnung stimmt in jedem Fall.
+    const weak = await interrupt('Kältekegel', 1);
+    expect(weak.roll).toMatchObject({ characterName: 'Ork' });
+    const ok = weak.roll.roll!.total < 15;
+    expect(weak.countered).toEqual({ by: 'Ada', ok });
+    expect(sheet(g, ork.id).values['slot5']).toBe(ok ? 1 : 0);
+  });
+
+  it('Gegenzauber 2024: Gratisnutzung bringt keinen Zauberplatz zurück', async () => {
+    const { g, adaTok, ork } = await setup();
+    g.send({ type: 'edition.set', edition: '2024' });
+    const gift = { ...spell('Feuerball', 3), alwaysPrepared: true, uses: 1, usesMax: 1 };
+    await g.act(
+      { type: 'character.update', id: ork.id, items: [gift] },
+      (m) => charOf(m)?.id === ork.id && charOf(m)!.items.length === 1,
+    );
+    const fire = msgOf(
+      await g.act(
+        {
+          type: 'spell.cast',
+          label: 'Feuerball',
+          as: ork.id,
+          targetIds: [adaTok.id],
+          ability: 'dex',
+          dc: 13,
+          half: true,
+          use: { item: 'Feuerball' },
+        },
+        (x) => msgOf(x)?.text === 'Feuerball',
+      ),
+    )!;
+    expect(fire.reactions).toMatchObject({ level: 3, caster: ork.id });
+    expect(fire.reactions).not.toHaveProperty('paid');
+  });
+
   it('Gegenzauber gegen höheren Grad: Probe gegen SG 10 + Grad', async () => {
     const { g, a, adaTok, ork, message, cast } = await setup();
     const fire = msgOf(

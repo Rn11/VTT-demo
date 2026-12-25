@@ -1,4 +1,5 @@
 import {
+  isMovable,
   AREA_AFFECTS,
   AREA_AIRS,
   AREA_CELLS_MAX,
@@ -83,7 +84,7 @@ interface Options {
 const DEFAULT_HEAT_CELLS = 2;
 
 /** Weite beim Versetzen und Wandern, wenn kein Zauber sie vorgibt. */
-const DEFAULT_MOTION_CELLS = { action: 12, drift: 2 } as const;
+const DEFAULT_MOTION_CELLS = { action: 12, step: 6, drift: 2 } as const;
 
 const DEFAULTS: Options = {
   aura: false,
@@ -225,7 +226,7 @@ export function SheetArea({ c, it, editable, use, usable = true, hidden, folded 
   };
   /** Versetzen: der Wirker nur dafür gedachte Flächen, die SL jede auf der gezeigten Karte. */
   const movable = (a: SpellArea) =>
-    mayDraw && (isGm || a.motion?.kind === 'action') && !!zones?.some((z) => z.id === a.id);
+    mayDraw && (isGm || isMovable(a)) && !!zones?.some((z) => z.id === a.id);
   const setMotion = (motion: Options['motion']) =>
     set({
       motion,
@@ -420,7 +421,13 @@ export function SheetArea({ c, it, editable, use, usable = true, hidden, folded 
             key={`move-${a.id}`}
             type="button"
             className="small secondary"
-            title={t(isGm ? 'areaMoveHintGm' : 'areaMoveHint')}
+            title={t(
+              isGm
+                ? 'areaMoveHintGm'
+                : a.motion?.kind === 'step'
+                  ? 'areaMoveHintStep'
+                  : 'areaMoveHint',
+            )}
             onClick={() => useGame.getState().startAreaMove(a.id)}
           >
             {t('areaMove')}

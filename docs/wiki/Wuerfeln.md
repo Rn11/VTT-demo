@@ -58,7 +58,7 @@ Wer am Tisch selbst würfelt, trägt die Augen ein. Die Spielleitung schaltet da
 - **Intelligenzprobe** (Call of Cthulhu): Ab 5 Punkten eingetragenem Verlust erscheint ihr Feld gleich mit; sie zählt nur, wenn dieser Verlust eintritt.
 - **Konstitution** (Call of Cthulhu, schwere Wunde oder im Sterben): Sie steht als offene Probe im Protokoll. Ob du bei Bewusstsein bleibst, wirft spätestens zu Beginn deines Zugs der Server, das Durchhalten im Sterben am Ende deines nächsten Zugs. Am Kampfende wirft er alles Offene, ebenso sofort, wenn du nicht am Tisch bist. Außerhalb des Kampfs kann die Spielleitung für dich würfeln.
 - **Wiederwurf** mit Inspiration, Glücksmarke oder Omen, Bardische Inspiration und **Forcieren** fragen ebenso. Ging der Angriff daneben, kommt der Schaden gleich mit dazu.
-- **Gegenzauber:** Der W20 wird immer verlangt, zählt aber nur, wenn dein Zauberplatz nicht von selbst reicht. So verrät die Frage den Grad des Zaubers nicht.
+- **Gegenzauber:** Der W20 wird immer verlangt, zählt aber nur, wenn dein Zauberplatz nicht von selbst reicht. So verrät die Frage den Grad des Zaubers nicht. Im Regelstand 2024 entfällt er: Dort würfelt der Server den Rettungswurf des Unterbrochenen.
 - **Trefferwürfel** und **TP beim Aufstieg** (gewürfelt), Realitätsprüfung und Zwischenzeit fragen auch.
 - **Spielleitung:** Mit dem Haken **Eigene Würfe eintragen** im Reiter **Protokoll** fragen auch deine Würfe, nur auf diesem Gerät und unabhängig vom Recht der Spieler. Je Wurf geht **Server würfelt**; bei mehr als acht Figuren auf einmal würfelt immer der Server.
 - Die Frage nennt nie SG, Rüstung oder den Wurf der Gegenseite.

@@ -1,16 +1,33 @@
 import type { Combatant } from './combat';
 import { crValue } from './compendium';
 import { srdKeyOf } from './compendium-edition';
+import type { DamageType } from './damage';
 import type { Edition } from './edition';
+import {
+  DRAGON_FORMS,
+  INSECT_FORMS,
+  OBJECT_FORMS,
+  STEED_FORMS,
+  isSpiritForm,
+  spiritCount,
+} from './spirits';
 
 /**
  * Beschwörungen und Begleiter (D&D 5e). Wirkt ein Charakter „Vertrauten finden“, „Tiere
- * beschwören“ oder „Spirituelle Waffe“, setzt der Server Figuren neben den Wirker, die dem
+ * beschwören“, „Spirituelle Waffe“ oder (2024) „Reittier finden“ und Verwandtes (spirits.ts), setzt der Server Figuren neben den Wirker, die dem
  * Spieler gehören. Sie verschwinden mit Dauer, Konzentration oder bei 0 TP. Begleiter
  * (Tiergefährte) sind dauerhafte Bögen, die an einem Charakterbogen hängen.
  */
 
-export const SUMMON_KEYS = ['findFamiliar', 'conjureAnimals', 'spiritualWeapon'] as const;
+export const SUMMON_KEYS = [
+  'findFamiliar',
+  'conjureAnimals',
+  'spiritualWeapon',
+  'findSteed',
+  'giantInsect',
+  'summonDragon',
+  'animateObjects',
+] as const;
 export type SummonKey = (typeof SUMMON_KEYS)[number];
 
 /** Initiative: eigene (Gruppenwurf) oder direkt nach dem Wirker mit dessen Wert. */
@@ -22,10 +39,12 @@ export interface SummonDef {
   rounds: number | null;
   concentration: boolean;
   initiative: SummonInitiative;
-  /** Wählbare Kompendium-Einträge; leer = erzeugte Figur ohne Bogen (Waffe). */
+  /** Wählbare Kompendium-Einträge oder Wesen aus spirits.ts; leer = Figur ohne Bogen (Waffe). */
   forms: readonly string[];
   /** Wirkzeit Bonusaktion (sonst Aktion). */
   bonus?: boolean;
+  /** Verschwindet, wenn der Wirker stirbt. */
+  bound?: boolean;
   icon: string;
   /** Erkennung am Zaubernamen (deutsch/englisch). */
   name: RegExp;
@@ -57,7 +76,7 @@ const COMPANION_FORMS = [...new Set([...BEAST_FORMS, ...FAMILIAR_FORMS])];
 /** Dieselben Tiere mit den Werten des Regelstands. */
 const FORM_PREFIX: Record<Edition, string> = { '2014': 'srd-m-', '2024': 'srd24-m-' };
 const formIds = (edition: Edition, ids: readonly string[]): string[] =>
-  ids.map((id) => FORM_PREFIX[edition] + srdKeyOf(id));
+  ids.map((id) => (isSpiritForm(id) ? id : FORM_PREFIX[edition] + srdKeyOf(id)));
 
 /** Begleiter, die Spieler an ihren Bogen hängen dürfen (SL: jedes Monster). */
 export const companionForms = (edition: Edition): string[] => formIds(edition, COMPANION_FORMS);
@@ -91,6 +110,43 @@ export const SUMMONS: Readonly<Record<SummonKey, SummonDef>> = {
     icon: '🗡️',
     name: /^(spirituelle waffe|geistige waffe|spiritual weapon)$/,
   },
+  findSteed: {
+    level: 2,
+    rounds: null,
+    concentration: false,
+    initiative: 'caster',
+    forms: STEED_FORMS,
+    bound: true,
+    icon: '🐎',
+    name: /^(reittier finden|find steed)$/,
+  },
+  giantInsect: {
+    level: 4,
+    rounds: 100,
+    concentration: true,
+    initiative: 'caster',
+    forms: INSECT_FORMS,
+    icon: '🕷️',
+    name: /^(rieseninsekt|giant insect)$/,
+  },
+  summonDragon: {
+    level: 5,
+    rounds: 600,
+    concentration: true,
+    initiative: 'caster',
+    forms: DRAGON_FORMS,
+    icon: '🐉',
+    name: /^(drachen? herbeirufen|drachen beschwören|summon dragon)$/,
+  },
+  animateObjects: {
+    level: 5,
+    rounds: 10,
+    concentration: true,
+    initiative: 'caster',
+    forms: OBJECT_FORMS,
+    icon: '🪑',
+    name: /^(gegenstände beleben|animate objects)$/,
+  },
 };
 
 /** Markierung an einer beschworenen Figur. Spieler sehen `caster` nie. */
@@ -100,6 +156,8 @@ export interface TokenSummon {
   caster: string | null;
   /** Verbleibende Runden (zählen zu Beginn des Wirker-Zugs herunter); null = unbegrenzt. */
   rounds: number | null;
+  /** Solange die Figur da ist, ist auch der Wirker gegen diese Schadensart resistent. */
+  shares?: DamageType;
 }
 
 /** Zaubername ohne Grad-Zusatz („Tiere beschwören (Grad 5)“ → „tiere beschwören“). */
@@ -112,7 +170,8 @@ function baseName(name: string): string {
 
 /** Abweichungen je Regelstand; null = der Zauber setzt dort keine Figuren. */
 const SUMMON_CHANGES: Record<Edition, Partial<Record<SummonKey, Partial<SummonDef> | null>>> = {
-  '2014': {},
+  // Werte je Zaubergrad gibt es erst im SRD 5.2.1.
+  '2014': { findSteed: null, giantInsect: null, summonDragon: null, animateObjects: null },
   '2024': { conjureAnimals: null, spiritualWeapon: { concentration: true } },
 };
 
@@ -148,8 +207,14 @@ function slotFactor(slot: number | null | undefined): number {
   return slot >= 9 ? 4 : slot >= 7 ? 3 : 2;
 }
 
-/** Anzahl Figuren einer Beschwörung; 0 = Form zu stark. */
-export function summonCount(key: SummonKey, cr: string, slot?: number | null): number {
+/** Anzahl Figuren einer Beschwörung; 0 = Form zu stark bzw. zu groß. `mod` = Zaubermodifikator. */
+export function summonCount(
+  key: SummonKey,
+  cr: string,
+  slot?: number | null,
+  spirit?: { form: string; mod: number },
+): number {
+  if (spirit && isSpiritForm(spirit.form)) return spiritCount(spirit.form, spirit.mod);
   if (key !== 'conjureAnimals') return 1;
   const v = crValue(cr);
   const base = CONJURE_COUNTS.find(([max]) => v <= max)?.[1] ?? 0;

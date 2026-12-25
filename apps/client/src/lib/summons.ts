@@ -1,9 +1,12 @@
-import { builtinEntry, type Character, type SummonKey, type Token } from '@vtt/shared';
+import { builtinEntry, spiritLabel, type Character, type SummonKey, type Token } from '@vtt/shared';
+import { lang } from '../i18n';
 import { entryName } from './compendium';
 import { realOwner } from './standIn';
 
-/** Name einer Gestalt (eingebauter Eintrag) in der Sprache der Oberfläche. */
+/** Name einer Gestalt (eingebauter Eintrag oder Wesen aus spirits.ts) in der Sprache der Oberfläche. */
 export function formName(id: string): string {
+  const spirit = spiritLabel(id, lang);
+  if (spirit) return spirit;
   const e = builtinEntry(id);
   if (!e) return id;
   return e.monster ? `${entryName(e)} (${e.monster.cr})` : entryName(e);

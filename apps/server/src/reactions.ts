@@ -6,7 +6,12 @@ import {
   combatantOf,
   counterAuto,
   counterDc,
+  buffSaveTerm,
   freeSlots,
+  rulesOf,
+  saveExpression,
+  spellDc,
+  useCost,
   metersPerCell,
   reactionSpellItem,
   rollDice,
@@ -17,6 +22,7 @@ import {
   SHIELD_AC,
   type AttackResult,
   type Character,
+  type ItemUse,
   type Combat,
   type Message,
   type MessageReactions,
@@ -43,7 +49,7 @@ import {
   withGraze,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { getAdventure, getOne, toCharacter, toMessage, toScene, toToken } from './repo';
+import { editionOf, getAdventure, getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { ActionError, type NewMessage } from './actions';
 import { settleMarks } from './weaponMastery';
 import { turnedMiss, undoHitEffect } from './hitEffect';
@@ -53,7 +59,10 @@ import { mobMessages } from './mob';
 import { spendFor, speakerCombatant, unsneaked, type EconomyCtx } from './economy';
 import { spendForRoll, type UsesCtx } from './uses';
 import { endConcentrationFor } from './concentration';
-import { dropAreas } from './areas';
+import { auraSaveTerm, dropAreas } from './areas';
+import { withEffects } from './effects';
+import { linkedTokens } from './hplink';
+import { canResist, spendResist } from './legendary';
 import type { ConditionCtx } from './conditions';
 import { handSources, type Hand } from './handDice';
 import {
@@ -63,7 +72,7 @@ import {
   visibleMessage,
   type Viewer,
 } from './visibility';
-import { markSlotTurn } from './slotTurn';
+import { markSlotTurn, withSlotBack } from './slotTurn';
 import { owns } from './standIn';
 
 /**
@@ -231,10 +240,28 @@ export function counterOffers(
   return out;
 }
 
+/** Bogen eines Sprechers (Bogen- oder Figuren-ID). */
+function sheetOf(ctx: Pick<ReactionCtx, 'db' | 'advId'>, as: string): Character | null {
+  const id = getOne(ctx.db, 'tokens', toToken, as, ctx.advId)?.characterId ?? as;
+  return getOne(ctx.db, 'characters', toCharacter, id, ctx.advId) ?? null;
+}
+
+/** Kostet dieser Eintrag gleich einen Zauberplatz (statt Ladungen oder gar nichts)? Vor dem Abbuchen fragen. */
+export function costsSlot(
+  ctx: Pick<ReactionCtx, 'db' | 'advId'>,
+  as: string | null | undefined,
+  use: ItemUse | undefined,
+): boolean {
+  if (!as || !use || use.spell !== undefined) return false;
+  const sheet = sheetOf(ctx, as);
+  const it = sheet?.items.find((x) => x.name === use.item);
+  return !!sheet && !!it && useCost(sheet, it)?.kind === 'slot';
+}
+
 /** Angebote für eine neue Nachricht; null = keine. `level`: verbrauchter Zauberplatz. */
 export function reactionsFor(
   ctx: ReactionCtx,
-  m: { attack?: AttackResult | null; roll: RollResult | null; hidden: boolean },
+  m: { attack?: AttackResult | null; roll: RollResult | null; hidden: boolean; paid?: boolean },
   as: string | null | undefined,
   level: number | null,
 ): MessageReactions | null {
@@ -243,7 +270,13 @@ export function reactionsFor(
   const guard = m.attack && m.roll ? protectionOffers(ctx, m.attack, m.roll, as, m.hidden) : [];
   const offers = [...shield, ...guard, ...counter];
   if (!offers.length) return null;
-  return { offers, ...(level ? { level } : {}) };
+  if (!level) return { offers };
+  return {
+    offers,
+    level,
+    ...(as ? { caster: as } : {}),
+    ...(as && m.paid ? { paid: true } : {}),
+  };
 }
 
 export interface CastCtx extends ReactionCtx {
@@ -254,7 +287,8 @@ export interface CastCtx extends ReactionCtx {
   uses: UsesCtx;
   cond: ConditionCtx;
   commitCombat: (c: Combat) => void;
-  post: (m: NewMessage) => Message;
+  /** `asGm`: Der Auslöser liest Verdecktes nicht mit. */
+  post: (m: NewMessage, asGm?: boolean) => Message;
   broadcast: (m: Message) => void;
 }
 
@@ -305,22 +339,17 @@ export function castReaction(ctx: CastCtx, req: CastRequest, rng: Rng): void {
   // Reaktion erst prüfen, dann Platz abbuchen, dann Kampfstand speichern.
   const spent = spendFor(ctx.econ, c, 'reaction', sheet) ?? ctx.combat;
   // Immer fragen, auch wenn der Platz reicht: Sonst verriete die Frage den Grad des Zaubers.
-  if (
-    req.spell === 'counterspell' &&
-    ctx.hand &&
-    !innate(sheet, reactionSpellItem(sheet.items, req.spell)!)
-  )
+  // Regelstand 2024: Es würfelt der Unterbrochene, der Reagierende braucht keinen W20.
+  const probes = check.kind === 'counter' && rulesOf(editionOf(ctx)).counterspell === 'check';
+  if (probes && ctx.hand && !innate(sheet, reactionSpellItem(sheet.items, req.spell)!))
     markSlotTurn(ctx.uses, sheet, {});
-  const probe = handSources(
-    check.kind === 'counter' ? ctx.hand : undefined,
-    [{ part: 'roll', expression: counterRoll(sheet) }],
-    rng,
-    sheet.name,
-  );
+  const probe = probes
+    ? handSources(ctx.hand, [{ part: 'roll', expression: counterRoll(sheet) }], rng, sheet.name)
+    : null;
   const slot = payReaction(ctx, sheet, req.spell, req.slot);
   const base = { msg, reactions: r, tok, sheet, spent };
   if (check.kind === 'shield') applyShield(ctx, base, check.ac);
-  else applyCounter(ctx, base, slot, check.level, probe);
+  else applyCounter(ctx, base, slot, check.level, probe, rng);
 }
 
 /** Reaktionszauber bezahlen: Nutzung des Monsters („3/Tag“), sonst Zauberplatz. Gibt den Grad zurück. */
@@ -598,34 +627,109 @@ function afterProtection(
   return { ...base, damage, ...rerolledExtras(base, false, rng) };
 }
 
+/** Wurf des Reagierenden: vom Server oder mit echten Würfeln. */
+type Probe = Pick<ReturnType<typeof handSources>, 'first' | 'own'>;
+
 const counterRoll = (c: Character): string => `1d20${signed(spellcastingModifier(c.values))}`;
 
-/** Gegenzauber: Platz ≥ Grad gelingt sofort, sonst Probe gegen SG 10 + Grad. */
+interface CounterTry {
+  ok: boolean;
+  /** Kampfstand danach (Reaktion, legendäre Resistenz). */
+  combat: Combat;
+}
+
+/** 2014: Platz ≥ Grad gelingt sofort, sonst Probe gegen SG 10 + Grad. */
+function counterCheck(
+  ctx: CastCtx,
+  a: Applied,
+  slot: number,
+  level: number,
+  { first, own }: Probe,
+): CounterTry {
+  if (counterAuto(slot, level)) return { ok: true, combat: a.spent };
+  const dc = counterDc(level);
+  const fallen = rollDice(counterRoll(a.sheet), first);
+  const roll = own ? byHand(fallen) : fallen;
+  ctx.post({
+    kind: 'roll',
+    text: `Gegenzauber (SG ${dc})`,
+    roll,
+    hidden: a.msg.hidden,
+    about: a.tok.id,
+    characterName: a.sheet.name,
+    who: { speaker: a.tok.id },
+    target: null,
+  });
+  return { ok: roll.total >= dc, combat: a.spent };
+}
+
+/** 2024: KO-Rettungswurf des Unterbrochenen gegen den Zauber-SG des Reagierenden. */
+function counterSave(ctx: CastCtx, a: Applied, rng: Rng): CounterTry {
+  const as = a.reactions.caster ?? '';
+  const caster = as ? sheetOf(ctx, as) : null;
+  const token =
+    getOne(ctx.db, 'tokens', toToken, as, ctx.advId) ??
+    (caster &&
+      linkedTokens(ctx.db, ctx.advId, caster.id).find((t) => t.sceneId === ctx.activeSceneId));
+  const id = token?.id ?? as;
+  const dc = spellDc(a.sheet);
+  const roll = rollDice(
+    withEffects(
+      ctx,
+      id,
+      'save',
+      saveExpression(editionOf(ctx), caster, 'con') +
+        buffSaveTerm(token?.buffs, 'con') +
+        auraSaveTerm(ctx, id),
+    ),
+    rng,
+  );
+  // Rettungsbonus von SL-Figuren bleibt geheim; das Ergebnis steht in der Meldung danach.
+  const secret = !(caster ?? token)?.ownerPlayerId;
+  const save: NewMessage = {
+    kind: 'roll',
+    text: `KO-Rettungswurf gegen Gegenzauber (SG ${dc})`,
+    i18n: { key: 'logCounterSave', params: { dc: String(dc) } },
+    roll,
+    hidden: a.msg.hidden || secret,
+    about: id,
+    characterName: a.msg.characterName,
+    who: { speaker: id },
+    target: null,
+  };
+  ctx.post(save, secret);
+  if (roll.total >= dc) return { ok: false, combat: a.spent };
+  // Legendäre Resistenz der Monster springt wie bei anderen Rettungswürfen von selbst ein.
+  const resist =
+    caster && caster.ownerPlayerId === null && canResist({ ...ctx.econ, combat: a.spent }, id);
+  return resist
+    ? { ok: false, combat: spendResist(a.spent, [resist.id]) }
+    : { ok: true, combat: a.spent };
+}
+
+/** Regelstand 2024: Der Platz des unterbrochenen Zaubers ist nicht verbraucht. */
+function returnSlot(ctx: CastCtx, r: MessageReactions): void {
+  const sheet = r.paid && r.level && r.caster ? sheetOf(ctx, r.caster) : null;
+  if (!sheet) return;
+  ctx.db
+    .prepare('UPDATE characters SET data = ? WHERE id = ?')
+    .run(JSON.stringify(withSlotBack(ctx, sheet.values, r.level!)), sheet.id);
+  ctx.uses.broadcastCharacter(sheet.id);
+}
+
 function applyCounter(
   ctx: CastCtx,
   a: Applied,
   slot: number,
   level: number,
-  { first, own }: { first: Rng; own: boolean },
+  probe: Probe | null,
+  rng: Rng,
 ): void {
-  ctx.commitCombat(a.spent);
-  const auto = counterAuto(slot, level);
-  const dc = counterDc(level);
-  const fallen = auto ? null : rollDice(counterRoll(a.sheet), first);
-  const roll = fallen && own ? byHand(fallen) : fallen;
-  const ok = auto || (roll?.total ?? 0) >= dc;
+  const { ok, combat } = probe
+    ? counterCheck(ctx, a, slot, level, probe)
+    : counterSave(ctx, a, rng);
+  ctx.commitCombat(combat);
   const name = reactorName(a.tok);
-  if (roll)
-    ctx.post({
-      kind: 'roll',
-      text: `Gegenzauber (SG ${dc})`,
-      roll,
-      hidden: a.msg.hidden,
-      about: a.tok.id,
-      characterName: a.sheet.name,
-      who: { speaker: a.tok.id },
-      target: null,
-    });
   const attack = a.msg.attack;
   store(ctx, {
     ...a.msg,
@@ -645,6 +749,7 @@ function applyCounter(
     },
   });
   if (ok) {
+    if (!probe) returnSlot(ctx, a.reactions);
     endConcentrationFor(ctx.cond, a.msg.id);
     dropAreas(ctx.cond, a.msg.id);
   }

@@ -96,6 +96,8 @@ export interface MonsterAction {
   damage: string;
   /** Zusatzwirkung bei Treffer (im Editor eingestellt); fehlt = aus dem Text gelesen. */
   onHit?: AttackRider;
+  /** Kosten im Kampf statt der Aktion (nur Aktionen mit Rettungswurf); `free` = zählt nicht. */
+  cost?: 'bonus' | 'free';
 }
 
 export interface MonsterStats {
@@ -326,10 +328,11 @@ export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
     }
     // Ohne Angriffswurf mit Rettungswurf (Feuerball, Odem): Schaden samt SG.
     const save = a.hit === null ? parseSave(a.text) : null;
+    const cost = a.cost === 'free' ? {} : { cost: a.cost ?? ('action' as const) };
     if (!a.damage) {
       // Furchterregende Präsenz, Schlafodem: nur Rettungswurf.
       if (save?.dc && !SAVE_ASIDE.test(a.text))
-        out.push({ label: a.name.slice(0, 40), expression: NO_DAMAGE, save, cost: 'action' });
+        out.push({ label: a.name.slice(0, 40), expression: NO_DAMAGE, save, ...cost });
       continue;
     }
     const damageType = parseDamageType(a.text);
@@ -337,7 +340,7 @@ export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
       // Platz für „(Aufladung 5–6)“ am Ende: ohne sie ginge die Aufladung verloren.
       label: `${a.name.slice(0, 38)} ⚔`,
       expression: a.damage,
-      ...(save?.dc ? { save, cost: 'action' as const } : {}),
+      ...(save?.dc ? { save, ...cost } : {}),
       ...(damageType ? { damageType } : {}),
     });
   }
